@@ -290,7 +290,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0xd8c2c32bu /* (rio_hashText of the source) */
+#define pc_HASH 0x256a75e5u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -485,33 +485,17 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "btn* :: host proc(b: Button) -> Int  # 1 while it's held\n" \
   "btnp* :: host proc(b: Button) -> Int # 1 when it's pressed, and again while it's held (after 15 frames, each 4th), as PICO-8's\n" \
   "dpad* :: proc() -> [2]Int do return {btn(.right) - btn(.left), btn(.down) - btn(.up)} # the arrows held: -1, 0 or 1 each way\n" \
-  "# the button an arrow key from key() is (128 to 131: left, right, up, down), for telling a key typed from\n" \
-  "# one held (pc.btn(pc.keyButton(k)) == 0: typed, as over serial, not held); another key: .back\n" \
-  "keyButton* :: proc(k: Int) -> Button\n" \
-  "  switch k\n" \
-  "  case 128\n" \
-  "    return .left\n" \
-  "  case 129\n" \
-  "    return .right\n" \
-  "  case 130\n" \
-  "    return .up\n" \
-  "  case 131\n" \
-  "    return .down\n" \
-  "  end\n" \
-  "  return .back\n" \
-  "end\n" \
   "# the arrows as btnp has them: a step one way at a time (left or right before up or down), for moving on a grid\n" \
   "dpadp* :: proc() -> [2]Int\n" \
   "  d := {btnp(.right) - btnp(.left), btnp(.down) - btnp(.up)}\n" \
   "  if d.x != 0 do d.y = 0\n" \
   "  return d\n" \
   "end\n" \
-  "# the next key typed, or -1: 32-126 as typed, 13 Enter, 8 Backspace, 9 Tab, 27 Esc, Ctrl+letter as the\n" \
-  "# letter with 512 added (Ctrl's: its modifier, below),\n" \
-  "# and 128 left, 129 right, 130 up, 131 down, 132 Home, 133 End, 134 Delete, 135 Page Up, 136 Page Down,\n" \
-  "# 140 to 151 F1 to F12 (where the Rinc gets them: a browser keeps some, F11 is the desktop's whole display);\n" \
-  "# a key that isn't a character with the modifiers held added on: 256 Shift, 512 Ctrl, 1024 Alt; and\n" \
-  "# 4096 + n, a command of the app's own picked from its list (Command, below)\n" \
+  "# the next key typed, or -1: what's typed, a character (its code point, as Unicode has it: 'a', 'A', '\\u{E9}')\n" \
+  "# at a time, after the keyboard's layout and Shift; 13 Enter, 8 Backspace, 9 Tab, 27 Esc; the keys that\n" \
+  "# type nothing, named below, from 0x110000 (past Unicode's); Ctrl with a letter as the letter ('s' | CTRL); a\n" \
+  "# key that isn't a character with the modifiers held added on (bits 22 to 24: SHIFT, CTRL, ALT; Enter and\n" \
+  "# Backspace without Shift); and COMMAND + n, a command of the app's own picked from its list (Command, below)\n" \
   "key* :: host proc() -> Int\n" \
   "# keys, as key() gives them (and keyHeld takes them), by name: k == pc.ENTER, k == pc.UP | pc.SHIFT, and\n" \
   "# Ctrl with a letter: k == 's' | pc.CTRL\n" \
@@ -519,36 +503,54 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "TAB* :: 9\n" \
   "ENTER* :: 13\n" \
   "ESC* :: 27\n" \
-  "LEFT* :: 128\n" \
-  "RIGHT* :: 129\n" \
-  "UP* :: 130\n" \
-  "DOWN* :: 131\n" \
-  "HOME* :: 132\n" \
-  "END* :: 133\n" \
-  "DELETE* :: 134\n" \
-  "PAGE_UP* :: 135\n" \
-  "PAGE_DOWN* :: 136\n" \
-  "F1* :: 140     # (F1 to F12: F1 + 0 to 11)\n" \
-  "SHIFT* :: 256  # the modifiers, added on to a key that isn't a character (modsHeld's too)\n" \
-  "CTRL* :: 512\n" \
-  "ALT* :: 1024\n" \
-  "COMMAND* :: 4096 # (4096 + n: the app's own command n, picked from its list)\n" \
+  "LEFT* :: 0x110000\n" \
+  "RIGHT* :: 0x110001\n" \
+  "UP* :: 0x110002\n" \
+  "DOWN* :: 0x110003\n" \
+  "HOME* :: 0x110004\n" \
+  "END* :: 0x110005\n" \
+  "DELETE* :: 0x110006\n" \
+  "PAGE_UP* :: 0x110007\n" \
+  "PAGE_DOWN* :: 0x110008\n" \
+  "F1* :: 0x11000C  # (F1 to F12: F1 + 0 to 11; where the Rinc gets them: a browser keeps some, F11 is the desktop's whole display)\n" \
+  "SHIFT* :: 0x400000  # the modifiers, added on to a key that isn't a character (modsHeld's too)\n" \
+  "CTRL* :: 0x800000\n" \
+  "ALT* :: 0x1000000\n" \
+  "MODS* :: 0x1C00000  # (all three: c & ~MODS is the key without them)\n" \
+  "COMMAND* :: 0x2000000 # (COMMAND + n: the app's own command n, picked from its list)\n" \
   "# a key without its modifiers, for an app's switch of its keys: but Ctrl with a letter kept as itself\n" \
   "# (Ctrl+S is 's' | CTRL, not s, which is typed)\n" \
   "keyBase* :: proc(c: Int) -> Int\n" \
-  "  k := c & 255\n" \
+  "  k := c & ~MODS\n" \
   "  if k >= 'a' and k <= 'z' and c & CTRL != 0\n" \
   "    return k | CTRL\n" \
   "  end\n" \
   "  return k\n" \
   "end\n" \
-  "# the modifiers held now, as key() adds them: 256 Shift, 512 Ctrl, 1024 Alt (one locked, tapped twice, too;\n" \
+  "# is key k typed text (a character, not a key that types nothing, nor one with Ctrl or Alt)\n" \
+  "isText* :: proc(k: Int) -> Bool do return k >= ' ' and k < LEFT and k != 127\n" \
+  "# the button an arrow key from key() is (LEFT, RIGHT, UP, DOWN, above), for telling a key typed from one\n" \
+  "# held (pc.btn(pc.keyButton(k)) == 0: typed, as over serial, not held); another key: .back\n" \
+  "keyButton* :: proc(k: Int) -> Button\n" \
+  "  switch k & ~MODS\n" \
+  "  case LEFT\n" \
+  "    return .left\n" \
+  "  case RIGHT\n" \
+  "    return .right\n" \
+  "  case UP\n" \
+  "    return .up\n" \
+  "  case DOWN\n" \
+  "    return .down\n" \
+  "  end\n" \
+  "  return .back\n" \
+  "end\n" \
+  "# the modifiers held now, as key() adds them: SHIFT, CTRL, ALT (one locked, tapped twice, too;\n" \
   "# and in a pointer app, Pointer.ui, a controller's left trigger is Shift, its right one Ctrl); -1 where it\n" \
   "# can't tell (in a terminal): for a walk that goes on while Ctrl is held, as Ctrl+Tab's, and the d-pad\n" \
   "# with Shift, selecting\n" \
   "modsHeld* :: host proc() -> Int\n" \
-  "# 1 while key k is held down (k as key() gives it, without the modifiers: a letter in either case, 32\n" \
-  "# Space, 13 Enter, 8 Backspace, 134 Delete, 128 to 131 the arrows...), else 0; -1 where it can't tell (in\n" \
+  "# 1 while key k is held down (k as key() gives it, without the modifiers: a letter in either case, ' ',\n" \
+  "# ENTER, BACKSPACE, DELETE, the arrows...; ASCII's characters, not those past it), else 0; -1 where it can't tell (in\n" \
   "# a terminal): for what goes on while a key's held, as drawing with Space held while the arrows move\n" \
   "keyHeld* :: host proc(k: Int) -> Int\n" \
   "# a controller's sticks: 0 left x, 1 left y, 2 right x, 3 right y; -1 to 1, + right and down\n" \
@@ -563,7 +565,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "Command* :: struct\n" \
   "  label: String # what it does: \"Flip the sprite sideways\" (38 characters show)\n" \
   "  keys: String  # its keys, as shown at the right: \"H\" (\"\" for none; 11 show)\n" \
-  "  key: Int      # what picking it types: a key as key() gives it, or 4096 + n, a command of its own\n" \
+  "  key: Int      # what picking it types: a key as key() gives it, or COMMAND + n, a command of its own\n" \
   "end\n" \
   "showCommands* :: host proc()                        # the command list, after this frame (an app's own key for it)\n" \
   "# the pointer, which Rinc draws while it's shown: a mouse moving it or pressing a button shows it; typing,\n" \
@@ -1033,12 +1035,12 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "  end\n" \
   "end\n" \
   "Field.key* :: proc(c: Int) -> Bool # a key, as key() gives it: true if it was the field's\n" \
-  "  k := c & 255\n" \
-  "  shift := c & 256 != 0\n" \
-  "  ctrl := c & 512 != 0\n" \
+  "  k := c & ~MODS\n" \
+  "  shift := c & SHIFT != 0\n" \
+  "  ctrl := c & CTRL != 0\n" \
   "  lo := min(self.anchor, self.cursor)\n" \
   "  hi := max(self.anchor, self.cursor)\n" \
-  "  if c >= 32 and c < 127 # (typed, in place of what's selected)\n" \
+  "  if c >= 32 and c < 127 # (typed, in place of what's selected: ASCII's, for now, as its font is)\n" \
   "    self.cutSelected()\n" \
   "    if self.text.push(c) # (room for it: then moved up to the cursor)\n" \
   "      i := self.text.len() - 1\n" \
@@ -1050,7 +1052,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "      self.cursor += 1\n" \
   "      self.anchor = self.cursor\n" \
   "    end\n" \
-  "  case k == 8 # Backspace, Ctrl+Backspace\n" \
+  "  case k == BACKSPACE # Backspace, Ctrl+Backspace\n" \
   "    if lo != hi\n" \
   "      self.cutSelected()\n" \
   "    case ctrl\n" \
@@ -1058,7 +1060,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "    case self.cursor > 0\n" \
   "      self.cut(self.cursor - 1, self.cursor)\n" \
   "    end\n" \
-  "  case k == 134 # Delete, Ctrl+Delete\n" \
+  "  case k == DELETE # Delete, Ctrl+Delete\n" \
   "    if lo != hi\n" \
   "      self.cutSelected()\n" \
   "    case ctrl\n" \
@@ -1066,7 +1068,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "    case self.cursor < self.text.len()\n" \
   "      self.cut(self.cursor, self.cursor + 1)\n" \
   "    end\n" \
-  "  case k == 128 # left: by a word with Ctrl; with nothing held, out of a selection to its start\n" \
+  "  case k == LEFT # left: by a word with Ctrl; with nothing held, out of a selection to its start\n" \
   "    if ctrl\n" \
   "      self.moveTo(self.wordLeft(self.cursor), shift)\n" \
   "    case lo != hi and not shift\n" \
@@ -1074,7 +1076,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "    else\n" \
   "      self.moveTo(max(self.cursor - 1, 0), shift)\n" \
   "    end\n" \
-  "  case k == 129\n" \
+  "  case k == RIGHT\n" \
   "    if ctrl\n" \
   "      self.moveTo(self.wordRight(self.cursor), shift)\n" \
   "    case lo != hi and not shift\n" \
@@ -1082,9 +1084,9 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "    else\n" \
   "      self.moveTo(min(self.cursor + 1, self.text.len()), shift)\n" \
   "    end\n" \
-  "  case k == 132\n" \
+  "  case k == HOME\n" \
   "    self.moveTo(0, shift)\n" \
-  "  case k == 133\n" \
+  "  case k == END\n" \
   "    self.moveTo(self.text.len(), shift)\n" \
   "  case c & ~SHIFT == 'a' | CTRL # Ctrl+A\n" \
   "    self.select(0, self.text.len())\n" \

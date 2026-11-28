@@ -39,5 +39,5 @@ w = line[0].split()
 right, a, typed = int(w[1]), int(w[3]), w[5:]
 if not 8 <= right <= 12: sys.exit('right held for the ten frames from its press to its release, not %d (%s)' % (right, line[0]))
 if not 3 <= a <= 7: sys.exit('A (V) held for the five frames from its press to its release, not %d (%s)' % (a, line[0]))
-if typed != ['129', '118', '129']: sys.exit('each press typed (right, v), each release not, and a plain right typed: %s' % line[0])
+if typed != [str(0x110001), '118', str(0x110001)]: sys.exit('each press typed (right, v), each release not, and a plain right typed: %s' % line[0])
 print('buttons held over serial, from press to release')

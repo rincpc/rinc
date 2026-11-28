@@ -265,11 +265,12 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
     ex.axes(s(p.axes[0]), s(p.axes[1]), s(p.axes[2]), s(p.axes[3]), s(p.buttons[6] && p.buttons[6].value), s(p.buttons[7] && p.buttons[7].value));
     return b;
   };
-  // key(): typing, and the keys that aren't characters (editing keys, Tab, Enter, Backspace, Ctrl+letter)
-  // with the modifiers held, as bits: 256 Shift, 512 Ctrl, 1024 Alt (Enter and Backspace without Shift,
-  // Esc without any); and the keys held, for the system key and the locks
-  const editing = { ArrowLeft: 128, ArrowRight: 129, ArrowUp: 130, ArrowDown: 131, Home: 132, End: 133, Delete: 134, PageUp: 135, PageDown: 136, Tab: 9, Enter: 13, Backspace: 8,
-    F1: 140, F2: 141, F3: 142, F4: 143, F5: 144, F6: 145, F7: 146, F8: 147, F9: 148, F10: 149, F11: 150, F12: 151 };
+  // key(): text typed, a character (its code point) at a time, and the keys that type none (editing keys,
+  // Tab, Enter, Backspace, Ctrl+letter) with the modifiers held, as bits (Enter and Backspace without Shift,
+  // Esc without any), as pc.rio has them; and the keys held, for the system key and the locks
+  const K = 0x110000, SHIFT = 1 << 22, CTRL = 1 << 23, ALT = 1 << 24; // (pc.LEFT on, and pc.SHIFT, pc.CTRL, pc.ALT)
+  const editing = { ArrowLeft: K, ArrowRight: K + 1, ArrowUp: K + 2, ArrowDown: K + 3, Home: K + 4, End: K + 5, Delete: K + 6, PageUp: K + 7, PageDown: K + 8, Tab: 9, Enter: 13, Backspace: 8 };
+  for (let f = 1; f <= 12; f++) editing["F" + f] = K + 11 + f; // (F1 to F12: pc.F1 + 0 to 11)
   const held = new Set(), heldAs = {}; // (heldAs: each key held, as pc.keyHeld knows it: its code, without the modifiers)
   addEventListener("keydown", e => {
     held.add(e.code);
@@ -277,17 +278,18 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
     if (k && heldAs[e.code] !== k) { heldAs[e.code] = k; ex.held(k, 1); }
     if (keys[e.code] && (keys[e.code] < 16 || ex.letters())) { buttons |= keys[e.code]; e.preventDefault(); } // (letters: a game's buttons, a pointer app's typing)
     if (e.key === "Alt") { e.preventDefault(); return; } // (Alt is Rinc's: tapped twice, a lock; not the browser's menus)
-    const mods = (e.shiftKey ? 256 : 0) | (e.ctrlKey ? 512 : 0) | (e.altKey ? 1024 : 0);
+    const altGr = e.getModifierState && e.getModifierState("AltGraph"); // (AltGr types text: as Ctrl+Alt on Windows, it isn't them)
+    const mods = (e.shiftKey ? SHIFT : 0) | (e.ctrlKey && !altGr ? CTRL : 0) | (e.altKey && !altGr ? ALT : 0);
     if (e.key === "Escape") { ex.key(27); return; }
     if (editing[e.key] && !e.metaKey) {
-      ex.key(editing[e.key] | (editing[e.key] < 32 && editing[e.key] !== 9 ? mods & ~256 : mods));
+      ex.key(editing[e.key] | (editing[e.key] < 32 && editing[e.key] !== 9 ? mods & ~SHIFT : mods));
       if ((e.key !== "Delete" || mods) && !/^F(5|11|12)$/.test(e.key)) e.preventDefault(); // (F5, F11, F12: the browser's too, reloading, its whole screen, its tools)
       return;
     }
-    if (e.ctrlKey && !e.metaKey && (e.key === " " || e.key === "/")) { ex.key(e.key.charCodeAt(0) | mods); e.preventDefault(); return; } // (Ctrl+Space, Ctrl+/: the editor's completion and comments)
-    if (e.ctrlKey && !e.metaKey && /^[a-z]$/i.test(e.key)) { ex.key(e.key.toLowerCase().charCodeAt(0) | mods); e.preventDefault(); return; } // (Ctrl with a letter: the letter, with Ctrl's bit)
-    const c = e.key.length === 1 ? e.key.charCodeAt(0) : 0;
-    if (c && c < 127 && !e.ctrlKey && !e.metaKey) ex.typed(c);
+    if (e.ctrlKey && !altGr && !e.metaKey && (e.key === " " || e.key === "/")) { ex.key(e.key.charCodeAt(0) | mods); e.preventDefault(); return; } // (Ctrl+Space, Ctrl+/: the editor's completion and comments)
+    if (e.ctrlKey && !altGr && !e.metaKey && /^[a-z]$/i.test(e.key)) { ex.key(e.key.toLowerCase().charCodeAt(0) | mods); e.preventDefault(); return; } // (Ctrl with a letter: the letter, with Ctrl's bit)
+    const c = [...e.key].length === 1 ? e.key.codePointAt(0) : 0; // (a character: one code point, past ASCII too)
+    if (c >= 32 && c !== 127 && (!e.ctrlKey || altGr) && !e.metaKey) ex.typed(c);
   });
   addEventListener("keyup", e => { if (e.key === "PrintScreen") ex.shot(); held.delete(e.code); if (heldAs[e.code]) { ex.held(heldAs[e.code], 0); delete heldAs[e.code]; } if (keys[e.code]) buttons &= ~keys[e.code]; if (e.key === "Alt") e.preventDefault(); });
   addEventListener("blur", () => { buttons = 0; held.clear(); for (const c in heldAs) delete heldAs[c]; ex.held(-1, 0); ex.mouseButtons(0); });

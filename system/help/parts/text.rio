@@ -216,7 +216,7 @@ addHead :: proc(from: Int)
     if c == 32
       c = 45
     end
-    if ((c >= 97 and c <= 122) or (c >= 48 and c <= 57) or c == 45 or c == 95) and slugsLen < 4096
+    if ((c >= 'a' and c <= 'z') or (c >= '0' and c <= '9') or c == '-' or c == '_') and slugsLen < 4096
       slugs[slugsLen] = c
       slugsLen += 1
     end

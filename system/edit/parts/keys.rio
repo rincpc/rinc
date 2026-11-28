@@ -24,7 +24,7 @@ key :: proc(k: Int)
   if base != 'n' | pc.CTRL and base != 'o' | pc.CTRL and not (base == pc.TAB and ctrl)
     confirm = 0 # (a warning stands only until the next key)
   end
-  if base >= 32 and base < 127 and k < 256
+  if base >= ' ' and base < 127 and k & pc.MODS == 0
     typeChar(base)
     if base == 100 or base == 101
       dedent()

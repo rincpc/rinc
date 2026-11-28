@@ -93,7 +93,7 @@ update* :: proc()
       scroll(1)
     case k == pc.PAGE_UP
       scroll(-(ROWS - 1))
-    case k == pc.PAGE_DOWN or (k == ' ' and c < 256)
+    case k == pc.PAGE_DOWN or (k == ' ' and c & pc.MODS == 0)
       scroll(ROWS - 1)
     case k == pc.HOME
       top = 0
@@ -101,7 +101,7 @@ update* :: proc()
       scroll(rowCount)
     case k == pc.TAB
       dir := 1
-      if c & 256 != 0
+      if c & pc.SHIFT != 0
         dir = -1
       end
       pickNext(dir)

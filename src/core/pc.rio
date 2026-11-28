@@ -191,33 +191,17 @@ end
 btn* :: host proc(b: Button) -> Int  # 1 while it's held
 btnp* :: host proc(b: Button) -> Int # 1 when it's pressed, and again while it's held (after 15 frames, each 4th), as PICO-8's
 dpad* :: proc() -> [2]Int do return {btn(.right) - btn(.left), btn(.down) - btn(.up)} # the arrows held: -1, 0 or 1 each way
-# the button an arrow key from key() is (128 to 131: left, right, up, down), for telling a key typed from
-# one held (pc.btn(pc.keyButton(k)) == 0: typed, as over serial, not held); another key: .back
-keyButton* :: proc(k: Int) -> Button
-  switch k
-  case 128
-    return .left
-  case 129
-    return .right
-  case 130
-    return .up
-  case 131
-    return .down
-  end
-  return .back
-end
 # the arrows as btnp has them: a step one way at a time (left or right before up or down), for moving on a grid
 dpadp* :: proc() -> [2]Int
   d := {btnp(.right) - btnp(.left), btnp(.down) - btnp(.up)}
   if d.x != 0 do d.y = 0
   return d
 end
-# the next key typed, or -1: 32-126 as typed, 13 Enter, 8 Backspace, 9 Tab, 27 Esc, Ctrl+letter as the
-# letter with 512 added (Ctrl's: its modifier, below),
-# and 128 left, 129 right, 130 up, 131 down, 132 Home, 133 End, 134 Delete, 135 Page Up, 136 Page Down,
-# 140 to 151 F1 to F12 (where the Rinc gets them: a browser keeps some, F11 is the desktop's whole display);
-# a key that isn't a character with the modifiers held added on: 256 Shift, 512 Ctrl, 1024 Alt; and
-# 4096 + n, a command of the app's own picked from its list (Command, below)
+# the next key typed, or -1: what's typed, a character (its code point, as Unicode has it: 'a', 'A', '\u{E9}')
+# at a time, after the keyboard's layout and Shift; 13 Enter, 8 Backspace, 9 Tab, 27 Esc; the keys that
+# type nothing, named below, from 0x110000 (past Unicode's); Ctrl with a letter as the letter ('s' | CTRL); a
+# key that isn't a character with the modifiers held added on (bits 22 to 24: SHIFT, CTRL, ALT; Enter and
+# Backspace without Shift); and COMMAND + n, a command of the app's own picked from its list (Command, below)
 key* :: host proc() -> Int
 # keys, as key() gives them (and keyHeld takes them), by name: k == pc.ENTER, k == pc.UP | pc.SHIFT, and
 # Ctrl with a letter: k == 's' | pc.CTRL
@@ -225,36 +209,54 @@ BACKSPACE* :: 8
 TAB* :: 9
 ENTER* :: 13
 ESC* :: 27
-LEFT* :: 128
-RIGHT* :: 129
-UP* :: 130
-DOWN* :: 131
-HOME* :: 132
-END* :: 133
-DELETE* :: 134
-PAGE_UP* :: 135
-PAGE_DOWN* :: 136
-F1* :: 140     # (F1 to F12: F1 + 0 to 11)
-SHIFT* :: 256  # the modifiers, added on to a key that isn't a character (modsHeld's too)
-CTRL* :: 512
-ALT* :: 1024
-COMMAND* :: 4096 # (4096 + n: the app's own command n, picked from its list)
+LEFT* :: 0x110000
+RIGHT* :: 0x110001
+UP* :: 0x110002
+DOWN* :: 0x110003
+HOME* :: 0x110004
+END* :: 0x110005
+DELETE* :: 0x110006
+PAGE_UP* :: 0x110007
+PAGE_DOWN* :: 0x110008
+F1* :: 0x11000C  # (F1 to F12: F1 + 0 to 11; where the Rinc gets them: a browser keeps some, F11 is the desktop's whole display)
+SHIFT* :: 0x400000  # the modifiers, added on to a key that isn't a character (modsHeld's too)
+CTRL* :: 0x800000
+ALT* :: 0x1000000
+MODS* :: 0x1C00000  # (all three: c & ~MODS is the key without them)
+COMMAND* :: 0x2000000 # (COMMAND + n: the app's own command n, picked from its list)
 # a key without its modifiers, for an app's switch of its keys: but Ctrl with a letter kept as itself
 # (Ctrl+S is 's' | CTRL, not s, which is typed)
 keyBase* :: proc(c: Int) -> Int
-  k := c & 255
+  k := c & ~MODS
   if k >= 'a' and k <= 'z' and c & CTRL != 0
     return k | CTRL
   end
   return k
 end
-# the modifiers held now, as key() adds them: 256 Shift, 512 Ctrl, 1024 Alt (one locked, tapped twice, too;
+# is key k typed text (a character, not a key that types nothing, nor one with Ctrl or Alt)
+isText* :: proc(k: Int) -> Bool do return k >= ' ' and k < LEFT and k != 127
+# the button an arrow key from key() is (LEFT, RIGHT, UP, DOWN, above), for telling a key typed from one
+# held (pc.btn(pc.keyButton(k)) == 0: typed, as over serial, not held); another key: .back
+keyButton* :: proc(k: Int) -> Button
+  switch k & ~MODS
+  case LEFT
+    return .left
+  case RIGHT
+    return .right
+  case UP
+    return .up
+  case DOWN
+    return .down
+  end
+  return .back
+end
+# the modifiers held now, as key() adds them: SHIFT, CTRL, ALT (one locked, tapped twice, too;
 # and in a pointer app, Pointer.ui, a controller's left trigger is Shift, its right one Ctrl); -1 where it
 # can't tell (in a terminal): for a walk that goes on while Ctrl is held, as Ctrl+Tab's, and the d-pad
 # with Shift, selecting
 modsHeld* :: host proc() -> Int
-# 1 while key k is held down (k as key() gives it, without the modifiers: a letter in either case, 32
-# Space, 13 Enter, 8 Backspace, 134 Delete, 128 to 131 the arrows...), else 0; -1 where it can't tell (in
+# 1 while key k is held down (k as key() gives it, without the modifiers: a letter in either case, ' ',
+# ENTER, BACKSPACE, DELETE, the arrows...; ASCII's characters, not those past it), else 0; -1 where it can't tell (in
 # a terminal): for what goes on while a key's held, as drawing with Space held while the arrows move
 keyHeld* :: host proc(k: Int) -> Int
 # a controller's sticks: 0 left x, 1 left y, 2 right x, 3 right y; -1 to 1, + right and down
@@ -269,7 +271,7 @@ appTimeReset* :: host proc()                        # appTime from 0 again
 Command* :: struct
   label: String # what it does: "Flip the sprite sideways" (38 characters show)
   keys: String  # its keys, as shown at the right: "H" ("" for none; 11 show)
-  key: Int      # what picking it types: a key as key() gives it, or 4096 + n, a command of its own
+  key: Int      # what picking it types: a key as key() gives it, or COMMAND + n, a command of its own
 end
 showCommands* :: host proc()                        # the command list, after this frame (an app's own key for it)
 # the pointer, which Rinc draws while it's shown: a mouse moving it or pressing a button shows it; typing,
@@ -739,12 +741,12 @@ Field.moveTo :: proc(i: Int, shift: Bool)
   end
 end
 Field.key* :: proc(c: Int) -> Bool # a key, as key() gives it: true if it was the field's
-  k := c & 255
-  shift := c & 256 != 0
-  ctrl := c & 512 != 0
+  k := c & ~MODS
+  shift := c & SHIFT != 0
+  ctrl := c & CTRL != 0
   lo := min(self.anchor, self.cursor)
   hi := max(self.anchor, self.cursor)
-  if c >= 32 and c < 127 # (typed, in place of what's selected)
+  if c >= 32 and c < 127 # (typed, in place of what's selected: ASCII's, for now, as its font is)
     self.cutSelected()
     if self.text.push(c) # (room for it: then moved up to the cursor)
       i := self.text.len() - 1
@@ -756,7 +758,7 @@ Field.key* :: proc(c: Int) -> Bool # a key, as key() gives it: true if it was th
       self.cursor += 1
       self.anchor = self.cursor
     end
-  case k == 8 # Backspace, Ctrl+Backspace
+  case k == BACKSPACE # Backspace, Ctrl+Backspace
     if lo != hi
       self.cutSelected()
     case ctrl
@@ -764,7 +766,7 @@ Field.key* :: proc(c: Int) -> Bool # a key, as key() gives it: true if it was th
     case self.cursor > 0
       self.cut(self.cursor - 1, self.cursor)
     end
-  case k == 134 # Delete, Ctrl+Delete
+  case k == DELETE # Delete, Ctrl+Delete
     if lo != hi
       self.cutSelected()
     case ctrl
@@ -772,7 +774,7 @@ Field.key* :: proc(c: Int) -> Bool # a key, as key() gives it: true if it was th
     case self.cursor < self.text.len()
       self.cut(self.cursor, self.cursor + 1)
     end
-  case k == 128 # left: by a word with Ctrl; with nothing held, out of a selection to its start
+  case k == LEFT # left: by a word with Ctrl; with nothing held, out of a selection to its start
     if ctrl
       self.moveTo(self.wordLeft(self.cursor), shift)
     case lo != hi and not shift
@@ -780,7 +782,7 @@ Field.key* :: proc(c: Int) -> Bool # a key, as key() gives it: true if it was th
     else
       self.moveTo(max(self.cursor - 1, 0), shift)
     end
-  case k == 129
+  case k == RIGHT
     if ctrl
       self.moveTo(self.wordRight(self.cursor), shift)
     case lo != hi and not shift
@@ -788,9 +790,9 @@ Field.key* :: proc(c: Int) -> Bool # a key, as key() gives it: true if it was th
     else
       self.moveTo(min(self.cursor + 1, self.text.len()), shift)
     end
-  case k == 132
+  case k == HOME
     self.moveTo(0, shift)
-  case k == 133
+  case k == END
     self.moveTo(self.text.len(), shift)
   case c & ~SHIFT == 'a' | CTRL # Ctrl+A
     self.select(0, self.text.len())

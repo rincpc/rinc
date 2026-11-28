@@ -20,29 +20,40 @@ static void put(const char *s, int n) {
 
 int main(void) {
   static const char typed[] =
-    "\033[C"        /* right: 129 */
-    "\033[1;5C"     /* Ctrl+right: 129 + 512 */
-    "\033[1;2D"     /* Shift+left: 128 + 256 */
-    "\033[3;6~"     /* Ctrl+Shift+Delete: 134 + 256 + 512 */
-    "\033[Z"        /* Shift+Tab: 9 + 256 */
-    "\033[27;5;8~"  /* Ctrl+Backspace: 8 + 512 */
-    "\033[27;6;122~" /* Ctrl+Shift+Z: 'z' + 512 + 256 (Ctrl with a letter: the letter, with Ctrl's bit) */
-    "\033[27;5;32~" /* Ctrl+Space: 32 + 512 */
-    "\033[27;5;47~" /* Ctrl+/: 47 + 512 */
-    "\033[107;6u"   /* Ctrl+Shift+K, as kitty sends it: 'k' + 512 + 256 */
-    "\033[115;5u"   /* Ctrl+S, kitty's: 's' + 512 */
-    "\037"          /* Ctrl+/, as a terminal sends it (Ctrl+_): 47 + 512 */
-    "\032"          /* Ctrl+Z, as a terminal sends it (26): 'z' + 512 */
-    "\033OQ"        /* F2: 141 */
-    "\033[1;2Q"     /* Shift+F2: 141 + 256 */
-    "\033[15~"      /* F5: 144 */
-    "\033[24~"      /* F12: 151 */
-    "\033[27;5;104~" /* Ctrl+H, with its modifier: 'h' + 512 (a byte alone, 8, is Backspace) */
+    "\033[C"        /* right */
+    "\033[1;5C"     /* Ctrl+right */
+    "\033[1;2D"     /* Shift+left */
+    "\033[3;6~"     /* Ctrl+Shift+Delete */
+    "\033[Z"        /* Shift+Tab */
+    "\033[27;5;8~"  /* Ctrl+Backspace */
+    "\033[27;6;122~" /* Ctrl+Shift+Z: 'z' with Ctrl and Shift (Ctrl with a letter: the letter, with Ctrl's bit) */
+    "\033[27;5;32~" /* Ctrl+Space */
+    "\033[27;5;47~" /* Ctrl+/ */
+    "\033[107;6u"   /* Ctrl+Shift+K, as kitty sends it */
+    "\033[115;5u"   /* Ctrl+S, kitty's */
+    "\037"          /* Ctrl+/, as a terminal sends it (Ctrl+_) */
+    "\032"          /* Ctrl+Z, as a terminal sends it (26): 'z' with Ctrl */
+    "\033OQ"        /* F2 */
+    "\033[1;2Q"     /* Shift+F2 */
+    "\033[15~"      /* F5 */
+    "\033[24~"      /* F12 */
+    "\033[27;5;104~" /* Ctrl+H, with its modifier: 'h' with Ctrl (a byte alone, 8, is Backspace) */
     "\b"            /* Backspace: 8 */
+    "\xc3\xa9"      /* e acute, in UTF-8: its code point, 233 */
+    "\xe4\xb8\xad"  /* a CJK character, in UTF-8: 20013 */
+    "\x80"          /* a byte that isn't UTF-8's: dropped */
     "a\r";          /* a, Enter */
   static const char app[] = "c := pc.key()\nfor c >= 0\n  log(c)\n  c = pc.key()\nend\n";
-  static const char want[] = "129\n641\n384\n902\n265\n520\n890\n544\n559\n875\n627\n559\n634\n141\n397\n144\n151\n616\n8\n97\n13\n544\n";
+#define S ((int)rinc_Mod_shift)
+#define C ((int)rinc_Mod_ctrl)
+  static const int wants[] = {(int)rinc_Key_right, (int)rinc_Key_right | C, (int)rinc_Key_left | S, (int)rinc_Key_delete | S | C, 9 | S, 8 | C,
+                              'z' | C | S, ' ' | C, '/' | C, 'k' | C | S, 's' | C, '/' | C, 'z' | C, (int)rinc_Key_f1 + 1, ((int)rinc_Key_f1 + 1) | S,
+                              (int)rinc_Key_f1 + 4, (int)rinc_Key_f1 + 11, 'h' | C, 8, 233, 20013, 'a', 13, ' ' | C};
+#undef S
+#undef C
+  static char want[512];
   const char *p;
+  { size_t w; int n = 0; for (w = 0; w < sizeof wants / sizeof wants[0]; w++) n += snprintf(want + n, sizeof want - (size_t)n, "%d\n", wants[w]); }
   if (rinc_start(&vm, space, sizeof space, put) || rinc_compile(&vm, space, sizeof space, app, sizeof app - 1)) {
     printf("FAIL: %s\n", rio_error(&vm));
     return 1;
@@ -114,7 +125,9 @@ int main(void) {
     for (f = 0; f < 60; f++) rinc_systemKey(0, 0, 0, 0);
     if (rio_run(&vm)) { printf("FAIL: %s\n", rio_error(&vm)); return 1; }
     for (p = out; *p; p++) if (*p == '\r') memmove((char *)p, p + 1, strlen(p));
-    if (strcmp(out, "65\n866\n896\n99\n")) { printf("FAIL: locked keys gave\n%s", out); return 1; } /* (Shift and Ctrl locked, b: 'b' + 512 + 256) */
+    { char lockedWant[64]; /* (Shift locked, a: A; Shift and Ctrl locked, b: 'b' with both, and left with both; then c, as typed) */
+      snprintf(lockedWant, sizeof lockedWant, "65\n%d\n%d\n99\n", 'b' | rinc_Mod_ctrl | rinc_Mod_shift, (int)rinc_Key_left | rinc_Mod_ctrl | rinc_Mod_shift);
+      if (strcmp(out, lockedWant)) { printf("FAIL: locked keys gave\n%swanted\n%s", out, lockedWant); return 1; } }
     if (rinc_overlayOn) { printf("FAIL: the overlay stays with no locks\n"); return 1; }
   }
   { /* recent apps: started a, then b. Sys+Tab, then Enter: a. Sys+Q (in b): back to a, b forgotten. Sys+M:
@@ -173,7 +186,8 @@ int main(void) {
     rinc_buttons = 0; rinc_gameFrame(&vm);
     rinc_buttons = rinc_Button_lb; rinc_gameFrame(&vm);
     for (p = out; *p; p++) if (*p == '\r') memmove((char *)p, p + 1, strlen(p));
-    if (strcmp(out, "9\n265\n")) { printf("FAIL: RB and LB typed\n%s", out); return 1; }
+    { char rbWant[32]; snprintf(rbWant, sizeof rbWant, "9\n%d\n", 9 | rinc_Mod_shift);
+      if (strcmp(out, rbWant)) { printf("FAIL: RB and LB typed\n%s", out); return 1; } }
   }
   { /* the pointer (pc.pointerState): a mouse moves and shows it, typing hides it; in pointer mode, the left
        stick moves it (and isn't the arrows), A clicks, and the wheel's steps add up (a step a frame, the

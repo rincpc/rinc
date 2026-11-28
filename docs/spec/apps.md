@@ -660,7 +660,7 @@ end
 |---|---|
 | `label` | what it does (38 characters show) |
 | `keys` | its keys, as shown at the right ("" for none; 11 characters show) |
-| `key` | what picking it types: the key, as `pc.key()` gives it next (before anything typed after), so a command is just its key; or `4096 + n`, a command of the app's own with no key |
+| `key` | what picking it types: the key, as `pc.key()` gives it next (before anything typed after), so a command is just its key; or `pc.COMMAND + n`, a command of the app's own with no key |
 
 Up to 56 of an app's are listed. A key or button still held as the list closes isn't the app's until
 it's let go.

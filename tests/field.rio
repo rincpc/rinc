@@ -1,12 +1,12 @@
 # pc.Field: a line of text edited as a text box is (pc.rio): typing, Backspace and Delete, by words with
 # Ctrl, the arrows, Home and End, selecting with Shift, Ctrl+A, and typing in place of what's selected
-LEFT :: 128
-RIGHT :: 129
-HOME :: 132
-END :: 133
-DELETE :: 134
-SHIFT :: 256
-CTRL :: 512
+LEFT :: pc.LEFT
+RIGHT :: pc.RIGHT
+HOME :: pc.HOME
+END :: pc.END
+DELETE :: pc.DELETE
+SHIFT :: pc.SHIFT
+CTRL :: pc.CTRL
 room: Blob[..12]
 f := pc.Field{text = room}
 keys :: proc(s: String)

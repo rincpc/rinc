@@ -2,7 +2,7 @@
 # the list, its keys, then what the menu (Space) offers for what's picked; viewing a file, moving through
 # it (part of files.rio, included there, in order: the names it uses are declared before it)
 
-ACT :: 4096           # (a command of its own: 4096 + one of the menu's, on what's picked)
+ACT :: pc.COMMAND     # (a command of its own: pc.COMMAND + one of the menu's, on what's picked)
 LIST_KEYS :: 16
 listKeys := [LIST_KEYS]pc.Command{
   {label = "Open what's picked", keys = "Enter", key = pc.ENTER},
@@ -30,7 +30,7 @@ viewKeys := [5]pc.Command{
   {label = "The start", keys = "Home", key = pc.HOME},
   {label = "The end", keys = "End", key = pc.END},
 }
-# one of the menu's, from the command list (4096 + its id), on what's picked: as its letter would
+# one of the menu's, from the command list (pc.COMMAND + its id), on what's picked: as its letter would
 actOn :: proc(id: Int)
   k := picked()
   if picking or not fillItems(k)

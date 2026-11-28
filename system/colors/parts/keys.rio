@@ -1,6 +1,6 @@
 # Colors: being called, the stash, and keys, buttons and the pointer (part of colors.rio, included there, in order: the names it uses are declared before it)
 
-SHIFT_TAB :: 265      # (Tab with the Shift bit, 256)
+SHIFT_TAB :: pc.TAB | pc.SHIFT
 
 # ---------------------------------------------------------------- called, and the stash
 
@@ -73,7 +73,7 @@ end
 # an arrow typed but not held as a button (a terminal's, say): the buttons, below, take the rest
 key :: proc(c: Int)
   k := pc.keyBase(c)
-  if c < 1024 and k >= pc.LEFT and k <= pc.DOWN and pc.btn(pc.keyButton(k)) == 0
+  if c & pc.ALT == 0 and k >= pc.LEFT and k <= pc.DOWN and pc.btn(pc.keyButton(k)) == 0
     switch k
     case pc.LEFT
       move({-1, 0})

@@ -22,7 +22,7 @@ end
 
 # every command, for the system's list (Sys+P, or Ctrl+Shift+P here): each the key it is, as typed
 COMMANDS :: 26
-NUMBERS_COMMAND :: 4096 # (one of its own, with no key: line numbers, shown or not)
+NUMBERS_COMMAND :: pc.COMMAND # (one of its own, with no key: line numbers, shown or not)
 commands := [COMMANDS]pc.Command{
   {label = "Open a file", keys = "^O", key = 'o' | pc.CTRL},
   {label = "The file before this one", keys = "^Tab", key = pc.TAB | pc.CTRL},

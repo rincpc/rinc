@@ -180,7 +180,7 @@ update* :: proc()
       start()
     case c == pc.ENTER | pc.CTRL # Ctrl+Enter
       edit()
-    case c & 255 >= 132 and c & 255 <= 136 and c & 255 != 134 and nshown > 0 # Home, End, Page Up, Page Down
+    case c & ~pc.MODS >= pc.HOME and c & ~pc.MODS <= pc.PAGE_DOWN and c & ~pc.MODS != pc.DELETE and nshown > 0 # Home, End, Page Up, Page Down
       k := pc.keyBase(c)
       if k == pc.HOME
         pick = 0

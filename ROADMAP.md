@@ -20,6 +20,9 @@ app is a Rio program.
   6-pixel columns (cursors, columns and cutting text to fit stay simple), and apps ask `pc` for the cell
   (`pc.textCell()`, say: 6x9 now) instead of assuming 6 and 9, so a taller cell (6x12) changes only
   rows. Wide characters (CJK) take two columns, so measuring is counting columns, not pixels.
+- Text past ASCII, typed and shown: key() gives any character now (2026-11-28), but the editor, pc.Field
+  and the fonts are ASCII's; with the UI library's text field and UTF-8 printing (above), they take it
+  (a cursor that steps by characters, columns as characters).
 - Points and rects, to discuss: a `pc.Point` (a struct of x and y, or `[2]Float`) and a `pc.Rect` (two
   points, or a point and a size) used across `pc` (rect, blit's source, clipping, hit tests) and kept by
   apps as values, if they're not much slower, since they could make drawing code easier to write and
@@ -32,7 +35,10 @@ app is a Rio program.
   too: pc.pointerState(); and apps' files, by the library appfiles; the app list,
   pc.apps(out)); keys by name (2026-11-28: pc.ENTER, pc.UP, pc.CTRL and the rest), and Ctrl with a letter
   as the letter with Ctrl's bit ('s' | pc.CTRL, not 19: a terminal's bytes read so; pc.keyBase for an app's
-  key switch); 2. maybe the UI library first, if it helps (the user, 2026-11-24): the text
+  key switch); then text past ASCII in key() itself (2026-11-28): characters as code points, in order with
+  the keys (é 233), the keys that type none from 0x110000 (pc.LEFT on), the modifiers bits 22 to 24 (pc.MODS),
+  commands from bit 25 (pc.COMMAND); typing's UTF-8 read on every Rinc, AltGr's text as text; the board's
+  keyboard is still US (layouts: the board's tables, and maybe keys by place, pc.keyAt, for games); 2. maybe the UI library first, if it helps (the user, 2026-11-24): the text
   field helper and the notice box folded into it; then the system and studio apps' UI cleaned up on it
   (plans/consistency.md: extremely
   clear for new users, extremely consistent, still very efficient for experienced ones); 3. more on

@@ -867,12 +867,12 @@ static void rinc_hostTextSize(rio_Vm *v, rio_Val *a) {
   a[0].i = size[0]; a[1].i = size[1];
 }
 /* key() -> Int: the next key typed, or -1 when there's none waiting (docs/spec/input.md#typed-text):
-   printable ASCII, 13 Enter, 8 Backspace, 9 Tab, 27 Esc, Ctrl+letter as 1-26, and editing keys as
-   rinc_Key_*; the keys that aren't characters with the modifiers held (rinc_Mod_*). The keys also press
+   text typed, a character (its code point) at a time, 13 Enter, 8 Backspace, 9 Tab, 27 Esc, the keys that
+   type none as rinc_Key_* and Ctrl+letter as the letter, each with the modifiers held (rinc_Mod_*). The keys also press
    buttons as they're held: an app reads whichever it wants. A nested session (pc.rioStart) has a queue
    of its own, which its app fills with pc.rioType */
 #define rinc_TEXT_CAP 64
-typedef struct { uint16_t q[rinc_TEXT_CAP]; int head, tail, esc, escn, escp[3], event; } rinc_Text;
+typedef struct { int32_t q[rinc_TEXT_CAP]; int head, tail, esc, escn, escp[3], event, utf, utfMore; } rinc_Text; /* (utf: a character's bits so far, utfMore bytes to come) */
 static rinc_Text rinc_typed, rinc_nestTyped;
 /* the modifiers locked (tapped twice: rinc_systemKey), as rinc_Mod_* bits; what they do to a key typed:
    Shift capitalizes letters, Ctrl makes a letter Ctrl+letter, and on a key that isn't a character each
@@ -885,15 +885,15 @@ static int rinc_locked(int c) {
     if (rinc_locks & rinc_Mod_ctrl) return lowered | rinc_locks; /* (Ctrl locked: the letter with Ctrl, as Ctrl held gives it) */
     return rinc_locks & rinc_Mod_shift ? lowered - 32 : c;
   }
-  if (c >= 32 && c < 127) return c; /* (other characters: as typed) */
-  if ((c & 255) == 13 || (c & 255) == 8) return c | (rinc_locks & ~rinc_Mod_shift);
+  if (c >= 32 && c < rinc_Key_base) return c; /* (other characters: as typed) */
+  if ((c & rinc_KEY_MASK) == 13 || (c & rinc_KEY_MASK) == 8) return c | (rinc_locks & ~rinc_Mod_shift);
   return c | rinc_locks;
 }
 static int rinc_pointerOn; /* (the pointer's, below) */
 static void rinc_queue(rinc_Text *t, int c) {
   int next = (t->head + 1) % rinc_TEXT_CAP;
   if (t == &rinc_typed) { c = rinc_locked(c); rinc_pointerOn = rinc_pointerOnScreen = 0; } /* (typing hides the pointer) */
-  if (next != t->tail) { t->q[t->head] = (uint16_t)c; t->head = next; }
+  if (next != t->tail) { t->q[t->head] = c; t->head = next; }
 }
 static int rinc_dequeue(rinc_Text *t) {
   int c;
@@ -954,6 +954,14 @@ void rinc_textPush(int c) {
     if (c) rinc_queue(t, c | mods);
     return;
   }
+  if (c >= 0x80) { /* (UTF-8: a character's bytes, put together; one that isn't, dropped) */
+    if (c >= 0xC0 && c < 0xF8) { t->utfMore = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : 1; t->utf = c & (0x3F >> t->utfMore); return; }
+    if (c < 0xC0 && t->utfMore) { t->utf = t->utf << 6 | (c & 0x3F); if (--t->utfMore) return; c = t->utf; }
+    else { t->utfMore = 0; return; }
+    if (c >= 0xA0 && c < rinc_Key_base && (c < 0xD800 || c > 0xDFFF)) rinc_queue(t, c); /* (not C1's controls, nor half a pair) */
+    return;
+  }
+  t->utfMore = 0;
   if (c == 27) { t->esc = 1; return; }
   if (c == '\n') c = 13;
   if (c == 127) c = 8;
@@ -962,7 +970,7 @@ void rinc_textPush(int c) {
   if (c >= 1 && c <= 26 && c != 8 && c != 9 && c != 13) c = ('a' + c - 1) | rinc_Mod_ctrl; /* (Ctrl with a letter: the letter, and Ctrl) */
   if (c == 8 || c == 9 || c == 13 || (c >= 32 && c < 127) || (c & rinc_Mod_ctrl)) rinc_queue(t, c);
 }
-void rinc_textKey(int key) { rinc_typed.esc = 0; if (key > 0 && key < 2048) rinc_queue(&rinc_typed, key); }
+void rinc_textKey(int key) { rinc_typed.esc = 0; if (key > 0 && key < (rinc_Key_command << 1)) rinc_queue(&rinc_typed, key); }
 int rinc_textRoom(void) { return rinc_TEXT_CAP - 1 - (rinc_typed.head - rinc_typed.tail + rinc_TEXT_CAP) % rinc_TEXT_CAP; }
 /* apps, for home: apps(out) -> Int looks again, in storage and in the bundle, and adds a line each to out,
    its name, a tab and its description (its source's first line, the comment marker left off: "Title: what
@@ -1509,6 +1517,7 @@ static uint8_t rinc_startKeys[32];
 int rinc_keysKnown;
 void rinc_keyHold(int k, int down) {
   if (k < 0) { memset(rinc_keysHeld, 0, sizeof rinc_keysHeld); return; }
+  if (k >= rinc_Key_base && k < rinc_Key_base + 128) k = 128 + k - rinc_Key_base; /* (a named key: its place, past the characters) */
   if (k >= 'A' && k <= 'Z') k += 32;
   if (k > 255) return;
   if (down) rinc_keysHeld[k >> 3] |= (uint8_t)(1 << (k & 7));
@@ -1519,12 +1528,13 @@ static void rinc_hostKeyHeld(rio_Vm *v, rio_Val *a) {
   int k = a[0].i;
   (void)v;
   if (k >= 'A' && k <= 'Z') k += 32;
+  k = k >= rinc_Key_base && k < rinc_Key_base + 128 ? 128 + k - rinc_Key_base : k < 128 ? k : -1; /* (the table's place: see rinc_keyHold) */
   a[0].i = !rinc_keysKnown ? -1 : k < 0 || k > 255 || rinc_cmdSettle || rinc_systemHeld() ? 0 : (rinc_keysHeld[k >> 3] & ~rinc_startKeys[k >> 3]) >> (k & 7) & 1;
 }
-static void rinc_hostModsHeld(rio_Vm *v, rio_Val *a) { /* (as key() adds them: 256 Shift, 512 Ctrl, 1024 Alt, a locked one too; -1: it can't tell) */
-  int m = rinc_modsHeld, pad = rinc_pointerMode == 1 ? (rinc_axes[4] > 16000 ? 256 : 0) | (rinc_axes[5] > 16000 ? 512 : 0) : 0; /* (in a pointer app, a controller's LT is Shift, RT Ctrl) */
+static void rinc_hostModsHeld(rio_Vm *v, rio_Val *a) { /* (as key() adds them: rinc_Mod_*, a locked one too; -1: it can't tell) */
+  int m = rinc_modsHeld, pad = rinc_pointerMode == 1 ? (rinc_axes[4] > 16000 ? rinc_Mod_shift : 0) | (rinc_axes[5] > 16000 ? rinc_Mod_ctrl : 0) : 0; /* (in a pointer app, a controller's LT is Shift, RT Ctrl) */
   (void)v;
-  a[0].i = m < 0 && !pad ? -1 : (m > 0 ? (m & 1 ? 256 : 0) | (m & 2 ? 512 : 0) | (m & 4 ? 1024 : 0) : 0) | pad | rinc_locks;
+  a[0].i = m < 0 && !pad ? -1 : (m > 0 ? (m & 1 ? rinc_Mod_shift : 0) | (m & 2 ? rinc_Mod_ctrl : 0) | (m & 4 ? rinc_Mod_alt : 0) : 0) | pad | rinc_locks;
 }
 
 /* a name argument (an app's, a save file's), checked and copied: a[0], the name's address, takes the
@@ -2213,7 +2223,7 @@ static void rinc_hostRioEval(rio_Vm *v, rio_Val *a) {
   a[0].i = v != &rinc_nest && rinc_nestOn && s ? rinc_nestEval(s, a[1].u) : -1;
 }
 static void rinc_hostRioFrame(rio_Vm *v, rio_Val *a) { a[0].i = v != &rinc_nest && rinc_nestOn ? rinc_frame(&rinc_nest) : -1; }
-static void rinc_hostRioType(rio_Vm *v, rio_Val *a) { if (v != &rinc_nest && a[0].i > 0 && a[0].i < 2048) rinc_queue(&rinc_nestTyped, a[0].i); }
+static void rinc_hostRioType(rio_Vm *v, rio_Val *a) { if (v != &rinc_nest && a[0].i > 0 && a[0].i < (rinc_Key_command << 1)) rinc_queue(&rinc_nestTyped, a[0].i); }
 static void rinc_hostRioError(rio_Vm *v, rio_Val *a) {
   const char *e = rinc_nestOn || rinc_nestTried ? rio_error(&rinc_nest) : "no session (pc.rioStart starts one)";
   a[0].i = v == &rinc_nest ? 0 : rinc_addOut(v, a, e, (int)strlen(e));
@@ -3550,7 +3560,7 @@ static void rinc_cmdRun(int i) { /* (a pick: its key typed for the app, or the s
   rinc_cmdClose();
   if (key > 0) { /* (first, before anything typed after it; as it is: no lock adds to it) */
     int before = (rinc_typed.tail + rinc_TEXT_CAP - 1) % rinc_TEXT_CAP;
-    if (before != rinc_typed.head) { rinc_typed.q[before] = (uint16_t)key; rinc_typed.tail = before; }
+    if (before != rinc_typed.head) { rinc_typed.q[before] = key; rinc_typed.tail = before; }
   } else if (key < 0 && rinc_sysDo(-key, 0, 0)) rinc_launch = 1;
 }
 static void rinc_cmdMove(int by) {
@@ -3559,18 +3569,18 @@ static void rinc_cmdMove(int by) {
   if (rinc_cmdPick < 0) rinc_cmdPick = 0;
 }
 static void rinc_cmdKey(int c) {
-  int k = c & 255;
+  int k = c & rinc_KEY_MASK;
   if (c == 27) rinc_cmdClose();
   else if (k == 13) { if (rinc_cmdNShown) rinc_cmdRun(rinc_cmdShown[rinc_cmdPick]); }
   else if (k == 8) { if (rinc_cmdFilterLen) rinc_cmdFilterLen--; rinc_cmdNarrow(); }
   else if (c >= 32 && c < 127) { if (rinc_cmdFilterLen < (int)sizeof rinc_cmdFilter - 1) rinc_cmdFilter[rinc_cmdFilterLen++] = (char)c; rinc_cmdPick = 0; rinc_cmdNarrow(); }
-  else if (c < 1024 && k == 130 && !(rinc_buttons & rinc_Button_up)) rinc_cmdMove(-1); /* (an arrow typed, not held: held, it's a button, below) */
-  else if (c < 1024 && k == 131 && !(rinc_buttons & rinc_Button_down)) rinc_cmdMove(1);
-  else if (k == 9) rinc_cmdMove(c & 256 ? -1 : 1);
-  else if (k == 135) rinc_cmdMove(-(rinc_CMD_ROWS - 1));
-  else if (k == 136) rinc_cmdMove(rinc_CMD_ROWS - 1);
-  else if (k == 132) rinc_cmdMove(-rinc_cmdNShown);
-  else if (k == 133) rinc_cmdMove(rinc_cmdNShown);
+  else if (!(c & rinc_Mod_alt) && k == rinc_Key_up && !(rinc_buttons & rinc_Button_up)) rinc_cmdMove(-1); /* (an arrow typed, not held: held, it's a button, below) */
+  else if (!(c & rinc_Mod_alt) && k == rinc_Key_down && !(rinc_buttons & rinc_Button_down)) rinc_cmdMove(1);
+  else if (k == 9) rinc_cmdMove(c & rinc_Mod_shift ? -1 : 1);
+  else if (k == rinc_Key_pageUp) rinc_cmdMove(-(rinc_CMD_ROWS - 1));
+  else if (k == rinc_Key_pageDown) rinc_cmdMove(rinc_CMD_ROWS - 1);
+  else if (k == rinc_Key_home) rinc_cmdMove(-rinc_cmdNShown);
+  else if (k == rinc_Key_end) rinc_cmdMove(rinc_cmdNShown);
 }
 static void rinc_cmdBox(int x, int y, int w, int h, int c) {
   int j;

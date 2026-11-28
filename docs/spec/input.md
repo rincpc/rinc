@@ -22,7 +22,7 @@ frame. A Rinc may have no controller, or (in principle) no keyboard; the procs t
 4th, as PICO-8's `btnp` (a menu's step, held). `pc.dpad()` is the arrows held, a `[2]Int` of -1, 0 or 1
 each way (`{1, 0}`: right); `pc.dpadp()` is the arrows as `btnp` has them, one way at a time (left or
 right before up or down), for moving a step on a grid. `pc.keyButton(k)` is the button an arrow key
-from `pc.key()` is (128 to 131), so `pc.btn(pc.keyButton(k)) == 0` says it was typed (over serial,
+from `pc.key()` is (`pc.LEFT` to `pc.DOWN`), so `pc.btn(pc.keyButton(k)) == 0` says it was typed (over serial,
 say), not held.
 
 The keyboard and the controller are both player 1: a button is held if either holds it. The face
@@ -45,44 +45,43 @@ left one and 1 the right. Without a controller, or for another `i`, they're 0.
 ## Typed text
 
 `pc.key()` takes the next key typed from a queue, or gives -1 when it's empty, for text and for editing
-it:
+it, all in the order they came:
 
 | key | |
 |---|---|
-| 32 to 126 | printable ASCII, as typed |
+| a character | what's typed, a character at a time, as its code point (Unicode's number: `'a'` is 97, `'\u{E9}'` 233, `'\u{4E2D}'` 20013), after the keyboard's layout and Shift: `'A'` with Shift, `'@'` with AltGr where that types it |
 | 8, 9, 13, 27 | Backspace, Tab, Enter, Esc |
-| 128, 129, 130, 131 | left, right, up, down |
-| 132, 133, 134 | Home, End, Delete |
-| 135, 136 | Page Up, Page Down |
-| 140 to 151 | F1 to F12 (where the Rinc gets them: a browser keeps F5, F11 and F12 for itself too, and the desktop's F11 is its whole display) |
-| 4096 and up | one of the app's own commands, picked from the command list (see [its commands](apps.md#its-commands)) |
+| `pc.LEFT`, `pc.RIGHT`, `pc.UP`, `pc.DOWN` | the arrows |
+| `pc.HOME`, `pc.END`, `pc.DELETE`, `pc.PAGE_UP`, `pc.PAGE_DOWN` | the editing keys |
+| `pc.F1` + 0 to 11 | F1 to F12 (where the Rinc gets them: a browser keeps F5, F11 and F12 for itself too, and the desktop's F11 is its whole display) |
+| `pc.COMMAND` + n | one of the app's own commands, picked from the command list (see [its commands](apps.md#its-commands)) |
 
-A key that isn't a character (all but printable ASCII and Esc) also says which modifiers were held
-with it, as bits added on: 256 Shift, 512 Ctrl, 1024 Alt. Ctrl+Right is 129 + 512, Shift+Tab 9 + 256.
-Ctrl with a letter is the letter, small, with Ctrl's bit: Ctrl+S is `'s'` + 512, and Ctrl+Shift+Z `'z'` +
-512 + 256. (A terminal sends Ctrl+letter as one byte, 1 to 26, which Rinc reads so; but its Ctrl+H, Ctrl+I
-and Ctrl+M are the bytes of Backspace, Tab and Enter, so from a terminal they're those, unless it sends
-keys with their modifiers, as xterm's and kitty's ways do.) Enter and Backspace don't take Shift, as it's
-easily still held from typing. So `c & 255` is the key without its modifiers, and an app that doesn't
-care about them can use that; `pc.keyBase(c)` is the same, but keeps Ctrl on a letter (`'s'` + 512, not
-`'s'`, which is typed), for an app's switch of its keys.
+The keys that type nothing start at `pc.LEFT`, 0x110000, past Unicode's last code point, so no character
+can be one. A key that isn't a character (all but what's typed, and Esc) also says which modifiers were
+held with it, as bits added on: `pc.SHIFT`, `pc.CTRL`, `pc.ALT`, together `pc.MODS`. Ctrl+Right is `pc.RIGHT |
+pc.CTRL`, Shift+Tab `pc.TAB | pc.SHIFT`. Ctrl with a letter is the letter, small, with Ctrl's bit: Ctrl+S is
+`'s' | pc.CTRL`, and Ctrl+Shift+Z `'z' | pc.CTRL | pc.SHIFT`. Where Ctrl and Alt together are AltGr (Windows'),
+and it types a character, the character is what comes, not the key with Ctrl and Alt. (A terminal sends
+Ctrl+letter as one byte, 1 to 26, which Rinc reads so; but its Ctrl+H, Ctrl+I and Ctrl+M are the bytes of
+Backspace, Tab and Enter, so from a terminal they're those, unless it sends keys with their modifiers, as
+xterm's and kitty's ways do.) Enter and Backspace don't take Shift, as it's easily still held from typing.
+So `c & ~pc.MODS` is the key without its modifiers, and an app that doesn't care about them can use that;
+`pc.keyBase(c)` is the same, but keeps Ctrl on a letter (`'s' | pc.CTRL`, not `'s'`, which is typed), for
+an app's switch of its keys; `pc.isText(c)` says whether it's a character typed.
 
-`pc` names them, as constants: `pc.BACKSPACE`, `pc.TAB`, `pc.ENTER`, `pc.ESC`, `pc.LEFT`, `pc.RIGHT`,
-`pc.UP`, `pc.DOWN`, `pc.HOME`, `pc.END`, `pc.DELETE`, `pc.PAGE_UP`, `pc.PAGE_DOWN`, `pc.F1` (F1 to F12 are
-`pc.F1 + 0` to `11`), the modifiers `pc.SHIFT`, `pc.CTRL` and `pc.ALT`, and `pc.COMMAND`, the first of
-the app's own commands. Ctrl with a letter is a constant too, in a command list as anywhere:
+The names are constants, so a key with its modifiers is one too, in a command list as anywhere:
 
 ```rio
-log(pc.ENTER, pc.UP | pc.SHIFT, pc.RIGHT | pc.CTRL, 's' | pc.CTRL, pc.F1 + 1, pc.COMMAND + 2)
-log(pc.keyBase('s' | pc.CTRL | pc.SHIFT), pc.keyBase(pc.UP | pc.SHIFT), pc.keyBase('s'))
+log(pc.ENTER, pc.UP | pc.SHIFT == pc.UP + pc.SHIFT, 's' | pc.CTRL == pc.keyBase('s' | pc.CTRL | pc.SHIFT))
+log(pc.keyBase(pc.UP | pc.SHIFT) == pc.UP, pc.keyBase('s'), pc.isText('\u{E9}'), pc.isText(pc.UP), pc.isText('s' | pc.CTRL))
 ```
 
 ```output
-13 386 641 627 141 4098
-627 130 115
+13 true true
+true 115 true false false
 ```
 
-`pc.modsHeld() -> Int` says which modifiers are held now, with the same bits: 512 while Ctrl is down,
+`pc.modsHeld() -> Int` says which modifiers are held now, with the same bits: `pc.CTRL` while Ctrl is down,
 say, or locked (tapped twice). It's for what goes on while one's held, as the editor's Ctrl+Tab walks back through its files
 until Ctrl is let go, or the arrows held with Shift selecting. Where Rinc can't tell (in a terminal),
 it's -1. In a pointer app (`pc.Pointer.ui`, below), a controller's left trigger, held, counts as Shift

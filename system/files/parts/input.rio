@@ -44,7 +44,7 @@ menuKey :: proc(c: Int)
     move(1)
   else
     for i in 0..<itemCount
-      if c < 256 and lower(k) == KEYS[items[i]] and mode == MENU
+      if c & pc.MODS == 0 and lower(k) == KEYS[items[i]] and mode == MENU
         act(i)
       end
     end
@@ -185,13 +185,13 @@ listKey :: proc(c: Int)
   case c == pc.UP | pc.ALT # Alt+Up
     goUp()
   case k == pc.PAGE_UP
-    moveSel(-(ROWS - 1), c & 768)
+    moveSel(-(ROWS - 1), c & (pc.SHIFT | pc.CTRL))
   case k == pc.PAGE_DOWN
-    moveSel(ROWS - 1, c & 768)
+    moveSel(ROWS - 1, c & (pc.SHIFT | pc.CTRL))
   case k == pc.HOME
-    moveSel(-nshown, c & 768)
+    moveSel(-nshown, c & (pc.SHIFT | pc.CTRL))
   case k == pc.END
-    moveSel(nshown, c & 768)
+    moveSel(nshown, c & (pc.SHIFT | pc.CTRL))
   case c > 32 and c < 127 and filter.len() < 24
     ok := filter.push(c)
     narrow()
@@ -201,10 +201,10 @@ end
 
 # an arrow typed but not held as a button (a terminal's, say): the buttons, below, take the rest
 typedArrow :: proc(c: Int) -> Int
-  if c & 255 == 130 and c < 1024 and pc.btn(.up) == 0
+  if c & ~pc.MODS == pc.UP and c & pc.ALT == 0 and pc.btn(.up) == 0
     return -1
   end
-  if c & 255 == 131 and c < 1024 and pc.btn(.down) == 0
+  if c & ~pc.MODS == pc.DOWN and c & pc.ALT == 0 and pc.btn(.down) == 0
     return 1
   end
   return 0
@@ -212,7 +212,7 @@ end
 
 key :: proc(c: Int)
   if typedArrow(c) != 0 and not prompting()
-    moveSel(typedArrow(c), c & 768)
+    moveSel(typedArrow(c), c & (pc.SHIFT | pc.CTRL))
     return
   end
   if prompting()
@@ -290,7 +290,7 @@ update* :: proc()
   end
   held = bits
   if step != 0 and not prompting()
-    mods := max(pc.modsHeld(), 0) & 768 # (Shift and Ctrl held: as with the arrows typed)
+    mods := max(pc.modsHeld(), 0) & (pc.SHIFT | pc.CTRL) # (Shift and Ctrl held: as with the arrows typed)
     moveSel(step, mods)
   end
   if pressed & 4 != 0 and mode == NONE and not picking
@@ -323,7 +323,7 @@ update* :: proc()
       end
     case mode == NONE
       r := rowAt(px, py)
-      mods := max(pc.modsHeld(), 0) & 768
+      mods := max(pc.modsHeld(), 0) & (pc.SHIFT | pc.CTRL)
       if r >= 0
         if click & 2 != 0 and not picking # (the menu: on what's selected, if it's among them)
           if not marked[shown[r]]

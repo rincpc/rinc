@@ -211,7 +211,7 @@ end
 # in update, before the keys: Ctrl let go while the list showed: true, the pick to open (unless it's here)
 Recent.released* :: proc(here: String) -> Bool
   held := pc.modsHeld()
-  if held < 0 or held & 512 != 0
+  if held < 0 or held & pc.CTRL != 0
     return false
   end
   self.pick()
@@ -222,13 +222,13 @@ Recent.released* :: proc(here: String) -> Bool
 end
 # another key than Ctrl+Tab: the list closed, nothing opened (true: it was showing, and this was Esc: done)
 Recent.stop* :: proc(k: Int) -> Bool
-  if k & 255 == 9 and k & 512 != 0
+  if k & ~pc.MODS == pc.TAB and k & pc.CTRL != 0
     return false
   end
   showing := self.walking
   self.walking = false
   self.at = 0
-  return showing and k & 255 == 27
+  return showing and k & ~pc.MODS == pc.ESC
 end
 
 # the list while Ctrl's held: each file's name, then its folder (/ left off; its end, if it's long),

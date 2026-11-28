@@ -120,7 +120,7 @@ update* :: proc()
     if base == pc.ESC
       pc.done("")
     case base == pc.TAB and appCount > 0 # (Tab: the next app's log; Shift+Tab, the one before)
-      if c & 256 != 0
+      if c & pc.SHIFT != 0
         show((now + appCount - 1) % appCount)
       else
         show((now + 1) % appCount)

@@ -5,14 +5,14 @@
 # what's selected follows the pick, unless Shift or Ctrl is clipHeld (mods: pc.key's 256 Shift, 512 Ctrl):
 # Shift selects from the anchor to the pick (with Ctrl too, as well as what was), Ctrl moves the pick alone
 followPick :: proc(mods: Int)
-  if mods & 256 != 0
-    if mods & 512 == 0
+  if mods & pc.SHIFT != 0
+    if mods & pc.CTRL == 0
       clearMarks()
     end
     for i in min(anchor, pick)..=max(anchor, pick)
       setMark(shown[i], true)
     end
-  case mods & 512 == 0
+  case mods & pc.CTRL == 0
     selectOnly(pick)
   end
 end
@@ -41,7 +41,7 @@ end
 # a row clicked: alone, with Ctrl added or taken away, with Shift from the anchor
 clickRow :: proc(r: Int, mods: Int)
   pick = r
-  if mods & 512 != 0 and mods & 256 == 0
+  if mods & pc.CTRL != 0 and mods & pc.SHIFT == 0
     setMark(shown[r], not marked[shown[r]])
     anchor = r
   else

@@ -135,9 +135,12 @@ extern int16_t rinc_axes[6];
    (these, Tab, Enter, Backspace, Ctrl+letter) carries the modifiers held with it, as bits: as a
    terminal sends them, ESC [ 1 ; 5 C for Ctrl+right, ESC [ Z for Shift+Tab, ESC [ 27 ; m ; key ~
    for the rest */
-enum { rinc_Key_left = 128, rinc_Key_right, rinc_Key_up, rinc_Key_down, rinc_Key_home, rinc_Key_end, rinc_Key_delete,
-       rinc_Key_pageUp, rinc_Key_pageDown, rinc_Key_f1 = 140 /* (F1 to F12: 140 to 151) */ };
-enum { rinc_Mod_shift = 256, rinc_Mod_ctrl = 512, rinc_Mod_alt = 1024 };
+/* key() (docs/spec/input.md#typed-text): typed text as its code points (below 0x110000), the keys that type
+   none from 0x110000 (past Unicode), the modifiers held as bits 22 to 24, and an app's commands from bit 25 */
+enum { rinc_Key_base = 0x110000, rinc_Key_left = rinc_Key_base, rinc_Key_right, rinc_Key_up, rinc_Key_down, rinc_Key_home,
+       rinc_Key_end, rinc_Key_delete, rinc_Key_pageUp, rinc_Key_pageDown, rinc_Key_f1 = rinc_Key_base + 12 /* (F1 to F12) */ };
+enum { rinc_Mod_shift = 1 << 22, rinc_Mod_ctrl = 1 << 23, rinc_Mod_alt = 1 << 24, rinc_Key_command = 1 << 25 };
+#define rinc_KEY_MASK (rinc_Mod_shift - 1) /* (a key without its modifiers) */
 void rinc_textPush(int c);
 void rinc_textEsc(void);    /* the Esc key itself, for key() (the platform knows it from a terminal escape) */
 void rinc_textKey(int key); /* a key code itself (rinc_Key_*, with rinc_Mod_*), from a platform that knows the key */
