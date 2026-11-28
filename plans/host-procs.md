@@ -53,7 +53,15 @@ App list done (2026-11-28): `pc.apps(out)` adds a line each, a name, a tab and i
 whole lines as fit (Home, the console's ls and Help read them); appName and appInfo gone. 96 host procs
 left, `RINC_MAX_FFI` 100. Then (2026-11-28, the user) out of pc altogether: appfiles.list(out), in Rio, from
 pc.dir's folders and each app's first line (home from settings:home); Home and Help use it, the console's
-ls lists folders itself (appfiles.list's room didn't fit the console). 95 host procs left. Help is next.
+ls lists folders itself (appfiles.list's room didn't fit the console). 95 host procs left.
+
+Help done (2026-11-28): help texts are an area, `help:name`, read with fileRead (an app's own first, then
+storage's, else the bundle's; never written), and `dir("help:", out)` lists every name, "f name" a line.
+Help is opened by calling it, `pc.call("help", "rio/spec/statements#if")`, the topic its args (Sys+H
+calls it the same way, as Sys+O calls the log app); helps, helpRead, help and helpTopic gone. And the
+console lost load and save (the user: Edit writes apps), so its 24 KB file buffer went, and its ls uses
+appfiles.list again; a library is still tried there by typing its import. 91 host procs left (90 in pc,
+and imageLoad). Next: the sound and synth setters.
 
 ## Reasonable merges (about 9)
 

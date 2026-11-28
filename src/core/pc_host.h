@@ -177,10 +177,6 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_imageFlags_SIG "s[i]>i"
 #define pc_imageSpriteFlags_SIG "siiB>i"
 #define pc_imageFlag_SIG "ss>i"
-#define pc_helps_SIG "B>i"
-#define pc_helpRead_SIG "sB>i"
-#define pc_help_SIG "s"
-#define pc_helpTopic_SIG "B>i"
 #define pc_theme_SIG "Enum{bg,bar,text,soft,dim,faint,accent,heading,pick,select,link,error,ok,codeBg,code,punct,keyword,type,call,number,string,comment}>i"
 #define pc_boot_SIG ">i"
 #define pc_rioStart_SIG "bbs>i"
@@ -274,10 +270,6 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(imageFlags, pc_imageFlags_SIG) \
   X(imageSpriteFlags, pc_imageSpriteFlags_SIG) \
   X(imageFlag, pc_imageFlag_SIG) \
-  X(helps, pc_helps_SIG) \
-  X(helpRead, pc_helpRead_SIG) \
-  X(help, pc_help_SIG) \
-  X(helpTopic, pc_helpTopic_SIG) \
   X(theme, pc_theme_SIG) \
   X(boot, pc_boot_SIG) \
   X(rioStart, pc_rioStart_SIG) \
@@ -288,7 +280,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x49af6053u /* (rio_hashText of the source) */
+#define pc_HASH 0xf5bed912u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -702,6 +694,10 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "#                  gone at any time. Rinc keeps the app's log there, as log\n" \
   "#   settings:theme the whole Rinc's settings (/settings/theme), shared by the apps: settings:active is the\n" \
   "#                  app or project being worked on (chord, or chord+)\n" \
+  "# And help:name is a help text by its name (help:rinc/spec/apps: an app's own, chord/README; a project's,\n" \
+  "# chord+/README; Rinc's and Rio's, rinc/..., rio/...), for reading; dir(\"help:\", out) lists every one's\n" \
+  "# name, \"f name\" a line, in order. The help app, called with a name (pc.call(\"help\", \"rio/spec/statements#if\")),\n" \
+  "# opens at it, and at that heading\n" \
   "# What reads into a builder adds to what's in it, as much as fits: out.len() tells how much it holds\n" \
   "dir* :: host proc(path: String, out: Blob[..]) -> Int      # its entries, folders first, a line each (\"d name\", \"f name\"): how many, or -1\n" \
   "fileRead* :: host proc(path: String, out: Blob[..]) -> Int # its whole length, or -1\n" \
@@ -900,16 +896,6 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "imageSpriteFlags* :: host proc(path: String, w, h: Int, out: Blob[..]) -> Int\n" \
   "imageFlag* :: host proc(path: String, name: String) -> Int\n" \
   "\n" \
-  "# ---------------------------------------------------------------- help texts, for a help app: /rinc/help, and the bundle's\n" \
-  "\n" \
-  "# the help texts (Markdown): their names (paths, .md left off: rinc/spec/apps; a project's, chord+/...),\n" \
-  "# in order, added to out, each with a 10 after it, as many as fit: how many\n" \
-  "helps* :: host proc(out: Blob[..]) -> Int\n" \
-  "# a help text added to out, as much as fits (storage's, else the bundle's): its whole length, or -1 if there's none\n" \
-  "helpRead* :: host proc(name: String, out: Blob[..]) -> Int\n" \
-  "# the help app, after this frame, at a help text (and maybe a heading): help(\"rio/spec/statements#if\")\n" \
-  "help* :: host proc(topic: String)\n" \
-  "helpTopic* :: host proc(out: Blob[..]) -> Int         # for the help app: the topic it was opened at, taken (0: none)\n" \
   "\n" \
   "# the theme: a color for each role, which the system apps draw with, so they look alike and a theme (the\n" \
   "# theme setting: owner/id, a file owner/themes/id.theme.rio) changes them all. Read at each app's start\n" \

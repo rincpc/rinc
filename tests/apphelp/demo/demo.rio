@@ -1,12 +1,12 @@
 # Demo: an app with help of its own, for a test
 names: Blob[..4096]
 text: Blob[..64]
-found := pc.helps(names)
+found := pc.dir("help:", names)
 at := 0
 for k in 0..<names.len()
   if names[k] == 10
-    if names[at..<k].asString() == "demo/intro"
-      _ = pc.helpRead("demo/intro", text)
+    if names[at + 2..<k].asString() == "demo/intro" # ("f name")
+      _ = pc.fileRead("help:demo/intro", text)
       log("found", text.asString())
     end
     at = k + 1

@@ -656,9 +656,8 @@ app is a Rio program.
      docs, examples and templates: a module's name repeats at every use, so short there cuts noise,
      though other names stay long and readable.
   5. Studio: state kept per file, not per app.
-     To decide later (the user, 2026-11-14): maybe the console back to just Rio typed in (its load,
-     save and the like dropped). Its load now reads an app's parts, modules and files from its folder
-     (pc.rioStart's app), for small apps; bigger ones (tilemap's, song's) are run, not loaded.
+     Done (the user, 2026-11-28): the console's load and save dropped (Edit writes apps), and its 24 KB
+     file buffer with them; a library is still tried there by typing its import.
   6. A card's stale /rinc/lib copy shown: done (2026-11-13): after a compile, each /rinc/lib file read
      that isn't Rinc's own of that name is said, in the app's log and on the screen (tests/stalelib.py).
      And each app an island (the user): paths relative to the file that names them, not absolute ones.

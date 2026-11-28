@@ -1,8 +1,8 @@
 # Console: Rio, typed and run
 #
 # And the apps in storage. A line on its own can be a command: run (what's been typed, as a game: Esc
-# stops it), ls, load name, run name, save name, delete name, install name, active [name], home,
-# history (clear). A name with a + after it is a project's (chord+), and install name copies project
+# stops it), ls, run name, delete name, install name, active [name], home, history (clear). (Apps are
+# written in the editor; a library's tried here by typing its import: import clip.) A name with a + after it is a project's (chord+), and install name copies project
 # name+ over app name. An ordinary app (the Fruit Jam's firmware has it built in): the Rio it runs is a
 # session (pc.rioStart) in memory of its own.
 
@@ -28,8 +28,6 @@ CODE_ROW :: -1 # a row's color, for a row of typed code: colored as code
 # the session's memory, handed over to it: the typed program's code and data, and its compiler's tables
 sessionMem: Blob[147456]
 sessionTables: Blob[49152]
-file: Blob[24576]  # an app's source, loading or saving
-fileLen := 0
 logBuf: Blob[2048]
 
 # code, colored as the editor colors it: comments, strings, numbers, keywords, names with a capital
@@ -144,7 +142,7 @@ include "parts/commands.rio"
 # ---------------------------------------------------------------- frames
 
 say("Rinc console: Rio, typed and run", textColor)
-say("run, ls, load, run, save, delete, install, active name, home, history", softColor)
+say("run, ls, run name, delete name, install name, active name, home, history", softColor)
 ok := fresh()
 
 update* :: proc()
@@ -178,11 +176,7 @@ update* :: proc()
     if c < 0 or mode == .running
       break
     end
-    if mode == .saving
-      saving(c)
-    else
-      typing(c)
-    end
+    typing(c)
   end
 end
 

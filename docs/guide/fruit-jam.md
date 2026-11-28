@@ -90,7 +90,7 @@ terminal would (`save`, then Ctrl-D); and `boardplay.py` plays an app as its use
 `run`, buttons tapped and held as kitty's keyboard protocol sends them, waits) and takes screenshots,
 fetched and enlarged to look at on the PC.
 
-Apps on the card are managed from the console app with `ls`, `run`, `load`, `save`, `delete` and `home`
+Apps on the card are managed from the console app with `ls`, `run`, `delete`, `install` and `home`
 (see [the console](../spec/apps.md#the-console)). From a PC, `uv run tools/send.py apps/bounce.rio`
 sends one app and starts it, in a couple of seconds, and `--save` keeps it on the card.
 

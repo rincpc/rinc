@@ -31,13 +31,13 @@ put('projects/chord/help/README.md', '# Chord, in work\n')
 put('apps/inst/inst.rio', 'log(pc.appInstall("chord"))\n')
 put('apps/helpls/helpls.rio', '''names: Blob[..4096]
 text: Blob[..64]
-n := pc.helps(names)
+n := pc.dir("help:", names)
 at := 0
 for k in 0..<names.len()
   if names[k] == 10
-    if names[at..<k].asString() == "chord+/README"
-      _ = pc.helpRead("chord+/README", text)
-      log(names[at..<k].asString(), text.asString())
+    if names[at + 2..<k].asString() == "chord+/README" # ("f name")
+      _ = pc.fileRead("help:chord+/README", text)
+      log(names[at + 2..<k].asString(), text.asString())
     end
     at = k + 1
   end

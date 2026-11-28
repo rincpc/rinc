@@ -12,7 +12,7 @@ def put(path, text):
   with open(path, 'w', newline='') as f: f.write(text)
 put('data/apps/game/game.rio', 'update* :: proc()\nend\n')
 put('data/apps/game/help/README.md', '# game\n')
-put('data/apps/help/help.rio', 'topic: Blob[..96]\nn := pc.helpTopic(topic)\nlog("help at", topic.asString())\n')
+put('data/apps/help/help.rio', 'topic: Blob[..96]\nn := pc.args(topic)\nlog("help at", topic.asString())\n')
 r = subprocess.run([rinc, '-data', os.path.join(work, 'data'), '-app', 'game', '-frames', '20', '-type', r'\sh'], capture_output=True, text=True, timeout=60)
 out = (r.stdout + r.stderr).replace('\r', '')
 if 'help at game/README' not in out.split('\n'):

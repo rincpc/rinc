@@ -205,6 +205,9 @@ else()
   add_test(NAME app_console_struct COMMAND rinc -data ${data} -app console -frames 60
     -type "P :: struct\\na, b, c: Int\\n\\x08\\x08end\\np := P{a = 1, b = 20, c = 300}\\np.a + p.b + p.c\\n")
   set_tests_properties(app_console_struct PROPERTIES DEPENDS install PASS_REGULAR_EXPRESSION "(^|[\r\n])321[\r\n]")
+  # a library tried in the console: its import typed, its names there after (as the session's loader finds it)
+  add_test(NAME app_console_import COMMAND rinc -data ${data} -app console -frames 60 -type "import clip\\nclip.KEEP + 1\\n")
+  set_tests_properties(app_console_import PROPERTIES DEPENDS install PASS_REGULAR_EXPRESSION "(^|[\r\n])9[\r\n]")
   # the console's line editing: Ctrl+A to the line's start, Ctrl+E to its end (a terminal's bytes, 1 and 5:
   # Ctrl with a letter, as pc.key gives it, the letter with Ctrl's bit); Ctrl+C drops what's typed
   add_test(NAME app_console_keys COMMAND rinc -data ${data} -app console -frames 60
@@ -228,11 +231,11 @@ else()
   add_test(NAME own_files_project COMMAND rinc -data ${data} -app ownfiles+ -frames 1)
   set_tests_properties(own_files PROPERTIES DEPENDS own_files_setup PASS_REGULAR_EXPRESSION "own files read by relative path")
   set_tests_properties(own_files_project PROPERTIES DEPENDS own_files_project_setup PASS_REGULAR_EXPRESSION "own files read by relative path")
-  # help texts: bundled with -docs, listed and read by an app (pc.helps, helpName, helpRead); and the help app runs
+  # help texts: bundled with -docs, listed and read by an app (dir("help:"), help:name, which can't be written); and the help app runs
   set(helps ${CMAKE_CURRENT_BINARY_DIR}/helps-game${CMAKE_EXECUTABLE_SUFFIX})
   add_test(NAME export_help COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/helps.rio -docs rinc=${CMAKE_CURRENT_LIST_DIR}/docs -export ${helps})
   add_test(NAME export_help_runs COMMAND ${helps} -frames 1 -data ${CMAKE_CURRENT_BINARY_DIR}/helps-data)
-  set_tests_properties(export_help_runs PROPERTIES DEPENDS export_help PASS_REGULAR_EXPRESSION "rinc/SUMMARY true # Summary[\r\n]+true -1 -1")
+  set_tests_properties(export_help_runs PROPERTIES DEPENDS export_help PASS_REGULAR_EXPRESSION "rinc/SUMMARY true # Summary[\r\n]+true -1 -1 -1[\r\n]")
   # colors: moved over them (up, down into the hues, across, to the other half and back), then a color
   # picked with nothing waiting for it
   add_test(NAME app_colors COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/system/colors/colors.rio -frames 60
@@ -373,9 +376,6 @@ else()
     set_tests_properties(board_loop_jit PROPERTIES PASS_REGULAR_EXPRESSION "board loop: updates by 0.9 s: (54|55)[^0-9]")
     add_test(NAME board_loop_nojit COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/boardloop.rio -board -nojit -frames 60)
     set_tests_properties(board_loop_nojit PROPERTIES PASS_REGULAR_EXPRESSION "board loop: updates by 0.9 s: (18|19|20)[^0-9]")
-    # the console's load: an app's source in its session (room for a big one's code; its relative paths from its folder)
-    add_test(NAME console_load COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/consoleload.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_LIST_DIR}/system/console ${CMAKE_CURRENT_BINARY_DIR}/console-load-work)
-    set_tests_properties(console_load PROPERTIES PASS_REGULAR_EXPRESSION "console load: all came through")
     # a sprite sheet's flags in its PNG: written, and read back as records, by sprite and by name
     add_test(NAME image_flags COMMAND rinc -data ${CMAKE_CURRENT_BINARY_DIR}/image-flags-work ${CMAKE_CURRENT_LIST_DIR}/tests/imageflags.rio -frames 1)
     set_tests_properties(image_flags PROPERTIES PASS_REGULAR_EXPRESSION "image flags: all ok")

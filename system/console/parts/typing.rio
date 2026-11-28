@@ -19,8 +19,8 @@ showError :: proc()
   say(logBuf[..<n].asString(), errorColor)
 end
 
-fresh :: proc(app?: String) -> Bool # (app: whose folder its paths start in, as load gives it)
-  if pc.rioStart(sessionMem[], sessionTables[], app) != 0
+fresh :: proc() -> Bool
+  if pc.rioStart(sessionMem[], sessionTables[]) != 0
     showError()
     return false
   end
@@ -30,7 +30,7 @@ end
 # ---------------------------------------------------------------- typing
 
 Mode :: enum
-  typing, running, saving
+  typing, running
 end
 mode: Mode
 acc: Blob[..4096]  # an unfinished input's lines so far
@@ -41,7 +41,6 @@ HISTORY_MOST :: 8192
 hist: Blob[..HISTORY_MOST] # (its lines, oldest first, a newline after each)
 histCount := 0
 back := 0          # how far back up and down have gone (0: the line being typed)
-saveName: Blob[..100] # (an app, or a file of its own: chord/parts/sound.rio)
 
 blank :: proc(t: String) -> Bool
   for c in t

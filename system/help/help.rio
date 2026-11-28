@@ -1,13 +1,13 @@
 # Help: Rinc's and Rio's docs, and other help texts
 #
-# Reads the help texts a Rinc has (pc.helps: its own, rinc/..., and Rio's, rio/..., in the firmware;
+# Reads the help texts a Rinc has (dir("help:"): its own, rinc/..., and Rio's, rio/..., in the firmware;
 # more in storage, /help/name.md), rendered from Markdown: headings, lists, tables, code, and links
 # to follow. Up and down, Page Up and Down, Home and End scroll; Tab and Shift+Tab pick a link, Enter
 # follows it, Backspace or Esc (or Alt+Left) goes back and Alt+Right forward, Alt+Up goes up to the
 # contents (a set's, then all), and Ctrl+O shows all the contents. With a mouse: click a link, the
 # wheel scrolls, the right button goes back. With a controller: the d-pad scrolls (left and right, or LB
 # and RB, pick links), A follows, B goes back; or the left stick points, the right one scrolls, and A
-# clicks. Other apps open it at a text, and a heading in it, with pc.help("rio/spec/statements#if").
+# clicks. Other apps open it at a text, and a heading in it, with pc.call("help", "rio/spec/statements#if").
 
 COLS :: 52            # characters a row, 6 pixels each
 ROWS :: 24            # rows, 9 pixels each
@@ -72,10 +72,10 @@ include "parts/reading.rio"
 include "parts/moving.rio"
 include "parts/screen.rio"
 
-# where it was asked to open (pc.help), else the contents
+# where it was asked to open (called with it: pc.call("help", "rio/spec/statements#if")), else the contents
 topic: Blob[96]
 topicIn: Blob[..] = topic[0..<96]
-topicLen := min(pc.helpTopic(topicIn), 96)
+topicLen := min(pc.args(topicIn), 96)
 hash := topicLen
 for k in 0..<topicLen
   if topic[k] == '#' and hash == topicLen

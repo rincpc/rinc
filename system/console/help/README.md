@@ -29,10 +29,7 @@ A line on its own can be a command instead:
 |---|---|
 | `run` | run what's been typed as a game (its `update*` and `draw*`), until Esc |
 | `ls` | list the apps, and the projects (a + after the name: `chord+`) |
-| `load name` | app `name`'s source, into a fresh session: its parts, its modules and the files it reads, from its folder, as when it runs (`name+`: a project's). A big app (one using tilemap, say) can be more than a session has room for: `run` it instead |
 | `run name` | run app `name`, as itself |
-| `save name` | what's typed or pasted next, until Ctrl-D, becomes app `name`'s source (Ctrl-C gives up) |
-| `save name/a/file` | likewise, a file of app `name`'s own, in its folder: `save chord/parts/sound.rio` |
 | `delete name` | remove app `name` |
 | `install name` | install project `name+` as app `name` (its dev folder, its own saves and tests, stays with the project) |
 | `active`, `active name` | say which app or project is active (what the editor opens), or make `name` it |
@@ -40,3 +37,5 @@ A line on its own can be a command instead:
 | `history`, `history clear` | the last 20 lines typed, or forget them all (its file too) |
 
 Each `name` can be a project's, with its +: `run chord+` runs project `chord+`, with its own saves.
+Apps are written in the editor; a library is tried here by typing its import (`import clip`), its names
+there after.

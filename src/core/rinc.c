@@ -1287,10 +1287,8 @@ void rinc_cacheDrop(const char *name); /* (compiled apps: below) */
 /* help texts, for a help app: each app's own, in its help folder (/rinc/apps/<app>/help/..., named
    <app>/...), and those that are no app's (Rinc's and Rio's docs), in /rinc/help (named by their path
    there), and each project's (/rinc/projects/<app>/help/..., named with the +, chord+ then /...); in storage, and in the
-   bundle the same way (apps/<app>/help/..., help/...). helps(out) -> Int looks for them, and puts their
-   names in out (.md left off: rinc/spec/apps), in order, each with a 10 after it, as many as fit: how
-   many; helpRead(name, out) -> Int copies a text (from storage, else the bundle) into out, as much as
-   fits: its whole length, or -1 */
+   bundle the same way (apps/<app>/help/..., help/...). An app lists their names with dir("help:") (.md left
+   off: rinc/spec/apps; rinc_findHelps, here) and reads one as help:name (rinc_helpArea) */
 static char *rinc_helpOut; static int rinc_helpCap, rinc_helpUsed, rinc_helpCount; /* (the names, in the app's own memory) */
 static char rinc_helpDirs[16][96]; static int rinc_helpDirCount, rinc_helpDirNow; /* (folders to look through, in storage) */
 /* a help text's name: letters, digits, _, - and dots, in parts split by /, none starting with a dot (and
@@ -1378,52 +1376,6 @@ static int rinc_findHelps(char *out, int cap) {
   }
   rinc_helpOut = 0;
   return rinc_helpCount;
-}
-static void rinc_hostHelps(rio_Vm *v, rio_Val *a) {
-  rinc_Out o; int n = rinc_into(v, a, &o) ? rinc_findHelps((char *)o.end, (int)o.room) : 0;
-  rinc_outAdd(v, &o, (uint32_t)rinc_helpUsed);
-  a[0].i = n;
-}
-static void rinc_hostHelpRead(rio_Vm *v, rio_Val *a) {
-  const char *s = (const char *)rio_sliceBytes(v, a), *slash; int n = (int)a[1].u, app = 0, k; char name[64], path[128];
-  rinc_Out o; const rinc_File *f = 0;
-  a[0].i = -1; /* (after the name's read: it was there) */
-  if (!rinc_into(v, a + 2, &o)) return;
-  if (!rinc_helpNameOk(s, n)) return;
-  memcpy(name, s, (size_t)n); name[n] = 0;
-  if ((slash = strchr(name, '/'))) app = (int)(slash - name); /* (app/rest: maybe an app's own) */
-  if (app > 1 && name[app - 1] == rinc_PROJECT) { /* (a project's: in storage only) */
-    snprintf(path, sizeof path, "/rinc/projects/%.*s/help/%s.md", app - 1, name, slash + 1);
-    if (rinc_nameOk(name, app - 1, 0)) a[0].i = rinc_readOut(v, a + 2, path);
-    return;
-  }
-  for (k = 0; k < 4 && !f; k++) { /* storage: the app's, then help's; the bundle: the same */
-    if ((k == 0 || k == 2) && !(app && rinc_nameOk(name, app, 0))) continue;
-    if (k == 0) snprintf(path, sizeof path, "/rinc/apps/%.*s/help/%s.md", app, name, slash + 1);
-    else if (k == 1) snprintf(path, sizeof path, "/rinc/help/%s.md", name);
-    else if (k == 2) snprintf(path, sizeof path, "apps/%.*s/help/%s.md", app, name, slash + 1);
-    else snprintf(path, sizeof path, "help/%s.md", name);
-    if (k < 2) {
-      if (rinc_exists(path)) { a[0].i = rinc_readOut(v, a + 2, path); return; }
-    } else if ((f = rinc_bundleFile(path))) {
-      uint32_t k = f->len < o.room ? f->len : o.room;
-      memcpy(o.end, f->data, k); rinc_outAdd(v, &o, k);
-      a[0].i = (int32_t)f->len;
-    }
-  }
-}
-/* help(topic): the help app, at that help text (and #heading), after this frame; helpTopic(out) -> Int,
-   for the help app: the topic it was opened at, taken (how long; 0 for none) */
-static char rinc_helpTopicNow[96];
-static void rinc_hostHelp(rio_Vm *v, rio_Val *a) {
-  const char *s = (const char *)rio_sliceBytes(v, a); int n = (int)a[1].u;
-  if (!s || n < 0 || n >= (int)sizeof rinc_helpTopicNow) return;
-  memcpy(rinc_helpTopicNow, s, (size_t)n); rinc_helpTopicNow[n] = 0;
-  snprintf(rinc_launchName, sizeof rinc_launchName, "help"); rinc_launch = 1;
-}
-static void rinc_hostHelpTopic(rio_Vm *v, rio_Val *a) {
-  a[0].i = rinc_addOut(v, a, rinc_helpTopicNow, (int)strlen(rinc_helpTopicNow));
-  rinc_helpTopicNow[0] = 0;
 }
 /* one app calling another (docs/spec/apps.md#calling-an-app): call(name, args) starts app name (after
    this frame) with args, which it reads with args(out) -> Int (how long: 0 for none), and remembers who
@@ -1679,10 +1631,29 @@ static int rinc_area(const char *s, int n, char *out, size_t cap, int change) {
   k = n ? snprintf(out, cap, "%s/%.*s", space, n, s) : snprintf(out, cap, "%s", space);
   return k > 0 && k < (int)cap ? 1 : -1;
 }
+/* help:name, a help text by its name (docs/spec/apps.md#help-texts), as storage has it (or the bundle: a
+   read finds its files at the same paths): a project's (chord+/README), in its folder; an app's
+   (chord/README), in its own help folder, if it's there; else Rinc's own (/rinc/help/rinc/spec/apps.md).
+   Read only. 1, 0 if it isn't help:, -1 if it's help:, wrongly */
+static int rinc_helpArea(const char *s, int n, char *out, size_t cap, int change) {
+  char name[64]; const char *slash; int app = 0;
+  if (n < 5 || memcmp(s, "help:", 5)) return 0;
+  s += 5; n -= 5;
+  if (change || n < 1 || n >= (int)sizeof name || !rinc_helpNameOk(s, n)) return -1;
+  memcpy(name, s, (size_t)n); name[n] = 0;
+  if ((slash = strchr(name, '/'))) app = (int)(slash - name);
+  if (app > 1 && name[app - 1] == rinc_PROJECT) /* (a project's: in its folder) */
+    return rinc_nameOk(name, app - 1, 0) && snprintf(out, cap, "/rinc/projects/%.*s/help/%s.md", app - 1, name, slash + 1) < (int)cap ? 1 : -1;
+  if (app && rinc_nameOk(name, app, 0) && snprintf(out, cap, "/rinc/apps/%.*s/help/%s.md", app, name, slash + 1) < (int)cap &&
+      (rinc_exists(out) || rinc_bundleFile(out + 6)))
+    return 1; /* (an app's own) */
+  return snprintf(out, cap, "/rinc/help/%s.md", name) < (int)cap ? 1 : -1;
+}
 static int rinc_argPath(rio_Vm *v, rio_Val *a, char *out, int change) {
   const char *s = (const char *)rio_sliceBytes(v, a); int n = (int)a[1].u, i, own0 = 0, area;
   char own[96];
   if (s && n >= 1 && (area = rinc_area(s, n, out, 96, change))) return area > 0; /* (the app's own areas: save:best, stash:view) */
+  if (s && n >= 1 && (area = rinc_helpArea(s, n, out, 96, change))) return area > 0; /* (a help text: help:rinc/spec/apps) */
   if (s && n >= 1 && s[0] != '/') { /* (one of the app's own files, by its path in its folder: its project's, chord+, or as installed;
                                       a session's, its app's: pc.rioStart) */
     const char *app = rinc_appNow; int an = (int)strlen(app), project = rinc_appProject, k;
@@ -1766,8 +1737,34 @@ static int rinc_dirBundled(const char *path) {
   return any;
 }
 static void rinc_rootStick(const char *name, int dir, void *ud) { (void)ud; if (dir && !strcmp(name, "stick")) rinc_dirFound(name, 1, 0); } /* (/: the stick, if one's in) */
+static int rinc_findHelps(char *out, int cap); /* (help texts: below) */
 static void rinc_hostDir(rio_Vm *v, rio_Val *a) { /* (storage's entries, then the bundle's) */
-  char path[96]; int named = rinc_argPath(v, a, path, 0), listed, bundled, root = named && !strcmp(path, "/");
+  char path[96]; int named, listed, bundled, root;
+  const char *s = (const char *)rio_sliceBytes(v, a);
+  if (s && a[1].u == 5 && !memcmp(s, "help:", 5)) { /* (help:, the help texts: each name, "f name", as many whole lines as fit) */
+    rinc_Out o; int n, k, lines = 0, all, used; char *p;
+    if (!rinc_into(v, a + 2, &o)) { a[0].i = -1; return; }
+    p = (char *)o.end;
+    n = rinc_findHelps(p, (int)o.room);
+    used = rinc_helpUsed;
+    for (k = 0; k < used; k++) if (p[k] == '\n') lines++;
+    while (lines && used + 2 * lines > (int)o.room) { /* (room for each line's "f ": the last lines left out) */
+      for (k = used - 1; k > 0 && p[k - 1] != '\n'; k--) {}
+      used = k; lines--;
+    }
+    all = lines;
+    for (k = used; k > 0; lines--) { /* (each line moved on to its place, "f " before it, from the last) */
+      int start = k - 1;
+      while (start > 0 && p[start - 1] != '\n') start--;
+      memmove(p + start + 2 * lines, p + start, (size_t)(k - start));
+      p[start + 2 * lines - 2] = 'f'; p[start + 2 * lines - 1] = ' ';
+      k = start;
+    }
+    rinc_outAdd(v, &o, (uint32_t)(used + 2 * all));
+    a[0].i = n;
+    return;
+  }
+  named = rinc_argPath(v, a, path, 0); root = named && !strcmp(path, "/");
   if (root) memcpy(path, "/rinc", 6); /* (/: Rinc's own, and then the stick) */
   rinc_Out o;
   if (!rinc_into(v, a + 2, &o)) { a[0].i = -1; return; }
@@ -3002,8 +2999,9 @@ static int rinc_sysDo(int pressed, int mods, int held) {
       }
     } else if (pressed & rinc_SysKey_h) { /* this app's help, if it has any */
       if (rinc_hasHelp(rinc_appRef)) { /* (a project's own: its name with the +, then /README) */
-        snprintf(rinc_helpTopicNow, sizeof rinc_helpTopicNow, "%.33s/README", rinc_appRef);
-        snprintf(rinc_launchName, sizeof rinc_launchName, "help");
+        snprintf(rinc_launchName, sizeof rinc_launchName, "help"); /* (called, as Sys+O calls the log app: the topic its args) */
+        rinc_callArgsLen = snprintf(rinc_callArgs, sizeof rinc_callArgs, "%.33s/README", rinc_appRef);
+        rinc_calling = 1;
         go = 1;
       } else rinc_noticeSay("No help for ", rinc_appRef);
     } else if (pressed & rinc_SysKey_p) rinc_cmdWanted = 1; /* (the command list: once the app's frame can ask it for its own) */
@@ -3106,9 +3104,6 @@ int rinc_hostProcs(rio_Vm *vm) {
          rio_addFfi(vm, "pc.rect", pc_rect_SIG, rinc_hostRect) || rio_addFfi(vm, "pc.line", pc_line_SIG, rinc_hostLine) || rio_addFfi(vm, "pc.ellipse", pc_ellipse_SIG, rinc_hostEllipse) || rio_addFfi(vm, "pc.triangle", pc_triangle_SIG, rinc_hostTriangle) || rio_addFfi(vm, "pc.curve", pc_curve_SIG, rinc_hostCurve) || rio_addFfi(vm, "pc.polygon", pc_polygon_SIG, rinc_hostPolygon) || rio_addFfi(vm, "pc.path", pc_path_SIG, rinc_hostPath) || rio_addFfi(vm, "pc.transform", pc_transform_SIG, rinc_hostTransform) || rio_addFfi(vm, "pc.transformBy", pc_transformBy_SIG, rinc_hostTransformBy) || rio_addFfi(vm, "pc.blit", pc_blit_SIG, rinc_hostBlit) || rio_addFfi(vm, "pc.print", pc_print_SIG, rinc_hostPrint) || rio_addFfi(vm, "pc.textSize", pc_textSize_SIG, rinc_hostTextSize) || rio_addFfi(vm, "pc.btn", pc_btn_SIG, rinc_hostBtn) || rio_addFfi(vm, "pc.btnp", pc_btnp_SIG, rinc_hostBtnp) || rio_addFfi(vm, "pc.screen", pc_screen_SIG, rinc_hostScreen) || rio_addFfi(vm, "pc.screenSize", pc_screenSize_SIG, rinc_hostScreenSize) || rinc_audioProcs(vm) || rio_addFfi(vm, "pc.appTime", pc_appTime_SIG, rinc_hostAppTime) || rio_addFfi(vm, "pc.appTimeReset", pc_appTimeReset_SIG, rinc_hostAppTimeReset) ||
          rio_addFfi(vm, "pc.fromHex", pc_fromHex_SIG, rinc_hostFromhex) || rio_addFfi(vm, "pc.formatRio", pc_formatRio_SIG, rinc_hostFormatrio) || rio_addFfi(vm, "pc.moduleSource", pc_moduleSource_SIG, rinc_hostModulesource) || rio_addFfi(vm, "pc.stick", pc_stick_SIG, rinc_hostStick) || rio_addFfi(vm, "pc.trigger", pc_trigger_SIG, rinc_hostTrigger) ||
          rio_addFfi(vm, "pc.key", pc_key_SIG, rinc_hostKey) || rio_addFfi(vm, "pc.modsHeld", pc_modsHeld_SIG, rinc_hostModsHeld) || rio_addFfi(vm, "pc.keyHeld", pc_keyHeld_SIG, rinc_hostKeyHeld) || rio_addFfi(vm, "pc.launch", pc_launch_SIG, rinc_hostLaunch) ||
-         rio_addFfi(vm, "pc.helps", pc_helps_SIG, rinc_hostHelps) ||
-         rio_addFfi(vm, "pc.helpRead", pc_helpRead_SIG, rinc_hostHelpRead) || rio_addFfi(vm, "pc.help", pc_help_SIG, rinc_hostHelp) ||
-         rio_addFfi(vm, "pc.helpTopic", pc_helpTopic_SIG, rinc_hostHelpTopic) ||
          rio_addFfi(vm, "pc.boot", pc_boot_SIG, rinc_hostBoot) ||
          rio_addFfi(vm, "pc.theme", pc_theme_SIG, rinc_hostTheme) ||
          rio_addFfi(vm, "pc.pointer", pc_pointer_SIG, rinc_hostPointer) || rio_addFfi(vm, "pc.appInstall", pc_appInstall_SIG, rinc_hostAppInstall) ||

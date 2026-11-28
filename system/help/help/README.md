@@ -41,5 +41,5 @@ listed in the contents by that, as these docs are.
 
 ## For apps
 
-An app opens help at a text, and a heading in it, with `pc.help("rio/spec/statements#if")`. The rest of
+An app opens help at a text, and a heading in it, by calling it: `pc.call("help", "rio/spec/statements#if")`. The rest of
 what help uses is there for any app: see "Help texts", in "Apps and storage", in Rinc's docs.

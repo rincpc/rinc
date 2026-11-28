@@ -86,11 +86,17 @@ setName: Blob[..64]
 summary: Blob[..80]
 readme: Blob[..80]
 head: Blob[..80]
+helpName: Blob[..96]
+helpPath :: proc(name: String) -> String # (a help text's path, by its name: help:rinc/spec/apps)
+  helpName.clear()
+  _ = helpName.print("help:", name)
+  return helpName.asString()
+end
 
 # the set's title: its README's first line, if that's a heading, else the set's name
 addTitle :: proc()
   head.clear()
-  _ = pc.helpRead(readme.asString(), head)
+  _ = pc.fileRead(helpPath(readme.asString()), head)
   n := head.len()
   if n > 2 and head[0] == '#' and head[1] == ' '
     e := 2
@@ -129,13 +135,13 @@ end
 makeContents :: proc()
   srcLen = 0
   got: Blob[..] = names
-  found := pc.helps(got) # (each name, then 10)
+  found := pc.dir("help:", got) # (each name, a line: "f name")
   nameCount = 0
   at := 0
   for k in 0..<got.len()
     if nameCount < min(found, 128) and names[k] == '\n'
-      nameAt[nameCount] = at
-      nameLen[nameCount] = k - at
+      nameAt[nameCount] = at + 2
+      nameLen[nameCount] = k - at - 2
       nameCount += 1
       at = k + 1
     end
@@ -272,7 +278,7 @@ open :: proc(name: Blob, anchor: Blob) -> Bool
     if name[0] == '/' # (a file's path: Files, opening a .md file here)
       n = pc.fileRead(name.asString(), got)
     else
-      n = pc.helpRead(name.asString(), got)
+      n = pc.fileRead(helpPath(name.asString()), got)
     end
     if n < 0
       say("No help text there")
@@ -480,7 +486,7 @@ upName: Blob[..80]
 one: Blob[1]
 helpThere :: proc(name: String) -> Bool
   sizeOnly: Blob[..] = one[0..<0]
-  return pc.helpRead(name, sizeOnly) >= 0
+  return pc.fileRead(helpPath(name), sizeOnly) >= 0
 end
 up :: proc()
   if doc.len() == 0

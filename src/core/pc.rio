@@ -410,6 +410,10 @@ appsFor* :: host proc(ext: String, out: Blob[..]) -> Int
 #                  gone at any time. Rinc keeps the app's log there, as log
 #   settings:theme the whole Rinc's settings (/settings/theme), shared by the apps: settings:active is the
 #                  app or project being worked on (chord, or chord+)
+# And help:name is a help text by its name (help:rinc/spec/apps: an app's own, chord/README; a project's,
+# chord+/README; Rinc's and Rio's, rinc/..., rio/...), for reading; dir("help:", out) lists every one's
+# name, "f name" a line, in order. The help app, called with a name (pc.call("help", "rio/spec/statements#if")),
+# opens at it, and at that heading
 # What reads into a builder adds to what's in it, as much as fits: out.len() tells how much it holds
 dir* :: host proc(path: String, out: Blob[..]) -> Int      # its entries, folders first, a line each ("d name", "f name"): how many, or -1
 fileRead* :: host proc(path: String, out: Blob[..]) -> Int # its whole length, or -1
@@ -608,16 +612,6 @@ imageFlags* :: host proc(path: String, out: []Int) -> Int
 imageSpriteFlags* :: host proc(path: String, w, h: Int, out: Blob[..]) -> Int
 imageFlag* :: host proc(path: String, name: String) -> Int
 
-# ---------------------------------------------------------------- help texts, for a help app: /rinc/help, and the bundle's
-
-# the help texts (Markdown): their names (paths, .md left off: rinc/spec/apps; a project's, chord+/...),
-# in order, added to out, each with a 10 after it, as many as fit: how many
-helps* :: host proc(out: Blob[..]) -> Int
-# a help text added to out, as much as fits (storage's, else the bundle's): its whole length, or -1 if there's none
-helpRead* :: host proc(name: String, out: Blob[..]) -> Int
-# the help app, after this frame, at a help text (and maybe a heading): help("rio/spec/statements#if")
-help* :: host proc(topic: String)
-helpTopic* :: host proc(out: Blob[..]) -> Int         # for the help app: the topic it was opened at, taken (0: none)
 
 # the theme: a color for each role, which the system apps draw with, so they look alike and a theme (the
 # theme setting: owner/id, a file owner/themes/id.theme.rio) changes them all. Read at each app's start

@@ -684,12 +684,14 @@ text is listed by that, as the docs' tables of contents are. A project's texts a
 `/projects/<app>/help`, named with its +: `chord+/README`, which the system key with H shows
 while the project runs.
 
-| proc | |
+The file calls reach them by name, as `help:name`, like an app's own areas (see an app's own files),
+for reading only:
+
+| | |
 |---|---|
-| `pc.helps(out) -> Int` | looks again, and adds the help texts' names to `out`, in order, each with a 10 after it, as many as fit: how many |
-| `pc.helpRead(name, out) -> Int` | a text, added to `out`, as much as fits: its whole length, or -1 if there's none |
-| `pc.help(topic)` | after this frame, the help app, at that text and maybe a heading: `pc.help("rio/spec/statements#if")` |
-| `pc.helpTopic(out) -> Int` | for the help app: the topic it was opened at, taken (0: none) |
+| `pc.dir("help:", out) -> Int` | looks again, and adds every help text's name to `out`, in order, a line each (`f rinc/spec/apps`), as many whole lines as fit: how many there are |
+| `pc.fileRead("help:rinc/spec/apps", out) -> Int` | a text, added to `out`, as much as fits: its whole length, or -1 if there's none (an app's own first, then the rest: storage's, else the bundle's) |
+| `pc.call("help", "rio/spec/statements#if")` | the help app, at that text and maybe a heading (it reads the name as its args: see calling an app) |
 
 The help app shows them, and follows their links; its own help text, `help/README`, says how.
 
