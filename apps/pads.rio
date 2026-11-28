@@ -1,0 +1,44 @@
+# Pads: each player's controller, 0 to 3, its buttons and sticks, to check them all at once.
+# Player 0 is the keyboard too (the arrows, V C X Z). Start opens the command list, as always.
+
+names := [14]String{"L", "R", "U", "D", "A", "B", "X", "Y", "LB", "RB", "LS", "RS", "ST", "BK"}
+
+held :: proc(b, p: Int) -> Bool do return pc.btn(pc.Button.fromInt(b), p) == 1
+
+draw* :: proc()
+  pc.cls(1)
+  pc.print("PADS: EACH PLAYER'S BUTTONS AND STICKS", {8, 4}, 7)
+  for p in 0..<4
+    y := 18 + p * 54
+    on := 6
+    for b in 0..<14
+      if held(b, p) do on = 11
+    end
+    label: Blob[..12]
+    _ = label.print("PLAYER ", p)
+    pc.print(label.asString(), {8, y}, on)
+    for b in 0..<14
+      x := 8 + b * 22
+      box := 5
+      ink := 6
+      if held(b, p)
+        box = 11
+        ink = 0
+      end
+      pc.rect({x, y + 12}, {20, 12}, box)
+      pc.print(names[b], {x + 2, y + 13}, ink)
+    end
+    for s in 0..<2
+      x := 8 + s * 40
+      pc.rect({x, y + 27}, {21, 21}, 5)
+      sx := pc.stick(s * 2, p)
+      sy := pc.stick(s * 2 + 1, p)
+      pc.rect({x + 9 + (sx * 9.0).toInt(), y + 36 + (sy * 9.0).toInt()}, {3, 3}, 8)
+    end
+    for t in 0..<2
+      h := (pc.trigger(t, p) * 20.0).toInt()
+      pc.rect({96 + t * 8, y + 27}, {5, 21}, 5)
+      pc.rect({96 + t * 8, y + 48 - h}, {5, h}, 9)
+    end
+  end
+end

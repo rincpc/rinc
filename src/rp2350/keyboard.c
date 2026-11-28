@@ -138,6 +138,11 @@ void tuh_hid_mount_cb(uint8_t dev, uint8_t instance, uint8_t const *desc, uint16
      only the mouse: once the whole device is set up, it goes back to full reports; see
      tuh_mount_cb) */
   if (p == HID_ITF_PROTOCOL_KEYBOARD && rinc_capsLock) rinc_capsLight(dev, instance); /* (Caps Lock's on: its light too) */
+  if (p == HID_ITF_PROTOCOL_NONE) { /* (a gamepad or joystick: a player's controller) */
+    uint16_t vid = 0, pid = 0;
+    tuh_vid_pid_get(dev, &vid, &pid);
+    if (rinc_hidPadMount(dev, instance, desc, len, vid, pid)) { tuh_hid_receive_report(dev, instance); return; }
+  }
   if (p == HID_ITF_PROTOCOL_KEYBOARD || (dev < rinc_NDEV && instance < CFG_TUH_HID && rinc_consumer[dev][instance] && p != HID_ITF_PROTOCOL_MOUSE))
     tuh_hid_receive_report(dev, instance);
 }
@@ -155,10 +160,12 @@ void tuh_hid_set_protocol_complete_cb(uint8_t dev, uint8_t instance, uint8_t pro
 }
 void tuh_hid_umount_cb(uint8_t dev, uint8_t instance) {
   if (dev < rinc_NDEV && instance < CFG_TUH_HID) rinc_consumer[dev][instance] = 0;
+  rinc_hidPadGone(dev, instance);
   rinc_repeatKey = 0; memset(rinc_keysDown, 0, sizeof rinc_keysDown);
 }
 void tuh_hid_report_received_cb(uint8_t dev, uint8_t instance, uint8_t const *r, uint16_t len) {
-  if (tuh_hid_interface_protocol(dev, instance) == HID_ITF_PROTOCOL_KEYBOARD && len >= sizeof(hid_keyboard_report_t))
+  if (rinc_hidPadReport(dev, instance, r, len)) {} /* (a controller's) */
+  else if (tuh_hid_interface_protocol(dev, instance) == HID_ITF_PROTOCOL_KEYBOARD && len >= sizeof(hid_keyboard_report_t))
     rinc_report(dev, instance, (const hid_keyboard_report_t *)(const void *)r);
   else if (dev < rinc_NDEV && instance < CFG_TUH_HID && rinc_consumer[dev][instance]) rinc_consumerReport(dev, instance, r, len);
   tuh_hid_receive_report(dev, instance);
@@ -175,7 +182,8 @@ void rinc_keyboardSetup(void) {
 void rinc_keyboardStart(void) { rinc_padNotes(rinc_note); if (!tuh_inited()) tuh_init(BOARD_TUH_RHPORT); }
 
 /* what's plugged in: kept, since it happens before a serial terminal can be there to see it */
-static char rinc_events[512]; static int rinc_nevents;
+static char rinc_events[640];
+static int rinc_nevents;
 static void rinc_note(const char *fmt, unsigned a, unsigned b, unsigned c) {
   int n = snprintf(rinc_events + rinc_nevents, sizeof rinc_events - (size_t)rinc_nevents, fmt, a, b, c);
   if (n > 0 && rinc_nevents + n < (int)sizeof rinc_events) rinc_nevents += n;

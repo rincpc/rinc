@@ -457,7 +457,8 @@ static void rinc_sdlKeysHeld(const bool *k) {
    left right up down a b x y lb rb ls rs start back; and the sticks pushed all the way: lsleft lsright
    lsup lsdown, rsleft rsright rsup rsdown, and the triggers, lt rt, into rinc_axes; and keys, for pc.keyHeld:
    space enter backspace tab esc home end delete pgup pgdn, key and a letter or digit, keyq say, and the
-   arrows, as keys too): the buttons for frame i */
+   arrows, as keys too; and another player's buttons, p1 to p3 before the name: p1a, p2start): the
+   buttons for frame i */
 static const char *rinc_holding;
 static uint16_t rinc_held(int frame) {
   static const char *names[14] = {"left", "right", "up", "down", "a", "b", "x", "y", "lb", "rb", "ls", "rs", "start", "back"};
@@ -467,6 +468,7 @@ static uint16_t rinc_held(int frame) {
   const char *s = rinc_holding;
   uint16_t bits = 0;
   memset(rinc_axes, 0, 6 * sizeof rinc_axes[0]);
+  memset(rinc_playerButtons, 0, sizeof rinc_playerButtons);
   rinc_keyHold(-1, 0);
   rinc_keysKnown = 1;
   while (s && *s) {
@@ -475,6 +477,10 @@ static uint16_t rinc_held(int frame) {
     if (!*s || sscanf(s, "%11[a-z0-9] %d-%d%n", name, &first, &last, &n) != 3) break;
     s += n;
     if (frame < first || frame > last) continue;
+    if (name[0] == 'p' && name[1] >= '1' && name[1] <= '3') { /* (another player's) */
+      for (k = 0; k < 14; k++) if (!strcmp(name + 2, names[k])) rinc_playerButtons[name[1] - '0'] |= (uint16_t)(1 << k);
+      continue;
+    }
     for (k = 0; k < 14; k++)
       if (!strcmp(name, names[k])) {
         bits |= (uint16_t)(1 << k);
@@ -676,10 +682,12 @@ static void rinc_audioMore(void *ud, SDL_AudioStream *s, int more, int total) {
 }
 static double rinc_sdlNow(void) { return (double)SDL_GetTicksNS() / 1e9; }
 
-/* a controller (SDL's gamepads: Xbox and the rest), as player 1: its buttons as Rinc's, its sticks and
-   triggers into rinc_axes */
-static SDL_Gamepad *rinc_pad;
-static uint16_t rinc_readPad(void) {
+/* the controllers (SDL's gamepads: Xbox and the rest), a player's each, in the order they came (each
+   keeps its slot while it's there; a new one takes the lowest free): their buttons as Rinc's, their
+   sticks and triggers as axes. Player 0's, given back, joins the keyboard's (rinc_axes its axes); the
+   others' are rinc_playerButtons and rinc_playerAxes */
+static SDL_Gamepad *rinc_pads[rinc_PLAYERS];
+static uint16_t rinc_readOne(SDL_Gamepad *pad, int16_t *out) {
   static const struct { int sdl; uint16_t rinc; } map[] = {
     {SDL_GAMEPAD_BUTTON_DPAD_LEFT, rinc_Button_left}, {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, rinc_Button_right}, {SDL_GAMEPAD_BUTTON_DPAD_UP, rinc_Button_up},
     {SDL_GAMEPAD_BUTTON_DPAD_DOWN, rinc_Button_down}, {SDL_GAMEPAD_BUTTON_SOUTH, rinc_Button_a}, {SDL_GAMEPAD_BUTTON_EAST, rinc_Button_b},
@@ -689,10 +697,18 @@ static uint16_t rinc_readPad(void) {
   static const int axes[6] = {SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY,
     SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER};
   uint16_t b = 0; size_t i;
-  if (!rinc_pad) { memset(rinc_axes, 0, sizeof rinc_axes); return 0; }
-  for (i = 0; i < sizeof map / sizeof map[0]; i++) if (SDL_GetGamepadButton(rinc_pad, (SDL_GamepadButton)map[i].sdl)) b |= map[i].rinc;
-  for (i = 0; i < 6; i++) { int v = SDL_GetGamepadAxis(rinc_pad, (SDL_GamepadAxis)axes[i]); rinc_axes[i] = (int16_t)(v < -32767 ? -32767 : v); }
+  memset(out, 0, 6 * sizeof out[0]);
+  if (!pad) return 0;
+  for (i = 0; i < sizeof map / sizeof map[0]; i++) if (SDL_GetGamepadButton(pad, (SDL_GamepadButton)map[i].sdl)) b |= map[i].rinc;
+  for (i = 0; i < 6; i++) { int v = SDL_GetGamepadAxis(pad, (SDL_GamepadAxis)axes[i]); out[i] = (int16_t)(v < -32767 ? -32767 : v); }
   return b;
+}
+static uint16_t rinc_readPad(void) {
+  int k;
+  rinc_padsOn = 0;
+  for (k = 0; k < rinc_PLAYERS; k++) if (rinc_pads[k]) rinc_padsOn |= (uint8_t)(1 << k);
+  for (k = 1; k < rinc_PLAYERS; k++) rinc_playerButtons[k] = rinc_readOne(rinc_pads[k], rinc_playerAxes[k]);
+  return rinc_readOne(rinc_pads[0], rinc_axes);
 }
 
 static int rinc_ctrlText; /* (Ctrl+Space or Ctrl+/ just pressed: the space or / SDL may type with it isn't typed) */
@@ -762,8 +778,13 @@ static int rinc_window(const char *title) {
         }
       }
       if (e.type == SDL_EVENT_WINDOW_MOUSE_LEAVE) rinc_mouseGone(); /* (while a button's held, SDL keeps the mouse's motion coming) */
-      if (e.type == SDL_EVENT_GAMEPAD_ADDED && !rinc_pad) rinc_pad = SDL_OpenGamepad(e.gdevice.which);
-      if (e.type == SDL_EVENT_GAMEPAD_REMOVED && rinc_pad && SDL_GetGamepadID(rinc_pad) == e.gdevice.which) { SDL_CloseGamepad(rinc_pad); rinc_pad = 0; }
+      if (e.type == SDL_EVENT_GAMEPAD_ADDED) { /* (the lowest slot free) */
+        int k; for (k = 0; k < rinc_PLAYERS && rinc_pads[k]; k++) {}
+        if (k < rinc_PLAYERS) rinc_pads[k] = SDL_OpenGamepad(e.gdevice.which);
+      }
+      if (e.type == SDL_EVENT_GAMEPAD_REMOVED) {
+        int k; for (k = 0; k < rinc_PLAYERS; k++) if (rinc_pads[k] && SDL_GetGamepadID(rinc_pads[k]) == e.gdevice.which) { SDL_CloseGamepad(rinc_pads[k]); rinc_pads[k] = 0; }
+      }
     }
     k = SDL_GetKeyboardState(0);
     rinc_sdlKeysHeld(k);
@@ -776,13 +797,13 @@ static int rinc_window(const char *title) {
                                (k[SDL_SCANCODE_LALT] || k[SDL_SCANCODE_RALT] ? 4 : 0);
       for (s = 0; s < SDL_SCANCODE_COUNT; s++)
         other |= k[s] && (s < SDL_SCANCODE_LCTRL || s > SDL_SCANCODE_RGUI); /* (all but the modifiers) */
-      int keys = (k[SDL_SCANCODE_ESCAPE] || (rinc_pad && SDL_GetGamepadButton(rinc_pad, SDL_GAMEPAD_BUTTON_BACK)) ? rinc_SysKey_esc : 0) |
+      int keys = (k[SDL_SCANCODE_ESCAPE] || (rinc_pads[0] && SDL_GetGamepadButton(rinc_pads[0], SDL_GAMEPAD_BUTTON_BACK)) ? rinc_SysKey_esc : 0) |
                  (k[SDL_SCANCODE_TAB] ? rinc_SysKey_tab : 0) | (k[SDL_SCANCODE_Q] ? rinc_SysKey_q : 0) | (k[SDL_SCANCODE_P] ? rinc_SysKey_p : 0) | (k[SDL_SCANCODE_R] ? rinc_SysKey_r : 0) | (k[SDL_SCANCODE_H] ? rinc_SysKey_h : 0) | (k[SDL_SCANCODE_L] ? rinc_SysKey_l : 0) | (k[SDL_SCANCODE_O] ? rinc_SysKey_o : 0) | (k[SDL_SCANCODE_M] ? rinc_SysKey_m : 0) |
                  (k[SDL_SCANCODE_RETURN] || k[SDL_SCANCODE_KP_ENTER] ? rinc_SysKey_enter : 0) |
-                 (rinc_pad && SDL_GetGamepadButton(rinc_pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) ? rinc_SysKey_next : 0) |
-                 (rinc_pad && SDL_GetGamepadButton(rinc_pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) ? rinc_SysKey_prev : 0) |
+                 (rinc_pads[0] && SDL_GetGamepadButton(rinc_pads[0], SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) ? rinc_SysKey_next : 0) |
+                 (rinc_pads[0] && SDL_GetGamepadButton(rinc_pads[0], SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) ? rinc_SysKey_prev : 0) |
                  rinc_pointerKeys(rinc_buttons); /* (the pointer's: the arrows, V and C, the d-pad, A and B) */
-      if (rinc_systemKey(rinc_pad && SDL_GetGamepadButton(rinc_pad, SDL_GAMEPAD_BUTTON_GUIDE), mods, other, keys))
+      if (rinc_systemKey(rinc_pads[0] && SDL_GetGamepadButton(rinc_pads[0], SDL_GAMEPAD_BUTTON_GUIDE), mods, other, keys))
         rinc_launch = 1; /* (to rinc_launchName) */
       if (rinc_fullscreen != fullscreen) { /* (Sys+Enter, F11) */
         SDL_SetWindowFullscreen(w, (fullscreen = rinc_fullscreen) != 0);
@@ -798,7 +819,7 @@ static int rinc_window(const char *title) {
           SDL_SetWindowMouseRect(w, &mouseRect);
         }
       }
-      if (rinc_systemHeld()) rinc_buttons = 0; /* (a system combination: not the app's) */
+      if (rinc_systemHeld()) { rinc_buttons = 0; memset(rinc_playerButtons, 0, sizeof rinc_playerButtons); } /* (a system combination: not the app's) */
     }
     while (rinc_game && SDL_GetTicksNS() >= next) { /* 60 frames a second, whatever the display's rate */
       rinc_typeMore();

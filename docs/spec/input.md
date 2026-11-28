@@ -16,7 +16,8 @@ frame. A Rinc may have no controller, or (in principle) no keyboard; the procs t
 | `.y` | Y | Z | Y |
 | `.lb`, `.rb` | LB, RB | | shoulder buttons (pressing one also types Shift+Tab or Tab: see below) |
 | `.ls`, `.rs` | LS, RS | | sticks pressed in |
-| `.start`, `.back` | Start, Back | | |
+| `.start` | Start | | Start: an app never sees it held (it opens the command list: see below) |
+| `.back` | Back | | Back, or a SNES pad's Select |
 
 `pc.btnp(b)` is 1 in the frame `b` is pressed, and again while it's held: after 15 frames, then each
 4th, as PICO-8's `btnp` (a menu's step, held). `pc.dpad()` is the arrows held, a `[2]Int` of -1, 0 or 1
@@ -25,9 +26,21 @@ right before up or down), for moving a step on a grid. `pc.keyButton(k)` is the 
 from `pc.key()` is (`pc.LEFT` to `pc.DOWN`), so `pc.btn(pc.keyButton(k)) == 0` says it was typed (over serial,
 say), not held.
 
-The keyboard and the controller are both player 1: a button is held if either holds it. The face
-buttons are named and placed as on an Xbox controller, in order of importance, so an app that needs
-one button uses A.
+The face buttons are named as on an Xbox controller, in order of importance, so an app that needs one
+button uses A; on a controller with letters of its own (a SNES pad), each is the button with its
+letter.
+
+## Players
+
+Each of these takes a player last, 0 to 3: `pc.btn(.a, 1)`, `pc.btnp(.start, 2)`, `pc.stick(0, 3)`,
+`pc.trigger(1, 1)`. Left out, it's player 0: the keyboard and the first controller, a button held if
+either holds it. Each controller is a player's as it's plugged in, the lowest number free, and keeps it
+while it's there (a notice says so: "Controller in: 1"), so unplugging one doesn't renumber the rest. A
+player with no controller, or one past 3, holds nothing.
+
+Start, any player's, opens the [command list](apps.md#its-commands), and again closes it: the app's
+pause, with the system's commands (home first) there for a controller, the app and its sound waiting
+under it. So no app sees Start: a title screen waits for A.
 
 Over serial, where a terminal sends keys only as they're typed, a developer's tool can hold buttons
 the way kitty's keyboard protocol says when keys go down and up: `ESC [ 1 ; 1 : 1 C` presses right,
@@ -40,7 +53,9 @@ another app starts is let go. So a test can play a game on a board.
 `pc.stick(i)` is a stick's position from -1 to 1: `i` 0 is the left stick's x (+ right), 1 its y
 (+ down), and 2 and 3 the right stick's. Within 0.15 of the middle it's 0, and beyond that it's rescaled
 to reach 1 at the edge, so a resting stick reads 0. `pc.trigger(i)` is a trigger from 0 to 1, `i` 0 the
-left one and 1 the right. Without a controller, or for another `i`, they're 0.
+left one and 1 the right. Without a controller, or for another `i`, they're 0. Each takes a player too
+(above). A controller with no sticks (a SNES pad, whose d-pad its maker gives as one) has none here:
+its d-pad is the arrows.
 
 ## Typed text
 

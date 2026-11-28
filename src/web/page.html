@@ -252,18 +252,31 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
   // btn: arrows, then A (V), B (C), X (X), Y (Z)
   const keys = { ArrowLeft: 1, ArrowRight: 2, ArrowUp: 4, ArrowDown: 8, KeyV: 16, KeyC: 32, KeyX: 64, KeyZ: 128 };
   let buttons = 0, next = performance.now(), wantFull = 0;
-  // a controller, in the browser's standard layout (Xbox's): its buttons as Rinc's, sticks and triggers
+  // the controllers, in the browser's standard layout (Xbox's): their buttons as Rinc's, sticks and
+  // triggers; each a player's (0 to 3), in the order they came, keeping its slot while it's there (a new
+  // one takes the lowest free). Player 0's buttons are given back, to go with the keyboard's
   const padBits = [16, 32, 64, 128, 256, 512, 0, 0, 8192, 4096, 1024, 2048, 4, 8, 1, 2];
-  const pad = { back: false, guide: false };
+  const pad = { back: false, guide: false }, slots = [null, null, null, null];
   const gamepad = () => {
-    const p = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(g => g && g.mapping === "standard");
-    pad.back = !!(p && p.buttons[8] && p.buttons[8].pressed); pad.guide = !!(p && p.buttons[16] && p.buttons[16].pressed);
-    if (!p) { ex.axes(0, 0, 0, 0, 0, 0); return 0; }
-    let b = 0;
-    p.buttons.forEach((x, i) => { if (x.pressed && padBits[i]) b |= padBits[i]; });
+    const all = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.mapping === "standard");
+    slots.forEach((at, k) => { if (at !== null && !all.some(g => g.index === at)) slots[k] = null; });
+    all.forEach(g => { if (!slots.includes(g.index)) { const k = slots.indexOf(null); if (k >= 0) slots[k] = g.index; } });
     const s = v => Math.round(Math.max(-1, Math.min(1, v || 0)) * 32767);
-    ex.axes(s(p.axes[0]), s(p.axes[1]), s(p.axes[2]), s(p.axes[3]), s(p.buttons[6] && p.buttons[6].value), s(p.buttons[7] && p.buttons[7].value));
-    return b;
+    let on = 0, first = 0;
+    pad.back = pad.guide = false;
+    slots.forEach((at, k) => {
+      const p = all.find(g => g.index === at);
+      let b = 0;
+      if (p) p.buttons.forEach((x, i) => { if (x.pressed && padBits[i]) b |= padBits[i]; });
+      const a = p ? [s(p.axes[0]), s(p.axes[1]), s(p.axes[2]), s(p.axes[3]), s(p.buttons[6] && p.buttons[6].value), s(p.buttons[7] && p.buttons[7].value)] : [0, 0, 0, 0, 0, 0];
+      if (p) on |= 1 << k;
+      if (k === 0) {
+        pad.back = !!(p && p.buttons[8] && p.buttons[8].pressed); pad.guide = !!(p && p.buttons[16] && p.buttons[16].pressed);
+        ex.axes(...a); first = b;
+      } else if (ex.player) ex.player(k, b, ...a);
+    });
+    if (ex.padsOn) ex.padsOn(on);
+    return first;
   };
   // key(): text typed, a character (its code point) at a time, and the keys that type none (editing keys,
   // Tab, Enter, Backspace, Ctrl+letter) with the modifiers held, as bits (Enter and Backspace without Shift,

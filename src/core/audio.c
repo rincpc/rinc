@@ -386,7 +386,9 @@ static void rinc_HOT rinc_mixAdpcm1(rinc_Voice *v, int n) {
 }
 static void rinc_songTick(void);
 static int rinc_tickLeft = rinc_RATE / 120; /* (frames to the song's next tick: 1/120 s) */
+volatile int rinc_audioHeld;
 void rinc_HOT rinc_audioMix(int16_t *out, int frames) {
+  if (rinc_audioHeld) { memset(out, 0, (size_t)frames * 2 * sizeof out[0]); return; } /* (held: nothing moves on) */
   while (frames > 0) {
     int n = frames < rinc_CHUNK ? frames : rinc_CHUNK, k, f;
     if (n > rinc_tickLeft) n = rinc_tickLeft; /* (a tick falls between chunks: the song's placements start on it) */

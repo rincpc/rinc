@@ -101,6 +101,9 @@ int rinc_hidShifted(int key, int shift, int capsLock) { return !shift != !(capsL
 float rinc_msSince(double t0) { return (float)((rinc_clock() - t0) * 1000.0); }
 uint16_t rinc_buttons;
 int16_t rinc_axes[6];
+uint16_t rinc_playerButtons[rinc_PLAYERS];
+int16_t rinc_playerAxes[rinc_PLAYERS][6];
+uint8_t rinc_padsOn;
 static void (*rinc_put)(const char *s, int n);
 
 static uint16_t rinc_rgb565(int r, int g, int b) { return (uint16_t)((r >> 3) << 11 | (g >> 2) << 5 | b >> 3); }
@@ -1430,7 +1433,7 @@ extern int rinc_pointerMode; /* (below) */
 uint8_t rinc_keysHeld[32];
 /* the buttons and keys held as this app started (the Enter or A that started it from home, say): not its
    till each is let go (btn, btnp, keyHeld), each frame's let go taken out */
-static uint16_t rinc_startButtons;
+static uint16_t rinc_startButtons, rinc_startOthers[rinc_PLAYERS]; /* (player 1's, then the others') */
 static uint8_t rinc_startKeys[32];
 int rinc_keysKnown;
 void rinc_keyHold(int k, int down) {
@@ -2198,12 +2201,16 @@ static void rinc_hostRioLog(rio_Vm *v, rio_Val *a) {
   a[0].i = n;
 }
 static void rinc_hostRioIndent(rio_Vm *v, rio_Val *a) { const char *s = (const char *)rio_sliceBytes(v, a); a[0].i = s ? rio_replIndent(s, a[1].u) : 0; }
-static void rinc_hostBtn(rio_Vm *v, rio_Val *a) { (void)v; a[0].i = a[0].u < 16 && !rinc_cmdSettle ? (rinc_buttons & ~rinc_startButtons) >> a[0].i & 1 : 0; }
+/* a player's index, from pc's player (0 to 3; left out, 0): -1 for none */
+static int rinc_playerAt(int32_t player) { return player >= 0 && player < rinc_PLAYERS ? player : -1; }
+static uint16_t rinc_playerHeld(int p) { return p == 0 ? (uint16_t)(rinc_buttons & ~rinc_startButtons) : (uint16_t)(rinc_playerButtons[p] & ~rinc_startOthers[p]); }
+static const int16_t *rinc_playerSticks(int p) { return p == 0 ? rinc_axes : rinc_playerAxes[p]; }
+static void rinc_hostBtn(rio_Vm *v, rio_Val *a) { int p = rinc_playerAt(a[1].i); (void)v; a[0].i = a[0].u < 16 && p >= 0 && !rinc_cmdSettle ? rinc_playerHeld(p) >> a[0].i & 1 : 0; }
 /* btnp(b) -> Int: 1 when button b was pressed this frame, and again while it's held, as PICO-8's: after
    15 frames, each 4th (rinc_heldFor: frames each has been held, counted as each frame starts) */
-static uint16_t rinc_heldFor[16];
+static uint16_t rinc_heldFor[rinc_PLAYERS][16];
 static void rinc_hostBtnp(rio_Vm *v, rio_Val *a) {
-  int h = a[0].u < 16 && !rinc_cmdSettle && !(rinc_startButtons >> a[0].i & 1) ? rinc_heldFor[a[0].i] : 0;
+  int p = rinc_playerAt(a[1].i), h = a[0].u < 16 && p >= 0 && !rinc_cmdSettle && (rinc_playerHeld(p) >> a[0].i & 1) ? rinc_heldFor[p][a[0].i] : 0;
   (void)v;
   a[0].i = h == 1 || (h >= 16 && (h - 16) % 4 == 0);
 }
@@ -2212,14 +2219,15 @@ static void rinc_hostShowCommands(rio_Vm *v, rio_Val *a) { (void)a; if (v != &ri
    0 when it's near the middle (it gets there on its own only roughly). trigger(i) -> Float: 0 left, 1
    right; 0 to 1 */
 #define rinc_DEAD 0.15f
-static float rinc_stickAt(int i) {
-  float v = (float)rinc_axes[i] / 32767.0f, m = v < 0 ? -v : v;
+static float rinc_stickOf(const int16_t *axes, int i) {
+  float v = (float)axes[i] / 32767.0f, m = v < 0 ? -v : v;
   if (m < rinc_DEAD) return 0;
   m = (m - rinc_DEAD) / (1 - rinc_DEAD);
   return v < 0 ? -(m > 1 ? 1 : m) : (m > 1 ? 1 : m);
 }
-static void rinc_hostStick(rio_Vm *v, rio_Val *a) { (void)v; a[0].f = a[0].u < 4 ? rinc_stickAt(a[0].i) : 0; }
-static void rinc_hostTrigger(rio_Vm *v, rio_Val *a) { (void)v; a[0].f = a[0].u < 2 ? (float)rinc_axes[4 + a[0].i] / 32767.0f : 0; }
+static float rinc_stickAt(int i) { return rinc_stickOf(rinc_axes, i); }
+static void rinc_hostStick(rio_Vm *v, rio_Val *a) { int p = rinc_playerAt(a[1].i); (void)v; a[0].f = a[0].u < 4 && p >= 0 ? rinc_stickOf(rinc_playerSticks(p), a[0].i) : 0; }
+static void rinc_hostTrigger(rio_Vm *v, rio_Val *a) { int p = rinc_playerAt(a[1].i); (void)v; a[0].f = a[0].u < 2 && p >= 0 ? (float)rinc_playerSticks(p)[4 + a[0].i] / 32767.0f : 0; }
 static double rinc_appEpoch; /* (pc.appTime's 0: the app's start, or its appTimeReset) */
 static void rinc_hostAppTimeReset(rio_Vm *v, rio_Val *a) { (void)v; (void)a; rinc_appEpoch = rinc_clock(); }
 static void rinc_hostAppTime(rio_Vm *v, rio_Val *a) {
@@ -3152,7 +3160,7 @@ int rinc_appBegin(rio_Vm *vm, void *space, uint32_t size, const char *name, void
   rinc_projectSaves();
   rinc_recentAdd(name);
   rinc_tmReset(); /* (a new app: plain) */
-  rinc_startButtons = rinc_buttons; memcpy(rinc_startKeys, rinc_keysHeld, sizeof rinc_startKeys); /* (what's held as it starts, the key that started it, say: not the app's, till let go) */
+  rinc_startButtons = rinc_buttons; memcpy(rinc_startOthers, rinc_playerButtons, sizeof rinc_startOthers); memcpy(rinc_startKeys, rinc_keysHeld, sizeof rinc_startKeys); /* (what's held as it starts, the key that started it, say: not the app's, till let go) */
   rinc_pointerMode = 0; rinc_scrolled[0] = rinc_scrolled[1] = 0; rinc_scrollSteps[0] = rinc_scrollSteps[1] = 0; /* (a game's, until it says) */
   return 0;
 }
@@ -3488,7 +3496,7 @@ static void rinc_cmdClose(void) {
   rinc_cmdOn = 0; rinc_cmdSettle = 1;
   if (rinc_cmdZoom) { rinc_zoomIn(rinc_cmdZoom); rinc_setZoom(rinc_cmdZoom); rinc_cmdZoom = 0; }
 }
-static void rinc_cmdReset(void) { rinc_cmdOn = 0; rinc_cmdZoom = 0; rinc_cmdWanted = 0; }
+static void rinc_cmdReset(void) { rinc_cmdOn = 0; rinc_cmdZoom = 0; rinc_cmdWanted = 0; rinc_audioHeld = 0; }
 static int rinc_cmdOpen(rio_Vm *vm) { /* (the app's, asked now: -1 if that stopped with an error) */
   int fn = rio_findProc(vm, "commandList");
   rinc_cmdAppCount = 0; rinc_cmdVm = vm;
@@ -3615,6 +3623,25 @@ void rinc_frameSummary(char *said, size_t cap) {
              (unsigned long)(rinc_updSum * 1e6 / rinc_framesTimed), (unsigned long)(rinc_updPeak * 1e6), (unsigned long)(rinc_drawSum * 1e6 / rinc_framesTimed), (unsigned long)(rinc_drawPeak * 1e6), (unsigned long)rinc_framesTimed, (unsigned long)rinc_framesSlow, (unsigned long)(rinc_gapPeak * 1e6));
   rinc_updSum = rinc_drawSum = rinc_updPeak = rinc_drawPeak = rinc_gapPeak = rinc_lastFrame = 0; rinc_framesTimed = rinc_framesSlow = 0;
 }
+/* each frame, before the app's: Start, any player's, opens the command list (or closes it: the app's
+   own pause, with Rinc's commands, Home first, there for a controller); the app doesn't get it. And a
+   notice as a controller comes or goes, with its player's number */
+static void rinc_playersFrame(void) {
+  static int wasStart; static uint8_t wasOn;
+  int p, start = (rinc_buttons & rinc_Button_start) != 0;
+  for (p = 1; p < rinc_PLAYERS; p++) start |= (rinc_playerButtons[p] & rinc_Button_start) != 0;
+  if (start && !wasStart) { if (rinc_cmdOn) rinc_cmdClose(); else rinc_cmdWanted = 1; }
+  wasStart = start;
+  rinc_buttons &= (uint16_t)~rinc_Button_start;
+  for (p = 1; p < rinc_PLAYERS; p++) rinc_playerButtons[p] &= (uint16_t)~rinc_Button_start;
+  if (rinc_padsOn != wasOn) { /* (one notice for all that changed at once: "Controllers in: 0 1", or out) */
+    uint8_t in = rinc_padsOn & ~wasOn, out = wasOn & ~rinc_padsOn, which = in ? in : out;
+    char n[16]; int k = 0, many = 0;
+    for (p = 0; p < rinc_PLAYERS; p++) if (which >> p & 1) { k += snprintf(n + k, sizeof n - (size_t)k, " %d", p); many++; }
+    rinc_noticeSay(in ? (many > 1 ? "Controllers in:" : "Controller in:") : (many > 1 ? "Controllers out:" : "Controller out:"), n);
+    wasOn = rinc_padsOn;
+  }
+}
 int rinc_frame(rio_Vm *vm) {
   int u = rio_findProc(vm, "update"), d = rio_findProc(vm, "draw");
   double t0, t1, t2;
@@ -3626,12 +3653,27 @@ int rinc_frame(rio_Vm *vm) {
     if (rinc_axes[1] < -16000) rinc_buttons |= rinc_Button_up;
     if (rinc_axes[1] > 16000) rinc_buttons |= rinc_Button_down;
   }
+  { int p; /* (the other players' too) */
+    for (p = 1; p < rinc_PLAYERS; p++) {
+      const int16_t *x = rinc_playerAxes[p];
+      rinc_playerButtons[p] |= (uint16_t)((x[0] < -16000 ? rinc_Button_left : 0) | (x[0] > 16000 ? rinc_Button_right : 0) |
+                                          (x[1] < -16000 ? rinc_Button_up : 0) | (x[1] > 16000 ? rinc_Button_down : 0));
+    }
+  }
   rinc_buttons |= rinc_typedButtons & (rinc_lettersAsButtons() ? 0xff : 15); /* (held over serial: above) */
-  if (vm != &rinc_nest) { int i; rinc_startButtons &= rinc_buttons; for (i = 0; i < 32; i++) rinc_startKeys[i] &= rinc_keysHeld[i]; }
-  if (vm != &rinc_nest) { int i; for (i = 0; i < 16; i++) rinc_heldFor[i] = rinc_buttons >> i & 1 ? (uint16_t)(rinc_heldFor[i] < 60000 ? rinc_heldFor[i] + 1 : 60000) : 0; } /* (btnp's) */
+  if (vm != &rinc_nest) rinc_playersFrame();
+  if (vm != &rinc_nest) { int i; rinc_startButtons &= rinc_buttons; for (i = 0; i < 32; i++) rinc_startKeys[i] &= rinc_keysHeld[i]; for (i = 1; i < rinc_PLAYERS; i++) rinc_startOthers[i] &= rinc_playerButtons[i]; }
+  if (vm != &rinc_nest) { /* (btnp's: each player's buttons, the frames each has been held, counted as each frame starts) */
+    int i, p;
+    for (p = 0; p < rinc_PLAYERS; p++) {
+      uint16_t b = p ? rinc_playerButtons[p] : rinc_buttons;
+      for (i = 0; i < 16; i++) rinc_heldFor[p][i] = b >> i & 1 ? (uint16_t)(rinc_heldFor[p][i] < 60000 ? rinc_heldFor[p][i] + 1 : 60000) : 0;
+    }
+  }
   if (u < 0 && d < 0) return 1;
   if (vm != &rinc_nest) { /* (the command list: while it's up, the app waits) */
     if (rinc_cmdWanted) { rinc_cmdWanted = 0; if (rinc_cmdOpen(vm)) return -1; }
+    rinc_audioHeld = rinc_cmdOn; /* (the app's sound held while the list's up, as the app is) */
     if (rinc_cmdOn) { rinc_cmdFrame(); if (rinc_shotWanted) rinc_shot(); return 0; } /* (Print Screen: the list too) */
     if (rinc_cmdSettle && !rinc_buttons && !rinc_pointerHeld) rinc_cmdSettle = 0;
   }

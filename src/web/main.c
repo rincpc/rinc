@@ -164,6 +164,7 @@ rinc_EXPORT(frame) int rinc_webFrame(int buttons, int keys) {
   if (rinc_systemKey(keys & 8, (keys & 1) | (keys & 256 ? 2 : 0) | (keys & 512 ? 4 : 0), keys & 2, sys)) rinc_launch = 1; /* (to rinc_launchName) */
   else {
     rinc_buttons = rinc_systemHeld() ? 0 : (uint16_t)buttons; /* (a system combination: not the app's) */
+    if (rinc_systemHeld()) memset(rinc_playerButtons, 0, sizeof rinc_playerButtons);
     rinc_gameFrame(&rinc_vm);
   }
   if (rinc_launch) { rinc_launch = 0; rinc_webOpen(rinc_launchName); }
@@ -233,6 +234,15 @@ rinc_EXPORT(mouseGone) void rinc_webMouseGone(void) { rinc_mouseGone(); }
 rinc_EXPORT(axes) void rinc_webAxes(int lx, int ly, int rx, int ry, int lt, int rt) {
   rinc_axes[0] = (int16_t)lx; rinc_axes[1] = (int16_t)ly; rinc_axes[2] = (int16_t)rx; rinc_axes[3] = (int16_t)ry; rinc_axes[4] = (int16_t)lt; rinc_axes[5] = (int16_t)rt;
 }
+/* another player's controller (1 to 3), before a frame: its buttons, sticks and triggers; and which
+   controllers are there (bit k player k's) */
+rinc_EXPORT(player) void rinc_webPlayer(int p, int buttons, int lx, int ly, int rx, int ry, int lt, int rt) {
+  if (p < 1 || p >= rinc_PLAYERS) return;
+  rinc_playerButtons[p] = (uint16_t)buttons;
+  rinc_playerAxes[p][0] = (int16_t)lx; rinc_playerAxes[p][1] = (int16_t)ly; rinc_playerAxes[p][2] = (int16_t)rx; rinc_playerAxes[p][3] = (int16_t)ry;
+  rinc_playerAxes[p][4] = (int16_t)lt; rinc_playerAxes[p][5] = (int16_t)rt;
+}
+rinc_EXPORT(padsOn) void rinc_webPadsOn(int on) { rinc_padsOn = (uint8_t)on; }
 /* the next frames of sound (at most 2048), as 16-bit stereo */
 rinc_EXPORT(mix) int16_t *rinc_webMix(int frames) { rinc_audioMix(rinc_sound, frames < 2048 ? frames : 2048); return rinc_sound; }
 /* the screen as RGBA bytes for a canvas (with the system overlay, while it's up) */

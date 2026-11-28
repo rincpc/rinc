@@ -638,12 +638,14 @@ frame has: the latest, and a bar for each of the last few seconds' frames, 8 pix
 
 ## Its commands
 
-The system key with P shows a list of what the app can do, over its screen: the app's own commands,
-then the system's (home, switching apps, this app's help and log, and the rest of the system key's).
+The system key with P, or a controller's Start (any player's), shows a list of what the app can do,
+over its screen: the app's own commands, then the system's (home, switching apps, this app's help and
+log, and the rest of the system key's). Start again closes it.
 An app may also show it with a key of its own (the editor's Ctrl+Shift+P), with `pc.showCommands()`.
 Typing narrows the list to the commands with that in their names; up and down (or the d-pad) move,
 Enter (a controller's A) does the one picked, as does a click on it; Esc (B), or a click outside,
-closes it. While it's up, the app waits: no `update*` or `draw*`.
+closes it. While it's up, the app waits: no `update*` or `draw*`, and its sound held, silent, till it
+closes. So it's a game's pause, its own commands (restart, options) there with the system's.
 
 An app gives its commands with `commandList*`, which Rinc asks each time the list opens, so it can say
 what makes sense then: up to 240 of them (Rinc reads them where they are, in the app's memory; past

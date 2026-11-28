@@ -40,7 +40,7 @@ endif()
 include(${RIO_DIR}/library.cmake)
 # the most host procs a vm holds, on every Rinc (rio_MAX_FFI, below; tools/web.py's too):
 # the pc test fails if rinc registers more
-set(RINC_MAX_FFI 100)
+set(RINC_MAX_FFI 90)
 # rio's fixed caps, the same on every Rinc (the Fruit Jam's, MCU-sized, but room for Rinc's host procs),
 # so an app behaves the same everywhere: its log lines and error texts as long, say
 target_compile_definitions(riocore PUBLIC rio_SMALL rio_MAX_FFI=${RINC_MAX_FFI})
@@ -335,6 +335,9 @@ else()
   if(Python3_FOUND) # apps' compiled images, cached
     add_test(NAME synth_played COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/synth.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/synth-out)
     set_tests_properties(synth_played PROPERTIES PASS_REGULAR_EXPRESSION "the synth came through")
+    # players: each one's buttons; Start, any player's, the command list, the app and its sound held under it
+    add_test(NAME players COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/players.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/players-out)
+    set_tests_properties(players PROPERTIES PASS_REGULAR_EXPRESSION "players: each their own; Start the command list")
     # a voice's rate, volume and pan (pc.soundSet), as mixed
     add_test(NAME sound_set COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/soundset.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/soundset-out)
     set_tests_properties(sound_set PROPERTIES PASS_REGULAR_EXPRESSION "soundSet: rate, volume and pan heard")

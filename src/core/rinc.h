@@ -129,6 +129,16 @@ int rinc_lettersAsButtons(void);
 /* a controller's sticks and triggers, also set by the platform: 0 left stick x, 1 its y, 2 and 3 the
    right stick's (-32767 to 32767; y is + down, as on the screen), 4 left trigger, 5 right (0 to 32767) */
 extern int16_t rinc_axes[6];
+/* players 1 to 3 (pc.btn(b, player) and the rest): their controllers' buttons and axes, as rinc_buttons'
+   and rinc_axes' (index 0 unused: player 0's are those, the keyboard's with the first controller's), set
+   by the platform before a frame. And which controllers are there: bit k player k's
+   (each keeps its number while it's plugged in; a new one takes the lowest free) */
+#define rinc_PLAYERS 4
+extern uint16_t rinc_playerButtons[rinc_PLAYERS];
+extern int16_t rinc_playerAxes[rinc_PLAYERS][6];
+extern uint8_t rinc_padsOn;
+/* the sound held, silent, where it is (while the command list is up): rinc_audioMix gives silence */
+extern volatile int rinc_audioHeld;
 /* typed text, for an app's key() (docs/spec/input.md): the platform passes what's typed, as a terminal
    sends it: printable ASCII, 13 Enter (or \n), 8 Backspace (or 127), 9 Tab, Ctrl+letter as 1-26, and
    editing keys as ESC [ sequences, which become the key codes below. A key that isn't a character
