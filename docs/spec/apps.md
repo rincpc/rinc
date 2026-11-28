@@ -84,13 +84,10 @@ again. A web page carries it in base64.
 
 | proc | |
 |---|---|
-| `pc.apps() -> Int` | looks again, in storage and in the bundle, and says how many apps there are (the first 64, by name; `home` aside) |
-| `pc.appName(i, out) -> Int` | app `i`'s name, from 0, in order of name ignoring case |
-| `pc.appInfo(i, out) -> Int` | app `i`'s description: its first line after `#` and any spaces, if it starts with `#` |
+| `pc.apps(out) -> Int` | looks again, in storage and in the bundle, and adds a line to `out` for each app (the first 64, in order of name ignoring case, each project after its app; the app asking aside, as `home` is from its own list): its name, a tab, and its description, its first line after `#` and any spaces (nothing, if it doesn't start with `#`); as many whole lines as fit. It says how many apps there are |
 | `pc.launch(name)` | after this frame, leave this app and run app `name` |
 
-`appName` and `appInfo` copy as much as fits, and give the whole length (0 for an `i` that isn't an
-app), so an app can tell when its buffer was too small.
+So a list too long for `out` is cut at a line's end, and an app can tell from how many there are.
 
 An app's source is a file, `/apps/<name>/<name>.rio`, which the file calls read and change (reading
 finds a bundled app's too). Rinc's library `appfiles` (see Rinc's library) does it by name, an app's
@@ -628,7 +625,7 @@ starts: a Rinc always starts at home).
 it's tapped again. A tap is a press of those keys alone, let go within 0.4 seconds, with the two taps of
 a lock within 0.4 seconds of each other; any other key pressed during them means no lock, so typing
 capitals or Ctrl+letter never locks anything. A locked Shift capitalizes letters, a locked Ctrl makes a
-letter Ctrl+letter, and on a key that isn't a character each adds its bit, as held ones do. Each lock
+letter Ctrl+letter (the letter with Ctrl's bit), and on a key that isn't a character each adds its bit, as held ones do. Each lock
 on shows as a badge at the bottom right (SHIFT, CTRL, ALT, SYS), over the screen, which shows through
 around them.
 

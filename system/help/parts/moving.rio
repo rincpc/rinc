@@ -76,40 +76,40 @@ pc.pointer(pc.Pointer.ui)
 update* :: proc()
   c := pc.key()
   for c >= 0
-    k := c & 255
+    k := pc.keyBase(c)
     message.clear()
     switch
-    case c == 128 | 1024 # Alt+Left, Alt+Right: back, forward; Alt+Up: up a level
+    case c == pc.LEFT | pc.ALT # Alt+Left, Alt+Right: back, forward; Alt+Up: up a level
       move(-1)
-    case c == 129 | 1024
+    case c == pc.RIGHT | pc.ALT
       move(1)
-    case c == 130 | 1024
+    case c == pc.UP | pc.ALT
       up()
-    case c == 132 | 1024 # Alt+Home: all the contents
+    case c == pc.HOME | pc.ALT # Alt+Home: all the contents
       visit(doc[0..<0], doc[0..<0])
-    case k == 130
+    case k == pc.UP
       scroll(-1)
-    case k == 131
+    case k == pc.DOWN
       scroll(1)
-    case k == 135
+    case k == pc.PAGE_UP
       scroll(-(ROWS - 1))
-    case k == 136 or (k == 32 and c < 256)
+    case k == pc.PAGE_DOWN or (k == ' ' and c < 256)
       scroll(ROWS - 1)
-    case k == 132
+    case k == pc.HOME
       top = 0
-    case k == 133
+    case k == pc.END
       scroll(rowCount)
-    case k == 9
+    case k == pc.TAB
       dir := 1
       if c & 256 != 0
         dir = -1
       end
       pickNext(dir)
-    case k == 13
+    case k == pc.ENTER
       follow()
-    case k == 8 or k == 27
+    case k == pc.BACKSPACE or k == pc.ESC
       move(-1)
-    case k == 15 # Ctrl+O
+    case k == 'o' | pc.CTRL # Ctrl+O
       visit(doc[0..<0], doc[0..<0])
     end
     c = pc.key()

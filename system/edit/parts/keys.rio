@@ -3,10 +3,10 @@
 # ---------------------------------------------------------------- keys
 
 key :: proc(k: Int)
-  base := k & 255
-  shift := k & SHIFT != 0
-  ctrl := k & CTRL != 0
-  alt := k & ALT != 0
+  base := pc.keyBase(k)
+  shift := k & pc.SHIFT != 0
+  ctrl := k & pc.CTRL != 0
+  alt := k & pc.ALT != 0
   if files.stop(k) # (another key: Ctrl+Tab's list closes, nothing opened; Esc just that)
     return
   end
@@ -21,7 +21,7 @@ key :: proc(k: Int)
     toggleNumbers()
     return
   end
-  if base != 14 and base != 15 and not (base == 9 and ctrl)
+  if base != 'n' | pc.CTRL and base != 'o' | pc.CTRL and not (base == pc.TAB and ctrl)
     confirm = 0 # (a warning stands only until the next key)
   end
   if base >= 32 and base < 127 and k < 256
@@ -29,37 +29,37 @@ key :: proc(k: Int)
     if base == 100 or base == 101
       dedent()
     end
-  case k == (32 | CTRL) # Ctrl+Space
+  case k == (' ' | pc.CTRL) # Ctrl+Space
     complete(0)
-  case k == (47 | CTRL) # Ctrl+/
+  case k == (47 | pc.CTRL) # Ctrl+/
     toggleComment()
-  case base == 13
+  case base == pc.ENTER
     enter()
-  case base == 8
+  case base == pc.BACKSPACE
     backspace(ctrl or alt)
-  case base == DELETE
+  case base == pc.DELETE
     deleteForward(ctrl or alt)
-  case base == 23 and not alt # Ctrl+W: this file closed (out of the recent list), the one before it opened
-    if modified() and confirm != 23
+  case base == 'w' | pc.CTRL and not alt # Ctrl+W: this file closed (out of the recent list), the one before it opened
+    if modified() and confirm != 'w' | pc.CTRL
       say("Unsaved changes: Ctrl+W again drops them", warnColor)
-      confirm = 23
+      confirm = 'w' | pc.CTRL
     else
       confirm = 0
       closeFile()
     end
-  case base == 9 and ctrl # Ctrl+Tab: the file before this one (Shift: the one longest ago, round them all)
-    if modified() and confirm != 9
+  case base == pc.TAB and ctrl # Ctrl+Tab: the file before this one (Shift: the one longest ago, round them all)
+    if modified() and confirm != pc.TAB
       say("Unsaved changes: Ctrl+Tab again drops them", warnColor)
-      confirm = 9
+      confirm = pc.TAB
     else
       confirm = 0
       switchRecent(shift)
     end
-  case base == 9
+  case base == pc.TAB
     tab(shift)
-  case base == 27
+  case base == pc.ESC
     anchor = cursor
-  case base == LEFT
+  case base == pc.LEFT
     if cursor != anchor and not shift and not ctrl
       moveTo(selStart(), false)
     case ctrl
@@ -68,7 +68,7 @@ key :: proc(k: Int)
       moveTo(cursor - 1, shift)
     end
     wantCol = -1
-  case base == RIGHT
+  case base == pc.RIGHT
     if cursor != anchor and not shift and not ctrl
       moveTo(selEnd(), false)
     case ctrl
@@ -77,9 +77,9 @@ key :: proc(k: Int)
       moveTo(cursor + 1, shift)
     end
     wantCol = -1
-  case base == UP or base == DOWN
+  case base == pc.UP or base == pc.DOWN
     step := 1
-    if base == UP
+    if base == pc.UP
       step = -1
     end
     if alt
@@ -89,14 +89,14 @@ key :: proc(k: Int)
     else
       moveToLine(lineOf(cursor) + step, shift)
     end
-  case base == PAGE_UP or base == PAGE_DOWN
+  case base == pc.PAGE_UP or base == pc.PAGE_DOWN
     step := ROWS - 1
-    if base == PAGE_UP
+    if base == pc.PAGE_UP
       step = -step
     end
     top = max(0, min(top + step, lineCount - 1))
     moveToLine(lineOf(cursor) + step, shift)
-  case base == HOME
+  case base == pc.HOME
     if ctrl
       moveTo(0, shift)
     else
@@ -108,33 +108,33 @@ key :: proc(k: Int)
       moveTo(p, shift)
     end
     wantCol = -1
-  case base == KEY_END
+  case base == pc.END
     if ctrl
       moveTo(textLen, shift)
     else
       moveTo(lineEnd(lineOf(cursor)), shift)
     end
     wantCol = -1
-  case base == 1 # Ctrl+A
+  case base == 'a' | pc.CTRL # Ctrl+A
     anchor = 0
     cursor = textLen
-  case base == 3
+  case base == 'c' | pc.CTRL
     copy(false)
-  case base == 24
+  case base == 'x' | pc.CTRL
     copy(true)
-  case base == 22
+  case base == 'v' | pc.CTRL
     paste()
-  case base == 26 and shift
+  case base == 'z' | pc.CTRL and shift
     redo()
-  case base == 26
+  case base == 'z' | pc.CTRL
     undo()
-  case base == 25
+  case base == 'y' | pc.CTRL
     redo()
-  case base == 11 and shift
+  case base == 'k' | pc.CTRL and shift
     deleteLines()
-  case base == 10 and shift # Ctrl+Shift+J
+  case base == 'j' | pc.CTRL and shift # Ctrl+Shift+J
     joinLines()
-  case base == 12 # Ctrl+L: the line, and the next with each again
+  case base == 'l' | pc.CTRL # Ctrl+L: the line, and the next with each again
     l := lineOf(cursor)
     if cursor != anchor and lineAt[lineOf(selEnd())] == selEnd() # (whole lines already: one more)
       l = lineOf(selEnd())
@@ -147,39 +147,39 @@ key :: proc(k: Int)
     else
       cursor = textLen
     end
-  case base == 19 and shift # Ctrl+Shift+S
+  case base == 's' | pc.CTRL and shift # Ctrl+Shift+S
     saveAs()
-  case base == 19
+  case base == 's' | pc.CTRL
     ok := save()
-  case base == 18 # Ctrl+R: save, then run its app
+  case base == 'r' | pc.CTRL # Ctrl+R: save, then run its app
     run()
-  case base == 15 # Ctrl+O
-    if modified() and confirm != 15
+  case base == 'o' | pc.CTRL # Ctrl+O
+    if modified() and confirm != 'o' | pc.CTRL
       say("Unsaved changes: Ctrl+O again drops them", warnColor)
-      confirm = 15
+      confirm = 'o' | pc.CTRL
     else
       confirm = 0
       callFiles("pick")
     end
-  case base == 16 and shift # Ctrl+Shift+P: every command
+  case base == 'p' | pc.CTRL and shift # Ctrl+Shift+P: every command
     pc.showCommands()
-  case base == 14 # Ctrl+N
-    if modified() and confirm != 14
+  case base == 'n' | pc.CTRL # Ctrl+N
+    if modified() and confirm != 'n' | pc.CTRL
       say("Unsaved changes: Ctrl+N again drops them", warnColor)
-      confirm = 14
+      confirm = 'n' | pc.CTRL
     else
       confirm = 0
       fresh()
       path.clear()
       say("New: Ctrl+S saves it, where Files says", softColor)
     end
-  case base == 6
+  case base == 'f' | pc.CTRL
     if cursor != anchor and selEnd() - selStart() <= 48 # (what's selected, to find)
       query.clear()
       _ = query.pushAll(text[selStart()..<selEnd()])
     end
     startPrompt(FIND)
-  case base == 7
+  case base == 'g' | pc.CTRL
     startPrompt(GO_TO)
   end
 end

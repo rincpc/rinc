@@ -24,31 +24,31 @@ end
 COMMANDS :: 26
 NUMBERS_COMMAND :: 4096 # (one of its own, with no key: line numbers, shown or not)
 commands := [COMMANDS]pc.Command{
-  {label = "Open a file", keys = "^O", key = 15},
-  {label = "The file before this one", keys = "^Tab", key = 9 | CTRL},
-  {label = "The file longest ago (round them all)", keys = "^Shift+Tab", key = 9 | CTRL | SHIFT},
-  {label = "Close this file (out of the recent list)", keys = "^W", key = 23},
-  {label = "Save", keys = "^S", key = 19},
-  {label = "Save as", keys = "^Shift+S", key = 19 | SHIFT},
-  {label = "Run its app", keys = "^R", key = 18},
-  {label = "New file", keys = "^N", key = 14},
-  {label = "Find", keys = "^F", key = 6},
-  {label = "Go to line", keys = "^G", key = 7},
-  {label = "Undo", keys = "^Z", key = 26},
-  {label = "Redo", keys = "^Y", key = 25},
-  {label = "Select all", keys = "^A", key = 1},
-  {label = "Select the line", keys = "^L", key = 12},
-  {label = "Cut", keys = "^X", key = 24},
-  {label = "Copy", keys = "^C", key = 3},
-  {label = "Paste", keys = "^V", key = 22},
-  {label = "Delete the lines", keys = "^Shift+K", key = 11 | SHIFT},
-  {label = "Join the lines", keys = "^Shift+J", key = 10 | SHIFT},
-  {label = "Complete the word", keys = "^Space", key = 32 | CTRL},
-  {label = "Comment the lines", keys = "^/", key = 47 | CTRL},
-  {label = "Move the lines up", keys = "Alt+Up", key = UP | ALT},
-  {label = "Move the lines down", keys = "Alt+Down", key = DOWN | ALT},
-  {label = "Indent", keys = "Tab", key = 9},
-  {label = "Outdent", keys = "Shift+Tab", key = 9 | SHIFT},
+  {label = "Open a file", keys = "^O", key = 'o' | pc.CTRL},
+  {label = "The file before this one", keys = "^Tab", key = pc.TAB | pc.CTRL},
+  {label = "The file longest ago (round them all)", keys = "^Shift+Tab", key = pc.TAB | pc.CTRL | pc.SHIFT},
+  {label = "Close this file (out of the recent list)", keys = "^W", key = 'w' | pc.CTRL},
+  {label = "Save", keys = "^S", key = 's' | pc.CTRL},
+  {label = "Save as", keys = "^Shift+S", key = 's' | pc.CTRL | pc.SHIFT},
+  {label = "Run its app", keys = "^R", key = 'r' | pc.CTRL},
+  {label = "New file", keys = "^N", key = 'n' | pc.CTRL},
+  {label = "Find", keys = "^F", key = 'f' | pc.CTRL},
+  {label = "Go to line", keys = "^G", key = 'g' | pc.CTRL},
+  {label = "Undo", keys = "^Z", key = 'z' | pc.CTRL},
+  {label = "Redo", keys = "^Y", key = 'y' | pc.CTRL},
+  {label = "Select all", keys = "^A", key = 'a' | pc.CTRL},
+  {label = "Select the line", keys = "^L", key = 'l' | pc.CTRL},
+  {label = "Cut", keys = "^X", key = 'x' | pc.CTRL},
+  {label = "Copy", keys = "^C", key = 'c' | pc.CTRL},
+  {label = "Paste", keys = "^V", key = 'v' | pc.CTRL},
+  {label = "Delete the lines", keys = "^Shift+K", key = 'k' | pc.CTRL | pc.SHIFT},
+  {label = "Join the lines", keys = "^Shift+J", key = 'j' | pc.CTRL | pc.SHIFT},
+  {label = "Complete the word", keys = "^Space", key = ' ' | pc.CTRL},
+  {label = "Comment the lines", keys = "^/", key = 47 | pc.CTRL},
+  {label = "Move the lines up", keys = "Alt+Up", key = pc.UP | pc.ALT},
+  {label = "Move the lines down", keys = "Alt+Down", key = pc.DOWN | pc.ALT},
+  {label = "Indent", keys = "Tab", key = pc.TAB},
+  {label = "Outdent", keys = "Shift+Tab", key = pc.TAB | pc.SHIFT},
   {label = "Line numbers, shown or not", keys = "", key = NUMBERS_COMMAND},
 }
 commandList* :: proc() -> []pc.Command
@@ -145,13 +145,13 @@ promptDone :: proc()
 end
 
 promptKey :: proc(k: Int)
-  if k == 27
+  if k == pc.ESC
     mode = NONE
     confirm = 0
     runAfter = false
     return
   end
-  if k == 13
+  if k == pc.ENTER
     promptDone()
     return
   end

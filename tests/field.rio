@@ -43,7 +43,7 @@ assert(f.key(LEFT | CTRL) and f.key(LEFT | CTRL | SHIFT), "Ctrl+left, Ctrl+Shift
 assert(f.cursor == 2 and f.anchor == 4, "by words")
 assert(f.key(LEFT), "left, out of a selection")
 assert(f.cursor == 2 and not f.selected(), "left: to its start")
-assert(f.key(1), "Ctrl+A")
+assert(f.key('a' | CTRL), "Ctrl+A")
 assert(f.selected() and f.anchor == 0 and f.cursor == 5, "Ctrl+A: all of it")
 keys("123456789012345") # (12 of room: the rest don't go in)
 shows("123456789012", "as much as fits")

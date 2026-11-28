@@ -882,12 +882,11 @@ static int rinc_locked(int c) {
   int lowered = c >= 'A' && c <= 'Z' ? c + 32 : c;
   if (!rinc_locks || c == 27) return c;
   if (lowered >= 'a' && lowered <= 'z' && c < 128) {
-    if (rinc_locks & rinc_Mod_ctrl) return (lowered - 'a' + 1) | (rinc_locks & (rinc_Mod_shift | rinc_Mod_alt));
+    if (rinc_locks & rinc_Mod_ctrl) return lowered | rinc_locks; /* (Ctrl locked: the letter with Ctrl, as Ctrl held gives it) */
     return rinc_locks & rinc_Mod_shift ? lowered - 32 : c;
   }
   if (c >= 32 && c < 127) return c; /* (other characters: as typed) */
   if ((c & 255) == 13 || (c & 255) == 8) return c | (rinc_locks & ~rinc_Mod_shift);
-  if ((c & 255) >= 1 && (c & 255) <= 26 && (c & 255) != 9) return c | (rinc_locks & ~rinc_Mod_ctrl); /* (Ctrl+letter says Ctrl) */
   return c | rinc_locks;
 }
 static int rinc_pointerOn; /* (the pointer's, below) */
@@ -906,7 +905,9 @@ int rinc_textMods(int shift, int ctrl, int alt) { return (shift ? rinc_Mod_shift
 /* a terminal's bytes: ESC [ (or ESC O) and a letter, or numbers and ~, is an editing key. Numbers are
    separated by ; and a key's modifiers are its second (1 + 1 Shift, 2 Alt, 4 Ctrl), as xterm sends
    them: ESC [ 1 ; 5 C is Ctrl+right, ESC [ 3 ; 2 ~ Shift+Delete, and ESC [ 27 ; m ; k ~ key k (Tab,
-   Enter, Backspace, a letter for Ctrl+letter, a space or / for Ctrl+Space or Ctrl+/) with modifiers m.
+   Enter, Backspace, a letter, a space or /) with modifiers m: Ctrl+H, Ctrl+I and Ctrl+M too, which a byte
+   alone can't tell from Backspace, Tab and Enter. A byte from 1 to 26 (but those three) is Ctrl with a
+   letter: the letter, with rinc_Mod_ctrl ('s' | Ctrl for 19).
    ESC [ Z is Shift+Tab. A NUL byte (a terminal's Ctrl+Space) is Ctrl+Space, 32 with rinc_Mod_ctrl, and
    31 (its Ctrl+/, as Ctrl+_) is Ctrl+/, 47 with it. ESC [ 57361 u is Print Screen (as kitty's keyboard
    protocol sends it): the screen saved (rinc_shotAsk), not typed. And kitty's presses and releases, a
@@ -941,9 +942,8 @@ void rinc_textPush(int c) {
     if (c == 'u') { k = n; n = 27; c = '~'; } /* (kitty's ESC [ code ; m u: as xterm's ESC [ 27 ; m ; code ~, below) */
     if (c == '~' && n == 27) { /* (xterm's modifyOtherKeys) */
       if (k >= 'A' && k <= 'Z') k += 32;
-      c = k == 9 || k == 13 || k == 32 || k == '/' ? k : k == 8 || k == 127 ? 8 : k >= 'a' && k <= 'z' && (mods & rinc_Mod_ctrl) ? k - 'a' + 1 : 0;
+      c = k == 9 || k == 13 || k == 32 || k == '/' ? k : k == 8 || k == 127 ? 8 : k >= 'a' && k <= 'z' && (mods & rinc_Mod_ctrl) ? k : 0;
       if ((c == 32 || c == '/') && !(mods & rinc_Mod_ctrl)) c = 0; /* (Ctrl+Space and Ctrl+/: 32 or 47 with Ctrl's bit, nothing else) */
-      if (c >= 1 && c <= 26 && c != 8 && c != 9 && c != 13) mods &= ~rinc_Mod_ctrl; /* (Ctrl+letter says Ctrl itself) */
     } else
       c = c == 'A' ? rinc_Key_up : c == 'B' ? rinc_Key_down : c == 'C' ? rinc_Key_right : c == 'D' ? rinc_Key_left :
           c == 'H' ? rinc_Key_home : c == 'F' ? rinc_Key_end : c == 'Z' ? 9 | rinc_Mod_shift : c != '~' ? 0 :
@@ -959,14 +959,14 @@ void rinc_textPush(int c) {
   if (c == 127) c = 8;
   if (c == 0) c = 32 | rinc_Mod_ctrl; /* (a terminal's Ctrl+Space) */
   if (c == 31) c = '/' | rinc_Mod_ctrl; /* (and its Ctrl+/, as Ctrl+_) */
-  if ((c >= 1 && c <= 26) || (c >= 32 && c < 127) || c == (32 | rinc_Mod_ctrl) || c == ('/' | rinc_Mod_ctrl)) rinc_queue(t, c);
+  if (c >= 1 && c <= 26 && c != 8 && c != 9 && c != 13) c = ('a' + c - 1) | rinc_Mod_ctrl; /* (Ctrl with a letter: the letter, and Ctrl) */
+  if (c == 8 || c == 9 || c == 13 || (c >= 32 && c < 127) || (c & rinc_Mod_ctrl)) rinc_queue(t, c);
 }
 void rinc_textKey(int key) { rinc_typed.esc = 0; if (key > 0 && key < 2048) rinc_queue(&rinc_typed, key); }
 int rinc_textRoom(void) { return rinc_TEXT_CAP - 1 - (rinc_typed.head - rinc_typed.tail + rinc_TEXT_CAP) % rinc_TEXT_CAP; }
-/* apps, for home: apps() -> Int looks again, in storage and in the bundle, and says how many (home
-   aside); appName(i, out) -> Int and appInfo(i, out) -> Int copy app i's name, or its description (its
-   source's first line, the comment marker left off: "Title: what it does"), into out, and say how long
-   it is. launch(name) asks the platform to switch to an app, after this frame */
+/* apps, for home: apps(out) -> Int looks again, in storage and in the bundle, and adds a line each to out,
+   its name, a tab and its description (its source's first line, the comment marker left off: "Title: what
+   it does"): how many (home aside). launch(name) asks the platform to switch to an app, after this frame */
 const rinc_Fs *rinc_fs;
 static const uint8_t *rinc_bundle; static int rinc_bundleCount; /* (read where it is: on the Fruit Jam, flash) */
 static char rinc_bundleStorage[33], rinc_bundleHome[33] = "home";
@@ -1276,24 +1276,39 @@ int rinc_readApp(const char *name, char *buf, uint32_t cap) {
   return total > cap ? -2 : (int)total;
 }
 void rinc_cacheDrop(const char *name); /* (compiled apps: below) */
-static void rinc_hostApps(rio_Vm *v, rio_Val *a) { (void)v; a[0].i = rinc_findApps(); }
-static void rinc_hostAppName(rio_Vm *v, rio_Val *a) {
-  a[0].i = a[0].u < (uint32_t)rinc_appCount ? rinc_addOut(v, a + 1, rinc_appNames[a[0].i], (int)strlen(rinc_appNames[a[0].i])) : 0;
-}
-static void rinc_hostAppInfo(rio_Vm *v, rio_Val *a) {
-  char path[96], line[128]; const char *t = line; uint32_t n = 0; int i, k = a[0].i; const rinc_App *b;
-  a[0].i = 0;
-  if (k < 0 || k >= rinc_appCount) return;
+/* app k's description, into out (its first line after # and any spaces, if it starts with #): its length */
+static int rinc_appInfoOf(int k, char *out, int cap) {
+  char path[96], line[128]; const char *t = line; uint32_t n = 0; int i, e; const rinc_App *b;
   if (rinc_appPath(rinc_appNames[k], path, sizeof path) && !rinc_readFile(path, line, sizeof line, &n)) {
     if (n > sizeof line) n = sizeof line;
   } else if ((b = rinc_bundled(rinc_appNames[k])) && b->image) {
-    a[0].i = rinc_addOut(v, a + 1, b->info, (int)strlen(b->info));
-    return;
+    t = b->info; n = (uint32_t)strlen(b->info);
+    if ((int)n > cap) n = (uint32_t)cap;
+    memcpy(out, t, n);
+    return (int)n;
   } else if (b) { t = b->data; n = rinc_appLen(b); }
-  if (n == 0 || t[0] != '#') return;
+  if (n == 0 || t[0] != '#') return 0;
   for (i = 1; i < (int)n && t[i] == ' '; i++) {}
-  for (k = i; k < (int)n && t[k] != '\n' && t[k] != '\r'; k++) {}
-  a[0].i = rinc_addOut(v, a + 1, t + i, k - i);
+  for (e = i; e < (int)n && t[e] != '\n' && t[e] != '\r'; e++) {}
+  if (e - i > cap) e = i + cap;
+  memcpy(out, t + i, (size_t)(e - i));
+  return e - i;
+}
+/* apps(out) -> Int: looks again, and adds a line each to out, its name, a tab and its description, as many
+   as fit: how many there are */
+static void rinc_hostApps(rio_Vm *v, rio_Val *a) {
+  int k, n = rinc_findApps();
+  for (k = 0; k < n; k++) {
+    char line[rinc_REF + 128]; int len = (int)strlen(rinc_appNames[k]);
+    memcpy(line, rinc_appNames[k], (size_t)len);
+    line[len++] = '\t';
+    len += rinc_appInfoOf(k, line + len, 126);
+    line[len++] = '\n';
+    { rinc_Out o;
+      if (!rinc_into(v, a, &o) || (uint32_t)len > o.room) break; /* (no room for the next whole line) */
+      memcpy(o.end, line, (size_t)len); rinc_outAdd(v, &o, (uint32_t)len); }
+  }
+  a[0].i = n;
 }
 /* help texts, for a help app: each app's own, in its help folder (/rinc/apps/<app>/help/..., named
    <app>/...), and those that are no app's (Rinc's and Rio's docs), in /rinc/help (named by their path
@@ -3114,8 +3129,7 @@ int rinc_hostProcs(rio_Vm *vm) {
   return rio_addFfi(vm, "pc.cls", pc_cls_SIG, rinc_hostCls) || rio_addFfi(vm, "pc.pset", pc_pset_SIG, rinc_hostPset) || rio_addFfi(vm, "pc.pget", pc_pget_SIG, rinc_hostPget) || rio_addFfi(vm, "pc.appsFor", pc_appsFor_SIG, rinc_hostAppsFor) || rio_addFfi(vm, "pc.showCommands", pc_showCommands_SIG, rinc_hostShowCommands) || rio_addFfi(vm, "pc.rgb", pc_rgb_SIG, rinc_hostRgb) ||
          rio_addFfi(vm, "pc.rect", pc_rect_SIG, rinc_hostRect) || rio_addFfi(vm, "pc.line", pc_line_SIG, rinc_hostLine) || rio_addFfi(vm, "pc.ellipse", pc_ellipse_SIG, rinc_hostEllipse) || rio_addFfi(vm, "pc.triangle", pc_triangle_SIG, rinc_hostTriangle) || rio_addFfi(vm, "pc.curve", pc_curve_SIG, rinc_hostCurve) || rio_addFfi(vm, "pc.polygon", pc_polygon_SIG, rinc_hostPolygon) || rio_addFfi(vm, "pc.path", pc_path_SIG, rinc_hostPath) || rio_addFfi(vm, "pc.transform", pc_transform_SIG, rinc_hostTransform) || rio_addFfi(vm, "pc.transformBy", pc_transformBy_SIG, rinc_hostTransformBy) || rio_addFfi(vm, "pc.blit", pc_blit_SIG, rinc_hostBlit) || rio_addFfi(vm, "pc.print", pc_print_SIG, rinc_hostPrint) || rio_addFfi(vm, "pc.textSize", pc_textSize_SIG, rinc_hostTextSize) || rio_addFfi(vm, "pc.btn", pc_btn_SIG, rinc_hostBtn) || rio_addFfi(vm, "pc.btnp", pc_btnp_SIG, rinc_hostBtnp) || rio_addFfi(vm, "pc.screen", pc_screen_SIG, rinc_hostScreen) || rio_addFfi(vm, "pc.screenSize", pc_screenSize_SIG, rinc_hostScreenSize) || rinc_audioProcs(vm) || rio_addFfi(vm, "pc.appTime", pc_appTime_SIG, rinc_hostAppTime) || rio_addFfi(vm, "pc.appTimeReset", pc_appTimeReset_SIG, rinc_hostAppTimeReset) ||
          rio_addFfi(vm, "pc.fromHex", pc_fromHex_SIG, rinc_hostFromhex) || rio_addFfi(vm, "pc.formatRio", pc_formatRio_SIG, rinc_hostFormatrio) || rio_addFfi(vm, "pc.moduleSource", pc_moduleSource_SIG, rinc_hostModulesource) || rio_addFfi(vm, "pc.stick", pc_stick_SIG, rinc_hostStick) || rio_addFfi(vm, "pc.trigger", pc_trigger_SIG, rinc_hostTrigger) ||
-         rio_addFfi(vm, "pc.key", pc_key_SIG, rinc_hostKey) || rio_addFfi(vm, "pc.modsHeld", pc_modsHeld_SIG, rinc_hostModsHeld) || rio_addFfi(vm, "pc.keyHeld", pc_keyHeld_SIG, rinc_hostKeyHeld) || rio_addFfi(vm, "pc.apps", pc_apps_SIG, rinc_hostApps) || rio_addFfi(vm, "pc.appName", pc_appName_SIG, rinc_hostAppName) ||
-         rio_addFfi(vm, "pc.appInfo", pc_appInfo_SIG, rinc_hostAppInfo) || rio_addFfi(vm, "pc.launch", pc_launch_SIG, rinc_hostLaunch) ||
+         rio_addFfi(vm, "pc.key", pc_key_SIG, rinc_hostKey) || rio_addFfi(vm, "pc.modsHeld", pc_modsHeld_SIG, rinc_hostModsHeld) || rio_addFfi(vm, "pc.keyHeld", pc_keyHeld_SIG, rinc_hostKeyHeld) || rio_addFfi(vm, "pc.apps", pc_apps_SIG, rinc_hostApps) || rio_addFfi(vm, "pc.launch", pc_launch_SIG, rinc_hostLaunch) ||
          rio_addFfi(vm, "pc.helps", pc_helps_SIG, rinc_hostHelps) ||
          rio_addFfi(vm, "pc.helpRead", pc_helpRead_SIG, rinc_hostHelpRead) || rio_addFfi(vm, "pc.help", pc_help_SIG, rinc_hostHelp) ||
          rio_addFfi(vm, "pc.helpTopic", pc_helpTopic_SIG, rinc_hostHelpTopic) ||

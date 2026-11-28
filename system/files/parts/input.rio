@@ -22,11 +22,11 @@ back :: proc()
 end
 
 promptKey :: proc(c: Int)
-  k := c & 255
+  k := pc.keyBase(c)
   switch
-  case k == 27
+  case k == pc.ESC
     mode = NONE
-  case k == 13
+  case k == pc.ENTER
     promptDone()
   else
     _ = field.key(c)
@@ -34,13 +34,13 @@ promptKey :: proc(c: Int)
 end
 
 menuKey :: proc(c: Int)
-  k := c & 255
+  k := pc.keyBase(c)
   switch
-  case k == 27
+  case k == pc.ESC
     mode = NONE
-  case k == 13
+  case k == pc.ENTER
     act(menuPick)
-  case k == 9
+  case k == pc.TAB
     move(1)
   else
     for i in 0..<itemCount
@@ -52,17 +52,17 @@ menuKey :: proc(c: Int)
 end
 
 viewKey :: proc(c: Int)
-  k := c & 255
+  k := pc.keyBase(c)
   switch
-  case k == 27 or k == 8
+  case k == pc.ESC or k == pc.BACKSPACE
     mode = NONE
-  case k == 135
+  case k == pc.PAGE_UP
     viewScroll(-(VIEW_ROWS - 1))
-  case k == 136 or c == 32
+  case k == pc.PAGE_DOWN or c == ' '
     viewScroll(VIEW_ROWS - 1)
-  case k == 132
+  case k == pc.HOME
     viewTop = 0
-  case k == 133
+  case k == pc.END
     viewScroll(lineCount)
   end
 end
@@ -105,8 +105,8 @@ typedPath :: proc(s: String) -> String
 end
 # saving: what's typed is the name (or a path), Enter with one gives the path back
 saveKey :: proc(c: Int) -> Bool
-  k := c & 255
-  if c == 13 and saveName.len() > 0
+  k := pc.keyBase(c)
+  if c == pc.ENTER and saveName.len() > 0
     named := saveName[0..<saveName.len()].asString()
     slash := false
     for ch in named
@@ -124,7 +124,7 @@ saveKey :: proc(c: Int) -> Bool
     else
       finish(pathTo(saveName[0..<saveName.len()].asString()))
     end
-  case c != 32 and (k < 130 or k > 133) and saveField.key(c) # (the name's own keys: not up, down, Home and End, which are the list's; nor Space)
+  case c != ' ' and (k < pc.UP or k > pc.END) and saveField.key(c) # (the name's own keys: not up, down, Home and End, which are the list's; nor Space)
   else
     return false
   end
@@ -132,65 +132,65 @@ saveKey :: proc(c: Int) -> Bool
 end
 
 listKey :: proc(c: Int)
-  k := c & 255
+  k := pc.keyBase(c)
   if saving and saveKey(c)
     return
   end
   switch # (the arrows are buttons too: they're handled as buttons, below)
   case c >= ACT and c < ACT + LABELS.len() # (one of the menu's, from the command list)
     actOn(c - ACT)
-  case c == 16 | 256 # Ctrl+Shift+P: every command, the system's list
+  case c == 'p' | pc.CTRL | pc.SHIFT # Ctrl+Shift+P: every command, the system's list
     pc.showCommands()
-  case k == 27
+  case k == pc.ESC
     if markCount > 1 # (several selected: just the one picked)
       selectOnly(pick)
     else
       back()
     end
-  case c == 32 | 512 and not picking # Ctrl+Space: the one picked, selected or not
+  case c == ' ' | pc.CTRL and not picking # Ctrl+Space: the one picked, selected or not
     setMark(picked(), not marked[max(picked(), 0)])
     anchor = pick
-  case c == 1 and not picking # Ctrl+A
+  case c == 'a' | pc.CTRL and not picking # Ctrl+A
     selectAll()
-  case c == 24 # Ctrl+X, Ctrl+C, Ctrl+V
+  case c == 'x' | pc.CTRL # Ctrl+X, Ctrl+C, Ctrl+V
     take(true)
-  case c == 3
+  case c == 'c' | pc.CTRL
     take(false)
-  case c == 22
+  case c == 'v' | pc.CTRL
     paste()
-  case c == 141 and not picking # F2: rename the one picked
+  case c == pc.F1 + 1 and not picking # F2: rename the one picked
     actOn(RENAME_IT)
-  case k == 134 and not picking # Delete: what's selected (several: delete typed)
+  case k == pc.DELETE and not picking # Delete: what's selected (several: delete typed)
     if chosenCount() > 1
       target = -1
       startPrompt(DELETE)
     else
       actOn(DELETE_IT)
     end
-  case c == 13
+  case c == pc.ENTER
     enter(picked())
-  case c == 32 and not picking
+  case c == ' ' and not picking
     openMenu()
-  case c == 14 | 256 # Ctrl+Shift+N: a new folder, here
+  case c == 'n' | pc.CTRL | pc.SHIFT # Ctrl+Shift+N: a new folder, here
     startPrompt(NEW_FOLDER)
-  case c == 14 # Ctrl+N
+  case c == 'n' | pc.CTRL # Ctrl+N
     startPrompt(NEW)
-  case k == 8
+  case k == pc.BACKSPACE
     if filter.len() > 0
       _ = filter.pop()
       narrow()
     else
       goUp()
     end
-  case c == 130 | 1024 # Alt+Up
+  case c == pc.UP | pc.ALT # Alt+Up
     goUp()
-  case k == 135
+  case k == pc.PAGE_UP
     moveSel(-(ROWS - 1), c & 768)
-  case k == 136
+  case k == pc.PAGE_DOWN
     moveSel(ROWS - 1, c & 768)
-  case k == 132
+  case k == pc.HOME
     moveSel(-nshown, c & 768)
-  case k == 133
+  case k == pc.END
     moveSel(nshown, c & 768)
   case c > 32 and c < 127 and filter.len() < 24
     ok := filter.push(c)
@@ -255,7 +255,7 @@ update* :: proc()
   if jobOn() # (a copy, a move or a delete: its box up; Esc stops it, nothing else typed counts meanwhile)
     k := pc.key()
     for k >= 0
-      if k == 27 and jobOn() do jobStop()
+      if k == pc.ESC and jobOn() do jobStop()
       k = pc.key()
     end
     if jobOn() and jobFrame() # (a move done: the cut let go)

@@ -28,7 +28,7 @@ end
 update* :: proc()
   c := pc.key()
   for c >= 0
-    k := c & 255
+    k := pc.keyBase(c)
     if k == 'f' or k == 'F'
       outline = not outline
     case k == 'r' or k == 'R'

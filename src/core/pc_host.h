@@ -153,9 +153,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_songLevers_SIG "iii"
 #define pc_songAt_SIG ">iii"
 #define pc_freeVoice_SIG ">i"
-#define pc_apps_SIG ">i"
-#define pc_appName_SIG "iB>i"
-#define pc_appInfo_SIG "iB>i"
+#define pc_apps_SIG "B>i"
 #define pc_launch_SIG "s"
 #define pc_call_SIG "ss"
 #define pc_args_SIG "B>i"
@@ -254,8 +252,6 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(songAt, pc_songAt_SIG) \
   X(freeVoice, pc_freeVoice_SIG) \
   X(apps, pc_apps_SIG) \
-  X(appName, pc_appName_SIG) \
-  X(appInfo, pc_appInfo_SIG) \
   X(launch, pc_launch_SIG) \
   X(call, pc_call_SIG) \
   X(args, pc_args_SIG) \
@@ -294,7 +290,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0xdd03ff05u /* (rio_hashText of the source) */
+#define pc_HASH 0xd8c2c32bu /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -510,12 +506,42 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "  if d.x != 0 do d.y = 0\n" \
   "  return d\n" \
   "end\n" \
-  "# the next key typed, or -1: 32-126 as typed, 13 Enter, 8 Backspace, 9 Tab, 27 Esc, Ctrl+letter as 1-26,\n" \
+  "# the next key typed, or -1: 32-126 as typed, 13 Enter, 8 Backspace, 9 Tab, 27 Esc, Ctrl+letter as the\n" \
+  "# letter with 512 added (Ctrl's: its modifier, below),\n" \
   "# and 128 left, 129 right, 130 up, 131 down, 132 Home, 133 End, 134 Delete, 135 Page Up, 136 Page Down,\n" \
   "# 140 to 151 F1 to F12 (where the Rinc gets them: a browser keeps some, F11 is the desktop's whole display);\n" \
   "# a key that isn't a character with the modifiers held added on: 256 Shift, 512 Ctrl, 1024 Alt; and\n" \
   "# 4096 + n, a command of the app's own picked from its list (Command, below)\n" \
   "key* :: host proc() -> Int\n" \
+  "# keys, as key() gives them (and keyHeld takes them), by name: k == pc.ENTER, k == pc.UP | pc.SHIFT, and\n" \
+  "# Ctrl with a letter: k == 's' | pc.CTRL\n" \
+  "BACKSPACE* :: 8\n" \
+  "TAB* :: 9\n" \
+  "ENTER* :: 13\n" \
+  "ESC* :: 27\n" \
+  "LEFT* :: 128\n" \
+  "RIGHT* :: 129\n" \
+  "UP* :: 130\n" \
+  "DOWN* :: 131\n" \
+  "HOME* :: 132\n" \
+  "END* :: 133\n" \
+  "DELETE* :: 134\n" \
+  "PAGE_UP* :: 135\n" \
+  "PAGE_DOWN* :: 136\n" \
+  "F1* :: 140     # (F1 to F12: F1 + 0 to 11)\n" \
+  "SHIFT* :: 256  # the modifiers, added on to a key that isn't a character (modsHeld's too)\n" \
+  "CTRL* :: 512\n" \
+  "ALT* :: 1024\n" \
+  "COMMAND* :: 4096 # (4096 + n: the app's own command n, picked from its list)\n" \
+  "# a key without its modifiers, for an app's switch of its keys: but Ctrl with a letter kept as itself\n" \
+  "# (Ctrl+S is 's' | CTRL, not s, which is typed)\n" \
+  "keyBase* :: proc(c: Int) -> Int\n" \
+  "  k := c & 255\n" \
+  "  if k >= 'a' and k <= 'z' and c & CTRL != 0\n" \
+  "    return k | CTRL\n" \
+  "  end\n" \
+  "  return k\n" \
+  "end\n" \
   "# the modifiers held now, as key() adds them: 256 Shift, 512 Ctrl, 1024 Alt (one locked, tapped twice, too;\n" \
   "# and in a pointer app, Pointer.ui, a controller's left trigger is Shift, its right one Ctrl); -1 where it\n" \
   "# can't tell (in a terminal): for a walk that goes on while Ctrl is held, as Ctrl+Tab's, and the d-pad\n" \
@@ -636,10 +662,10 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "\n" \
   "# A name is an installed app's (chord), or with a + after it, its project's (chord+): the app in work,\n" \
   "# with a save space of its own\n" \
-  "apps* :: host proc() -> Int                         # the apps and projects (sorted, each project after its app): how many\n" \
-  "# what adds text to out below adds as much as fits, and gives its whole length\n" \
-  "appName* :: host proc(i: Int, out: Blob[..]) -> Int # app i's name (a project's with its +): how long\n" \
-  "appInfo* :: host proc(i: Int, out: Blob[..]) -> Int # its first line: \"Title: what it does\"\n" \
+  "# the apps and projects, looked for again (sorted, ignoring case, each project after its app), a line each\n" \
+  "# added to out, as many whole lines as fit: its name (a project's with its +), a tab, and its first line\n" \
+  "# after # (\"Title: what it does\", or nothing): how many there are\n" \
+  "apps* :: host proc(out: Blob[..]) -> Int\n" \
   "launch* :: host proc(name: String)                  # switch to an app or project (or \"home\", \"console\") after this frame\n" \
   "# one app calling another: call starts it with args (after this frame), which it reads with args; done goes\n" \
   "# back to the caller (this app forgotten, as the system key's Q does), which, starting again, reads result\n" \
@@ -1060,7 +1086,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "    self.moveTo(0, shift)\n" \
   "  case k == 133\n" \
   "    self.moveTo(self.text.len(), shift)\n" \
-  "  case c == 1 # Ctrl+A\n" \
+  "  case c & ~SHIFT == 'a' | CTRL # Ctrl+A\n" \
   "    self.select(0, self.text.len())\n" \
   "  else\n" \
   "    return false\n" \

@@ -212,12 +212,42 @@ dpadp* :: proc() -> [2]Int
   if d.x != 0 do d.y = 0
   return d
 end
-# the next key typed, or -1: 32-126 as typed, 13 Enter, 8 Backspace, 9 Tab, 27 Esc, Ctrl+letter as 1-26,
+# the next key typed, or -1: 32-126 as typed, 13 Enter, 8 Backspace, 9 Tab, 27 Esc, Ctrl+letter as the
+# letter with 512 added (Ctrl's: its modifier, below),
 # and 128 left, 129 right, 130 up, 131 down, 132 Home, 133 End, 134 Delete, 135 Page Up, 136 Page Down,
 # 140 to 151 F1 to F12 (where the Rinc gets them: a browser keeps some, F11 is the desktop's whole display);
 # a key that isn't a character with the modifiers held added on: 256 Shift, 512 Ctrl, 1024 Alt; and
 # 4096 + n, a command of the app's own picked from its list (Command, below)
 key* :: host proc() -> Int
+# keys, as key() gives them (and keyHeld takes them), by name: k == pc.ENTER, k == pc.UP | pc.SHIFT, and
+# Ctrl with a letter: k == 's' | pc.CTRL
+BACKSPACE* :: 8
+TAB* :: 9
+ENTER* :: 13
+ESC* :: 27
+LEFT* :: 128
+RIGHT* :: 129
+UP* :: 130
+DOWN* :: 131
+HOME* :: 132
+END* :: 133
+DELETE* :: 134
+PAGE_UP* :: 135
+PAGE_DOWN* :: 136
+F1* :: 140     # (F1 to F12: F1 + 0 to 11)
+SHIFT* :: 256  # the modifiers, added on to a key that isn't a character (modsHeld's too)
+CTRL* :: 512
+ALT* :: 1024
+COMMAND* :: 4096 # (4096 + n: the app's own command n, picked from its list)
+# a key without its modifiers, for an app's switch of its keys: but Ctrl with a letter kept as itself
+# (Ctrl+S is 's' | CTRL, not s, which is typed)
+keyBase* :: proc(c: Int) -> Int
+  k := c & 255
+  if k >= 'a' and k <= 'z' and c & CTRL != 0
+    return k | CTRL
+  end
+  return k
+end
 # the modifiers held now, as key() adds them: 256 Shift, 512 Ctrl, 1024 Alt (one locked, tapped twice, too;
 # and in a pointer app, Pointer.ui, a controller's left trigger is Shift, its right one Ctrl); -1 where it
 # can't tell (in a terminal): for a walk that goes on while Ctrl is held, as Ctrl+Tab's, and the d-pad
@@ -338,10 +368,10 @@ freeVoice* :: host proc() -> Int                     # the first voice not playi
 
 # A name is an installed app's (chord), or with a + after it, its project's (chord+): the app in work,
 # with a save space of its own
-apps* :: host proc() -> Int                         # the apps and projects (sorted, each project after its app): how many
-# what adds text to out below adds as much as fits, and gives its whole length
-appName* :: host proc(i: Int, out: Blob[..]) -> Int # app i's name (a project's with its +): how long
-appInfo* :: host proc(i: Int, out: Blob[..]) -> Int # its first line: "Title: what it does"
+# the apps and projects, looked for again (sorted, ignoring case, each project after its app), a line each
+# added to out, as many whole lines as fit: its name (a project's with its +), a tab, and its first line
+# after # ("Title: what it does", or nothing): how many there are
+apps* :: host proc(out: Blob[..]) -> Int
 launch* :: host proc(name: String)                  # switch to an app or project (or "home", "console") after this frame
 # one app calling another: call starts it with args (after this frame), which it reads with args; done goes
 # back to the caller (this app forgotten, as the system key's Q does), which, starting again, reads result
@@ -762,7 +792,7 @@ Field.key* :: proc(c: Int) -> Bool # a key, as key() gives it: true if it was th
     self.moveTo(0, shift)
   case k == 133
     self.moveTo(self.text.len(), shift)
-  case c == 1 # Ctrl+A
+  case c & ~SHIFT == 'a' | CTRL # Ctrl+A
     self.select(0, self.text.len())
   else
     return false

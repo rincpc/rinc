@@ -3,18 +3,20 @@
 # ---------------------------------------------------------------- commands
 
 ls :: proc()
-  n := pc.apps()
-  if n == 0
+  listing: Blob[..] = file # (a line each: a name, a tab, its first line; in the room loading an app has, which no load is using now)
+  if pc.apps(listing) == 0
     say("no apps (or no card): /apps", softColor)
     return
   end
   names: Blob[..2048]
-  name: Blob[32]
-  for i in 0..<n
-    nameIn: Blob[..] = name
-    k := min(pc.appName(i, nameIn), 32)
-    _ = names.pushAll(name[..<k].asString())
+  at := 0
+  for at < listing.len()
+    tab := at
+    for tab < listing.len() and listing[tab] != '\t' and listing[tab] != '\n' do tab += 1
+    _ = names.pushAll(listing[at..<tab].asString())
     _ = names.pushAll("  ")
+    for tab < listing.len() and listing[tab] != '\n' do tab += 1
+    at = tab + 1
   end
   say(names[].asString(), textColor)
 end
@@ -242,9 +244,9 @@ typing :: proc(c: Int)
     autoIndent = 0
   end
   switch c
-  case 13
+  case pc.ENTER
     enter()
-  case 8 # (in the indent, at its end: a whole step, back to the one before)
+  case pc.BACKSPACE # (in the indent, at its end: a whole step, back to the one before)
     if cur > 0 and cur == line.len() and blank(line[].asString()) and cur >= 2
       for _ in 0..<2 - cur % 2
         line.remove(cur - 1)
@@ -254,62 +256,62 @@ typing :: proc(c: Int)
       line.remove(cur - 1)
       cur -= 1
     end
-  case 134 # Delete
+  case pc.DELETE
     if cur < line.len()
       line.remove(cur)
     end
-  case 128
+  case pc.LEFT
     cur = max(cur - 1, 0)
-  case 129
+  case pc.RIGHT
     cur = min(cur + 1, line.len())
-  case 132, 1 # Home, Ctrl-A
+  case pc.HOME, 'a' | pc.CTRL
     cur = 0
-  case 133, 5 # End, Ctrl-E
+  case pc.END, 'e' | pc.CTRL
     cur = line.len()
-  case 130
+  case pc.UP
     recall(1)
-  case 131
+  case pc.DOWN
     recall(-1)
-  case 3 # Ctrl-C: drop what's typed
+  case 'c' | pc.CTRL # (drop what's typed)
     say("^C", softColor)
     acc.clear()
     setLine("")
-  case 9
-    insert(32)
-    insert(32)
-  case 32
+  case pc.TAB
+    insert(' ')
+    insert(' ')
+  case ' '
     if autoIndent > 0 and cur == line.len() and blank(line[].asString())
       autoIndent -= 1
     else
       autoIndent = 0
-      insert(32)
+      insert(' ')
     end
   else
-    if c >= 32 and c < 127
+    if c >= ' ' and c < 127
       insert(c)
     end
   end
 end
 
 saving :: proc(c: Int)
-  if c == 4                              # Ctrl-D: done
+  if c == 'd' | pc.CTRL                              # Ctrl-D: done
     if line.len() > 0
       say(line[].asString(), softColor)
     end
     setLine("")
     finishSave()
-  case c == 3
+  case c == 'c' | pc.CTRL
     setLine("")
     mode = .typing
     say("gave up", softColor)
-  case c == 13 or c == 9 or (c >= 32 and c < 127)
+  case c == pc.ENTER or c == pc.TAB or (c >= ' ' and c < 127)
     if fileLen == file.len()
       setLine("")
       mode = .typing
       say("too big to save here", errorColor)
       return
     end
-    if c == 13
+    if c == pc.ENTER
       file[fileLen] = 10
       say(line[].asString(), softColor)
       setLine("")

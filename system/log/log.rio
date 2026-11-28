@@ -116,26 +116,26 @@ end
 update* :: proc()
   c := pc.key()
   for c >= 0
-    base := c & 255
-    if base == 27
+    base := pc.keyBase(c)
+    if base == pc.ESC
       pc.done("")
-    case base == 9 and appCount > 0 # (Tab: the next app's log; Shift+Tab, the one before)
+    case base == pc.TAB and appCount > 0 # (Tab: the next app's log; Shift+Tab, the one before)
       if c & 256 != 0
         show((now + appCount - 1) % appCount)
       else
         show((now + 1) % appCount)
       end
-    case base == 130 # up
+    case base == pc.UP # up
       top = max(0, top - 1)
-    case base == 131 # down
+    case base == pc.DOWN # down
       top = max(0, min(top + 1, rowCount - ROWS))
-    case base == 135 # page up
+    case base == pc.PAGE_UP # page up
       top = max(0, top - (ROWS - 1))
-    case base == 136 # page down
+    case base == pc.PAGE_DOWN # page down
       top = max(0, min(top + ROWS - 1, rowCount - ROWS))
-    case base == 132 # home
+    case base == pc.HOME # home
       top = 0
-    case base == 133 # end
+    case base == pc.END # end
       top = max(0, rowCount - ROWS)
     end
     c = pc.key()

@@ -706,7 +706,7 @@ static void rinc_sdlKey(const SDL_KeyboardEvent *k) {
              c == SDLK_PAGEUP ? rinc_Key_pageUp : c == SDLK_PAGEDOWN ? rinc_Key_pageDown : c == SDLK_TAB ? 9 :
              c >= SDLK_F1 && c <= SDLK_F12 ? rinc_Key_f1 + (int)(c - SDLK_F1) : 0;
   if (c == SDLK_RETURN || c == SDLK_KP_ENTER || c == SDLK_BACKSPACE) { code = c == SDLK_BACKSPACE ? 8 : 13; shift = 0; }
-  if (!code && ctrl && c >= SDLK_A && c <= SDLK_Z) { code = (int)(c - SDLK_A) + 1; ctrl = 0; }
+  if (!code && ctrl && c >= SDLK_A && c <= SDLK_Z) code = 'a' + (int)(c - SDLK_A); /* (Ctrl with a letter: the letter, with Ctrl's bit) */
   if (!code && ctrl && (c == SDLK_SPACE || c == SDLK_SLASH)) code = c == SDLK_SPACE ? 32 : '/'; /* (Ctrl+Space, Ctrl+/: 32 or 47 with Ctrl's bit; their text isn't typed) */
   rinc_ctrlText = code == 32 || code == '/' ? code : 0;
   if (code) rinc_textKey(code | rinc_textMods(shift, ctrl, alt));

@@ -111,14 +111,18 @@ keptApps: Blob[..1024]
 keptBoot := -1
 keptText: Blob[..4352]
 appsNow: Blob[..1024]
-appName: Blob[32]
-listApps :: proc()
+appListing: Blob[..4096] # (pc.apps': a line each, a name, a tab, its first line)
+listApps :: proc() # (their names, a comma after each)
   appsNow.clear()
-  for i in 0..<pc.apps()
-    appNameIn: Blob[..] = appName
-    n := min(pc.appName(i, appNameIn), 32)
-    ok := appsNow.pushAll(appName[0..<n])
-    ok = appsNow.push(',')
+  appListing.clear()
+  _ = pc.apps(appListing)
+  at := 0
+  for at < appListing.len()
+    tab := at
+    for tab < appListing.len() and appListing[tab] != '\t' and appListing[tab] != '\n' do tab += 1
+    ok := appsNow.pushAll(appListing[at..<tab]) and appsNow.push(',')
+    for tab < appListing.len() and appListing[tab] != '\n' do tab += 1
+    at = tab + 1
   end
 end
 

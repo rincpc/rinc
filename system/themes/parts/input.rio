@@ -9,12 +9,12 @@ still := 0
 # a key, while a name's typed
 promptKey :: proc(c: Int)
   switch c
-  case ENTER
+  case pc.ENTER
     answered()
-  case ESC
+  case pc.ESC
     prompting = 0
     say("", 0)
-  case BACKSPACE
+  case pc.BACKSPACE
     if input.len() > 0
       _ = input.pop()
     end
@@ -31,7 +31,7 @@ listKey :: proc(c: Int)
     return
   end
   switch c
-  case ENTER
+  case pc.ENTER
     use(pick)
   case 'e', 'E'
     edit(pick)
@@ -45,7 +45,7 @@ listKey :: proc(c: Int)
       id := idOf(pick)
       fine = input.pushAll(id[0..<id.len() - isCopy(pick).toInt()])
     end
-  case DELETE_KEY
+  case pc.DELETE
     if place[pick] == APPS
       say("Locked: it's an installed app's", ink(R_ERROR))
     case pick == current
@@ -64,14 +64,14 @@ end
 # a key, editing a theme: true when Colors is called (and Themes stops for now)
 editKey :: proc(c: Int) -> Bool
   switch c
-  case ENTER
+  case pc.ENTER
     pickColor()
     return true
-  case ESC
+  case pc.ESC
     screen = LIST
     message.clear()
-  case LEFT_KEY, RIGHT_KEY
-    step(c - LEFT_KEY)
+  case pc.LEFT, pc.RIGHT
+    step(c - pc.LEFT)
   end
   return false
 end

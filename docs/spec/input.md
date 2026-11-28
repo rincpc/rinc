@@ -51,7 +51,6 @@ it:
 |---|---|
 | 32 to 126 | printable ASCII, as typed |
 | 8, 9, 13, 27 | Backspace, Tab, Enter, Esc |
-| 1 to 26 | Ctrl with a letter: 1 for Ctrl-A, 3 for Ctrl-C and so on (Ctrl-H, Ctrl-I and Ctrl-M are 8, 9 and 13) |
 | 128, 129, 130, 131 | left, right, up, down |
 | 132, 133, 134 | Home, End, Delete |
 | 135, 136 | Page Up, Page Down |
@@ -59,10 +58,29 @@ it:
 | 4096 and up | one of the app's own commands, picked from the command list (see [its commands](apps.md#its-commands)) |
 
 A key that isn't a character (all but printable ASCII and Esc) also says which modifiers were held
-with it, as bits added on: 256 Shift, 512 Ctrl, 1024 Alt. Ctrl+Right is 129 + 512, Shift+Tab 9 + 256, and
-Ctrl+Shift+Z 26 + 256 (Ctrl+letter already says Ctrl). Enter and Backspace don't take Shift, as it's
+with it, as bits added on: 256 Shift, 512 Ctrl, 1024 Alt. Ctrl+Right is 129 + 512, Shift+Tab 9 + 256.
+Ctrl with a letter is the letter, small, with Ctrl's bit: Ctrl+S is `'s'` + 512, and Ctrl+Shift+Z `'z'` +
+512 + 256. (A terminal sends Ctrl+letter as one byte, 1 to 26, which Rinc reads so; but its Ctrl+H, Ctrl+I
+and Ctrl+M are the bytes of Backspace, Tab and Enter, so from a terminal they're those, unless it sends
+keys with their modifiers, as xterm's and kitty's ways do.) Enter and Backspace don't take Shift, as it's
 easily still held from typing. So `c & 255` is the key without its modifiers, and an app that doesn't
-care about them can use that.
+care about them can use that; `pc.keyBase(c)` is the same, but keeps Ctrl on a letter (`'s'` + 512, not
+`'s'`, which is typed), for an app's switch of its keys.
+
+`pc` names them, as constants: `pc.BACKSPACE`, `pc.TAB`, `pc.ENTER`, `pc.ESC`, `pc.LEFT`, `pc.RIGHT`,
+`pc.UP`, `pc.DOWN`, `pc.HOME`, `pc.END`, `pc.DELETE`, `pc.PAGE_UP`, `pc.PAGE_DOWN`, `pc.F1` (F1 to F12 are
+`pc.F1 + 0` to `11`), the modifiers `pc.SHIFT`, `pc.CTRL` and `pc.ALT`, and `pc.COMMAND`, the first of
+the app's own commands. Ctrl with a letter is a constant too, in a command list as anywhere:
+
+```rio
+log(pc.ENTER, pc.UP | pc.SHIFT, pc.RIGHT | pc.CTRL, 's' | pc.CTRL, pc.F1 + 1, pc.COMMAND + 2)
+log(pc.keyBase('s' | pc.CTRL | pc.SHIFT), pc.keyBase(pc.UP | pc.SHIFT), pc.keyBase('s'))
+```
+
+```output
+13 386 641 627 141 4098
+627 130 115
+```
 
 `pc.modsHeld() -> Int` says which modifiers are held now, with the same bits: 512 while Ctrl is down,
 say, or locked (tapped twice). It's for what goes on while one's held, as the editor's Ctrl+Tab walks back through its files
@@ -162,9 +180,9 @@ update* :: proc()
   k := pc.key()
   for k >= 0
     switch
-    case k == 130 # up
+    case k == pc.UP
       picked = (picked + 2) % 3
-    case k == 131 # down
+    case k == pc.DOWN
       picked = (picked + 1) % 3
     end
     k = pc.key()

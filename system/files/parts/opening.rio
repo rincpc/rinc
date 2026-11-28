@@ -159,15 +159,15 @@ openWith :: proc(i: Int, always: Bool)
   openIn(i, owTarget)
 end
 openWithKey :: proc(c: Int)
-  k := c & 255
+  k := pc.keyBase(c)
   switch
-  case k == 27
+  case k == pc.ESC
     mode = NONE
-  case c == 13
+  case c == pc.ENTER
     openWith(owPick, false)
-  case c == 13 | 512 # Ctrl+Enter: and always, for its kind
+  case c == pc.ENTER | pc.CTRL # Ctrl+Enter: and always, for its kind
     openWith(owPick, true)
-  case k == 9 # (Tab: the next)
+  case k == pc.TAB # (Tab: the next)
     owPick = (owPick + 1) % (owCount + 1)
   end
 end

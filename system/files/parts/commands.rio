@@ -5,30 +5,30 @@
 ACT :: 4096           # (a command of its own: 4096 + one of the menu's, on what's picked)
 LIST_KEYS :: 16
 listKeys := [LIST_KEYS]pc.Command{
-  {label = "Open what's picked", keys = "Enter", key = 13},
-  {label = "Up a folder", keys = "Alt+Up", key = 130 | 1024},
-  {label = "What else can be done with it", keys = "Space", key = 32},
-  {label = "New project", keys = "^N", key = 14},
-  {label = "New folder here", keys = "^Shift+N", key = 14 | 256},
-  {label = "The first", keys = "Home", key = 132},
-  {label = "The last", keys = "End", key = 133},
-  {label = "A page up", keys = "Page Up", key = 135},
-  {label = "A page down", keys = "Page Down", key = 136},
-  {label = "Back: what's typed cleared, or up", keys = "Esc", key = 27},
-  {label = "Select all", keys = "^A", key = 1},
-  {label = "The one picked, selected or not", keys = "^Space", key = 32 | 512},
-  {label = "Cut, to move it elsewhere", keys = "^X", key = 24},
-  {label = "Copy, to put a copy elsewhere", keys = "^C", key = 3},
-  {label = "Rename the one picked", keys = "F2", key = 141},
-  {label = "Delete", keys = "Delete", key = 134},
+  {label = "Open what's picked", keys = "Enter", key = pc.ENTER},
+  {label = "Up a folder", keys = "Alt+Up", key = pc.UP | pc.ALT},
+  {label = "What else can be done with it", keys = "Space", key = ' '},
+  {label = "New project", keys = "^N", key = 'n' | pc.CTRL},
+  {label = "New folder here", keys = "^Shift+N", key = 'n' | pc.CTRL | pc.SHIFT},
+  {label = "The first", keys = "Home", key = pc.HOME},
+  {label = "The last", keys = "End", key = pc.END},
+  {label = "A page up", keys = "Page Up", key = pc.PAGE_UP},
+  {label = "A page down", keys = "Page Down", key = pc.PAGE_DOWN},
+  {label = "Back: what's typed cleared, or up", keys = "Esc", key = pc.ESC},
+  {label = "Select all", keys = "^A", key = 'a' | pc.CTRL},
+  {label = "The one picked, selected or not", keys = "^Space", key = ' ' | pc.CTRL},
+  {label = "Cut, to move it elsewhere", keys = "^X", key = 'x' | pc.CTRL},
+  {label = "Copy, to put a copy elsewhere", keys = "^C", key = 'c' | pc.CTRL},
+  {label = "Rename the one picked", keys = "F2", key = pc.F1 + 1},
+  {label = "Delete", keys = "Delete", key = pc.DELETE},
 }
-pasteCommand := pc.Command{label = "Paste here", keys = "^V", key = 22}
+pasteCommand := pc.Command{label = "Paste here", keys = "^V", key = 'v' | pc.CTRL}
 viewKeys := [5]pc.Command{
-  {label = "Back to the list", keys = "Esc", key = 27},
-  {label = "A page up", keys = "Page Up", key = 135},
-  {label = "A page down", keys = "Page Down", key = 136},
-  {label = "The start", keys = "Home", key = 132},
-  {label = "The end", keys = "End", key = 133},
+  {label = "Back to the list", keys = "Esc", key = pc.ESC},
+  {label = "A page up", keys = "Page Up", key = pc.PAGE_UP},
+  {label = "A page down", keys = "Page Down", key = pc.PAGE_DOWN},
+  {label = "The start", keys = "Home", key = pc.HOME},
+  {label = "The end", keys = "End", key = pc.END},
 }
 # one of the menu's, from the command list (4096 + its id), on what's picked: as its letter would
 actOn :: proc(id: Int)

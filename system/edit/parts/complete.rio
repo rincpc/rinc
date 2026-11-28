@@ -307,21 +307,21 @@ end
 
 # a key while the list is open: true if it was the list's (else it closes, and the key does what it does)
 completeKey :: proc(k: Int) -> Bool
-  move := k & ~SHIFT # (Shift held, or locked, too)
-  if move == UP or move == DOWN or move == PAGE_UP or move == PAGE_DOWN
+  move := k & ~pc.SHIFT # (Shift held, or locked, too)
+  if move == pc.UP or move == pc.DOWN or move == pc.PAGE_UP or move == pc.PAGE_DOWN
     step := 1
-    if move == PAGE_UP or move == PAGE_DOWN
+    if move == pc.PAGE_UP or move == pc.PAGE_DOWN
       step = SHOWN_ROWS - 1
     end
-    if move == UP or move == PAGE_UP
+    if move == pc.UP or move == pc.PAGE_UP
       step = -step
     end
     offerPick = max(0, min(offerPick + step, shownCount - 1))
     return true
-  case k == 9 or k == 13
+  case k == pc.TAB or k == pc.ENTER
     takeOffer()
     return true
-  case k == 27 or k == (32 | CTRL)
+  case k == pc.ESC or k == (' ' | pc.CTRL)
     completing = false
     return true
   case k < 128 and isWord(k)
@@ -329,7 +329,7 @@ completeKey :: proc(k: Int) -> Bool
     narrowOffers()
     completing = shownCount > 0
     return true
-  case k == 8
+  case k == pc.BACKSPACE
     backspace(false)
     if cursor <= wordFrom and (cursor == 0 or text[cursor - 1] != '.')
       completing = false

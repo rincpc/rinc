@@ -102,10 +102,10 @@ update* :: proc()
   held = bits
   c := pc.key()
   for c >= 0
-    if c == 13
+    if c == pc.ENTER
       text.clear()
     else
-      if c == 8
+      if c == pc.BACKSPACE
         if text.len() > 0
           _ = text.pop()
         end

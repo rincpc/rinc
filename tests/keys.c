@@ -26,20 +26,22 @@ int main(void) {
     "\033[3;6~"     /* Ctrl+Shift+Delete: 134 + 256 + 512 */
     "\033[Z"        /* Shift+Tab: 9 + 256 */
     "\033[27;5;8~"  /* Ctrl+Backspace: 8 + 512 */
-    "\033[27;6;122~" /* Ctrl+Shift+Z: 26 + 256 */
+    "\033[27;6;122~" /* Ctrl+Shift+Z: 'z' + 512 + 256 (Ctrl with a letter: the letter, with Ctrl's bit) */
     "\033[27;5;32~" /* Ctrl+Space: 32 + 512 */
     "\033[27;5;47~" /* Ctrl+/: 47 + 512 */
-    "\033[107;6u"   /* Ctrl+Shift+K, as kitty sends it: 11 + 256 */
-    "\033[115;5u"   /* Ctrl+S, kitty's: 19 */
+    "\033[107;6u"   /* Ctrl+Shift+K, as kitty sends it: 'k' + 512 + 256 */
+    "\033[115;5u"   /* Ctrl+S, kitty's: 's' + 512 */
     "\037"          /* Ctrl+/, as a terminal sends it (Ctrl+_): 47 + 512 */
-    "\032"          /* Ctrl+Z: 26 */
+    "\032"          /* Ctrl+Z, as a terminal sends it (26): 'z' + 512 */
     "\033OQ"        /* F2: 141 */
     "\033[1;2Q"     /* Shift+F2: 141 + 256 */
     "\033[15~"      /* F5: 144 */
     "\033[24~"      /* F12: 151 */
+    "\033[27;5;104~" /* Ctrl+H, with its modifier: 'h' + 512 (a byte alone, 8, is Backspace) */
+    "\b"            /* Backspace: 8 */
     "a\r";          /* a, Enter */
   static const char app[] = "c := pc.key()\nfor c >= 0\n  log(c)\n  c = pc.key()\nend\n";
-  static const char want[] = "129\n641\n384\n902\n265\n520\n282\n544\n559\n267\n19\n559\n26\n141\n397\n144\n151\n97\n13\n544\n";
+  static const char want[] = "129\n641\n384\n902\n265\n520\n890\n544\n559\n875\n627\n559\n634\n141\n397\n144\n151\n616\n8\n97\n13\n544\n";
   const char *p;
   if (rinc_start(&vm, space, sizeof space, put) || rinc_compile(&vm, space, sizeof space, app, sizeof app - 1)) {
     printf("FAIL: %s\n", rio_error(&vm));
@@ -112,7 +114,7 @@ int main(void) {
     for (f = 0; f < 60; f++) rinc_systemKey(0, 0, 0, 0);
     if (rio_run(&vm)) { printf("FAIL: %s\n", rio_error(&vm)); return 1; }
     for (p = out; *p; p++) if (*p == '\r') memmove((char *)p, p + 1, strlen(p));
-    if (strcmp(out, "65\n258\n896\n99\n")) { printf("FAIL: locked keys gave\n%s", out); return 1; }
+    if (strcmp(out, "65\n866\n896\n99\n")) { printf("FAIL: locked keys gave\n%s", out); return 1; } /* (Shift and Ctrl locked, b: 'b' + 512 + 256) */
     if (rinc_overlayOn) { printf("FAIL: the overlay stays with no locks\n"); return 1; }
   }
   { /* recent apps: started a, then b. Sys+Tab, then Enter: a. Sys+Q (in b): back to a, b forgotten. Sys+M:

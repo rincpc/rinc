@@ -19,12 +19,6 @@ PROJECTS :: 1
 OWN :: 2
 LIST :: 0             # what's on the screen
 EDIT :: 1
-BACKSPACE :: 8        # keys, as pc.key() gives them
-ENTER :: 13
-ESC :: 27
-LEFT_KEY :: 128
-RIGHT_KEY :: 129
-DELETE_KEY :: 134
 
 # the roles, by number: pc.Role's order (roleNames)
 R_BG :: 0

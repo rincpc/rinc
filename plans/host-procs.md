@@ -49,6 +49,10 @@ that imports appfiles keeps a few hundred bytes of its paths, and the code of th
 console, 7,608 bytes free before, 5,220 now. (It was 2,708 until Rio gave back the room of the procs it
 drops: a program whose unused procs had big locals is compiled again with none for them, 2026-11-28.)
 
+App list done (2026-11-28): `pc.apps(out)` adds a line each, a name, a tab and its description, as many
+whole lines as fit (Home, the console's ls and Help read them); appName and appInfo gone. 96 host procs
+left, `RINC_MAX_FFI` 100. Help is next, to discuss.
+
 ## Reasonable merges (about 9)
 
 - `transformBy` into `transform(m, by?)`: 1.

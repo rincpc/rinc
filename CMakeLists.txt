@@ -40,7 +40,7 @@ endif()
 include(${RIO_DIR}/library.cmake)
 # the most host procs a vm holds, on every Rinc (rio_MAX_FFI, below; tools/web.py's too):
 # the pc test fails if rinc registers more
-set(RINC_MAX_FFI 102)
+set(RINC_MAX_FFI 100)
 # rio's fixed caps, the same on every Rinc (the Fruit Jam's, MCU-sized, but room for Rinc's host procs),
 # so an app behaves the same everywhere: its log lines and error texts as long, say
 target_compile_definitions(riocore PUBLIC rio_SMALL rio_MAX_FFI=${RINC_MAX_FFI})
@@ -205,6 +205,11 @@ else()
   add_test(NAME app_console_struct COMMAND rinc -data ${data} -app console -frames 60
     -type "P :: struct\\na, b, c: Int\\n\\x08\\x08end\\np := P{a = 1, b = 20, c = 300}\\np.a + p.b + p.c\\n")
   set_tests_properties(app_console_struct PROPERTIES DEPENDS install PASS_REGULAR_EXPRESSION "(^|[\r\n])321[\r\n]")
+  # the console's line editing: Ctrl+A to the line's start, Ctrl+E to its end (a terminal's bytes, 1 and 5:
+  # Ctrl with a letter, as pc.key gives it, the letter with Ctrl's bit); Ctrl+C drops what's typed
+  add_test(NAME app_console_keys COMMAND rinc -data ${data} -app console -frames 60
+    -type "+20\\x0110\\x05\\n99\\x03")
+  set_tests_properties(app_console_keys PROPERTIES DEPENDS install PASS_REGULAR_EXPRESSION "(^|[\r\n])30[\r\n]")
   # the editor: a new app (Ctrl+N), typed, an undo (Ctrl+Z), then saved as t1 and run (Ctrl+R)
   add_test(NAME app_edit COMMAND rinc -data ${data} -app edit -frames 200
     -type "\\e\\x0elog(1)\\x1alog(6 * 7 + 1000)\\x12t1\\n")
@@ -378,6 +383,8 @@ else()
     add_test(NAME command_list COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/cmdlist.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/command-list-work)
     set_tests_properties(command_list PROPERTIES PASS_REGULAR_EXPRESSION "the command list came through")
     add_test(NAME stale_lib COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/stalelib.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/stale-lib-work)
+    add_test(NAME app_list COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/applist.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/app-list-work)
+    set_tests_properties(app_list PROPERTIES PASS_REGULAR_EXPRESSION "the app list came through")
     add_test(NAME areas COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/areas.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/areas-work)
     set_tests_properties(areas PROPERTIES PASS_REGULAR_EXPRESSION "own areas came through")
     add_test(NAME check_lib COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/checklib.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/check-lib-work)

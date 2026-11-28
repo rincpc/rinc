@@ -154,7 +154,7 @@ update* :: proc()
       if c < 0
         break
       end
-      if c == 27
+      if c == pc.ESC
         mode = .typing
         say("stopped", softColor)
         return
