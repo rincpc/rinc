@@ -12,6 +12,8 @@
 #   _ = appfiles.rename("tune+", "song+")  (a project, its folder and main file, active if it was)
 #   _ = appfiles.remove("song+")           (all of its folder, its compiled image, active no more)
 #   appfiles.main("tune+"), appfiles.folder("tune+")   (its paths: /projects/tune/tune.rio, /projects/tune)
+#   n := appfiles.list(out)                (the apps and projects, a line each: a name, a tab, its first
+#                                           line; as many as fit: how many there are)
 
 PROJECT :: '+' # (after a project's name)
 DEV :: "dev"  # (a project's own folder: its maker's saves and tests, not copied)
@@ -207,4 +209,127 @@ rename* :: proc(from: String, to: String) -> Int
     _ = pc.fileWrite("settings:active", to)
   end
   return 0
+end
+
+# ---------------------------------------------------------------- the apps, listed
+
+MOST* :: 64 # (apps listed, at most)
+lowered :: proc(c: Int) -> Int
+  if c >= 'A' and c <= 'Z'
+    return c + 32
+  end
+  return c
+end
+# name a before name b, ignoring case (chord before chord+, which is before chorda)
+before :: proc(a: String, b: String) -> Bool
+  for i in 0..<min(a.len(), b.len())
+    x := lowered(a[i])
+    y := lowered(b[i])
+    if x != y
+      return x < y
+    end
+  end
+  return a.len() < b.len()
+end
+# a folder's line in what pc.dir gave from at ("d name"): its name ("" for none, or a file's), and the next line's start
+entryAt :: proc(t: String, at: Int) -> String
+  e := at
+  for e < t.len() and t[e] != '\n'
+    e += 1
+  end
+  if at + 2 > e or t[at] != 'd'
+    return ""
+  end
+  return t[at + 2..<e]
+end
+nextAt :: proc(t: String, at: Int) -> Int
+  e := at
+  for e < t.len() and t[e] != '\n'
+    e += 1
+  end
+  return e + 1
+end
+# app name's line added to out, if it's an app (its main file there, or its compiled image in the bundle) and
+# there's room for all of it: its name, a tab, its description (its first line after # and any spaces;
+# a bundled image's, its .info file's), a newline. False if it's no app
+listed :: proc(out: Blob[..], name: String) -> Bool
+  path: Blob[..100]
+  head: Blob[..128]
+  if not mainInto(path, name)
+    return false
+  end
+  got := pc.fileReadAt(path.asString(), 0, head)
+  from := 0
+  if got < 0 # (no source: a compiled image the bundle carries, its description beside it)
+    path.clear()
+    image: Blob[..1]
+    if not folderInto(path, name) or not path.print("/", base(name), ".rioi") or pc.fileRead(path.asString(), image) < 0
+      return false
+    end
+    path.clear()
+    head.clear()
+    if folderInto(path, name) and path.print("/", base(name), ".info")
+      _ = pc.fileRead(path.asString(), head)
+    end
+  case head.len() > 0 and head[0] == '#'
+    from = 1
+    for from < head.len() and head[from] == ' '
+      from += 1
+    end
+  else
+    head.clear()
+  end
+  to := from
+  for to < head.len() and head[to] != '\n' and head[to] != '\r'
+    to += 1
+  end
+  if out.cap() - out.len() >= name.len() + to - from + 2 # (all of its line, or none of it)
+    _ = out.print(name, "\t", head[from..<to].asString(), "\n")
+  end
+  return true
+end
+# the apps and projects, in order of name ignoring case (a project after its app), a line each added to out
+# as listed says, as many whole lines as fit; home (settings:home, or home) left out, as it lists them:
+# how many there are (MOST at most)
+list* :: proc(out: Blob[..]) -> Int
+  apps: Blob[..1024]
+  projects: Blob[..512]
+  home: Blob[..40]
+  project: Blob[..40]
+  if pc.fileRead("settings:home", home) < 0 or home.len() == 0
+    home.clear()
+    _ = home.print("home")
+  end
+  for home.len() > 0 and (home[home.len() - 1] == '\n' or home[home.len() - 1] == '\r' or home[home.len() - 1] == ' ')
+    _ = home.pop()
+  end
+  _ = pc.dir("/apps", apps)
+  _ = pc.dir("/projects", projects)
+  ta := apps.asString()
+  tp := projects.asString()
+  a := 0
+  p := 0
+  n := 0
+  for (a < ta.len() or p < tp.len()) and n < MOST
+    an := ""
+    if a < ta.len()
+      an = entryAt(ta, a)
+    end
+    project.clear()
+    if p < tp.len() and entryAt(tp, p).len() > 0
+      _ = project.print(entryAt(tp, p), "+")
+    end
+    if a < ta.len() and (project.len() == 0 or p >= tp.len() or not before(project.asString(), an))
+      a = nextAt(ta, a)
+      if an.len() > 0 and an != home.asString() and listed(out, an)
+        n += 1
+      end
+    else
+      p = nextAt(tp, p)
+      if project.len() > 0 and project.asString() != home.asString() and listed(out, project.asString())
+        n += 1
+      end
+    end
+  end
+  return n
 end

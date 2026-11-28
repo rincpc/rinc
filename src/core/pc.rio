@@ -370,10 +370,6 @@ freeVoice* :: host proc() -> Int                     # the first voice not playi
 
 # A name is an installed app's (chord), or with a + after it, its project's (chord+): the app in work,
 # with a save space of its own
-# the apps and projects, looked for again (sorted, ignoring case, each project after its app), a line each
-# added to out, as many whole lines as fit: its name (a project's with its +), a tab, and its first line
-# after # ("Title: what it does", or nothing): how many there are
-apps* :: host proc(out: Blob[..]) -> Int
 launch* :: host proc(name: String)                  # switch to an app or project (or "home", "console") after this frame
 # one app calling another: call starts it with args (after this frame), which it reads with args; done goes
 # back to the caller (this app forgotten, as the system key's Q does), which, starting again, reads result

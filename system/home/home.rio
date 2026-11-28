@@ -4,7 +4,9 @@
 # what's typed. A Rinc starts here, and Windows+Esc (or a controller's Xbox+Back) comes back. An app's title and description come from its first line, as
 # "# Title: what it does".
 
-listing: Blob[..8320] # every app's folder name and its first line, a line each (pc.apps)
+import appfiles     # (rinc's library: the apps, listed)
+
+listing: Blob[..8320] # every app's folder name and its first line, a line each (appfiles.list)
 nameAt: [64]Int
 nameLen: [64]Int
 infoAt: [64]Int
@@ -31,7 +33,7 @@ repeat := 0
 
 refresh :: proc() # (the apps, a line each: a name, a tab, its first line)
   listing.clear()
-  count = min(pc.apps(listing), 64)
+  count = min(appfiles.list(listing), 64)
   at := 0
   i := 0
   for i < count and at < listing.len()

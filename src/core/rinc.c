@@ -1284,40 +1284,6 @@ int rinc_readApp(const char *name, char *buf, uint32_t cap) {
   return total > cap ? -2 : (int)total;
 }
 void rinc_cacheDrop(const char *name); /* (compiled apps: below) */
-/* app k's description, into out (its first line after # and any spaces, if it starts with #): its length */
-static int rinc_appInfoOf(int k, char *out, int cap) {
-  char path[96], line[128]; const char *t = line; uint32_t n = 0; int i, e; const rinc_App *b;
-  if (rinc_appPath(rinc_appNames[k], path, sizeof path) && !rinc_readFile(path, line, sizeof line, &n)) {
-    if (n > sizeof line) n = sizeof line;
-  } else if ((b = rinc_bundled(rinc_appNames[k])) && b->image) {
-    t = b->info; n = (uint32_t)strlen(b->info);
-    if ((int)n > cap) n = (uint32_t)cap;
-    memcpy(out, t, n);
-    return (int)n;
-  } else if (b) { t = b->data; n = rinc_appLen(b); }
-  if (n == 0 || t[0] != '#') return 0;
-  for (i = 1; i < (int)n && t[i] == ' '; i++) {}
-  for (e = i; e < (int)n && t[e] != '\n' && t[e] != '\r'; e++) {}
-  if (e - i > cap) e = i + cap;
-  memcpy(out, t + i, (size_t)(e - i));
-  return e - i;
-}
-/* apps(out) -> Int: looks again, and adds a line each to out, its name, a tab and its description, as many
-   as fit: how many there are */
-static void rinc_hostApps(rio_Vm *v, rio_Val *a) {
-  int k, n = rinc_findApps();
-  for (k = 0; k < n; k++) {
-    char line[rinc_REF + 128]; int len = (int)strlen(rinc_appNames[k]);
-    memcpy(line, rinc_appNames[k], (size_t)len);
-    line[len++] = '\t';
-    len += rinc_appInfoOf(k, line + len, 126);
-    line[len++] = '\n';
-    { rinc_Out o;
-      if (!rinc_into(v, a, &o) || (uint32_t)len > o.room) break; /* (no room for the next whole line) */
-      memcpy(o.end, line, (size_t)len); rinc_outAdd(v, &o, (uint32_t)len); }
-  }
-  a[0].i = n;
-}
 /* help texts, for a help app: each app's own, in its help folder (/rinc/apps/<app>/help/..., named
    <app>/...), and those that are no app's (Rinc's and Rio's docs), in /rinc/help (named by their path
    there), and each project's (/rinc/projects/<app>/help/..., named with the +, chord+ then /...); in storage, and in the
@@ -3139,7 +3105,7 @@ int rinc_hostProcs(rio_Vm *vm) {
   return rio_addFfi(vm, "pc.cls", pc_cls_SIG, rinc_hostCls) || rio_addFfi(vm, "pc.pset", pc_pset_SIG, rinc_hostPset) || rio_addFfi(vm, "pc.pget", pc_pget_SIG, rinc_hostPget) || rio_addFfi(vm, "pc.appsFor", pc_appsFor_SIG, rinc_hostAppsFor) || rio_addFfi(vm, "pc.showCommands", pc_showCommands_SIG, rinc_hostShowCommands) || rio_addFfi(vm, "pc.rgb", pc_rgb_SIG, rinc_hostRgb) ||
          rio_addFfi(vm, "pc.rect", pc_rect_SIG, rinc_hostRect) || rio_addFfi(vm, "pc.line", pc_line_SIG, rinc_hostLine) || rio_addFfi(vm, "pc.ellipse", pc_ellipse_SIG, rinc_hostEllipse) || rio_addFfi(vm, "pc.triangle", pc_triangle_SIG, rinc_hostTriangle) || rio_addFfi(vm, "pc.curve", pc_curve_SIG, rinc_hostCurve) || rio_addFfi(vm, "pc.polygon", pc_polygon_SIG, rinc_hostPolygon) || rio_addFfi(vm, "pc.path", pc_path_SIG, rinc_hostPath) || rio_addFfi(vm, "pc.transform", pc_transform_SIG, rinc_hostTransform) || rio_addFfi(vm, "pc.transformBy", pc_transformBy_SIG, rinc_hostTransformBy) || rio_addFfi(vm, "pc.blit", pc_blit_SIG, rinc_hostBlit) || rio_addFfi(vm, "pc.print", pc_print_SIG, rinc_hostPrint) || rio_addFfi(vm, "pc.textSize", pc_textSize_SIG, rinc_hostTextSize) || rio_addFfi(vm, "pc.btn", pc_btn_SIG, rinc_hostBtn) || rio_addFfi(vm, "pc.btnp", pc_btnp_SIG, rinc_hostBtnp) || rio_addFfi(vm, "pc.screen", pc_screen_SIG, rinc_hostScreen) || rio_addFfi(vm, "pc.screenSize", pc_screenSize_SIG, rinc_hostScreenSize) || rinc_audioProcs(vm) || rio_addFfi(vm, "pc.appTime", pc_appTime_SIG, rinc_hostAppTime) || rio_addFfi(vm, "pc.appTimeReset", pc_appTimeReset_SIG, rinc_hostAppTimeReset) ||
          rio_addFfi(vm, "pc.fromHex", pc_fromHex_SIG, rinc_hostFromhex) || rio_addFfi(vm, "pc.formatRio", pc_formatRio_SIG, rinc_hostFormatrio) || rio_addFfi(vm, "pc.moduleSource", pc_moduleSource_SIG, rinc_hostModulesource) || rio_addFfi(vm, "pc.stick", pc_stick_SIG, rinc_hostStick) || rio_addFfi(vm, "pc.trigger", pc_trigger_SIG, rinc_hostTrigger) ||
-         rio_addFfi(vm, "pc.key", pc_key_SIG, rinc_hostKey) || rio_addFfi(vm, "pc.modsHeld", pc_modsHeld_SIG, rinc_hostModsHeld) || rio_addFfi(vm, "pc.keyHeld", pc_keyHeld_SIG, rinc_hostKeyHeld) || rio_addFfi(vm, "pc.apps", pc_apps_SIG, rinc_hostApps) || rio_addFfi(vm, "pc.launch", pc_launch_SIG, rinc_hostLaunch) ||
+         rio_addFfi(vm, "pc.key", pc_key_SIG, rinc_hostKey) || rio_addFfi(vm, "pc.modsHeld", pc_modsHeld_SIG, rinc_hostModsHeld) || rio_addFfi(vm, "pc.keyHeld", pc_keyHeld_SIG, rinc_hostKeyHeld) || rio_addFfi(vm, "pc.launch", pc_launch_SIG, rinc_hostLaunch) ||
          rio_addFfi(vm, "pc.helps", pc_helps_SIG, rinc_hostHelps) ||
          rio_addFfi(vm, "pc.helpRead", pc_helpRead_SIG, rinc_hostHelpRead) || rio_addFfi(vm, "pc.help", pc_help_SIG, rinc_hostHelp) ||
          rio_addFfi(vm, "pc.helpTopic", pc_helpTopic_SIG, rinc_hostHelpTopic) ||

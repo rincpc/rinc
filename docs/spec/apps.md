@@ -84,10 +84,13 @@ again. A web page carries it in base64.
 
 | proc | |
 |---|---|
-| `pc.apps(out) -> Int` | looks again, in storage and in the bundle, and adds a line to `out` for each app (the first 64, in order of name ignoring case, each project after its app; the app asking aside, as `home` is from its own list): its name, a tab, and its description, its first line after `#` and any spaces (nothing, if it doesn't start with `#`); as many whole lines as fit. It says how many apps there are |
 | `pc.launch(name)` | after this frame, leave this app and run app `name` |
 
-So a list too long for `out` is cut at a line's end, and an app can tell from how many there are.
+Rinc's library `appfiles` lists them: `appfiles.list(out) -> Int` adds a line to `out` for each app,
+in storage and in the bundle (the first 64, in order of name ignoring case, each project after its app;
+home aside, as it shows them): its name, a tab, and its description, its first line after `#` and any
+spaces (nothing, if it doesn't start with `#`); as many whole lines as fit. It says how many apps there
+are, so a list too long for `out`, cut at a line's end, can be told.
 
 An app's source is a file, `/apps/<name>/<name>.rio`, which the file calls read and change (reading
 finds a bundled app's too). Rinc's library `appfiles` (see Rinc's library) does it by name, an app's

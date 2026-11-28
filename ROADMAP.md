@@ -20,9 +20,23 @@ app is a Rio program.
   6-pixel columns (cursors, columns and cutting text to fit stay simple), and apps ask `pc` for the cell
   (`pc.textCell()`, say: 6x9 now) instead of assuming 6 and 9, so a taller cell (6x12) changes only
   rows. Wide characters (CJK) take two columns, so measuring is counting columns, not pixels.
-- Text past ASCII, typed and shown: key() gives any character now (2026-11-28), but the editor, pc.Field
-  and the fonts are ASCII's; with the UI library's text field and UTF-8 printing (above), they take it
-  (a cursor that steps by characters, columns as characters).
+- Text past ASCII, typed and shown: key() gives any character now (2026-11-28), and Rinc's own font has
+  Latin-1 too (33 to 255), its accents over capitals whole in its full mode (a line of 12), cut in the
+  compact one apps use (9). But the editor and pc.Field take ASCII only, and draw compact; with the UI
+  library's text field: Latin-1 typed and kept as UTF-8, a cursor that steps by characters, columns as
+  characters, and the full mode where accents matter (the user, 2026-11-28).
+- Apps in other languages (i18n; the user, 2026-11-28: sometime, to think about now). To weigh before
+  1.0, as some of it shapes pc and the libraries:
+  - an app's text by key, from a file of its own a language (apps/<app>/lang/de.txt, say: key, tab,
+    text), the language a setting (settings:language), with a library to look them up (falling back to
+    the app's own words), so the system and studio apps' words, help texts (help/<lang>/...) and command
+    lists (pc.Command's label and keys) can be given in another;
+  - fonts past Latin-1 (a font of the app's, or one the system has: wide characters, as CJK's, two
+    columns, as leaned above), and text measured, so layouts don't assume 6-pixel characters;
+  - keyboard layouts: the board's keyboard (US only now) by tables, chosen as a setting; the desktop and
+    the web already take the platform's; and keys by place (pc.keyAt) for games, maybe;
+  - numbers, dates and lists as a language writes them, only as far as apps need (a small library);
+  - right-to-left text: probably not, but say so.
 - Points and rects, to discuss: a `pc.Point` (a struct of x and y, or `[2]Float`) and a `pc.Rect` (two
   points, or a point and a size) used across `pc` (rect, blit's source, clipping, hit tests) and kept by
   apps as values, if they're not much slower, since they could make drawing code easier to write and

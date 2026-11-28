@@ -66,6 +66,7 @@ end
 
 # ---------------------------------------------------------------- its parts
 
+import appfiles     # (rinc's library: the apps, listed)
 include "parts/text.rio"
 include "parts/reading.rio"
 include "parts/moving.rio"

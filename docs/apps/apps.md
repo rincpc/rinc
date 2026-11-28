@@ -9,8 +9,8 @@ On a Rinc with storage, such as the Fruit Jam's SD card, each app is a Rio file 
 
 Home is an app too (`system/home/home.rio`), using procs any app can:
 
-- `pc.apps(out)` looks for the apps, adds a line for each to a `Blob` (its name, a tab, and its first
-  line without the `#`), and says how many there are.
+- `appfiles.list(out)` (Rinc's library) looks for the apps, adds a line for each to a `Blob` (its name,
+  a tab, and its first line without the `#`), and says how many there are.
 - `pc.launch(name)` starts an app (or `home`, or `console`) after the current frame.
 
 So is the console (`system/console/console.rio`): it runs the Rio you type in a session of its own, with

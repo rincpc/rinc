@@ -2,21 +2,29 @@
 
 # ---------------------------------------------------------------- commands
 
-ls :: proc()
-  listing: Blob[..] = file # (a line each: a name, a tab, its first line; in the room loading an app has, which no load is using now)
-  if pc.apps(listing) == 0
-    say("no apps (or no card): /apps", softColor)
-    return
-  end
-  names: Blob[..2048]
+# the apps and projects' folders, by name (pc.dir's, a line each: "d name"), a + after a project's: as
+# ls shows them. Into the room loading an app has, which no load is using now
+lsFolders :: proc(names: Blob[..], folder: String, plus: String) -> Int
+  listing: Blob[..] = file
+  n := 0
+  _ = pc.dir(folder, listing)
   at := 0
   for at < listing.len()
-    tab := at
-    for tab < listing.len() and listing[tab] != '\t' and listing[tab] != '\n' do tab += 1
-    _ = names.pushAll(listing[at..<tab].asString())
-    _ = names.pushAll("  ")
-    for tab < listing.len() and listing[tab] != '\n' do tab += 1
-    at = tab + 1
+    e := at
+    for e < listing.len() and listing[e] != '\n' do e += 1
+    if e > at + 2 and listing[at] == 'd' and listing[at + 2] != '.' and listing[at + 2..<e].asString() != "rinc" # (rinc: the system's themes, no app)
+      _ = names.print(listing[at + 2..<e].asString(), plus, "  ")
+      n += 1
+    end
+    at = e + 1
+  end
+  return n
+end
+ls :: proc()
+  names: Blob[..2048]
+  if lsFolders(names, "/apps", "") + lsFolders(names, "/projects", "+") == 0
+    say("no apps (or no card): /apps", softColor)
+    return
   end
   say(names[].asString(), textColor)
 end

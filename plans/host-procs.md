@@ -51,7 +51,9 @@ drops: a program whose unused procs had big locals is compiled again with none f
 
 App list done (2026-11-28): `pc.apps(out)` adds a line each, a name, a tab and its description, as many
 whole lines as fit (Home, the console's ls and Help read them); appName and appInfo gone. 96 host procs
-left, `RINC_MAX_FFI` 100. Help is next, to discuss.
+left, `RINC_MAX_FFI` 100. Then (2026-11-28, the user) out of pc altogether: appfiles.list(out), in Rio, from
+pc.dir's folders and each app's first line (home from settings:home); Home and Help use it, the console's
+ls lists folders itself (appfiles.list's room didn't fit the console). 95 host procs left. Help is next.
 
 ## Reasonable merges (about 9)
 

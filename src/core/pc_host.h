@@ -153,7 +153,6 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_songLevers_SIG "iii"
 #define pc_songAt_SIG ">iii"
 #define pc_freeVoice_SIG ">i"
-#define pc_apps_SIG "B>i"
 #define pc_launch_SIG "s"
 #define pc_call_SIG "ss"
 #define pc_args_SIG "B>i"
@@ -251,7 +250,6 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(songLevers, pc_songLevers_SIG) \
   X(songAt, pc_songAt_SIG) \
   X(freeVoice, pc_freeVoice_SIG) \
-  X(apps, pc_apps_SIG) \
   X(launch, pc_launch_SIG) \
   X(call, pc_call_SIG) \
   X(args, pc_args_SIG) \
@@ -290,7 +288,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x256a75e5u /* (rio_hashText of the source) */
+#define pc_HASH 0x49af6053u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -664,10 +662,6 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "\n" \
   "# A name is an installed app's (chord), or with a + after it, its project's (chord+): the app in work,\n" \
   "# with a save space of its own\n" \
-  "# the apps and projects, looked for again (sorted, ignoring case, each project after its app), a line each\n" \
-  "# added to out, as many whole lines as fit: its name (a project's with its +), a tab, and its first line\n" \
-  "# after # (\"Title: what it does\", or nothing): how many there are\n" \
-  "apps* :: host proc(out: Blob[..]) -> Int\n" \
   "launch* :: host proc(name: String)                  # switch to an app or project (or \"home\", \"console\") after this frame\n" \
   "# one app calling another: call starts it with args (after this frame), which it reads with args; done goes\n" \
   "# back to the caller (this app forgotten, as the system key's Q does), which, starting again, reads result\n" \

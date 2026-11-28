@@ -111,11 +111,11 @@ keptApps: Blob[..1024]
 keptBoot := -1
 keptText: Blob[..4352]
 appsNow: Blob[..1024]
-appListing: Blob[..4096] # (pc.apps': a line each, a name, a tab, its first line)
+appListing: Blob[..4096] # (appfiles.list's: a line each, a name, a tab, its first line)
 listApps :: proc() # (their names, a comma after each)
   appsNow.clear()
   appListing.clear()
-  _ = pc.apps(appListing)
+  _ = appfiles.list(appListing)
   at := 0
   for at < appListing.len()
     tab := at
