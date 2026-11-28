@@ -45,8 +45,9 @@ the active setting too; copy as a project: its main file renamed, a project's de
 app's source from the bundle; rename). Compiled images need no dropping to stay right (each is checked
 against its source's hash), only to free their room. The desktop's export knows an app that writes apps
 by its importing appfiles (tests/webplayer.py). 98 host procs left, `RINC_MAX_FFI` 102. The cost: an app
-that imports appfiles keeps a few hundred bytes of its paths, and the big locals of the procs it doesn't
-call (Rio drops their code, not their room): the console, 7,608 bytes free before, 2,708 now.
+that imports appfiles keeps a few hundred bytes of its paths, and the code of the procs it calls: the
+console, 7,608 bytes free before, 5,220 now. (It was 2,708 until Rio gave back the room of the procs it
+drops: a program whose unused procs had big locals is compiled again with none for them, 2026-11-28.)
 
 ## Reasonable merges (about 9)
 
