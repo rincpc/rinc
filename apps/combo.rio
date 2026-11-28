@@ -88,15 +88,15 @@ update* :: proc()
         end
         pc.soundLoop(v, 0, 98)
       end
-      pc.soundVolume(v, pull)
+      pc.soundSet(v, .volume, pull)
     else
       pc.soundStop(v)
     end
   end
   for k in 0..<8 # live: bend and pan everything playing
     if pc.soundPlaying(k) == 1
-      pc.soundRate(k, base[k] * bend)
-      pc.soundPan(k, side)
+      pc.soundSet(k, .rate, base[k] * bend)
+      pc.soundSet(k, .pan, side)
     end
   end
   held = bits

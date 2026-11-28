@@ -21,8 +21,8 @@ centered. `s`, a `pc.Sound`, says how to read it: `bits` 16 or 8 (signed samples
 below), `channels` 1 or 2, and `rate`, frames a second. What's left out is 0, which means 16 bits, 1
 channel and 16000 a second, so `pc.sound(0, data, {})` plays 16-bit mono at 16000. While it plays:
 
-- `pc.soundRate(v, rate)` changes its speed, and so its pitch.
-- `pc.soundVolume(v, volume)` from 0 to 1, and `pc.soundPan(v, pan)` from -1 (left) to 1 (right).
+- `pc.soundSet(v, .rate, rate)` changes its speed, and so its pitch.
+- `pc.soundSet(v, .volume, volume)` from 0 to 1, and `pc.soundSet(v, .pan, pan)` from -1 (left) to 1 (right).
 - `pc.soundLoop(v, start, stop)` makes it go back to frame `start` each time it reaches frame `stop`,
   for music and engine hums (`stop` 0: no loop).
 - `pc.soundStop(v)` stops it, and `pc.soundPlaying(v)` is 1 while it plays.
@@ -63,10 +63,11 @@ saw[0] = 36                    # C3
 saw[1] = 2                     # saw
 saw[2] = 7
 pc.synth(0, saw[], 30)
-pc.synthRate(0, 48000.0)       # samples made a second: cleaner high notes, for 3 times the work
-pc.synthSmooth(0, 1)           # the saw, square and pulse rounded off where they jump: cleaner, cheaply
-pc.synthBend(0, 0.5)           # every pitch up a quarter tone
-pc.synthEnvelope(0, 0.2, 1.0)  # notes rise slowly (0.2 seconds) and fall more slowly still
+pc.soundSet(0, .synthRate, 48000.0) # samples made a second: cleaner high notes, for 3 times the work
+pc.soundSet(0, .smooth, 1)          # the saw, square and pulse rounded off where they jump: cleaner, cheaply
+pc.soundSet(0, .bend, 0.5)          # every pitch up a quarter tone
+pc.soundSet(0, .attack, 0.2)        # notes rise slowly (0.2 seconds)
+pc.soundSet(0, .release, 1.0)       # and fall more slowly still
 log(pc.soundPlaying(0))
 ```
 

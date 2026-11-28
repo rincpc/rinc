@@ -132,18 +132,12 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_completeRio_SIG "sB>i"
 #define pc_sound_SIG "ib" pc_Sound_LAYOUT
 #define pc_soundWav_SIG "ib>i"
-#define pc_soundRate_SIG "if"
-#define pc_soundVolume_SIG "if"
-#define pc_soundPan_SIG "if"
+#define pc_soundSet_SIG "iEnum{rate,volume,pan,synthRate,bend,attack,release,smooth}f"
 #define pc_soundLoop_SIG "iii"
 #define pc_soundStop_SIG "i"
 #define pc_soundPlaying_SIG "i>i"
 #define pc_synth_SIG "ibi"
 #define pc_synthMake_SIG "Bbi>i"
-#define pc_synthRate_SIG "if"
-#define pc_synthBend_SIG "if"
-#define pc_synthEnvelope_SIG "iff"
-#define pc_synthSmooth_SIG "ii"
 #define pc_synthWave_SIG "ib"
 #define pc_soundSeek_SIG "ii"
 #define pc_audioLoad_SIG ">ii"
@@ -225,18 +219,12 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(completeRio, pc_completeRio_SIG) \
   X(sound, pc_sound_SIG) \
   X(soundWav, pc_soundWav_SIG) \
-  X(soundRate, pc_soundRate_SIG) \
-  X(soundVolume, pc_soundVolume_SIG) \
-  X(soundPan, pc_soundPan_SIG) \
+  X(soundSet, pc_soundSet_SIG) \
   X(soundLoop, pc_soundLoop_SIG) \
   X(soundStop, pc_soundStop_SIG) \
   X(soundPlaying, pc_soundPlaying_SIG) \
   X(synth, pc_synth_SIG) \
   X(synthMake, pc_synthMake_SIG) \
-  X(synthRate, pc_synthRate_SIG) \
-  X(synthBend, pc_synthBend_SIG) \
-  X(synthEnvelope, pc_synthEnvelope_SIG) \
-  X(synthSmooth, pc_synthSmooth_SIG) \
   X(synthWave, pc_synthWave_SIG) \
   X(soundSeek, pc_soundSeek_SIG) \
   X(audioLoad, pc_audioLoad_SIG) \
@@ -280,7 +268,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0xf5bed912u /* (rio_hashText of the source) */
+#define pc_HASH 0xe174fbb9u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -610,9 +598,23 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "end\n" \
   "sound* :: host proc(v: Int, data: Blob, s: Sound) # play data on voice v, once, as s says\n" \
   "soundWav* :: host proc(v: Int, data: Blob) -> Int   # a WAV file's sound, at its own rate: 1 if it could\n" \
-  "soundRate* :: host proc(v: Int, rate: Float)\n" \
-  "soundVolume* :: host proc(v: Int, volume: Float)    # 0 to 1\n" \
-  "soundPan* :: host proc(v: Int, pan: Float)          # -1 to 1\n" \
+  "# a voice's settings, set one at a time: pc.soundSet(v, .volume, 0.5). Its rate (frames a second; on the\n" \
+  "# synth, a speed-up of the whole: 16000 none), volume (0 to 1) and pan (-1 to 1); and its synth's, kept\n" \
+  "# from one synth to the next and heard at once if it's playing (voice -1: synthMake's): synthRate,\n" \
+  "# samples made a second (8000 to 48000; 16000 to start); bend, every pitch moved (in semitones); attack\n" \
+  "# and release, seconds the volume takes to rise and to fall about 2/3 of the way to a note's (0.0062 to\n" \
+  "# start); and smooth, the saw, square and pulse smoothed where they jump (1) or not (0, to start)\n" \
+  "SoundSetting* :: enum\n" \
+  "  rate\n" \
+  "  volume\n" \
+  "  pan\n" \
+  "  synthRate\n" \
+  "  bend\n" \
+  "  attack\n" \
+  "  release\n" \
+  "  smooth\n" \
+  "end\n" \
+  "soundSet* :: host proc(v: Int, setting: SoundSetting, value: Float)\n" \
   "soundLoop* :: host proc(v, start, stop: Int)        # from frame stop, back to start (stop 0: no loop)\n" \
   "soundStop* :: host proc(v: Int)                     # (on the synth, fading out, as after its last note)\n" \
   "soundPlaying* :: host proc(v: Int) -> Int\n" \
@@ -620,20 +622,12 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "# triangle, tilted, saw, square, pulse, organ, noise, 7 phaser; 8 to 15 the app's, from synthWave),\n" \
   "# volume (0 to 7) and effect (0 none, slide, vibrato, drop, fade in, fade out, fast arpeggio, 7 slow),\n" \
   "# each speed 120ths of a second. The sound procs above work on it too: its loop's start and stop are\n" \
-  "# notes\n" \
+  "# notes (and its own settings: soundSet's synthRate and on)\n" \
   "synth* :: host proc(v: Int, notes: Blob, speed: Int)\n" \
   "# the notes made instead, added to out, as 16-bit samples at voice -1's rate (16000 a second unless set),\n" \
   "# to their end or out's: how many samples (speed 0: on from where the last one stopped, for more than out\n" \
   "# holds)\n" \
   "synthMake* :: host proc(out: Blob[..], notes: Blob, speed: Int) -> Int\n" \
-  "# a voice's synth settings, kept from one synth to the next, and heard at once if it's playing (voice\n" \
-  "# -1: synthMake's): samples made a second (8000 to 48000; 16000 to start), every pitch moved (in\n" \
-  "# semitones), seconds the volume takes to rise and fall about 2/3 of the way to a note's (0.0062 to\n" \
-  "# start), and the saw, square and pulse smoothed where they jump (1) or not (0, to start)\n" \
-  "synthRate* :: host proc(v: Int, rate: Float)\n" \
-  "synthBend* :: host proc(v: Int, semitones: Float)\n" \
-  "synthEnvelope* :: host proc(v: Int, attack, release: Float)\n" \
-  "synthSmooth* :: host proc(v, on: Int)\n" \
   "# wave w (8 to 15) for every voice: a cycle of 16-bit samples, read as it plays (so keep it in globals)\n" \
   "synthWave* :: host proc(w: Int, cycle: Blob)\n" \
   "# on from frame at (on the synth, note at), as it plays\n" \

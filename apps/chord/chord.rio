@@ -55,8 +55,8 @@ synthNote :: proc(i: Int) # note i of the chord, on its voice
   notes[i][1] = waveIds[wave]
   notes[i][2] = 5 # (of 7: four voices together, not clipping)
   notes[i][3] = 5
-  pc.synthRate(v, qualityRates[quality])
-  pc.synthSmooth(v, min(quality, 1))
+  pc.soundSet(v, .synthRate, qualityRates[quality])
+  pc.soundSet(v, .smooth, min(quality, 1).toFloat())
   pc.synth(v, notes[i][], 90)
   synthOn[v] = true
 end
@@ -127,11 +127,11 @@ update* :: proc()
   held = pressed
   for v in 0..<8
     if synthOn[v]
-      pc.synthBend(v, 12.0 * ln(pitch) / ln(2.0))
+      pc.soundSet(v, .bend, 12.0 * ln(pitch) / ln(2.0))
     else
-      pc.soundRate(v, 22050.0 * pitch)
+      pc.soundSet(v, .rate, 22050.0 * pitch)
     end
-    pc.soundPan(v, pan)
+    pc.soundSet(v, .pan, pan)
   end
 end
 

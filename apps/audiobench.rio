@@ -22,9 +22,9 @@ playOn :: proc(count: Int, rate: Float)
   for v in 0..<count
     pc.synth(v, notes[], 6)
     pc.soundLoop(v, 0, 4)
-    pc.synthRate(v, rate)
-    pc.synthSmooth(v, (rate > 16000.0).toInt())
-    pc.soundVolume(v, 0.05)
+    pc.soundSet(v, .synthRate, rate)
+    pc.soundSet(v, .smooth, (rate > 16000.0).toInt().toFloat())
+    pc.soundSet(v, .volume, 0.05)
   end
 end
 playing :: proc() -> Int

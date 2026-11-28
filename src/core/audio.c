@@ -766,7 +766,7 @@ static void rinc_hostWav(rio_Vm *vm, rio_Val *a) {
     }
   a[0].i = ok;
 }
-/* soundRate(voice, rate): on the synth, a speed-up of the whole (16000: none) */
+/* (soundSet's rate: frames a second; on the synth, a speed-up of the whole, 16000: none) */
 static void rinc_hostRate(rio_Vm *vm, rio_Val *a) {
   rinc_Voice *v = rinc_voice(a); (void)vm;
   if (!v) return;
@@ -832,17 +832,30 @@ static void rinc_synthChange(rio_Val *a, void (*change)(rinc_SynthSet *s, rio_Va
 }
 static void rinc_setRate(rinc_SynthSet *s, rio_Val *a) { s->rate = rinc_clampf(a[1].f, 8000, rinc_RATE); }
 static void rinc_setBend(rinc_SynthSet *s, rio_Val *a) { s->bend = rinc_clampf(a[1].f, -96, 96); }
-static void rinc_setEnvelope(rinc_SynthSet *s, rio_Val *a) { s->attack = rinc_clampf(a[1].f, 0, 10); s->release = rinc_clampf(a[2].f, 0, 10); }
+static void rinc_setAttack(rinc_SynthSet *s, rio_Val *a) { s->attack = rinc_clampf(a[1].f, 0, 10); }
+static void rinc_setRelease(rinc_SynthSet *s, rio_Val *a) { s->release = rinc_clampf(a[1].f, 0, 10); }
 static void rinc_setSmooth(rinc_SynthSet *s, rio_Val *a) { s->smooth = a[1].i != 0; }
-/* synthRate(voice, rate): samples made a second, 8000 to 48000 */
-static void rinc_hostSynthRate(rio_Vm *vm, rio_Val *a) { (void)vm; rinc_synthChange(a, rinc_setRate); }
-/* synthBend(voice, semitones): every pitch moved by that much, -96 to 96 */
-static void rinc_hostSynthBend(rio_Vm *vm, rio_Val *a) { (void)vm; rinc_synthChange(a, rinc_setBend); }
-/* synthEnvelope(voice, attack, release): seconds the volume takes to rise and to fall about 2/3 of the
-   way to a note's (0 to 10; 0: at once) */
-static void rinc_hostSynthEnvelope(rio_Vm *vm, rio_Val *a) { (void)vm; rinc_synthChange(a, rinc_setEnvelope); }
-/* synthSmooth(voice, on): the waves that jump (saw, square, pulse) smoothed where they jump */
-static void rinc_hostSynthSmooth(rio_Vm *vm, rio_Val *a) { (void)vm; rinc_synthChange(a, rinc_setSmooth); }
+/* (soundSet's synth settings: its rate, samples made a second, 8000 to 48000; its bend, every pitch moved,
+   -96 to 96 semitones; its attack and release, seconds the volume takes to rise and to fall about 2/3 of
+   the way to a note's, 0 to 10, 0 at once; smoothing the waves that jump, saw, square and pulse) */
+/* soundSet(voice, setting, value): one of a voice's settings (pc.rio's SoundSetting, in its order): its
+   rate, volume and pan; and its synth's rate, bend, attack, release and smoothing, kept from one synth to
+   the next (voice -1: synthMake's). Each as its own proc above had it, the value as a[1] */
+static void rinc_hostSoundSet(rio_Vm *vm, rio_Val *a) {
+  rio_Val b[3];
+  b[0] = a[0]; b[1] = a[2]; b[2] = a[2];
+  switch (a[1].i) {
+  case 0: if (a[0].i >= 0) rinc_hostRate(vm, b); break;
+  case 1: if (a[0].i >= 0) rinc_hostVolume(vm, b); break;
+  case 2: if (a[0].i >= 0) rinc_hostPan(vm, b); break;
+  case 3: rinc_synthChange(b, rinc_setRate); break;
+  case 4: rinc_synthChange(b, rinc_setBend); break;
+  case 5: rinc_synthChange(b, rinc_setAttack); break;
+  case 6: rinc_synthChange(b, rinc_setRelease); break;
+  case 7: b[1].i = a[2].f > 0; rinc_synthChange(b, rinc_setSmooth); break;
+  default: break;
+  }
+}
 /* synthWave(w, cycle): wave w (8 to 15) a cycle of 16-bit samples (little-endian), read as it plays;
    fewer than 2 samples: silent */
 static void rinc_hostSynthWave(rio_Vm *vm, rio_Val *a) {
@@ -885,12 +898,10 @@ static void rinc_hostAudioLoad(rio_Vm *vm, rio_Val *a) {
 }
 
 int rinc_audioProcs(rio_Vm *vm) {
-  return rio_addFfi(vm, "pc.sound", pc_sound_SIG, rinc_hostSound) || rio_addFfi(vm, "pc.soundRate", pc_soundRate_SIG, rinc_hostRate) || rio_addFfi(vm, "pc.soundVolume", pc_soundVolume_SIG, rinc_hostVolume) ||
-         rio_addFfi(vm, "pc.soundPan", pc_soundPan_SIG, rinc_hostPan) || rio_addFfi(vm, "pc.soundLoop", pc_soundLoop_SIG, rinc_hostLoop) || rio_addFfi(vm, "pc.soundStop", pc_soundStop_SIG, rinc_hostStop) || rio_addFfi(vm, "pc.audioLoad", pc_audioLoad_SIG, rinc_hostAudioLoad) || rio_addFfi(vm, "pc.songPlay", pc_songPlay_SIG, rinc_hostSongPlay) || rio_addFfi(vm, "pc.songStop", pc_songStop_SIG, rinc_hostSongStop) ||
+  return rio_addFfi(vm, "pc.sound", pc_sound_SIG, rinc_hostSound) || rio_addFfi(vm, "pc.soundSet", pc_soundSet_SIG, rinc_hostSoundSet) ||
+         rio_addFfi(vm, "pc.soundLoop", pc_soundLoop_SIG, rinc_hostLoop) || rio_addFfi(vm, "pc.soundStop", pc_soundStop_SIG, rinc_hostStop) || rio_addFfi(vm, "pc.audioLoad", pc_audioLoad_SIG, rinc_hostAudioLoad) || rio_addFfi(vm, "pc.songPlay", pc_songPlay_SIG, rinc_hostSongPlay) || rio_addFfi(vm, "pc.songStop", pc_songStop_SIG, rinc_hostSongStop) ||
          rio_addFfi(vm, "pc.songPause", pc_songPause_SIG, rinc_hostSongPause) || rio_addFfi(vm, "pc.songLevers", pc_songLevers_SIG, rinc_hostSongLevers) || rio_addFfi(vm, "pc.songAt", pc_songAt_SIG, rinc_hostSongAt) || rio_addFfi(vm, "pc.freeVoice", pc_freeVoice_SIG, rinc_hostFreeVoice) ||
          rio_addFfi(vm, "pc.soundPlaying", pc_soundPlaying_SIG, rinc_hostPlaying) || rio_addFfi(vm, "pc.soundWav", pc_soundWav_SIG, rinc_hostWav) ||
          rio_addFfi(vm, "pc.synth", pc_synth_SIG, rinc_hostSynth) || rio_addFfi(vm, "pc.synthMake", pc_synthMake_SIG, rinc_hostSynthMake) ||
-         rio_addFfi(vm, "pc.synthRate", pc_synthRate_SIG, rinc_hostSynthRate) || rio_addFfi(vm, "pc.synthBend", pc_synthBend_SIG, rinc_hostSynthBend) ||
-         rio_addFfi(vm, "pc.synthEnvelope", pc_synthEnvelope_SIG, rinc_hostSynthEnvelope) || rio_addFfi(vm, "pc.synthSmooth", pc_synthSmooth_SIG, rinc_hostSynthSmooth) ||
          rio_addFfi(vm, "pc.synthWave", pc_synthWave_SIG, rinc_hostSynthWave) || rio_addFfi(vm, "pc.soundSeek", pc_soundSeek_SIG, rinc_hostSeek);
 }

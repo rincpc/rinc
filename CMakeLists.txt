@@ -335,6 +335,9 @@ else()
   if(Python3_FOUND) # apps' compiled images, cached
     add_test(NAME synth_played COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/synth.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/synth-out)
     set_tests_properties(synth_played PROPERTIES PASS_REGULAR_EXPRESSION "the synth came through")
+    # a voice's rate, volume and pan (pc.soundSet), as mixed
+    add_test(NAME sound_set COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/soundset.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/soundset-out)
+    set_tests_properties(sound_set PROPERTIES PASS_REGULAR_EXPRESSION "soundSet: rate, volume and pan heard")
     add_test(NAME app_cache COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/cache.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/cache-data)
     set_tests_properties(app_cache PROPERTIES PASS_REGULAR_EXPRESSION "the cache came through")
     add_test(NAME projects COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/projects.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/projects-data)

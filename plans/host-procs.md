@@ -63,6 +63,13 @@ console lost load and save (the user: Edit writes apps), so its 24 KB file buffe
 appfiles.list again; a library is still tried there by typing its import. 91 host procs left (90 in pc,
 and imageLoad). Next: the sound and synth setters.
 
+Sound setters, on trial (2026-11-28, the user to judge): soundRate, soundVolume, soundPan, synthRate,
+synthBend, synthEnvelope and synthSmooth as one call, `pc.soundSet(v, .volume, 0.5)`, its setting a
+`SoundSetting` enum (rate, volume, pan, synthRate, bend, attack, release, smooth), its value a Float
+(the envelope two settings, so each call one value; smooth more than 0 for on). soundLoop and soundSeek
+stay: positions, Ints (a Float would want .toFloat() at their callers). 85 host procs left (84 in pc, and
+imageLoad).
+
 ## Reasonable merges (about 9)
 
 - `transformBy` into `transform(m, by?)`: 1.
