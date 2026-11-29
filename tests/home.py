@@ -1,5 +1,5 @@
 """python home.py path/to/rinc home-folder data-folder: Home, the launcher, typed at: Page Down picks an app a
-page further down, End the last, Home the first, Page Up a page back (13 rows to a page: 12 further); Enter
+page further down, End the last, Home the first, Page Up a page back (15 rows to a page: 14 further); Enter
 starts it, and the app started says which it is. (Built in, Rinc's own apps come after these, if any:
 here there are none, just Home's own folder, which it doesn't list.)"""
 import os, shutil, subprocess, sys
@@ -21,11 +21,11 @@ def started(keys):
 failed = 0
 for name, keys, want in [
   ('Enter: the first', ENTER, 'a00'),
-  ('Page Down: a page further', PAGE_DOWN + ENTER, 'a12'),
-  ('Page Down twice', PAGE_DOWN + PAGE_DOWN + ENTER, 'a24'),
+  ('Page Down: a page further', PAGE_DOWN + ENTER, 'a14'),
+  ('Page Down twice', PAGE_DOWN + PAGE_DOWN + ENTER, 'a28'),
   ('Page Down three times: the last, not round', PAGE_DOWN * 3 + ENTER, 'a29'),
   ('End: the last', END + ENTER, 'a29'),
-  ('End, Page Up: a page back', END + PAGE_UP + ENTER, 'a17'),
+  ('End, Page Up: a page back', END + PAGE_UP + ENTER, 'a15'),
   ('End, Home: the first', END + HOME + ENTER, 'a00'),
 ]:
   got = started(keys)

@@ -78,6 +78,8 @@ aimAt: [2]Int     # where the focused widget was drawn (this frame's, for the ne
 aimSize: [2]Int
 kind := 0         # the focused widget's kind, for the hints: 1 button, 2 check, 3 choice or number, 4 field, 5 list
 upDown := false   # (the widget being met keeps Up and Down: a list's, to move its pick)
+steer := false    # (a find focused: the list after it answers to its keys)
+steerShown := false # (and its hints)
 asked := false    # a question shown last frame: the widgets under it don't answer to anything
 asking := false   # (one shown this frame)
 answer := 0       # its button focused
@@ -641,16 +643,22 @@ end
 
 # a line of text, the app's own Blob: typing, the editing keys every field has (pc.Field); true the frame it
 # changes. Enter is done: the next widget
-field* :: proc(label: String, text: Blob[..]) -> Bool
+typed :: proc(label: String, text: Blob[..], finding: Bool) -> Bool
   id := named(label)
   p := place(LINE)
+  upDown = finding
   _ = meet(label, p, {placed, LINE}, false, 4)
-  v := valueAt(label, p)
+  upDown = false
+  v := p
+  if not finding do v = valueAt(label, p)
   changed := false
   fieldEntered = false
+  steer = focused and finding
   pc.rect(v, {placed, LINE}, c(.bar, style.bar))
+  if finding and text.len() == 0 do say(v + {4, 0}, c(.dim, style.dim)) # (its label, in it while it's empty, past the cursor)
   if focused
     kind = 4
+    steerShown = finding
     if editId != id
       editId = id
       editCursor = text.len()
@@ -662,6 +670,7 @@ field* :: proc(label: String, text: Blob[..]) -> Bool
       k := keys[i]
       if used[i] do continue
       b := k & ~pc.MODS
+      if finding and (b == pc.ENTER or b == pc.PAGE_UP or b == pc.PAGE_DOWN or ((b == pc.HOME or b == pc.END) and k & pc.MODS == 0)) do continue # (the list's: its first, its last; or the app's: Ctrl+Enter)
       if b == pc.ENTER
         used[i] = true
         moving = 1
@@ -696,6 +705,14 @@ field* :: proc(label: String, text: Blob[..]) -> Bool
   return changed
 end
 
+field* :: proc(label: String, text: Blob[..]) -> Bool do return typed(label, text, false)
+
+# a search: a line of text, its label shown in it while it's empty ("&Search"), steering the list after
+# it: while it's focused, that list answers to Up and Down, Page Up and Down, Home and End, the wheel and
+# Enter (its ui.chosen()), as if it were. Typing narrows it, as the app does with the text; true as it changes
+find* :: proc(label: String, text: Blob[..]) -> Bool do return typed(label, text, true)
+
+
 # rows to pick from, count of them, rows high: pick, the app's, moved by Up and Down (Page Up and Down, Home,
 # End, the wheel), a click. Its rows shown: [from, to), each drawn by a call of ui.item, in order:
 #   r := ui.list("&Files", &pick, count, 8)
@@ -719,6 +736,8 @@ list* :: proc(label: String, pick: &Int, count: Int, rows: Int) -> [2]Int
   id := meet(label, p, {placed, rows * LINE + 2}, false, 5)
   upDown = false
   choseNow = false
+  steered := steer
+  steer = false
   k := 0 # (its scroll's place, kept)
   for j in 0..<4
     if scrollIds[j] == id do k = j
@@ -735,8 +754,8 @@ list* :: proc(label: String, pick: &Int, count: Int, rows: Int) -> [2]Int
       scrollIds[0] = id
     end
   end
-  if focused
-    kind = 5
+  if focused or steered
+    if focused do kind = 5
     if up do pick -= 1
     if down do pick += 1
     for i in 0..<keyCount
@@ -752,6 +771,7 @@ list* :: proc(label: String, pick: &Int, count: Int, rows: Int) -> [2]Int
       case pc.END
         pick = count - 1
       case pc.ENTER
+        if keys[i] & pc.MODS != 0 do continue # (Ctrl+Enter: the app's)
         choseNow = true
       else
         continue
@@ -782,7 +802,7 @@ list* :: proc(label: String, pick: &Int, count: Int, rows: Int) -> [2]Int
   listFrom = scrolls[k]
   listRow = listFrom
   listPick = pick
-  listFocused = focused
+  listFocused = focused or steered
   return {listFrom, min(count, listFrom + rows)}
 end
 # a list's row, the next one shown (ui.list says which), its words; indent: pixels left before them, for
@@ -960,6 +980,10 @@ hints* :: proc()
   case 4
     keys = "Type   Enter done   Tab next"
     pads = "Up Down move"
+    if steerShown
+      keys = "Type to find   Up Down pick   Enter open"
+      pads = "Up Down pick   A open"
+    end
   case 5
     keys = "Up Down pick   Enter open   Tab next"
     pads = "Up Down pick   A open"

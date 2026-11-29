@@ -11,7 +11,7 @@ has, in storage and built in, in order of their titles, each with what it does.
 | Enter (or A) | start it |
 | Esc | clear what's typed |
 | Ctrl+Enter | make it the active app (or project, `chord+`) and open it in the editor: a yellow mark at its left shows the active one |
-| a click (or A, pointing) | start the app clicked |
+| a click (or A, pointing) | pick the app clicked; a click on the one picked starts it |
 | the wheel (or the right stick) | pick an app further up or down |
 
 A controller's left stick moves the pointer, and its d-pad picks apps, as the arrows do.
