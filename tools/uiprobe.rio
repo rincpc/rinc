@@ -1,0 +1,114 @@
+# ui's probe: what must always be so, checked as an app runs, each break logged ("PROBE <frame> what"). Not
+# Rinc's: tools/uifuzz.py puts it in a test card's copy of the library (lib/ui/parts/probe.rio, included
+# last), each widget below renamed <name>Real there, so an app's calls come here first
+probeAsked := false # (a dialog up as the frame began)
+probeDialogs := 0   # (dialogs shown this frame)
+probeFrame := 0
+probeText: Blob[..256]
+probeSay :: proc(what: String) do log("PROBE", probeFrame, what)
+begin* :: proc()
+  probeFrame += 1
+  probeDialogs = 0
+  beginReal()
+  probeAsked = asked
+end
+done* :: proc()
+  doneReal()
+  s := pc.screenSize()
+  if aimSize.x > 0 and (aimAt.x < 0 or aimAt.y < 0 or aimAt.x + aimSize.x > s.x or aimAt.y + aimSize.y > s.y) do probeSay("the focus box past the screen's edge")
+end
+back* :: proc() -> Bool
+  r := backReal()
+  if r and (probeAsked or asked or probeDialogs > 0) do probeSay("Esc the app's too, with a dialog up")
+  return r
+end
+check* :: proc(label: String, on: &Bool) -> Bool
+  was := on
+  under := asked
+  r := checkReal(label, &on)
+  if under and on != was do probeSay("a check changed under a dialog")
+  return r
+end
+choice* :: proc(label: String, i: &Int, names: String) -> Bool
+  was := i
+  under := asked
+  r := choiceReal(label, &i, names)
+  if under and i != was do probeSay("a choice changed under a dialog")
+  if i < 0 or i >= partCount(names) do probeSay("a choice past its names")
+  return r
+end
+number* :: proc(label: String, n: &Int, lo: Int, hi: Int) -> Bool
+  was := n
+  under := asked
+  r := numberReal(label, &n, lo, hi)
+  if under and n != was do probeSay("a number changed under a dialog")
+  if was >= lo and was <= hi and (n < lo or n > hi) do probeSay("a number past its bounds")
+  return r
+end
+probeKeep :: proc(text: Blob[..])
+  probeText.clear()
+  _ = probeText.print(text.asString())
+end
+field* :: proc(label: String, text: Blob[..]) -> Bool
+  under := asked
+  probeKeep(text)
+  r := fieldReal(label, text)
+  if under and text.asString() != probeText.asString() do probeSay("a field changed under a dialog")
+  return r
+end
+find* :: proc(label: String, text: Blob[..], appKeys?: Bool) -> Bool
+  under := asked
+  probeKeep(text)
+  r := findReal(label, text, appKeys)
+  if under and text.asString() != probeText.asString() do probeSay("a find changed under a dialog")
+  return r
+end
+probeMarks :: proc(marks: []Bool) -> Int # (which are marked, as a number: a change seen)
+  h := 0
+  for i in 0..<marks.len()
+    h = h * 31 + 7
+    if marks[i] do h += i + 1
+  end
+  return h
+end
+list* :: proc(label: String, pick: &Int, count: Int, rows: Int, marks?: []Bool) -> [2]Int
+  was := pick
+  under := asked
+  m := probeMarks(marks)
+  r := listReal(label, &pick, count, rows, marks)
+  if under and (pick != was or probeMarks(marks) != m) do probeSay("a list's pick or marks changed under a dialog")
+  if count > 0 and (pick < 0 or pick >= count) do probeSay("a list's pick past its rows")
+  if r.x < 0 or r.y > count or r.x > r.y do probeSay("a list's rows shown past its count")
+  return r
+end
+view* :: proc(label: String, text: String, top: &Int, rows: Int, wrap?: Bool, colors?: Blob)
+  was := top
+  under := asked
+  viewReal(label, text, &top, rows, wrap, colors)
+  if under and top != was do probeSay("a view scrolled under a dialog")
+  if top < 0 do probeSay("a view scrolled before its start")
+end
+grid* :: proc(label: String, pick: &Int, count: Int, across: Int, cell: [2]Int) -> pc.Rect
+  was := pick
+  under := asked
+  r := gridReal(label, &pick, count, across, cell)
+  if under and pick != was do probeSay("a grid's pick changed under a dialog")
+  if count > 0 and (pick < 0 or pick >= count) do probeSay("a grid's pick past its cells")
+  return r
+end
+probeDialog :: proc()
+  if asking do probeSay("two dialogs in one frame")
+  probeDialogs += 1
+end
+ask* :: proc(question: String, answers: String) -> Int
+  probeDialog()
+  return askReal(question, answers)
+end
+askText* :: proc(question: String, text: Blob[..], from?: Int, to?: Int) -> Int
+  probeDialog()
+  return askTextReal(question, text, from, to)
+end
+menu* :: proc(title: String, items: String) -> Int
+  probeDialog()
+  return menuReal(title, items)
+end

@@ -219,6 +219,44 @@ with open(escMenu, 'w', newline='\n') as f:
   f.write('import ui\nup := false\nframe := 0\ndraw* :: proc()\n  frame += 1\n  ui.begin()\n  if ui.button("&Menu") do up = true\n  if up and ui.menu("Things", "&One|&Two") != -1 do up = false\n  ui.done()\n  if ui.back() do log("back too")\n  if frame == 20 do log("menu up", up)\nend\n')
 r = subprocess.run([rinc, escMenu, '-frames', '21', '-type', B + 'f' + 'm' + W + B + 'e'], capture_output=True, text=True, timeout=60)
 cases.append(("Esc closing a menu: not the app's back too", None, ['menu up false'], [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
+rowAtApp = os.path.join(work, 'rowat.rio') # (rowAt below a list's last row, in its box: none, not a row past its count)
+with open(rowAtApp, 'w', newline='\n') as f:
+  f.write('import ui\npick := 0\nonce := false\nnames := [3]String{"a", "b", "c"}\ndraw* :: proc()\n  ui.begin()\n  r := ui.list("&List", &pick, 3, 8)\n  for i in r.x..<r.y do ui.item(names[i])\n  b := ui.last()\n  ui.done()\n  if not once do log("rows", ui.rowAt(b.pos + {4, 4}), ui.rowAt(b.pos + {4, 40}))\n  once = true\nend\n')
+r = subprocess.run([rinc, rowAtApp, '-frames', '3'], capture_output=True, text=True, timeout=60)
+cases.append(("rowAt: its last row, and none below it", None, ['rows 2 -1'], [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
+fitApp = os.path.join(work, 'fitted.rio') # (ui.fitted: cut where a word ends, the comma before it left off; what fits, whole)
+with open(fitApp, 'w', newline='\n') as f:
+  f.write('import ui\nlog(ui.fitted("one two, three", 60), "|", ui.fitted("short", 60), "|", ui.fitted("abcdefghijklmno", 60), "|")\n')
+r = subprocess.run([rinc, fitApp, '-frames', '1'], capture_output=True, text=True, timeout=60)
+cases.append(("fitted: cut at a word, its comma left off", None, ['one two | short | abcdefghij |'], [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
+fillApp = os.path.join(work, 'fill.rio') # (ui.rowsLeft: a list of that many ends a gap above the hints' line)
+with open(fillApp, 'w', newline='\n') as f:
+  f.write('import ui\npick := 0\nonce := false\ndraw* :: proc()\n  ui.begin()\n  ui.title("Things")\n  _ = ui.list("", &pick, 40, ui.rowsLeft())\n  b := ui.last()\n  ui.done()\n  if not once do log("room", pc.screenSize().y - 12 - (b.pos.y + b.size.y))\n  once = true\nend\n')
+r = subprocess.run([rinc, fillApp, '-frames', '2'], capture_output=True, text=True, timeout=60)
+got = [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]
+room = int(got[0].split()[1]) if got and got[0].startswith('room ') else -99
+cases.append(("rowsLeft: a list down to a gap above the hints", None, ['a gap of 1 to 12'], ['a gap of 1 to 12' if 1 <= room <= 12 else 'a gap of %d' % room]))
+for findText, wantText in (('', False), ('zz', True)): # (an empty list after a find: says nothing matches, something typed; else nothing)
+  noneApp = os.path.join(work, 'none%d.rio' % len(findText))
+  with open(noneApp, 'w', newline='\n') as f:
+    f.write('import ui\npick := 0\nq: Blob[..8]\n_ = q.print("' + findText + '")\ndraw* :: proc()\n  pc.cls(1)\n  ui.begin()\n  _ = ui.find("&Find", q)\n  _ = ui.list("", &pick, 0, 5)\n  ui.done()\nend\n')
+  shot = os.path.join(work, 'none%d.ppm' % len(findText))
+  subprocess.run([rinc, noneApp, '-frames', '3', '-o', shot], capture_output=True, text=True, timeout=60)
+  w, h, px = screen(shot)
+  bar = px(w // 2, 60)
+  lit = sum(1 for y in range(28, 42) for x in range(6, 120) if px(x, y) != bar)
+  cases.append(("an empty list after a find%s: %s" % (' with text' if findText else '', 'nothing matches, said' if wantText else 'nothing said'), None, ['ok'], ['ok' if (lit > 0) == wantText else '%d pixels of words' % lit]))
+viewApp = os.path.join(work, 'viewfocus.rio') # (a view focused: a frame of the pick's color around it, as it has no pick)
+with open(viewApp, 'w', newline='\n') as f:
+  f.write('import ui\ntop := 0\ndraw* :: proc()\n  pc.cls(1)\n  ui.begin()\n  ui.view("", "some words", &top, 5)\n  b := ui.last()\n  ui.done()\n  log("box", b.pos.x, b.pos.y, b.size.x, b.size.y, "pick", pc.theme(.pick))\nend\n')
+shot = os.path.join(work, 'viewfocus.ppm')
+r = subprocess.run([rinc, viewApp, '-frames', '3', '-o', shot], capture_output=True, text=True, timeout=60)
+line = [l for l in r.stdout.replace('\r', '').split('\n') if l.startswith('box ')][-1].split()
+bx, by, bw, bh = int(line[1]), int(line[2]), int(line[3]), int(line[4])
+w, h, px = screen(shot)
+edge = [px(x, by) for x in range(bx + 2, bx + bw - 2)] + [px(bx, y) for y in range(by + 2, by + bh - 2)]
+inside = px(bx + bw // 2, by + bh - 4)
+cases.append(("a view focused: a frame around it", None, ['framed'], ['framed' if len(set(edge)) == 1 and edge[0] != inside else 'no frame']))
 bars = {} # (a dialog's hints, as it's laid out: a menu's Up Down, a question's Left Right, text's Type)
 for kind, call in (('menu', 'ui.menu("Things", "&One|&Two")'), ('ask', 'ui.ask("Sure?", "&Yes|&No")'), ('text', 'ui.askText("Say:", said)')):
   hintApp = os.path.join(work, 'hint%s.rio' % kind)

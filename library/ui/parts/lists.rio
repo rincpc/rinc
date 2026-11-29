@@ -19,6 +19,7 @@ choseNow := false
 listAnchor := 0
 listAnchorId := 0
 listRows := 0
+listCount := 0 # (its rows in all: rowAt's none past them)
 list* :: proc(label: String, pick: &Int, count: Int, rows: Int, marks?: []Bool) -> [2]Int
   _ = named(label)
   if shown.len() > 0 # (its label, a line above it)
@@ -32,6 +33,8 @@ list* :: proc(label: String, pick: &Int, count: Int, rows: Int, marks?: []Bool) 
   choseNow = false
   steered := steer
   steer = false
+  found := not findTyped # (a find before it, something typed in it: if there's nothing, it says so)
+  findTyped = false
   k := 0 # (its scroll's place, kept)
   for j in 0..<4
     if scrollIds[j] == id do k = j
@@ -147,12 +150,14 @@ list* :: proc(label: String, pick: &Int, count: Int, rows: Int, marks?: []Bool) 
   if pick >= scrolls[k] + rows do scrolls[k] = pick - rows + 1
   scrolls[k] = max(0, min(scrolls[k], count - rows))
   pc.rect(p, {placed, rows * LINE + 2}, c(.bar, style.bar))
+  if count == 0 and not found do ink("Nothing matches", p + {6, 1}, c(.dim, style.dim))
   if count > rows # (more than it shows: where it's scrolled, a thin bar at its right)
     h := rows * LINE
     pc.rect({p.x + placed - 3, p.y + 1 + h * scrolls[k] / count}, {2, max(h * rows / count, 4)}, c(.dim, style.dim))
   end
   listAt = p + {0, 1}
   listRows = rows
+  listCount = count
   listWidth = placed
   listFrom = scrolls[k]
   listRow = listFrom
@@ -178,10 +183,12 @@ item* :: proc(s: String, indent?: Int, marked?: Bool, color?: Int)
   ink(s, {listAt.x + 6 + indent, y}, ink_)
   listRow += 1
 end
-# the last list's row at a point (-1: none), as it's scrolled
+# the last list's row at a point (-1: none, there or below its last), as it's scrolled
 rowAt* :: proc(p: [2]Int) -> Int
   if p.x < listAt.x or p.x >= listAt.x + listWidth or p.y < listAt.y or p.y >= listAt.y + listRows * LINE do return -1
-  return listFrom + (p.y - listAt.y) / LINE
+  r := listFrom + (p.y - listAt.y) / LINE
+  if r >= listCount do return -1
+  return r
 end
 # the list just drawn: its pick chosen this frame (Enter, A, a click on the row picked)
 chosen* :: proc() -> Bool do return choseNow

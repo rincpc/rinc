@@ -102,7 +102,8 @@ drawList :: proc()
   for i in 0..<nshown do rowMarks[i] = marked[shown[i]]
   marks := rowMarks[0..<nshown]
   if picking do marks = rowMarks[0..<0] # (one at a time, picking)
-  r := ui.list("", &pick, nshown, ROWS, marks)
+  rows = ui.rowsLeft()
+  r := ui.list("", &pick, nshown, rows, marks)
   for i in 0..<nshown do setMark(shown[i], rowMarks[i])
   for i in r.x..<r.y
     k := shown[i]
@@ -143,7 +144,7 @@ menuText: Blob[..200]
 asked: Blob[..48]
 drawUi :: proc()
   if mode == VIEW
-    ui.view("", view[0..<viewLen].asString(), &viewTop, ROWS + 1)
+    ui.view("", view[0..<viewLen].asString(), &viewTop, ui.rowsLeft())
   case mode == MENU # (what can be done, each with its letter; what can't be here, dim)
     menuText.clear()
     for i in 0..<itemCount

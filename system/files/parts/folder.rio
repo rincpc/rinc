@@ -74,11 +74,8 @@ setMark :: proc(k: Int, on: Bool)
     end
   end
 end
-selectOnly :: proc(row: Int) # (row of what's shown: it alone, and the anchor there)
+selectOnly :: proc(row: Int) # (row of what's shown: it alone, the pick, none marked (as the list has a move), and the anchor there)
   clearMarks()
-  if row >= 0 and row < nshown
-    setMark(shown[row], true)
-  end
   anchor = row
 end
 
@@ -119,8 +116,8 @@ reveal :: proc()
   if pick < top
     top = pick
   end
-  if pick >= top + ROWS
-    top = pick - ROWS + 1
+  if pick >= top + rows
+    top = pick - rows + 1
   end
 end
 

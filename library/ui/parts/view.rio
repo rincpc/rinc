@@ -108,4 +108,5 @@ view* :: proc(label: String, text: String, top: &Int, rows: Int, wrap?: Bool, co
     h := rows * LINE
     pc.rect({p.x + placed - 3, p.y + 1 + h * top / viewRows}, {2, max(h * rows / viewRows, 4)}, c(.dim, style.dim))
   end
+  if focused do pc.rect(p, {placed, rows * LINE + 2}, c(.pick, style.pick), {outline = true}) # (focused: a frame, as it has no pick to show it)
 end

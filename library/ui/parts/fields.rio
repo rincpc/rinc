@@ -208,5 +208,6 @@ find* :: proc(label: String, text: Blob[..], appKeys?: Bool) -> Bool
   findNoSpace = appKeys
   changed := typed(label, text, true)
   findNoSpace = false
+  findTyped = text.len() > 0
   return changed
 end

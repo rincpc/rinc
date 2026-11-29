@@ -13,10 +13,11 @@ checking a change on the board, not just on the desktop:
   type TEXT        TEXT typed as keys, with rinc -type's escapes (\n Enter, \e Esc, \t Tab, \xHH a byte:
                    \x1b[A up), each escape sequence sent whole, a key every 0.08 s; Ctrl+C and
                    Ctrl+B (\x03, \x02) sent as kitty's keys, so the app gets them (as bytes, over
-                   serial, they'd open the console)
+                   serial, they'd open the console); Esc as kitty's, whole (ESC [ 27 u)
   as NAME          the app on the screen is NAME now (one another app started: its shots are named for it)
-  shot FILE        Print Screen (the board saves /rinc/shots/<app>-<n>.png), then it fetched (the firmware
-                   console's get: the app is left) and written to FILE, 4 times as big, to look at
+  shot FILE        Print Screen (the board saves /rinc/shots/<app>-<n>.png), the app going on; once the
+                   steps are done, each fetched (the firmware console's get) and written to FILE, 4 times
+                   as big, to look at. (fw: leaves the app, for home: shots after it are home's)
 Shots already in /rinc/shots stay: each one taken is the next number not taken, as the board saves it. For example:
   uv run tools/boardplay.py COM3 "con:run cloudlamp" wait 2 hold right 4 shot lamp.png"""
 import re, struct, sys, time, zlib
@@ -74,9 +75,9 @@ def keysOf(text):
   each a byte, or an escape sequence whole (sent at once, so the board reads it as one key)"""
   b = re.sub(r'\\(x[0-9a-fA-F]{2}|[nte\\])', lambda m: {'n': '\r', 't': '\t', 'e': '\x1b', '\\': '\\'}.get(m.group(1)) or chr(int(m.group(1)[1:], 16)), text).encode('latin-1')
   keys = [m.group() for m in re.finditer(rb'\x1b\[[0-9;:?]*[\x40-\x7e]|\x1bO.|.', b, re.S)] # (ESC [ ... and ESC O x, F1 to F4: whole)
-  return [{b'\x03': b'\x1b[99;5u', b'\x02': b'\x1b[98;5u'}.get(k, k) for k in keys] # (Ctrl+C and Ctrl+B as kitty's keys: over serial, 3 opens the console and 2 the firmware's)
+  return [{b'\x03': b'\x1b[99;5u', b'\x02': b'\x1b[98;5u', b'\x1b': b'\x1b[27u'}.get(k, k) for k in keys] # (Ctrl+C and Ctrl+B as kitty's keys: over serial, 3 opens the console and 2 the firmware's; Esc too, whole: a lone ESC waits on what comes next)
 read(0.3)
-app, nexts = None, {}
+app, shots = None, []
 i = 0
 while i < len(steps):
   st = steps[i]
@@ -97,20 +98,19 @@ while i < len(steps):
   elif st == 'tap': button(steps[i + 1], True); read(0.12); button(steps[i + 1], False); read(0.12); i += 1
   elif st == 'hold': button(steps[i + 1], True); read(float(steps[i + 2])); button(steps[i + 1], False); read(0.1); i += 2
   elif st == 'type':
-    for k in keysOf(steps[i + 1]): send(k, 0.15 if k == b'\x1b' else 0.08) # (a lone Esc waited after: not the start of a sequence)
+    for k in keysOf(steps[i + 1]): send(k, 0.08)
     i += 1
-  elif st == 'shot': # (the board saves the next number not taken; fetching leaves the app, so that's found after)
+  elif st == 'shot': # (saved on the board now, the app going on; fetched once the steps are done)
     send(b'\x1b[57361u'); read(1.5)
-    if app in nexts: data = get('shots/%s-%d.png' % (app, nexts[app]))
-    else: # (the first of this app's: the last number there, shots already there kept)
-      k, data = 1, None
-      while k < 500:
-        got = get('shots/%s-%d.png' % (app, k))
-        if not got: break
-        data, k = got, k + 1
-      nexts[app] = k - 1
-    nexts[app] += 1
-    if data: open(steps[i + 1], 'wb').write(enlarge(data, 4)); print('shot', steps[i + 1], len(data), 'bytes')
-    else: print('shot: none came back')
+    shots.append((app, steps[i + 1]))
     i += 1
   i += 1
+# the shots, fetched (fetching leaves the app: so, after it all): each app's the last numbers there, in order
+for name in dict.fromkeys(a for a, _ in shots):
+  mine = [f for a, f in shots if a == name]
+  k = 1
+  while k < 500 and get('shots/%s-%d.png' % (name, k)): k += 1
+  for n, f in zip(range(k - len(mine), k), mine):
+    data = get('shots/%s-%d.png' % (name, n)) if n >= 1 else None
+    if data: open(f, 'wb').write(enlarge(data, 4)); print('shot', f, len(data), 'bytes')
+    else: print('shot %s: none came back' % f)

@@ -9,6 +9,13 @@ space* :: proc(h: Int) -> pc.Rect
   return lastBox
 end
 
+# the rows a list or a view placed next can have, to end where the hints begin (a gap before them): for
+# a screen that's mostly one (Home's, Files', Log's). A list's label, if it has one, takes one of them
+rowsLeft* :: proc() -> Int
+  s := pc.screenSize()
+  return max((s.y - LINE - gap() - at.y - 2) / LINE, 1)
+end
+
 # Enter pressed in the field just drawn (it moves on to the next widget too): a name typed, done
 entered* :: proc() -> Bool do return fieldEntered
 

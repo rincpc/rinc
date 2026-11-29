@@ -7,7 +7,6 @@
 
 import ui
 
-ROWS :: 16
 
 backColor := pc.theme(pc.Role.bg)
 barColor := pc.theme(pc.Role.bar)
@@ -139,7 +138,7 @@ draw* :: proc()
     ui.text("No app has logged anything yet")
   else
     if ui.choice("&App", &now, appNames.asString()) do show(now)
-    ui.view("", text.asString(), &top, ROWS, true, lineColors[0..<lineColors.len()])
+    ui.view("", text.asString(), &top, ui.rowsLeft(), true, lineColors[0..<lineColors.len()])
   end
   ui.done()
   if ui.back() do pc.done("")

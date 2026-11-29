@@ -48,14 +48,15 @@ full := pc.Text{font = {line = LINE}} # (how it's printed: whole, not compact)
 ink :: proc(s: String, pos: [2]Int, color: Int) do pc.print(s, pos, color, full)
 measure :: proc(s: String) -> Int do return pc.textSize(s, full).x
 
-# s fitted to w pixels: as much as fits, cut where a word ends (Rinc's font: 6 a character)
-fitted :: proc(s: String, w: Int) -> String
+# s fitted to w pixels: as much as fits, cut where a word ends, and the spaces and the , ; or : before the
+# cut left off (Rinc's font: 6 a character): for words drawn in a row of a list, or a line of hints
+fitted* :: proc(s: String, w: Int) -> String
   most := w / 6
   if s.len() <= most do return s
   e := most
   for e > 0 and s[e] != ' ' do e -= 1
-  if e == 0 do e = most # (one word, longer than the width: cut in it)
-  for e > 0 and s[e - 1] == ' ' do e -= 1
+  if e == 0 do return s[0..<most] # (one word, longer than the width: cut in it)
+  for e > 0 and (s[e - 1] == ' ' or s[e - 1] == ',' or s[e - 1] == ';' or s[e - 1] == ':') do e -= 1
   return s[0..<e]
 end
 
@@ -94,6 +95,7 @@ upDown := false   # (the widget being met keeps Up and Down: a list's, to move i
 steer := false    # (a find focused: the list after it answers to its keys)
 steerShown := false # (and its hints)
 findNoSpace := false # (a find's: Space and Delete the app's)
+findTyped := false # (a find with something typed in it: the list after it, if it's empty, says nothing matches)
 asked := false    # a question shown last frame: the widgets under it don't answer to anything
 asking := false   # (one shown this frame)
 askKind := 0      # (its kind, for its hints: 0 answers in a row, 1 a menu, 2 text to type)

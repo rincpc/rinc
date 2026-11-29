@@ -908,7 +908,8 @@ int rinc_textMods(int shift, int ctrl, int alt) { return (shift ? rinc_Mod_shift
 /* a terminal's bytes: ESC [ (or ESC O) and a letter, or numbers and ~, is an editing key. Numbers are
    separated by ; and a key's modifiers are its second (1 + 1 Shift, 2 Alt, 4 Ctrl), as xterm sends
    them: ESC [ 1 ; 5 C is Ctrl+right, ESC [ 3 ; 2 ~ Shift+Delete, and ESC [ 27 ; m ; k ~ key k (Tab,
-   Enter, Backspace, a letter, a space or /) with modifiers m: Ctrl+H, Ctrl+I and Ctrl+M too, which a byte
+   Enter, Esc, Backspace, a letter, a space or /) with modifiers m (Esc so, or kitty's ESC [ 27 u: Esc
+   whole, not a lone ESC waiting on what comes next, as a tool typing over serial wants): Ctrl+H, Ctrl+I and Ctrl+M too, which a byte
    alone can't tell from Backspace, Tab and Enter, and Alt with a letter (the letter, with Alt's bit). A byte from 1 to 26 (but those three) is Ctrl with a
    letter: the letter, with rinc_Mod_ctrl ('s' | Ctrl for 19).
    ESC [ Z is Shift+Tab. A NUL byte (a terminal's Ctrl+Space) is Ctrl+Space, 32 with rinc_Mod_ctrl, and
@@ -945,7 +946,7 @@ void rinc_textPush(int c) {
     if (c == 'u') { k = n; n = 27; c = '~'; } /* (kitty's ESC [ code ; m u: as xterm's ESC [ 27 ; m ; code ~, below) */
     if (c == '~' && n == 27) { /* (xterm's modifyOtherKeys) */
       if (k >= 'A' && k <= 'Z') k += 32;
-      c = k == 9 || k == 13 || k == 32 || k == '/' ? k : k == 8 || k == 127 ? 8 : k >= 'a' && k <= 'z' && (mods & (rinc_Mod_ctrl | rinc_Mod_alt)) ? k : 0;
+      c = k == 9 || k == 13 || k == 27 || k == 32 || k == '/' ? k : k == 8 || k == 127 ? 8 : k >= 'a' && k <= 'z' && (mods & (rinc_Mod_ctrl | rinc_Mod_alt)) ? k : 0;
       if ((c == 32 || c == '/') && !(mods & rinc_Mod_ctrl)) c = 0; /* (Ctrl+Space and Ctrl+/: 32 or 47 with Ctrl's bit, nothing else) */
     } else
       c = c == 'A' ? rinc_Key_up : c == 'B' ? rinc_Key_down : c == 'C' ? rinc_Key_right : c == 'D' ? rinc_Key_left :

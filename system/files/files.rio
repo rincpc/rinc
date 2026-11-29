@@ -14,7 +14,7 @@
 # Called with "save", it picks where to save: a name typed, in the folder shown (Enter on a file takes
 # its name), and Enter gives that path back.
 
-ROWS :: 15            # the list's rows (ui.list's)
+rows := 15            # the list's rows (ui.list's: as many as fit, ui.rowsLeft)
 MOST :: 160           # entries in a folder
 
 path: Blob[..96]      # the folder shown

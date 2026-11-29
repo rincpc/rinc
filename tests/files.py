@@ -95,6 +95,12 @@ SHIFT_DOWN, CTRL_A, CTRL_X, CTRL_C, CTRL_V, ALT_UP = '\\x1b[1;2B', '\\x01', '\\x
 DEL, F2, CTRL_SPACE, CTRL_DOWN = '\\x1b[3~', '\\x1bOQ', '\\x1b[27;5;32~', '\\x1b[1;5B'
 for name in ('a1', 'a2', 'a3'): put('save/multi/' + name, name)
 os.makedirs(os.path.join(data, 'save', 'dest'), exist_ok=True)
+def screenAfter(keys): # (the screen, as drawn: its pixels)
+  shot = os.path.join(data, '..', 'files-shot.ppm')
+  typing(keys, frames=60, extra=['-o', shot])
+  b = open(shot, 'rb').read()
+  return b[b.index(b'255\n') + 4:]
+check(screenAfter('save\\nmulti\\n' + ALT_UP) == screenAfter('save\\n' + DOWN * 4), 'up a folder: the one come from picked, not selected (as moving to it does: .., chord, chord2, dest, multi)')
 typing('save\\nmulti\\n' + DOWN + SHIFT_DOWN + CTRL_X + ALT_UP + 'dest\\n' + CTRL_V)
 check(get('save/dest/a1') == 'a1' and get('save/dest/a2') == 'a2' and not there('save/multi/a1') and there('save/multi/a3'), 'Shift+Down, Ctrl+X, then Ctrl+V elsewhere: moved')
 typing('save\\ndest\\n' + CTRL_A + CTRL_C + CTRL_V)
