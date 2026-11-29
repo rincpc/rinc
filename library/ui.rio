@@ -21,7 +21,8 @@
 #
 # Keys: Tab and Shift+Tab, or Up and Down (the d-pad's), go from widget to widget, in the order of the calls;
 # Left and Right change a value; Enter (A) presses; Esc (B) is the app's, ui.back(). "&Save": Alt+S presses it
-# (its letter underlined while Alt's held; "Salt && Pepper": && shows an &). A click focuses and presses. "Delete##2": shown as "Delete", the
+# (its letter underlined while Alt's held; "Salt && Pepper": && shows an &). Names in a list (a choice's, the
+# pages', an ask's answers) are apart by | ("&Options|&Fruit", each with its letter; || is an | in one). A click focuses and presses. "Delete##2": shown as "Delete", the
 # rest telling it from another "Delete". The keys the ui didn't use this frame: ui.key(), as pc.key().
 
 # how it looks: the theme's colors and Rinc's font unless an app sets its own (rarely: a game's menu)
@@ -132,14 +133,11 @@ begin* :: proc()
     pad = false
     b := k & ~pc.MODS
     arrow := b == pc.UP or b == pc.DOWN or b == pc.LEFT or b == pc.RIGHT
-    if arrow and k & pc.MODS == 0 # (an arrow: the ui's, whether typed or the d-pad's, held: used either way)
-      if pc.btn(pc.keyButton(k)) == 0 # (typed, not held: over serial)
-        up = up or b == pc.UP
-        down = down or b == pc.DOWN
-        left = left or b == pc.LEFT
-        right = right or b == pc.RIGHT
-      end
-      used[keyCount - 1] = true
+    if arrow and k & pc.MODS == 0 and pc.btn(pc.keyButton(k)) == 0 # (an arrow typed, not held: over serial)
+      up = up or b == pc.UP
+      down = down or b == pc.DOWN
+      left = left or b == pc.LEFT
+      right = right or b == pc.RIGHT
     end
     if k == pc.ESC
       escaped = true
@@ -193,6 +191,10 @@ done* :: proc()
   end
   moving = 0
   column = labels
+  for i in 0..<keyCount # (the plain arrows a field didn't take: the ui's, moving, not the app's)
+    b := keys[i] & ~pc.MODS
+    if keys[i] & pc.MODS == 0 and (b == pc.UP or b == pc.DOWN or b == pc.LEFT or b == pc.RIGHT) do used[i] = true
+  end
   if asked and not asking do answer = 0
   asked = asking
   asking = false
@@ -251,6 +253,41 @@ place :: proc(h: Int) -> [2]Int
   return p
 end
 
+# a list's parts, apart by | ("Slow|Normal|Fast"; || is an | in a part): how many, and part k's place in it
+partCount :: proc(names: String) -> Int
+  n := 1
+  i := 0
+  for i < names.len()
+    if names[i] == '|'
+      if i + 1 < names.len() and names[i + 1] == '|'
+        i += 1
+      else
+        n += 1
+      end
+    end
+    i += 1
+  end
+  return n
+end
+partAt :: proc(names: String, k: Int) -> [2]Int
+  j := 0
+  from := 0
+  i := 0
+  for i <= names.len()
+    if i == names.len() or names[i] == '|'
+      if i < names.len() and i + 1 < names.len() and names[i + 1] == '|'
+        i += 2
+        continue
+      end
+      if j == k do return {from, i}
+      j += 1
+      from = i + 1
+    end
+    i += 1
+  end
+  return {from, from}
+end
+
 # a label's id, its letter after &, and what's shown (& and ## left out)
 # (&& is an & shown, not a letter: "Salt && Pepper")
 shown: Blob[..64]
@@ -275,8 +312,8 @@ named :: proc(label: String) -> Int
       hidden = true
       continue
     end
-    if ch == '&' and i + 1 < label.len() and label[i + 1] == '&'
-      _ = shown.push('&')
+    if (ch == '&' or ch == '|') and i + 1 < label.len() and label[i + 1] == ch # (&&, ||: one shown)
+      _ = shown.push(ch)
       skip = true
       continue
     end
@@ -444,10 +481,7 @@ choice* :: proc(label: String, i: &Int, names: String) -> Bool
   _ = named(label)
   p := place(LINE)
   _ = meet(label, p, {placed, LINE}, true) # (a click, A or Enter: the next)
-  n := 1
-  for k in 0..<names.len()
-    if names[k] == '|' do n += 1
-  end
+  n := partCount(names)
   was := i
   if focused
     kind = 3
@@ -458,19 +492,10 @@ choice* :: proc(label: String, i: &Int, names: String) -> Bool
   if pressed do i += 1
   i = (i % n + n) % n
   v := valueAt(label, p)
-  from := 0
-  k := 0
-  for j in 0..<names.len() + 1 # (the i-th name)
-    if j == names.len() or names[j] == '|'
-      if k == i
-        name := names[from..<j]
-        ink(name, v, c(.text, style.text))
-        if focused do arrows(v, name.len())
-      end
-      k += 1
-      from = j + 1
-    end
-  end
+  r := partAt(names, i)
+  _ = named(names[r.x..<r.y])
+  ink(shown.asString(), v, c(.text, style.text))
+  if focused do arrows(v, shown.len())
   return i != was
 end
 
@@ -649,6 +674,10 @@ list* :: proc(label: String, pick: &Int, count: Int, rows: Int) -> [2]Int
   if pick >= scrolls[k] + rows do scrolls[k] = pick - rows + 1
   scrolls[k] = max(0, min(scrolls[k], count - rows))
   pc.rect(p, {placed, rows * LINE + 2}, c(.bar, style.bar))
+  if count > rows # (more than it shows: where it's scrolled, a thin bar at its right)
+    h := rows * LINE
+    pc.rect({p.x + placed - 3, p.y + 1 + h * scrolls[k] / count}, {2, max(h * rows / count, 4)}, c(.dim, style.dim))
+  end
   listAt = p + {0, 1}
   listWidth = placed
   listFrom = scrolls[k]
@@ -663,7 +692,7 @@ item* :: proc(s: String)
   ink_ := c(.text, style.text)
   if listRow == listPick
     if listFocused
-      pc.rect({listAt.x + 1, y}, {listWidth - 2, LINE}, c(.pick, style.pick))
+      pc.rect({listAt.x + 1, y}, {listWidth - 5, LINE}, c(.pick, style.pick))
     else # (not focused: just a mark at its left)
       pc.rect({listAt.x + 1, y}, {2, LINE}, c(.accent, style.accent))
     end
@@ -677,10 +706,7 @@ chosen* :: proc() -> Bool do return choseNow
 # pages along the top, their names apart by |: LB and RB (a controller's), Ctrl+Page Up and Down, a click
 tabs* :: proc(names: String, i: &Int) -> Bool
   p := place(LINE + 3)
-  n := 1
-  for k in 0..<names.len()
-    if names[k] == '|' do n += 1
-  end
+  n := partCount(names)
   was := i
   if not asked
     if pc.btnp(.lb) == 1 do i -= 1
@@ -698,35 +724,31 @@ tabs* :: proc(names: String, i: &Int) -> Bool
     end
   end
   x := p.x
-  from := 0
-  k := 0
-  for j in 0..<names.len() + 1
-    if j == names.len() or names[j] == '|'
-      name := names[from..<j]
-      w := name.len() * 6
-      if click and not asked and clickAt.y >= p.y and clickAt.y < p.y + LINE + 2 and clickAt.x >= x - 4 and clickAt.x < x + w + 4 do i = k
-      k += 1
-      from = j + 1
-      x += w + 14
+  for k in 0..<n # (a page's letter, a click on its name)
+    r := partAt(names, k)
+    _ = named(names[r.x..<r.y])
+    w := measure(shown.asString())
+    if not asked and letter != 0 and alt == letter
+      i = k
+      used[altKey] = true
+      alt = 0
     end
+    if click and not asked and clickAt.y >= p.y and clickAt.y < p.y + LINE + 2 and clickAt.x >= x - 4 and clickAt.x < x + w + 4 do i = k
+    x += w + 14
   end
   i = (i % n + n) % n
   x = p.x
-  from = 0
-  k = 0
-  for j in 0..<names.len() + 1 # (each name: the page's in its accent, a line under it)
-    if j == names.len() or names[j] == '|'
-      name := names[from..<j]
-      if k == i
-        ink(name, {x, p.y}, c(.accent, style.accent))
-        pc.rect({x, p.y + LINE}, {name.len() * 6 - 1, 1}, c(.accent, style.accent))
-      else
-        ink(name, {x, p.y}, c(.dim, style.dim))
-      end
-      x += name.len() * 6 + 14
-      k += 1
-      from = j + 1
+  for k in 0..<n # (each name: the page's in its accent, a line under it)
+    r := partAt(names, k)
+    _ = named(names[r.x..<r.y])
+    w := measure(shown.asString())
+    color := c(.dim, style.dim)
+    if k == i
+      color = c(.accent, style.accent)
+      pc.rect({x, p.y + LINE + 1}, {w - 1, 1}, color)
     end
+    say({x, p.y}, color)
+    x += w + 14
   end
   return i != was
 end
@@ -737,10 +759,7 @@ end
 # picks it, and Esc (B) the last
 ask* :: proc(question: String, answers: String) -> Int
   asking = true
-  n := 1
-  for k in 0..<answers.len()
-    if answers[k] == '|' do n += 1
-  end
+  n := partCount(answers)
   got := -1
   if left do answer -= 1
   if right do answer += 1
@@ -758,28 +777,23 @@ ask* :: proc(question: String, answers: String) -> Int
   pc.rect(at, {w, h}, c(.bg, style.bar))
   pc.print(question, at + {8, 6}, c(.text, style.text), how)
   bw := (w - 16 - (n - 1) * 4) / n
-  from := 0
-  k := 0
-  for j in 0..<answers.len() + 1
-    if j == answers.len() or answers[j] == '|'
-      _ = named(answers[from..<j])
-      b := at + {8 + k * (bw + 4), h - LINE - 6}
-      box := c(.bar, style.bar)
-      if k == answer do box = c(.pick, style.pick)
-      pc.rect(b, {bw, LINE}, box)
-      say(b + {(bw - measure(shown.asString())) / 2, 0}, c(.text, style.text))
-      for i in 0..<keyCount # (its letter, with Alt or alone)
-        b2 := keys[i] & ~pc.MODS
-        if b2 >= 'A' and b2 <= 'Z' do b2 += 32
-        if not used[i] and letter != 0 and b2 == letter and keys[i] & pc.CTRL == 0
-          used[i] = true
-          got = k
-        end
+  for k in 0..<n
+    r := partAt(answers, k)
+    _ = named(answers[r.x..<r.y])
+    b := at + {8 + k * (bw + 4), h - LINE - 6}
+    box := c(.bar, style.bar)
+    if k == answer do box = c(.pick, style.pick)
+    pc.rect(b, {bw, LINE}, box)
+    say(b + {(bw - measure(shown.asString())) / 2, 0}, c(.text, style.text))
+    for i in 0..<keyCount # (its letter, with Alt or alone)
+      b2 := keys[i] & ~pc.MODS
+      if b2 >= 'A' and b2 <= 'Z' do b2 += 32
+      if not used[i] and letter != 0 and b2 == letter and keys[i] & pc.CTRL == 0
+        used[i] = true
+        got = k
       end
-      if click and clickAt.x >= b.x and clickAt.x < b.x + bw and clickAt.y >= b.y and clickAt.y < b.y + LINE do got = k
-      k += 1
-      from = j + 1
     end
+    if click and clickAt.x >= b.x and clickAt.x < b.x + bw and clickAt.y >= b.y and clickAt.y < b.y + LINE do got = k
   end
   for i in 0..<keyCount
     if keys[i] & ~pc.MODS == pc.ENTER and not used[i]

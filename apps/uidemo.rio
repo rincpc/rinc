@@ -15,7 +15,7 @@ commandList* :: proc() -> []pc.Command do return commands[0..<1]
 draw* :: proc()
   pc.cls(pc.theme(.bg))
   ui.begin()
-  _ = ui.tabs("Options|Fruit|About", &page)
+  _ = ui.tabs("&Options|&Fruit|A&bout", &page)
   switch page
   case 0
     _ = ui.field("&Name", name)
@@ -26,7 +26,7 @@ draw* :: proc()
     if ui.command(commands[0]) do ui.toast("Saved")
     if ui.button("&Reset") do resetting = true
   case 1
-    r := ui.list("&Fruit", &pick, 8, 6)
+    r := ui.list("&Pick a fruit", &pick, 8, 6)
     for i in r.x..<r.y do ui.item(fruits[i])
     if ui.chosen() do ui.toast("Chosen")
   else

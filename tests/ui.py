@@ -48,6 +48,7 @@ B = '\\'
 W, RIGHT, LEFT = '\\w', '\\x1b[C', '\\x1b[D'
 def alt(letter): return '\\x1b[27;3;%d~' % ord(letter)
 cases = [
+  ('a field: Left, then typed in place; Shift+Home, typed over it', ['-type', 'Ann' + LEFT + 'x' + B + 'x1b[1;2H' + 'Jo'], ['Jon 5 1 true 0']),
   ('typed, Tab, Left and Right, Space, Enter', ['-type', 'Ann\\t' + W + RIGHT + W + RIGHT + W + '\\t' + W + LEFT + W + '\\t' + W + ' ' + W + '\\t' + W + '\\n'],
    ['Ann 7 0 false 1']),
   ('Alt letters: a value focused, a button pressed', ['-type', alt('v') + W + RIGHT + W + alt('s') + W + alt('s')], [' 6 1 true 2']),
@@ -73,7 +74,7 @@ commands := [1]pc.Command{{label = "&Save", keys = "Ctrl+S", key = 's' | pc.CTRL
 draw* :: proc()
   frame += 1
   ui.begin()
-  _ = ui.tabs("List|More", &page)
+  _ = ui.tabs("&List|M&ore||less", &page)
   if page == 0
     r := ui.list("", &pick, 10, 4)
     for i in r.x..<r.y do ui.item(names[i])
@@ -102,6 +103,7 @@ pageCases = [
   ("a question: an answer's letter", ['-type', CTRL_PGDN + W + alt('d') + W + 'y'], ['1 0 0 0 0']),
   ('a question: Esc, the last', ['-type', CTRL_PGDN + W + alt('d') + W + B + 'e'], ['1 0 0 0 1']),
   ('LB and RB: the pages', ['-hold', 'rb 3-3'], ['1 0 0 0 -1']),
+  ("a page's Alt letter", ['-type', alt('o')], ['1 0 0 0 -1']),
 ]
 for name, args, want in pageCases:
   r = subprocess.run([rinc, pages, '-frames', '41'] + args, capture_output=True, text=True, timeout=60)

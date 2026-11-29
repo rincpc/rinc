@@ -17,6 +17,7 @@ cases = [
   ('the first, picked as it opens', LIST + ENTER, ['key 104 asked 1']),
   ('down a row', LIST + DOWN + ENTER, ['key 116 asked 1']),
   ("one of the app's own, with no key: 4096 + n", LIST + 'own' + ENTER, ['key 4097 asked 1']),
+  ("a label's & (an Alt letter's) not in it: found as it's shown", LIST + 'something' + ENTER, ['key 4097 asked 1']),
   ("Esc: closed, nothing picked; then keys are the app's again", LIST + ESC + 'y', ['key 121 asked 1']),
   ('narrowed to nothing: Enter picks nothing', LIST + 'zzz' + ENTER + ESC + 'y', ['key 121 asked 1']),
   ("the app's own key for it (pc.showCommands)", 'p' + WAIT + DOWN + ENTER, ['key 112 asked 0', 'key 116 asked 1']),

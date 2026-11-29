@@ -3,7 +3,7 @@
 commands := [3]pc.Command{
   {label = "Flip the sprite sideways", keys = "H", key = 'h'},
   {label = "Turn it", keys = "T", key = 't'},
-  {label = "Something of its own", keys = "", key = 4096 + 1},
+  {label = "Some&thing of its own", keys = "", key = 4096 + 1}, # (its & an Alt letter's, for the ui library: not shown)
 }
 asked := 0
 commandList* :: proc() -> []pc.Command

@@ -3464,12 +3464,24 @@ static uint8_t rinc_cmdShown[rinc_APP_COMMANDS + rinc_SYS_COMMANDS];
 static int rinc_cmdAppCount, rinc_cmdCount, rinc_cmdOn, rinc_cmdNShown, rinc_cmdPick, rinc_cmdFilterLen, rinc_cmdButtons, rinc_cmdRepeat, rinc_cmdClicked;
 static char rinc_cmdFilter[24];
 /* command i's label or keys (keys: 1), as text and its length, as much as shows (most) */
+/* a command's label or keys, at most most long: an app's label as it's shown, its & left out (an Alt
+   letter's, the ui library's: "&Save" is Save, and && an &), into a buffer of the list's own */
+static char rinc_cmdLabel[64];
 static const char *rinc_cmdText(int i, int keys, int most, int *len) {
   const char *s; int n;
   if (i < rinc_cmdAppCount) {
     rinc_Command c = rinc_cmdApp(i);
     rio_View v = keys ? c.keys : c.label;
     s = (const char *)rio_viewBytes(rinc_cmdVm, v); n = s ? (int)v.len : 0;
+    if (!keys && s) {
+      int k, out = 0;
+      for (k = 0; k < n && out < (int)sizeof rinc_cmdLabel; k++) {
+        if (s[k] == '&' && k + 1 < n && s[k + 1] == '&') k++; /* (&&: an &) */
+        else if (s[k] == '&') continue;
+        rinc_cmdLabel[out++] = s[k];
+      }
+      s = rinc_cmdLabel; n = out;
+    }
   } else {
     s = keys ? rinc_sysCommands[i - rinc_cmdAppCount].keys : rinc_sysCommands[i - rinc_cmdAppCount].label; n = (int)strlen(s);
   }

@@ -648,7 +648,7 @@ outside, closes it. While it's up, the app waits: no `update*` or `draw*`, and i
 closes. So it's a game's pause, its own commands (restart, options) there with the system's.
 
 An app gives its commands with `commandList*`, which Rinc asks each time the list opens, so it can say
-what makes sense then: up to 240 of them (Rinc reads them where they are, in the app's memory; past
+what makes sense then (a label's `&`, an Alt letter's for the ui library, isn't shown: `&Save` is Save, `&&` an `&`): up to 240 of them (Rinc reads them where they are, in the app's memory; past
 240, the log says so, and the rest are left out):
 
 ```rio fragment
@@ -776,7 +776,7 @@ end
   focused and where the text being edited is. Top to bottom, a label beside each value, lined up. The keys
   are the same everywhere: Tab and Shift+Tab, or Up and Down (a controller's d-pad), go from widget to
   widget in the order of the calls; Left and Right change a value; Enter (A) presses; a click focuses and
-  presses; `"&Save"` makes Alt+S press it (its letter underlined while Alt's held; `&&` shows an `&`). Esc (B) is the app's,
+  presses; `"&Save"` makes Alt+S press it (its letter underlined while Alt's held; `&&` shows an `&`). A list of names, a choice's, the pages', an ask's answers, is a `String` apart by `|` (`"&Options|&Fruit"`, each with its letter; `||` is an `|` in one). Esc (B) is the app's,
   `ui.back()`, and the keys the ui didn't use are `ui.key()`'s. `ui.hints()` is a line at the bottom saying
   what the keys do on the focused widget, for the keyboard or the controller, whichever was used last.
   Its looks are the theme's, its letters Rinc's font whole (room above for accents); `ui.style` sets an

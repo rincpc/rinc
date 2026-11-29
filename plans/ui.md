@@ -173,7 +173,18 @@ is to do.)
 
 Step 2 (2026-11-28): tabs, list and item (chosen), ask (the widgets under it answering to nothing),
 toast, command (its key typed anywhere, its keys in the hints). The demo has them; tests/ui.py drives
-them. Next: step 3, an app moved onto it (Themes or Colors).
+them. Then (2026-11-28): Alt letters on the pages; || an | in a list of names (as && an &); Left and Right
+reaching a field (its cursor: the editing keys pc.Field has, Shift selecting, Ctrl by words); a list's
+scroll shown, a thin bar at its right; the command list showing an app's labels without their & (&&: &).
+Next: step 3, Themes moved onto it (the user's pick).
+
+Later (the user, 2026-11-28; to weigh):
+- A list picking many: Shift for a range, Ctrl (Ctrl+Space, Ctrl+click) toggling one, the app's own Bools
+  (or bits) its picks.
+- Little icons on labels, and an app's own drawing beside a widget: maybe ui.last(), the box the last
+  widget took, for the app to draw in or beside.
+- A list's colors: its background, a row's own color.
+- Text past ASCII in a field (UTF-8: the cursor by characters), and the field's keys as an editor's.
 
 ## What was to choose
 
