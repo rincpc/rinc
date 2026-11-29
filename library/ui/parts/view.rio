@@ -1,0 +1,111 @@
+# ui: text to read (part of ui.rio, included there, in order: the names it uses are declared before it)
+
+# text to read, rows high: its lines cut to the width, or (wrap) broken over rows; bytes that aren't text
+# as dots; colors, if given, a byte a line, its color (0: the text's). top, the app's, its first row shown,
+# moved by Up and Down, Page Up and Down (Space too), Home and End, the wheel. Focused as any widget is;
+# Backspace and Esc the app's (ui.key, ui.back)
+viewLen := -1     # (the text last shown: its length, the width and wrap it had, its rows; and a row's place, kept to walk from)
+viewChars := 0
+viewWrap := false
+viewRows := 0
+viewRow := 0
+viewAt := 0
+viewNo := 0       # (that row's line)
+rowNext := 0      # (rowFrom's answer: where the next row starts, and whether a line ended there)
+rowEnded := false
+lineText: Blob[..64]
+rowFrom :: proc(text: String, at: Int, chars: Int, wrap: Bool) -> Int # (a row from at: its end; rowNext, rowEnded)
+  e := at
+  if wrap
+    for e < text.len() and text[e] != '\n' and e - at < chars do e += 1
+  else
+    for e < text.len() and text[e] != '\n' do e += 1
+  end
+  rowNext = e
+  rowEnded = false
+  if e < text.len() and text[e] == '\n'
+    rowNext = e + 1
+    rowEnded = true
+  end
+  if e >= text.len() do rowEnded = true
+  return e
+end
+view* :: proc(label: String, text: String, top: &Int, rows: Int, wrap?: Bool, colors?: Blob)
+  p := place(rows * LINE + 2)
+  upDown = true
+  _ = meet(label, p, {placed, rows * LINE + 2}, false, 6)
+  upDown = false
+  chars := min((placed - 8) / 6, 64)
+  if text.len() != viewLen or chars != viewChars or wrap != viewWrap # (another text, or another width: its rows counted again)
+    viewLen = text.len()
+    viewChars = chars
+    viewWrap = wrap
+    viewRows = 0
+    at := 0
+    for at < text.len()
+      _ = rowFrom(text, at, chars, wrap)
+      at = rowNext
+      viewRows += 1
+    end
+    viewRow = 0
+    viewAt = 0
+    viewNo = 0
+  end
+  if focused
+    kind = 6
+    if up do top -= 1
+    if down do top += 1
+    for i in 0..<keyCount
+      if used[i] do continue
+      b := keys[i] & ~pc.MODS
+      switch
+      case b == pc.PAGE_UP
+        top -= rows - 1
+      case b == pc.PAGE_DOWN or keys[i] == ' '
+        top += rows - 1
+      case b == pc.HOME
+        top = 0
+      case b == pc.END
+        top = viewRows
+      else
+        continue
+      end
+      used[i] = true
+    end
+    top -= pc.pointerState().scrolled.y * 2
+  end
+  top = max(0, min(top, viewRows - rows))
+  if top < viewRow # (back: from its start again)
+    viewRow = 0
+    viewAt = 0
+    viewNo = 0
+  end
+  for viewRow < top
+    _ = rowFrom(text, viewAt, chars, wrap)
+    if rowEnded do viewNo += 1
+    viewAt = rowNext
+    viewRow += 1
+  end
+  pc.rect(p, {placed, rows * LINE + 2}, c(.bar, style.bar))
+  at := viewAt
+  no := viewNo
+  for row in 0..<rows
+    if at >= text.len() do break
+    e := rowFrom(text, at, chars, wrap)
+    lineText.clear()
+    for i in at..<min(e, at + chars)
+      ch := text[i]
+      if ch < 32 or ch > 126 do ch = '.'
+      _ = lineText.push(ch)
+    end
+    color := c(.text, style.text)
+    if no < colors.len() and colors[no] != 0 do color = colors[no]
+    ink(lineText.asString(), p + {4, 1 + row * LINE}, color)
+    if rowEnded do no += 1
+    at = rowNext
+  end
+  if viewRows > rows # (where it is in it: a thin bar at the right)
+    h := rows * LINE
+    pc.rect({p.x + placed - 3, p.y + 1 + h * top / viewRows}, {2, max(h * rows / viewRows, 4)}, c(.dim, style.dim))
+  end
+end

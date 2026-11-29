@@ -1,8 +1,8 @@
 # cmake -DLIB=library -DOUT=library.c -P tools/library.cmake
-# Rinc's library (library/*.rio) as C arrays, built into every Rinc: what an app imports (import tilemap)
+# Rinc's library (library/*.rio, and its folders' files: library/ui/ui.rio and its parts) as C arrays, built into every Rinc: what an app imports (import tilemap)
 # when the card has no /rinc/lib file of that name (a card's own wins), so the library's always there, a
 # board with no card too (docs/spec/apps.md#more-files)
-file(GLOB libs RELATIVE "${LIB}" "${LIB}/*.rio")
+file(GLOB_RECURSE libs RELATIVE "${LIB}" "${LIB}/*.rio") # (a folder's: ui/ui.rio, ui/parts/frame.rio, by those paths)
 list(SORT libs)
 set(arrays "")
 set(table "")

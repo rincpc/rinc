@@ -1,0 +1,202 @@
+# ui: questions, menus, toasts and commands (part of ui.rio, included there, in order: the names it uses are declared before it)
+
+# a question over the screen, its answers apart by | ("Save changes?", "&Save|&Don't save|Cancel"): -1 till
+# one's picked, then its number. Called each frame while it's asked, after the rest (it's drawn over them,
+# and they answer to nothing meanwhile). Left and Right (Tab) move, Enter (A) picks, an answer's letter
+# picks it, and Esc (B) the last
+ask* :: proc(question: String, answers: String) -> Int
+  asking = true
+  n := partCount(answers)
+  got := -1
+  if left do answer -= 1
+  if right do answer += 1
+  t := tabbed()
+  answer = ((answer + t) % n + n) % n
+  if act do got = answer
+  if escaped do got = n - 1
+  s := pc.screenSize()
+  w := min(s.x - 24, max(measure(question) + 16, 160))
+  how := pc.Text{width = w - 16, font = {line = LINE}}
+  qh := pc.textSize(question, how).y
+  h := qh + LINE + 20
+  at := {(s.x - w) / 2, (s.y - h) / 2}
+  pc.rect(at - {1, 1}, {w + 2, h + 2}, c(.dim, style.dim))
+  pc.rect(at, {w, h}, c(.bg, style.bar))
+  pc.print(question, at + {8, 6}, c(.text, style.text), how)
+  bw := (w - 16 - (n - 1) * 4) / n
+  for k in 0..<n
+    r := partAt(answers, k)
+    _ = named(answers[r.x..<r.y])
+    b := at + {8 + k * (bw + 4), h - LINE - 6}
+    box := c(.bar, style.bar)
+    if k == answer do box = c(.pick, style.pick)
+    pc.rect(b, {bw, LINE}, box)
+    say(b + {(bw - measure(shown.asString())) / 2, 0}, c(.text, style.text))
+    if k < 32 do choiceLetters[k] = letter
+    if click and clickAt.x >= b.x and clickAt.x < b.x + bw and clickAt.y >= b.y and clickAt.y < b.y + LINE do got = k
+  end
+  for i in 0..<keyCount # (the first key that's an answer's letter (with Alt or alone), or Enter, in the order typed)
+    if got != -1 or used[i] do continue
+    b2 := keys[i] & ~pc.MODS
+    if b2 >= 'A' and b2 <= 'Z' do b2 += 32
+    if b2 == pc.ENTER
+      used[i] = true
+      got = answer
+      continue
+    end
+    for k in 0..<min(n, 32)
+      if got == -1 and choiceLetters[k] != 0 and choiceLetters[k] == b2 and keys[i] & pc.CTRL == 0
+        used[i] = true
+        got = k
+      end
+    end
+  end
+  if got >= 0
+    answer = 0
+    keepUnused() # (answered: what's typed after it is the next screen's)
+    asking = false # (and it's gone: the next frame's widgets answer at once)
+  end
+  return got
+end
+
+# a few words at the bottom, for a few seconds (a literal, or words that last: kept as they are)
+toast* :: proc(s: static String)
+  said = s
+  saidLeft = 150
+end
+
+# a command, as the command list has it (pc.Command: its label, its keys, what it types): a button, pressed
+# as any is, and by its key typed anywhere (or picked from the command list, which types it); its keys in
+# the hints while it's focused. So the button, the list and its key can't disagree
+command* :: proc(cmd: pc.Command) -> Bool
+  hit := false
+  if not asked and cmd.key != 0
+    for i in 0..<keyCount
+      if not used[i] and keys[i] == cmd.key
+        used[i] = true
+        hit = true
+      end
+    end
+  end
+  if button(cmd.label) do hit = true
+  if focused do _ = hintKeys.print(cmd.keys)
+  return hit
+end
+
+# a question with a line of text to type over the rest ("Rename to:", the name): -1 till it's answered,
+# then 0 (Enter, or OK) or 1 (Esc, or Cancel). Called each frame while it's asked, last (as ui.ask); from and
+# to select part of the text as it's first shown (a name, its extension left out); left out, the cursor's
+# at its end
+askText* :: proc(question: String, text: Blob[..], from?: Int, to?: Int) -> Int
+  asking = true
+  got := -1
+  s := pc.screenSize()
+  w := min(s.x - 24, 240)
+  h := LINE * 3 + 22
+  at := {(s.x - w) / 2, (s.y - h) / 2}
+  pc.rect(at - {1, 1}, {w + 2, h + 2}, c(.dim, style.dim))
+  pc.rect(at, {w, h}, c(.bg, style.bar))
+  ink(question, at + {8, 6}, c(.text, style.text))
+  if editId != -1 # (first shown: the cursor and what's selected as asked)
+    editId = -1
+    editAnchor = min(from, text.len())
+    editCursor = text.len()
+    if to > 0 do editCursor = min(to, text.len())
+    if from == 0 and to == 0 do editAnchor = editCursor
+    editScroll = 0
+  end
+  v := at + {8, LINE + 8}
+  pc.rect(v, {w - 16, LINE}, c(.bg, style.bg))
+  fieldEntered = false
+  _ = editLine(text, v, w - 16, false)
+  moving = 0
+  if fieldEntered do got = 0
+  if escaped do got = 1
+  bw := (w - 20) / 2
+  for k in 0..<2
+    b := at + {8 + k * (bw + 4), h - LINE - 6}
+    pc.rect(b, {bw, LINE}, c(.bar, style.bar))
+    label := "OK"
+    if k == 1 do label = "Cancel"
+    ink(label, b + {(bw - measure(label)) / 2, 0}, c(.text, style.text))
+    if click and clickAt.x >= b.x and clickAt.x < b.x + bw and clickAt.y >= b.y and clickAt.y < b.y + LINE do got = k
+  end
+  if got >= 0
+    editId = 0
+    keepUnused()
+    asking = false
+  end
+  return got
+end
+
+# a menu over the rest: its items apart by | ("&Open|&Copy|~&Delete": ~ one that can't be done now, shown
+# dim), each with its letter: -1 till one's picked, then its number; -2 if it's closed (Esc, B, a click
+# outside it). Called each frame while it's up, last (as ui.ask). Up and Down (the d-pad) move, Enter (A)
+# or an item's letter (alone, or with Alt) picks, a click picks one
+menuPick := 0
+menuItem* :: proc() -> Int do return menuPick # (the menu's item picked, as it is: for a key of the app's own, Ctrl+Enter, on it)
+menu* :: proc(title: String, items: String) -> Int
+  asking = true
+  n := partCount(items)
+  got := -1
+  if up do menuPick -= 1
+  if down do menuPick += 1
+  menuPick = (menuPick % n + n) % n
+  widest := measure(title)
+  for k in 0..<n
+    r := partAt(items, k)
+    _ = named(items[r.x..<r.y])
+    widest = max(widest, measure(shown.asString()))
+  end
+  s := pc.screenSize()
+  w := min(s.x - 24, widest + 24)
+  h := LINE * (n + 1) + 10
+  at := {(s.x - w) / 2, max(4, (s.y - h) / 2)}
+  pc.rect(at - {1, 1}, {w + 2, h + 2}, c(.dim, style.dim))
+  pc.rect(at, {w, h}, c(.bg, style.bar))
+  ink(title, at + {8, 4}, c(.accent, style.accent))
+  for k in 0..<n
+    r := partAt(items, k)
+    item := items[r.x..<r.y]
+    off := item.len() > 0 and item[0] == '~'
+    if off do item = item[1..<item.len()]
+    _ = named(item)
+    b := at + {4, LINE + 6 + k * LINE}
+    if k == menuPick do pc.rect(b, {w - 8, LINE}, c(.pick, style.pick))
+    color := c(.text, style.text)
+    if off do color = c(.dim, style.dim)
+    altHeld = true # (a menu's letters always shown: they're how it's used)
+    say(b + {4, 0}, color)
+    if k < 32
+      choiceLetters[k] = letter
+      if off do choiceLetters[k] = -1
+    end
+    if click and clickAt.x >= b.x and clickAt.x < b.x + w - 8 and clickAt.y >= b.y and clickAt.y < b.y + LINE and not off do got = k
+    if act and k == menuPick and not off do got = k
+  end
+  for i in 0..<keyCount # (the first key that's an item's letter, or Enter, in the order typed: the rest the next screen's)
+    if got != -1 or used[i] do continue
+    b2 := keys[i] & ~pc.MODS
+    if b2 >= 'A' and b2 <= 'Z' do b2 += 32
+    if keys[i] & pc.MODS == 0 and b2 == pc.ENTER
+      used[i] = true
+      r := partAt(items, menuPick)
+      if r.y > r.x and items[r.x] != '~' do got = menuPick
+      continue
+    end
+    for k in 0..<min(n, 32)
+      if got == -1 and b2 != 0 and choiceLetters[k] == b2 and keys[i] & pc.CTRL == 0
+        used[i] = true
+        got = k
+      end
+    end
+  end
+  if escaped do got = -2
+  if click and (clickAt.x < at.x or clickAt.y < at.y or clickAt.x >= at.x + w or clickAt.y >= at.y + h) do got = -2
+  if got != -1
+    menuPick = 0
+    keepUnused()
+    asking = false
+  end
+  return got
+end

@@ -1,0 +1,70 @@
+# ui: a grid to pick from, and a widget's place by hand (part of ui.rio, included there, in order: the names it uses are declared before it)
+
+# the next widget's place: its top left (for a screen laid out by hand; the width stays)
+placeAt* :: proc(p: [2]Int) do at = p
+
+# cells to pick from, count of them, across a row, each cell big (a palette: the app draws each, at
+# ui.cellBox(i)): pick, the app's, moved by the arrows (the d-pad), Page Up and Down (a quarter of its rows),
+# Home and End, the wheel; picked by a click, or the pointer held over one (a drag through them); chosen
+# (ui.chosen()) by Enter, A, or a click on the one picked. Its box given back
+gridAt: [2]Int
+gridCell: [2]Int
+gridAcross := 1
+grid* :: proc(label: String, pick: &Int, count: Int, across: Int, cell: [2]Int) -> pc.Rect
+  rows := (count + across - 1) / across
+  size := {across * cell.x, rows * cell.y}
+  p := place(size.y)
+  gridAt = p
+  gridCell = cell
+  gridAcross = across
+  upDown = true
+  _ = meet(label, p, size, false, 7)
+  upDown = false
+  choseNow = false
+  if focused and not asked
+    kind = 7
+    col := pick % across
+    row := pick / across
+    if left do col -= 1
+    if right do col += 1
+    if up do row -= 1
+    if down do row += 1
+    for i in 0..<keyCount
+      if used[i] do continue
+      b := keys[i] & ~pc.MODS
+      switch
+      case b == pc.PAGE_UP
+        row -= max(rows / 4, 1)
+      case b == pc.PAGE_DOWN
+        row += max(rows / 4, 1)
+      case b == pc.HOME
+        row = 0
+        col = 0
+      case b == pc.END
+        row = rows - 1
+        col = across - 1
+      case b == pc.ENTER and keys[i] & pc.MODS == 0
+        choseNow = true
+      else
+        continue
+      end
+      used[i] = true
+    end
+    if act do choseNow = true
+    row -= pc.pointerState().scrolled.y
+    col = max(0, min(col, across - 1))
+    row = max(0, min(row, rows - 1))
+    pick = row * across + col
+  end
+  if pressing and not asked and clickAt.x >= p.x and clickAt.y >= p.y and clickAt.x < p.x + size.x and clickAt.y < p.y + size.y
+    i := (clickAt.y - p.y) / cell.y * across + (clickAt.x - p.x) / cell.x
+    if i < count
+      if click and i == pick do choseNow = true
+      pick = i
+    end
+  end
+  pick = max(0, min(pick, count - 1))
+  return pc.Rect.of(p, size)
+end
+# the box of the last grid's cell i (a pixel short of the next: a line between them)
+cellBox* :: proc(i: Int) -> pc.Rect do return pc.Rect.of(gridAt + {i % gridAcross * gridCell.x, i / gridAcross * gridCell.y}, gridCell - {1, 1})

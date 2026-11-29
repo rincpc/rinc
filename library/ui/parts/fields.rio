@@ -1,0 +1,212 @@
+# ui: the widgets: titles, words, buttons, checks, choices, numbers, fields, finds (part of ui.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- the widgets
+
+# a heading
+title* :: proc(s: String)
+  p := place(LINE + 2)
+  ink(s, p + {0, 1}, c(.accent, style.accent))
+end
+
+# words, wrapped to the width
+text* :: proc(s: String)
+  w := width
+  if rowLeft > 0 do w = (rowWidth - gap() * (rowCount - 1)) / rowCount
+  how := pc.Text{width = w, font = {line = LINE}}
+  h := pc.textSize(s, how).y
+  p := place(h)
+  pc.print(s, p, c(.dim, style.dim), how)
+end
+
+# a button: true the frame it's pressed (Enter, A, a click, its Alt letter)
+button* :: proc(label: String) -> Bool
+  _ = named(label)
+  w := measure(shown.asString()) + 8
+  p := place(LINE)
+  size := {w, LINE}
+  if rowLeft > 0 or rowCount > 0 do size.x = max(w, placed)
+  _ = meet(label, p, size, true, 1)
+  if focused
+    kind = 1
+    if enter() do pressed = true
+  else
+    pc.rect(p, size, c(.bar, style.bar))
+  end
+  say(p + {(size.x - measure(shown.asString())) / 2, 0}, c(.text, style.text))
+  return pressed
+end
+
+# on or off: true the frame it changes
+check* :: proc(label: String, on: &Bool) -> Bool
+  _ = named(label)
+  p := place(LINE)
+  _ = meet(label, p, {placed, LINE}, true, 2)
+  if focused
+    kind = 2
+    if enter() do pressed = true
+    for i in 0..<keyCount
+      if not used[i] and keys[i] == ' '
+        used[i] = true
+        pressed = true
+      end
+    end
+  end
+  v := valueAt(label, p)
+  pc.rect(v + {0, 3}, {7, 7}, c(.dim, style.dim), {outline = true})
+  if pressed do on = not on
+  if on do pc.rect(v + {2, 5}, {3, 3}, c(.accent, style.accent))
+  return pressed
+end
+
+# one of a few, its names apart by | ("Slow|Normal|Fast"): Left and Right (or Enter, a click) for the next
+choice* :: proc(label: String, i: &Int, names: String) -> Bool
+  _ = named(label)
+  p := place(LINE)
+  _ = meet(label, p, {placed, LINE}, true, 3) # (a click, A or Enter: the next)
+  n := partCount(names)
+  was := i
+  if focused
+    kind = 3
+    if left do i -= 1
+    if right do i += 1
+    if enter() do pressed = true
+  end
+  if pressed do i += 1
+  i = (i % n + n) % n
+  v := valueAt(label, p)
+  r := partAt(names, i)
+  _ = named(names[r.x..<r.y])
+  ink(shown.asString(), v, c(.text, style.text))
+  if focused do arrows(v, shown.len())
+  return i != was
+end
+
+# a number, lo to hi: Left and Right a step, + and -, its digits typed (Backspace takes one back)
+number* :: proc(label: String, n: &Int, lo: Int, hi: Int) -> Bool
+  id := named(label)
+  p := place(LINE)
+  if focus != id do typedNumber = false
+  _ = meet(label, p, {placed, LINE}, false, 3)
+  was := n
+  if focused
+    kind = 3
+    if left do n -= 1
+    if right do n += 1
+    for i in 0..<keyCount
+      k := keys[i]
+      if used[i] do continue
+      switch
+      case k >= '0' and k <= '9'
+        if not typedNumber do n = 0
+        typedNumber = true
+        n = n * 10 + k - '0'
+        if n > hi do n = k - '0'
+        used[i] = true
+      case k == '+' or k == '='
+        n += 1
+        used[i] = true
+      case k == '-'
+        n -= 1
+        used[i] = true
+      case k == pc.BACKSPACE
+        n = n / 10
+        typedNumber = true
+        used[i] = true
+      end
+    end
+  end
+  n = max(lo, min(n, hi))
+  v := valueAt(label, p)
+  digits: Blob[..12]
+  _ = digits.print(n)
+  ink(digits.asString(), v, c(.text, style.text))
+  if focused do arrows(v, digits.len())
+  return n != was
+end
+
+# a line of text, the app's own Blob: typing, the editing keys every field has (pc.Field); true the frame it
+# changes. Enter is done: the next widget
+# the field being edited: the keys it takes (finding: a find's, the list's keys left), drawn at v, w wide,
+# its cursor kept; true if the text changed (Enter: fieldEntered, and the next widget)
+editLine :: proc(text: Blob[..], v: [2]Int, w: Int, finding: Bool) -> Bool
+  changed := false
+  edit := pc.Field{text = text, cursor = min(editCursor, text.len()), anchor = min(editAnchor, text.len()), scroll = editScroll}
+  for i in 0..<keyCount
+    k := keys[i]
+    if used[i] do continue
+    b := k & ~pc.MODS
+    if finding and (b == pc.ENTER or b == pc.PAGE_UP or b == pc.PAGE_DOWN or ((b == pc.HOME or b == pc.END) and k & pc.MODS == 0)) do continue # (the list's: its first, its last; or the app's: Ctrl+Enter)
+    if finding and ((b == pc.UP or b == pc.DOWN) or k == ' ' | pc.CTRL or (findNoSpace and (k == ' ' or b == pc.DELETE)) or (text.len() == 0 and (b == pc.BACKSPACE or b == pc.DELETE or k == ' ' or k == 'a' | pc.CTRL))) do continue # (empty: Backspace, Delete, Space and Ctrl+A the app's or the list's)
+    if b == pc.ENTER
+      used[i] = true
+      moving = 1
+      fieldEntered = true
+      continue
+    end
+    if b == pc.TAB or b == pc.UP or b == pc.DOWN or b == pc.ESC or k & pc.ALT != 0 do continue
+    n := text.len()
+    if edit.key(k)
+      used[i] = true
+      if pc.isText(k) or b == pc.BACKSPACE or b == pc.DELETE or text.len() != n do changed = true
+    end
+  end
+  chars := (w - 4) / 6
+  if edit.cursor < edit.scroll do edit.scroll = edit.cursor
+  if edit.cursor > edit.scroll + chars - 1 do edit.scroll = edit.cursor - chars + 1
+  edit.scroll = max(0, min(edit.scroll, text.len()))
+  upTo := min(text.len(), edit.scroll + chars)
+  lo := max(min(edit.anchor, edit.cursor), edit.scroll)
+  hi := min(max(edit.anchor, edit.cursor), upTo)
+  if hi > lo do pc.rect(v + {2 + (lo - edit.scroll) * 6 - 1, 2}, {(hi - lo) * 6 + 1, LINE - 3}, c(.pick, style.pick))
+  ink(text[edit.scroll..<upTo].asString(), v + {2, 0}, c(.text, style.text))
+  pc.rect(v + {2 + (edit.cursor - edit.scroll) * 6 - 1, 2}, {1, LINE - 3}, c(.accent, style.accent))
+  editCursor = edit.cursor
+  editAnchor = edit.anchor
+  editScroll = edit.scroll
+  return changed
+end
+
+typed :: proc(label: String, text: Blob[..], finding: Bool) -> Bool
+  id := named(label)
+  p := place(LINE)
+  upDown = finding
+  _ = meet(label, p, {placed, LINE}, false, 4)
+  upDown = false
+  v := p
+  if not finding do v = valueAt(label, p)
+  changed := false
+  fieldEntered = false
+  steer = focused and finding
+  pc.rect(v, {placed, LINE}, c(.bar, style.bar))
+  if finding and text.len() == 0 do say(v + {4, 0}, c(.dim, style.dim)) # (its label, in it while it's empty, past the cursor)
+  if focused
+    kind = 4
+    steerShown = finding
+    if editId != id
+      editId = id
+      editCursor = text.len()
+      editAnchor = editCursor
+      editScroll = 0
+    end
+    changed = editLine(text, v, placed, finding)
+  else
+    shownText := text.asString()
+    if shownText.len() > (placed - 4) / 6 do shownText = shownText[0..<max((placed - 4) / 6, 0)]
+    ink(shownText, v + {2, 0}, c(.text, style.text))
+  end
+  return changed
+end
+
+field* :: proc(label: String, text: Blob[..]) -> Bool do return typed(label, text, false)
+
+# a search: a line of text, its label shown in it while it's empty ("&Search"), steering the list after
+# it: while it's focused, that list answers to Up and Down, Page Up and Down, Home and End, the wheel and
+# Enter (its ui.chosen()), as if it were. Typing narrows it, as the app does with the text; true as it changes
+# (appKeys: Space and Delete always the app's, never typing in it: Files', whose names have no spaces, and
+# whose Delete deletes what's picked)
+find* :: proc(label: String, text: Blob[..], appKeys?: Bool) -> Bool
+  findNoSpace = appKeys
+  changed := typed(label, text, true)
+  findNoSpace = false
+  return changed
+end

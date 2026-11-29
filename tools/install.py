@@ -52,7 +52,8 @@ def demoApps():
 
 def libFiles():
   """Rinc's library, for every app to import: lib/tilemap.rio, ..."""
-  return [('lib/%s' % os.path.basename(p), p) for p in sorted(glob.glob(os.path.join(ROOT, 'library', '*.rio')))]
+  lib = os.path.join(ROOT, 'library') # (its folders too: lib/ui/ui.rio, lib/ui/parts/frame.rio)
+  return [('lib/%s' % os.path.relpath(p, lib).replace(os.sep, '/'), p) for p in sorted(glob.glob(os.path.join(lib, '**', '*.rio'), recursive=True))]
 
 def docFiles():
   """Rinc's and Rio's docs, as help texts: help/rinc/..., help/rio/..."""

@@ -25,7 +25,8 @@ def build_wasm(path, full):
   # for an app's import, but both have it (an empty table where nothing compiles)
   library = os.path.join(os.path.dirname(build_id), 'library.c')
   with open(library, 'w') as f:
-    libs = sorted(n for n in os.listdir(os.path.join(root, 'library')) if n.endswith('.rio')) if full else []
+    lib = os.path.join(root, 'library') # (its folders' too: ui/ui.rio, ui/parts/frame.rio, by those paths)
+    libs = sorted(os.path.relpath(os.path.join(d, n), lib).replace(os.sep, '/') for d, _, ns in os.walk(lib) for n in ns if n.endswith('.rio')) if full else []
     f.write('#include "rinc.h"\n')
     for i, n in enumerate(libs):
       data = open(os.path.join(root, 'library', n), 'rb').read()

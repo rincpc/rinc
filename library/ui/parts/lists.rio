@@ -1,0 +1,237 @@
+# ui: lists (one picked, or many) and pages (part of ui.rio, included there, in order: the names it uses are declared before it)
+
+# rows to pick from, count of them, rows high: pick, the app's, moved by Up and Down (Page Up and Down, Home,
+# End, the wheel), a click. Its rows shown: [from, to), each drawn by a call of ui.item, in order:
+#   r := ui.list("&Files", &pick, count, 8)
+#   for i in r.x..<r.y do ui.item(names[i])
+#   if ui.chosen() do open(pick)    (Enter, A, or a click on the row picked)
+listAt: [2]Int    # (the list being drawn: where, how wide; its rows' from and the one next; its pick)
+listWidth := 0
+listFrom := 0
+listRow := 0
+listPick := 0
+listFocused := false
+choseNow := false
+# Many picked (marks, the app's, a Bool a row): as Windows' Explorer has it. A move (the arrows, a click)
+# picks the row alone; with Shift, the rows from the anchor (where the last pick alone, or Ctrl's, was) to
+# it; with Ctrl, it moves alone, what's picked kept. Ctrl+Space (Ctrl+click, a controller's X) adds the row
+# or takes it away; Ctrl+A picks them all
+listAnchor := 0
+listAnchorId := 0
+listRows := 0
+list* :: proc(label: String, pick: &Int, count: Int, rows: Int, marks?: []Bool) -> [2]Int
+  _ = named(label)
+  if shown.len() > 0 # (its label, a line above it)
+    q := place(LINE)
+    say(q, c(.text, style.text))
+  end
+  p := place(rows * LINE + 2)
+  upDown = true
+  id := meet(label, p, {placed, rows * LINE + 2}, false, 5)
+  upDown = false
+  choseNow = false
+  steered := steer
+  steer = false
+  k := 0 # (its scroll's place, kept)
+  for j in 0..<4
+    if scrollIds[j] == id do k = j
+  end
+  if scrollIds[k] != id
+    for j in 0..<4
+      if scrollIds[j] == 0 and scrollIds[k] != id
+        k = j
+        scrollIds[j] = id
+      end
+    end
+    if scrollIds[k] != id
+      k = 0
+      scrollIds[0] = id
+    end
+  end
+  multi := marks.len() > 0
+  if id != listAnchorId
+    listAnchorId = id
+    listAnchor = pick
+  end
+  held := max(pc.modsHeld(), 0) & (pc.SHIFT | pc.CTRL)
+  moved := false
+  mods := 0
+  if (focused or steered) and not asked
+    if focused do kind = 5
+    if up or down
+      if up do pick -= 1
+      if down do pick += 1
+      moved = true
+      mods = held
+    end
+    for i in 0..<keyCount
+      if used[i] do continue
+      b := keys[i] & ~pc.MODS
+      m := keys[i] & (pc.SHIFT | pc.CTRL)
+      switch
+      case b == pc.PAGE_UP
+        pick -= rows - 1
+      case b == pc.PAGE_DOWN
+        pick += rows - 1
+      case b == pc.HOME
+        pick = 0
+      case b == pc.END
+        pick = count - 1
+      case (b == pc.UP or b == pc.DOWN) and m != 0 # (with Shift or Ctrl: typed, as over serial, else held: above)
+        if pc.btn(pc.keyButton(keys[i])) == 0
+          pick += 1
+          if b == pc.UP do pick -= 2
+        end
+      case b == pc.ENTER
+        if keys[i] & pc.MODS != 0 do continue # (Ctrl+Enter: the app's)
+        choseNow = true
+        used[i] = true
+        continue
+      case multi and keys[i] == ' ' | pc.CTRL # (Ctrl+Space: the pick added, or taken away)
+        if pick >= 0 and pick < count do marks[pick] = not marks[pick]
+        listAnchor = pick
+        used[i] = true
+        continue
+      case multi and keys[i] == 'a' | pc.CTRL # (Ctrl+A: all of them)
+        for j in 0..<min(count, marks.len()) do marks[j] = true
+        used[i] = true
+        continue
+      else
+        continue
+      end
+      used[i] = true
+      moved = true
+      mods = m
+    end
+    if multi and pc.btnp(.x) == 1 and pick >= 0 and pick < count # (a controller's X: as Ctrl+Space)
+      marks[pick] = not marks[pick]
+      listAnchor = pick
+    end
+    if act do choseNow = true
+    s := pc.pointerState().scrolled.y
+    if s != 0
+      pick -= s
+      moved = true
+      mods = 0
+    end
+  end
+  if click and not asked and clickAt.x >= p.x and clickAt.x < p.x + placed and clickAt.y >= p.y + 1 and clickAt.y < p.y + 1 + rows * LINE
+    r := scrolls[k] + (clickAt.y - p.y - 1) / LINE
+    if r < count
+      if multi and held & pc.CTRL != 0 and held & pc.SHIFT == 0 # (Ctrl+click: it added, or taken away)
+        marks[r] = not marks[r]
+        listAnchor = r
+      else
+        if r == pick and held == 0 do choseNow = true
+        moved = true
+        mods = held
+      end
+      pick = r
+    end
+  end
+  pick = max(0, min(pick, count - 1))
+  if multi and moved and pick >= 0 # (what's picked, as the move has it)
+    if mods & pc.SHIFT != 0
+      if mods & pc.CTRL == 0
+        for j in 0..<min(count, marks.len()) do marks[j] = false
+      end
+      for j in min(listAnchor, pick)..=max(listAnchor, pick)
+        if j < marks.len() do marks[j] = true
+      end
+    case mods & pc.CTRL == 0
+      for j in 0..<min(count, marks.len()) do marks[j] = false
+      if pick < marks.len() do marks[pick] = true
+      listAnchor = pick
+    end
+  end
+  if pick < scrolls[k] do scrolls[k] = pick
+  if pick >= scrolls[k] + rows do scrolls[k] = pick - rows + 1
+  scrolls[k] = max(0, min(scrolls[k], count - rows))
+  pc.rect(p, {placed, rows * LINE + 2}, c(.bar, style.bar))
+  if count > rows # (more than it shows: where it's scrolled, a thin bar at its right)
+    h := rows * LINE
+    pc.rect({p.x + placed - 3, p.y + 1 + h * scrolls[k] / count}, {2, max(h * rows / count, 4)}, c(.dim, style.dim))
+  end
+  listAt = p + {0, 1}
+  listRows = rows
+  listWidth = placed
+  listFrom = scrolls[k]
+  listRow = listFrom
+  listPick = pick
+  listFocused = focused or steered
+  return {listFrom, min(count, listFrom + rows)}
+end
+# a list's row, the next one shown (ui.list says which), its words; indent: pixels left before them, for
+# the app's own drawing there (ui.last(): the row's box)
+# (marked: one of many picked, behind it the select color; color, its words' own, 0 the text's)
+item* :: proc(s: String, indent?: Int, marked?: Bool, color?: Int)
+  y := listAt.y + (listRow - listFrom) * LINE
+  lastBox = pc.Rect.of({listAt.x + 1, y}, {listWidth - 5, LINE})
+  ink_ := c(.text, style.text)
+  if color != 0 do ink_ = color
+  if listRow == listPick and listFocused
+    pc.rect({listAt.x + 1, y}, {listWidth - 5, LINE}, c(.pick, style.pick))
+  case marked
+    pc.rect({listAt.x + 1, y}, {listWidth - 5, LINE}, c(.select, style.select))
+  end
+  if listRow == listPick and not listFocused do pc.rect({listAt.x + 1, y}, {2, LINE}, c(.accent, style.accent)) # (not focused: a mark at its left)
+  ink(s, {listAt.x + 6 + indent, y}, ink_)
+  listRow += 1
+end
+# the last list's row at a point (-1: none), as it's scrolled
+rowAt* :: proc(p: [2]Int) -> Int
+  if p.x < listAt.x or p.x >= listAt.x + listWidth or p.y < listAt.y or p.y >= listAt.y + listRows * LINE do return -1
+  return listFrom + (p.y - listAt.y) / LINE
+end
+# the list just drawn: its pick chosen this frame (Enter, A, a click on the row picked)
+chosen* :: proc() -> Bool do return choseNow
+
+# pages along the top, their names apart by |: LB and RB (a controller's), Ctrl+Page Up and Down, a click
+tabs* :: proc(names: String, i: &Int) -> Bool
+  p := place(LINE + 3)
+  n := partCount(names)
+  was := i
+  if not asked
+    if pc.btnp(.lb) == 1 do i -= 1
+    if pc.btnp(.rb) == 1 do i += 1
+    for k in 0..<keyCount
+      if used[k] do continue
+      if keys[k] == pc.PAGE_UP | pc.CTRL
+        i -= 1
+        used[k] = true
+      end
+      if keys[k] == pc.PAGE_DOWN | pc.CTRL
+        i += 1
+        used[k] = true
+      end
+    end
+  end
+  x := p.x
+  for k in 0..<n # (a page's letter, a click on its name)
+    r := partAt(names, k)
+    _ = named(names[r.x..<r.y])
+    w := measure(shown.asString())
+    if not asked and letter != 0 and alt == letter
+      i = k
+      used[altKey] = true
+      alt = 0
+    end
+    if click and not asked and clickAt.y >= p.y and clickAt.y < p.y + LINE + 2 and clickAt.x >= x - 4 and clickAt.x < x + w + 4 do i = k
+    x += w + 14
+  end
+  i = (i % n + n) % n
+  x = p.x
+  for k in 0..<n # (each name: the page's in its accent, a line under it)
+    r := partAt(names, k)
+    _ = named(names[r.x..<r.y])
+    w := measure(shown.asString())
+    color := c(.dim, style.dim)
+    if k == i
+      color = c(.accent, style.accent)
+      pc.rect({x, p.y + LINE + 1}, {w - 1, 1}, color)
+    end
+    say({x, p.y}, color)
+    x += w + 14
+  end
+  return i != was
+end

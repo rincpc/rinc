@@ -1,0 +1,215 @@
+# ui: where widgets go, their labels and letters, and focus met (part of ui.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- inside
+
+gap :: proc() -> Int
+  if style.gap == 0 do return 1
+  return style.gap
+end
+# where a widget goes, h high: its top left; its width in placed (and the box, in lastBox)
+placed := 0
+lastBox: pc.Rect
+place :: proc(h: Int) -> [2]Int
+  g := gap()
+  if rowLeft > 0
+    w := (rowWidth - g * (rowCount - 1)) / rowCount
+    p := rowStart + {(w + g) * (rowCount - rowLeft), 0}
+    placed = w
+    rowLeft -= 1
+    if rowLeft == 0 do at.y = rowStart.y + h + g
+    lastBox = pc.Rect.of(p, {w, h})
+    return p
+  end
+  p := at
+  placed = width
+  at.y += h + g
+  lastBox = pc.Rect.of(p, {width, h})
+  return p
+end
+
+# a list's parts, apart by | ("Slow|Normal|Fast"; || is an | in a part): how many, and part k's place in it
+partCount :: proc(names: String) -> Int
+  n := 1
+  i := 0
+  for i < names.len()
+    if names[i] == '|'
+      if i + 1 < names.len() and names[i + 1] == '|'
+        i += 1
+      else
+        n += 1
+      end
+    end
+    i += 1
+  end
+  return n
+end
+partAt :: proc(names: String, k: Int) -> [2]Int
+  j := 0
+  from := 0
+  i := 0
+  for i <= names.len()
+    if i == names.len() or names[i] == '|'
+      if i < names.len() and i + 1 < names.len() and names[i + 1] == '|'
+        i += 2
+        continue
+      end
+      if j == k do return {from, i}
+      j += 1
+      from = i + 1
+    end
+    i += 1
+  end
+  return {from, from}
+end
+
+# a label's id, its letter after &, and what's shown (& and ## left out)
+# (&& is an & shown, not a letter: "Salt && Pepper")
+shown: Blob[..64]
+letter := 0
+letterAt := 0     # (where in shown it is, to underline it)
+named :: proc(label: String) -> Int
+  shown.clear()
+  letter = 0
+  h := 7
+  amp := false
+  hidden := false
+  skip := false
+  for i in 0..<label.len()
+    ch := label[i]
+    h = (h * 31 + ch) & 0xFFFFFF
+    if hidden do continue
+    if skip
+      skip = false
+      continue
+    end
+    if ch == '#' and i + 1 < label.len() and label[i + 1] == '#'
+      hidden = true
+      continue
+    end
+    if (ch == '&' or ch == '|') and i + 1 < label.len() and label[i + 1] == ch # (&&, ||: one shown)
+      _ = shown.push(ch)
+      skip = true
+      continue
+    end
+    if ch == '&' and not amp
+      amp = true
+      continue
+    end
+    if amp and letter == 0
+      letter = ch
+      letterAt = shown.len()
+      if letter >= 'A' and letter <= 'Z' do letter += 32
+    end
+    _ = shown.push(ch)
+  end
+  return h + 1
+end
+
+# Tab (1) or Shift+Tab (-1) typed this frame, taken; Enter's taken too, as act
+tabbed :: proc() -> Int
+  for i in 0..<keyCount
+    if not used[i] and keys[i] & ~pc.SHIFT == pc.TAB
+      used[i] = true
+      tabAt = i
+      if keys[i] & pc.SHIFT != 0 do return -1
+      return 1
+    end
+  end
+  return 0
+end
+enter :: proc() -> Bool
+  for i in 0..<keyCount
+    if not used[i] and keys[i] & ~pc.MODS == pc.ENTER
+      used[i] = true
+      return true
+    end
+  end
+  return false
+end
+
+# a focusable widget met: its id (the order kept: the one before and after the focused one); true in focused
+# if it's focused (an Alt letter or a click there too: pressed is true then)
+focused := false
+pressed := false
+meet :: proc(label: String, box: [2]Int, size: [2]Int, presses: Bool, k: Int) -> Int
+  id := named(label)
+  if first == 0
+    first = id
+    firstKind = k
+  end
+  if focus == 0 # (nothing focused yet: the first, at once, so a key in the first frame finds it)
+    focus = id
+    focusKind = k
+  end
+  if seen and after == 0 and id != focus
+    after = id
+    afterKind = k
+  end
+  if id == focus do seen = true
+  if not seen
+    before = id
+    beforeKind = k
+  end
+  lastId = id
+  lastKind = k
+  pressed = false
+  if asked # (a question's over it: nothing reaches it)
+    focused = false
+    return id
+  end
+  if letter >= 'a' and letter <= 'z' # (a letter two widgets have: only the first gets it; said once)
+    bit := 1 << (letter - 'a')
+    if lettersUsed & bit != 0 and not doubled
+      doubled = true
+      log("ui: two widgets with the letter", shown.asString(), "(Alt and its letter, or the letter alone, reach the first)")
+    end
+    lettersUsed |= bit
+  end
+  if letter != 0 and alt == letter # (its letter: a button pressed; a check, a choice, a value focused, for its own keys)
+    focus = id
+    pressed = presses and k == 1
+    alt = 0
+    used[altKey] = true
+  end
+  if click and clickAt.x >= box.x and clickAt.y >= box.y and clickAt.x < box.x + size.x and clickAt.y < box.y + size.y
+    focus = id
+    pressed = presses
+  end
+  focused = id == focus
+  if focused
+    seen = true
+    aimAt = box - {1, 0}
+    aimSize = size + {2, 0}
+    if aimSize != {0, 0} and shownSize.x == 0.0 # (first shown: there at once, not sliding in)
+      shownAt = {aimAt.x.toFloat(), aimAt.y.toFloat()}
+      shownSize = {aimSize.x.toFloat(), aimSize.y.toFloat()}
+    end
+    if act and presses do pressed = true
+    t := tabbed()
+    if (up and not upDown) or t < 0 do moving = -1
+    if (down and not upDown) or t > 0 do moving = 1
+  end
+  return id
+end
+# the label shown (its & letter underlined while Alt's held)
+say :: proc(pos: [2]Int, color: Int)
+  ink(shown.asString(), pos, color)
+  if altHeld and letter != 0 do pc.rect(pos + {letterAt * 6, 11}, {5, 1}, color)
+end
+
+# a value's place, beside its label: the label drawn, the value's top left given (and its width in placed)
+valueAt :: proc(label: String, p: [2]Int) -> [2]Int
+  w := measure(shown.asString())
+  labels = max(labels, w)
+  col := max(column, w) + 12 # (room in the gap for a value's < while focused)
+  if placed < 120 do col = w + 6 # (in a narrow row: right after it)
+  say(p, c(.text, style.text))
+  placed -= col
+  return p + {col, 0}
+end
+
+# a value's arrows, while it's focused: < in the gap before it, > after its chars
+arrows :: proc(v: [2]Int, chars: Int)
+  ink("<", v + {-8, 0}, c(.dim, style.dim))
+  ink(">", v + {chars * 6 + 2, 0}, c(.dim, style.dim))
+end

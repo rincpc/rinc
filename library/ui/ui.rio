@@ -1,0 +1,138 @@
+# ui: forms, buttons and fields, for any app (plans/ui.md). Immediate mode: each frame, in draw*, each call
+# draws its widget and says what happened to it; the app keeps its own values, the library only what it
+# must (which widget is focused, the text being edited). Top to bottom, a label beside each value, the
+# keyboard, a controller and the pointer all working without a line more:
+#
+#   import ui
+#   name: Blob[..24]
+#   volume := 5
+#   music := true
+#   draw* :: proc()
+#     pc.cls(pc.theme(.bg))
+#     ui.begin()
+#     ui.title("Options")
+#     _ = ui.field("&Name", name)
+#     _ = ui.number("&Volume", &volume, 0, 10)
+#     _ = ui.check("&Music", &music)
+#     if ui.button("&Save") do save()
+#     ui.done()
+#     ui.hints()
+#   end
+#
+# Keys: Tab and Shift+Tab, or Up and Down (the d-pad's), go from widget to widget, in the order of the calls;
+# Left and Right change a value; Enter (A) presses; Esc (B) is the app's, ui.back(). "&Save": Alt+S presses it
+# (its letter underlined while Alt's held; "Salt && Pepper": && shows an &); with no field focused, the
+# letter alone does, as in a Windows dialog. Names in a list (a choice's, the
+# pages', an ask's answers) are apart by | ("&Options|&Fruit", each with its letter; || is an | in one). A click focuses and presses. "Delete##2": shown as "Delete", the
+# rest telling it from another "Delete". The keys the ui didn't use this frame: ui.key(), as pc.key().
+
+# how it looks: the theme's colors and Rinc's font unless an app sets its own (rarely: a game's menu)
+Style* :: struct
+  margin: Int     # around it all (0: 6)
+  gap: Int        # between widgets (0: 1)
+  own: Bool       # these colors, not the theme's
+  bg: Int         # behind it all (a field in a question)
+  text: Int
+  dim: Int
+  bar: Int        # behind a field, a button
+  pick: Int       # behind the focused widget
+  select: Int     # behind what's picked, of many
+  accent: Int     # a title, a mark
+end
+style*: Style
+
+LINE :: 12 # a widget's height: Rinc's font whole (its top rows room for accents: É, Ñ), its line's 12
+full := pc.Text{font = {line = LINE}} # (how it's printed: whole, not compact)
+
+# s printed, whole (and its size so)
+ink :: proc(s: String, pos: [2]Int, color: Int) do pc.print(s, pos, color, full)
+measure :: proc(s: String) -> Int do return pc.textSize(s, full).x
+
+# ---------------------------------------------------------------- what's kept
+
+focus := 0        # the focused widget's id (0: the first)
+moving := 0       # this frame's step to the next widget (1) or the one before (-1), done as it ends
+seen := false     # the focused one met this frame
+before := 0       # the widget before the focused one, and after it; the first and the last
+after := 0
+first := 0
+lastId := 0
+labels := 0       # this frame's widest label, and last frame's (the column the values line up at)
+column := 0
+fieldEntered := false # (Enter in the field just drawn)
+carry: [16]Int    # keys a frame left for the next: typed as focus moved, or a screen changed
+carried := 0
+lettersUsed := 0  # (this frame's letters, a bit each: two widgets with one said in the log, once)
+doubled := false
+focusKind := 0    # the focused widget's kind, as this frame begins (4: a field, letters typing)
+afterKind := 0    # (the kinds of the widgets focus may move to as the frame ends)
+beforeKind := 0
+firstKind := 0
+lastKind := 0
+editId := 0       # the field being edited (the focused one), and where in it: its cursor, selection, scroll
+editCursor := 0
+editAnchor := 0
+editScroll := 0
+typedNumber := false # (a number's digits typed since it was focused)
+shownAt: [2]Float # the focus highlight, where it's drawn (sliding to where it is)
+shownSize: [2]Float
+aimAt: [2]Int     # where the focused widget was drawn (this frame's, for the next)
+aimSize: [2]Int
+kind := 0         # the focused widget's kind, for the hints: 1 button, 2 check, 3 choice or number, 4 field, 5 list
+upDown := false   # (the widget being met keeps Up and Down: a list's, to move its pick)
+steer := false    # (a find focused: the list after it answers to its keys)
+steerShown := false # (and its hints)
+findNoSpace := false # (a find's: Space and Delete the app's)
+asked := false    # a question shown last frame: the widgets under it don't answer to anything
+asking := false   # (one shown this frame)
+answer := 0       # its button focused
+hintKeys: Blob[..16] # a command's keys, for the hints (Ctrl+S)
+choiceLetters: [32]Int # (a menu's or a question's answers' letters, -1 one that can't be picked)
+tabAt := -1      # (the Tab taken this frame: given back to the app if there's nowhere else to go)
+hintText: Blob[..64] # the app's own hints, this frame (ui.hint)
+said := ""           # a toast's words (kept: toast's are static), and its frames left
+saidLeft := 0
+scrollIds: [4]Int    # each list's scroll, by its id (four lists at once at most)
+scrolls: [4]Int
+pad := false      # a controller used last (the hints say its buttons)
+
+# this frame's
+keys: [16]Int
+keyCount := 0
+used: [16]Bool
+taken := 0        # (ui.key()'s place in them)
+up := false
+down := false
+left := false
+right := false
+act := false
+escaped := false
+alt := 0          # a letter typed with Alt, and its place in keys
+altKey := 0
+altHeld := false
+click := false
+clickAt: [2]Int
+wasPrimary := false
+pressing := false # (the pointer's primary held, this frame)
+
+# the layout: where the next widget goes
+at: [2]Int
+width := 0
+rowLeft := 0      # widgets still to place side by side in a row, and the row's
+rowCount := 0
+rowStart: [2]Int
+rowWidth := 0
+
+c :: proc(role: pc.Role, own: Int) -> Int # (a color: the style's, or the theme's)
+  if style.own do return own
+  return pc.theme(role)
+end
+
+include "parts/frame.rio"
+include "parts/layout.rio"
+include "parts/fields.rio"
+include "parts/lists.rio"
+include "parts/dialogs.rio"
+include "parts/view.rio"
+include "parts/grid.rio"
+include "parts/hints.rio"

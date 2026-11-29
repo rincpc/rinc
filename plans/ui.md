@@ -201,7 +201,14 @@ list, opened on one, gets what follows), and Rinc's queue asked each frame (so i
 menu or a question takes the first of its letters typed, the rest the next screen's; after an answer,
 the widgets under it answer at once. An Alt letter (or a letter alone) presses a button only: a check, a
 choice, a value, focused (the user, 2026-11-29).
-Next: Help (its own text view, Markdown: step 4), the console, Edit; and the later ideas below.
+The library in a folder (2026-11-29): library/ui/ui.rio (its words, style and what it keeps) and its
+parts (frame, layout, fields, lists, dialogs, view, grid, hints), included in order; Rinc's library
+built in and installed with its folders (tests/folderlib.py: one from the card). The same code; an app
+about 350 bytes shorter of room (each file's record, kept for its errors).
+Next: fuzz and variation testing of the ui and its apps (the user, 2026-11-29: on the desktop, maybe;
+behavior, and visual misalignments, and what could be nicer to use; each finding a targeted test, kept;
+fixes that generalize and simplify); then Help (its own text view, Markdown: step 4), the console,
+Edit; and the later ideas below.
 
 Later (the user, 2026-11-28; to weigh):
 - Little icons on labels, and an app's own drawing beside a widget: maybe ui.last(), the box the last

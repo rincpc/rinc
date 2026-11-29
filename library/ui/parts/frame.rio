@@ -1,0 +1,220 @@
+# ui: the frame: its keys and pointer read, its focus moved, and the keys it leaves (part of ui.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- the frame
+
+# a key that ends a frame's run of them: one that may move focus, or change a value, or be the app's (the
+# keys after it wait, to go where it leaves them). Typed text into a field doesn't (but Space, Backspace and
+# Delete, which a find left empty gives the app); with no field focused, the arrows, Tab, Enter, Esc, a
+# letter, Ctrl's and Alt's do
+ends :: proc(k: Int) -> Bool
+  b := k & ~pc.MODS
+  if focusKind == 4 do return not (k != ' ' and (pc.isText(k) or b == pc.LEFT or b == pc.RIGHT or b == pc.HOME or b == pc.END))
+  return k & pc.ALT != 0 or k & pc.CTRL != 0 or b == pc.UP or b == pc.DOWN or b == pc.LEFT or b == pc.RIGHT or b == pc.TAB or b == pc.ENTER or b == pc.ESC or pc.isText(k)
+end
+
+# a frame's UI starts: the keys and the pointer read (pc.key()'s all taken: ui.key() gives what it doesn't use)
+begin* :: proc()
+  keyCount = 0
+  taken = 0
+  for i in 0..<carried # (keys the last frame left, its focus moving: this frame's, first, in order)
+    keys[i] = carry[i]
+  end
+  keyCount = carried
+  carried = 0
+  cut := -1 # (keys up to the first that may move focus or change a value: the rest the next frame's)
+  for i in 0..<keyCount
+    if cut < 0 and ends(keys[i]) do cut = i + 1
+  end
+  if cut >= 0 # (among those kept: the rest kept again)
+    for i in cut..<keyCount
+      carry[carried] = keys[i]
+      carried += 1
+    end
+    keyCount = cut
+    if carried < 16 # (and Rinc's queue asked, so it's kept: a frame that doesn't ask drops what's waiting; what it gives, after the rest)
+      k := pc.key()
+      if k >= 0
+        carry[carried] = k
+        carried += 1
+      end
+    end
+  else # (from Rinc's queue, one at a time, up to such a key: the rest left there, in order, for whatever's next (the
+       # command list, say, the app opening it on that key)
+    for keyCount < 16
+      k := pc.key()
+      if k < 0 do break
+      keys[keyCount] = k
+      keyCount += 1
+      if ends(k) do break
+    end
+  end
+  up = pc.btnp(.up) == 1
+  down = pc.btnp(.down) == 1
+  left = pc.btnp(.left) == 1
+  right = pc.btnp(.right) == 1
+  act = pc.btnp(.a) == 1
+  escaped = pc.btnp(.b) == 1
+  if up or down or left or right or act or escaped do pad = true
+  alt = 0
+  for i in 0..<keyCount
+    k := keys[i]
+    used[i] = false
+    pad = false
+    b := k & ~pc.MODS
+    arrow := b == pc.UP or b == pc.DOWN or b == pc.LEFT or b == pc.RIGHT
+    if arrow and k & pc.MODS == 0 and pc.btn(pc.keyButton(k)) == 0 # (an arrow typed, not held: over serial)
+      up = up or b == pc.UP
+      down = down or b == pc.DOWN
+      left = left or b == pc.LEFT
+      right = right or b == pc.RIGHT
+    end
+    if k == pc.ESC
+      escaped = true
+      used[i] = true
+    end
+    if alt == 0 and k & pc.ALT != 0 and k & pc.CTRL == 0 and b >= 'a' and b <= 'z'
+      alt = b
+      altKey = i
+    end
+    if alt == 0 and focusKind != 4 and k >= 'a' and k <= 'z' # (a plain letter, no field focused: its widget's, as Alt's, as a Windows dialog has it)
+      alt = k
+      altKey = i
+    end
+  end
+  altHeld = pc.modsHeld() >= 0 and pc.modsHeld() & pc.ALT != 0
+  p := pc.pointerState()
+  click = p.primary and not wasPrimary
+  pressing = p.primary
+  wasPrimary = p.primary
+  clickAt = p.at
+  if click do pad = false
+  seen = false
+  before = 0
+  after = 0
+  first = 0
+  lastId = 0
+  labels = 0
+  kind = 0
+  lettersUsed = 0
+  hintKeys.clear()
+  hintText.clear()
+  s := pc.screenSize()
+  m := style.margin
+  if m == 0 do m = 6
+  at = {m, m}
+  width = s.x - m * 2
+  rowLeft = 0
+  if focus != 0 and aimSize.x > 0 # (the focus highlight, sliding to where the focused widget was)
+    shownAt += ({aimAt.x.toFloat(), aimAt.y.toFloat()} - shownAt) * 0.45
+    shownSize += ({aimSize.x.toFloat(), aimSize.y.toFloat()} - shownSize) * 0.45
+    pc.rect({round(shownAt.x).toInt(), round(shownAt.y).toInt()}, {round(shownSize.x).toInt(), round(shownSize.y).toInt()}, c(.pick, style.pick))
+  end
+end
+
+# the keys this frame didn't use, kept for the next (before what's waiting already): typed as a screen
+# changes, or after a menu's or a question's answer, they're the next screen's
+keepUnused :: proc()
+  n := 0
+  for i in 0..<keyCount
+    if not used[i] do n += 1
+  end
+  n = min(n, 16 - carried)
+  j := carried - 1
+  for j >= 0 # (what's waiting, moved on past them)
+    carry[j + n] = carry[j]
+    j -= 1
+  end
+  k := 0
+  for i in 0..<keyCount
+    if not used[i] and k < n
+      carry[k] = keys[i]
+      k += 1
+      used[i] = true
+    end
+  end
+  carried += n
+end
+
+# the frame's UI done: a step to the next widget or the one before, as asked; a focus gone, the first's
+done* :: proc()
+  if not seen and not asking do keepUnused() # (its focus gone, a screen changing: what's typed is the next frame's, not lost; not a menu's or a question's frame, which has none)
+  if moving != 0 and ((moving > 0 and (after == 0 or after == focus) and first == focus) or (moving < 0 and (before == 0 or before == focus) and lastId == focus)) # (nowhere else to go: one widget alone; its Tab the app's)
+    moving = 0
+    if tabAt >= 0 do used[tabAt] = false
+  end
+  tabAt = -1
+  focusKind = kind
+  if moving > 0
+    focus = after
+    focusKind = afterKind
+    if after == 0
+      focus = first
+      focusKind = firstKind
+    end
+  case moving < 0
+    focus = before
+    focusKind = beforeKind
+    if before == 0
+      focus = lastId
+      focusKind = lastKind
+    end
+  case not seen
+    focus = first
+    focusKind = firstKind
+  end
+  if moving != 0 or not seen
+    aimSize = {0, 0}
+  end
+  moving = 0
+  column = labels
+  for i in 0..<keyCount # (the plain arrows a field didn't take: the ui's, moving, not the app's)
+    b := keys[i] & ~pc.MODS
+    if keys[i] & pc.MODS == 0 and (b == pc.UP or b == pc.DOWN or b == pc.LEFT or b == pc.RIGHT) do used[i] = true
+  end
+  if asked and not asking do answer = 0
+  asked = asking
+  asking = false
+  if saidLeft > 0 # (a toast: in for a few frames, out the same)
+    saidLeft -= 1
+    s := pc.screenSize()
+    w := measure(said) + 12
+    slide := min(min(saidLeft, 150 - saidLeft), 8)
+    y := s.y - LINE * 2 - 6 + (8 - slide) * 3
+    pc.rect({(s.x - w) / 2, y}, {w, LINE + 4}, c(.bar, style.bar))
+    ink(said, {(s.x - w) / 2 + 6, y + 2}, c(.text, style.text))
+  end
+end
+
+# the keys this frame the ui didn't use, one a call, as pc.key() gives them (-1: no more)
+key* :: proc() -> Int
+  for taken < keyCount
+    taken += 1
+    if not used[taken - 1] do return keys[taken - 1]
+  end
+  return -1
+end
+
+# the keys the ui kept for the next frame (typed after a question's answer, say), one a call (-1: none
+# left): for an app that reads its keys itself while the ui's not up (Files' list), before pc.key()'s
+pending* :: proc() -> Int
+  if carried == 0 do return -1
+  k := carry[0]
+  for i in 1..<carried do carry[i - 1] = carry[i]
+  carried -= 1
+  return k
+end
+
+# a menu or a question will be shown this frame, last, over the rest (opened by the app after the last
+# frame's widgets were met): the widgets before it answer to nothing, as when one's up
+modal* :: proc() do asked = true
+
+# Esc (or B) pressed this frame, with nothing of the ui's taking it: the app's, to back out
+back* :: proc() -> Bool do return escaped
+
+# the next n widgets side by side, the width shared
+row* :: proc(n: Int)
+  rowLeft = max(n, 1)
+  rowCount = rowLeft
+  rowStart = at
+  rowWidth = width
+end

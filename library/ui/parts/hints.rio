@@ -1,0 +1,64 @@
+# ui: the app's own drawing among the widgets, and the hints (part of ui.rio, included there, in order: the names it uses are declared before it)
+
+# the box the last widget took (a list's row, the last ui.item's): for drawing in it or beside it
+last* :: proc() -> pc.Rect do return lastBox
+
+# a box h high, in its place among the widgets (a row's column, in a row), for the app's own drawing
+space* :: proc(h: Int) -> pc.Rect
+  _ = place(h)
+  return lastBox
+end
+
+# Enter pressed in the field just drawn (it moves on to the next widget too): a name typed, done
+entered* :: proc() -> Bool do return fieldEntered
+
+# the hints' words, the app's own, this frame (in place of the focused widget's: "Tab vivid or muted")
+hint* :: proc(s: String)
+  hintText.clear()
+  _ = hintText.print(s)
+end
+
+# one line at the bottom: what the keys do on the focused widget, in plain words (a controller's buttons, if
+# one was used last)
+hints* :: proc()
+  keys := ""
+  pads := ""
+  switch kind
+  case 1
+    keys = "Enter press   Tab next"
+    pads = "A press   d-pad move"
+  case 2
+    keys = "Space switch   Tab next"
+    pads = "A switch   d-pad move"
+  case 3
+    keys = "Left Right change   Tab next"
+    pads = "Left Right change   Up Down move"
+  case 4
+    keys = "Type   Enter done   Tab next"
+    pads = "Up Down move"
+    if steerShown
+      keys = "Type to find   Up Down pick   Enter open"
+      pads = "Up Down pick   A open"
+    end
+  case 5
+    keys = "Up Down pick   Enter open   Tab next"
+    pads = "Up Down pick   A open"
+  case 6
+    keys = "Up Down scroll   Page Up Down   Home End"
+    pads = "Up Down scroll"
+  case 7
+    keys = "Arrows move   Enter pick   Tab next"
+    pads = "D-pad move   A pick"
+  end
+  if asked # (a question's up: its keys)
+    keys = "Left Right pick   Enter answer   Esc cancel"
+    pads = "Left Right pick   A answer   B cancel"
+  end
+  if pad do keys = pads
+  if hintText.len() > 0 and not asked do keys = hintText.asString()
+  if keys.len() == 0 do return
+  s := pc.screenSize()
+  pc.rect({0, s.y - LINE}, {s.x, LINE}, c(.bar, style.bar))
+  ink(keys, {6, s.y - LINE}, c(.dim, style.dim))
+  if hintKeys.len() > 0 and not pad do ink(hintKeys.asString(), {s.x - 6 - hintKeys.len() * 6, s.y - LINE}, c(.dim, style.dim))
+end
