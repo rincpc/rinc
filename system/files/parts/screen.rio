@@ -137,55 +137,8 @@ drawList :: proc()
   end
 end
 
-line: Blob[53]
-drawView :: proc()
-  for row in 0..<VIEW_ROWS
-    l := viewTop + row
-    if l >= lineCount
-      break
-    end
-    a := lineAt[l]
-    e := viewLen
-    if l + 1 < lineCount
-      e = lineAt[l + 1] - 1
-    end
-    n := max(0, min(e - a, 53))
-    for i in 0..<n # (bytes that aren't text as dots)
-      b := view[a + i]
-      if b < 32 or b > 126
-        b = 46
-      end
-      line[i] = b
-    end
-    pc.print(line[0..<n].asString(), {1, 14 + row * 9}, textColor)
-  end
-end
-
 drawBottom :: proc()
   pc.rect({0, 216}, {320, 24}, barColor)
-  if prompting()
-    label := "Copy as: "
-    if mode == RENAME
-      label = "Rename to: "
-    case mode == NEW
-      label = "New project: "
-    case mode == DELETE and target < 0
-      label = "Type delete to delete them all: "
-    case mode == DELETE
-      label = "Type its name to delete it: "
-    case mode == NEW_FOLDER
-      label = "New folder: "
-    end
-    pc.print(label, {3, 219}, accentColor)
-    x := 3 + label.len() * 6
-    field.draw({x, 219}, (318 - x) / 6, textColor, selectColor, accentColor)
-    if mode == DELETE
-      pc.print("All of it, for good. Enter: delete  Esc: no", {3, 230}, errorColor)
-    else
-      pc.print("Enter: done  Esc: no", {3, 230}, faintColor)
-    end
-    return
-  end
   if message.len() > 0
     pc.print(message[0..<message.len()].asString(), {3, 219}, messageColor)
   end
@@ -211,25 +164,69 @@ drawBottom :: proc()
   end
 end
 
-letter: Blob[1]
-drawMenu :: proc()
-  h := 14 + itemCount * 11
-  pc.rect({MENU_X - 2, MENU_Y - 2}, {164, h + 4}, barColor)
-  pc.rect({MENU_X, MENU_Y}, {160, h}, selectColor)
-  pc.print(nameOf(target)[0..<min(nameLen[target], 25)], {MENU_X + 4, MENU_Y + 3}, accentColor)
-  for i in 0..<itemCount
-    y := MENU_Y + 14 + i * 11
-    color := textColor
-    if not itemOk[i]
-      color = dimColor
+# the ui's, over the list: the menu, Open with, what's asked, the text viewed
+menuText: Blob[..200]
+asked: Blob[..48]
+drawUi :: proc()
+  ui.begin()
+  if mode == VIEW
+    _ = ui.space(5)
+    ui.view("", view[0..<viewLen].asString(), &viewTop, 16)
+  case mode == MENU # (what can be done, each with its letter; what can't be here, dim)
+    menuText.clear()
+    for i in 0..<itemCount
+      if i > 0 do _ = menuText.push('|')
+      if not itemOk[i] do _ = menuText.push('~')
+      label := LABELS[items[i]]
+      done := false
+      for ch in label
+        if not done and lower(ch) == KEYS[items[i]]
+          _ = menuText.push('&')
+          done = true
+        end
+        _ = menuText.push(ch)
+      end
     end
-    if i == menuPick
-      pc.rect({MENU_X + 2, y - 1}, {156, 10}, pickColor)
+    r := ui.menu(nameOf(target)[0..<min(nameLen[target], 30)], menuText.asString())
+    if r >= 0 do act(r)
+    if r == -2 do mode = NONE
+  case mode == OPEN_WITH # (the apps for its kind, then its text, here; Ctrl+Enter: always, for its kind)
+    menuText.clear()
+    for i in 0..<owCount
+      _ = menuText.print(owApp(i), ": ", owWhat(i), "|")
     end
-    letter[0] = KEYS[items[i]]
-    pc.print(letter[].asString(), {MENU_X + 5, y + 1}, accentColor)
-    pc.print(LABELS[items[i]], {MENU_X + 16, y + 1}, color)
+    _ = menuText.print("Its text, here")
+    asked.clear()
+    _ = asked.print("Open ", nameOf(owTarget)[0..<min(nameLen[owTarget], 30)], " with")
+    r := ui.menu(asked.asString(), menuText.asString())
+    if r >= 0 do openWith(r, false)
+    if r == -2 do mode = NONE
+  case prompting()
+    question := "Copy as:"
+    if mode == RENAME
+      question = "Rename to:"
+    case mode == NEW
+      question = "A new project:"
+    case mode == DELETE and target < 0
+      question = "Type delete to delete them all, for good:"
+    case mode == DELETE
+      question = "Type its name to delete it, for good:"
+    case mode == NEW_FOLDER
+      question = "A new folder:"
+    end
+    r := ui.askText(question, input, promptFrom, promptTo)
+    if r == 0 do promptDone()
+    if r == 1 do mode = NONE
   end
+  ui.done()
+  if mode == VIEW and ui.back() do mode = NONE
+  for
+    k := ui.key()
+    if k < 0 do break
+    if mode == VIEW and k == pc.BACKSPACE do mode = NONE
+    if mode == OPEN_WITH and k == pc.ENTER | pc.CTRL do openWith(ui.menuItem(), true) # (and always, for its kind)
+  end
+  ui.hints()
 end
 
 draw* :: proc()
@@ -251,18 +248,9 @@ draw* :: proc()
     p = p[p.len() - room..<p.len()]
   end
   pc.print(p, {3 + (title.len() + 1) * 6, 2}, softColor)
-  if mode == VIEW
-    drawView()
-  else
-    drawList()
-  end
+  if mode != VIEW do drawList()
   drawBottom()
-  if mode == MENU
-    drawMenu()
-  end
-  if mode == OPEN_WITH
-    drawOpenWith()
-  end
+  if mode != NONE and not jobOn() do drawUi()
   if jobOn()
     jobDraw()
   end

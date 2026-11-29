@@ -2,32 +2,11 @@
 
 # ---------------------------------------------------------------- where they are
 
-# color c's square: 16 a row, a gap between the bands
-cellPos :: proc(c: Int) -> [2]Int
-  row := c / 16
-  return gridPos + [2]Int{c % 16, row} * CELL + {0, ((row >= 2).toInt() + (row >= 14).toInt()) * BAND_GAP}
-end
-cellRect :: proc(c: Int) -> pc.Rect do return pc.Rect.of(cellPos(c), {CELL - 1, CELL - 1})
-
-# the color under point p, picked (true: there was one)
-pointAt :: proc(p: [2]Int) -> Bool
-  for c in 0..<256
-    if pc.Rect.of(cellPos(c), {CELL, CELL}).has(p)
-      picked = c
-      return true
-    end
-  end
-  return false
-end
+# color c's square: the ui grid's cell (16 a row)
+cellRect :: proc(c: Int) -> pc.Rect do return ui.cellBox(c)
 
 # ---------------------------------------------------------------- moving
 
-# a step d: {-1, 0} left, {0, 1} down
-move :: proc(d: [2]Int)
-  col := clamp(picked % 16 + d.x, 0, 15)
-  row := clamp(picked / 16 + d.y, 0, 15)
-  picked = row * 16 + col
-end
 # between a hue's vivid and muted (the tints' warm and cool, the grays' dark and light): the same step
 otherHalf :: proc()
   if picked % 16 < 8

@@ -21,52 +21,6 @@ back :: proc()
   end
 end
 
-promptKey :: proc(c: Int)
-  k := pc.keyBase(c)
-  switch
-  case k == pc.ESC
-    mode = NONE
-  case k == pc.ENTER
-    promptDone()
-  else
-    _ = field.key(c)
-  end
-end
-
-menuKey :: proc(c: Int)
-  k := pc.keyBase(c)
-  switch
-  case k == pc.ESC
-    mode = NONE
-  case k == pc.ENTER
-    act(menuPick)
-  case k == pc.TAB
-    move(1)
-  else
-    for i in 0..<itemCount
-      if c & pc.MODS == 0 and lower(k) == KEYS[items[i]] and mode == MENU
-        act(i)
-      end
-    end
-  end
-end
-
-viewKey :: proc(c: Int)
-  k := pc.keyBase(c)
-  switch
-  case k == pc.ESC or k == pc.BACKSPACE
-    mode = NONE
-  case k == pc.PAGE_UP
-    viewScroll(-(VIEW_ROWS - 1))
-  case k == pc.PAGE_DOWN or c == ' '
-    viewScroll(VIEW_ROWS - 1)
-  case k == pc.HOME
-    viewTop = 0
-  case k == pc.END
-    viewScroll(lineCount)
-  end
-end
-
 # saving, a path typed (a / in it, as Windows' Save takes one): from / (a / first) or this folder, its
 # folder there already, each of its parts a name: the path, or "" (and it says why)
 typed: Blob[..112]
@@ -210,22 +164,12 @@ typedArrow :: proc(c: Int) -> Int
   return 0
 end
 
-key :: proc(c: Int)
-  if typedArrow(c) != 0 and not prompting()
+key :: proc(c: Int) # (the list's: the menu, Open with, what's asked and the text viewed are the ui's, in draw)
+  if typedArrow(c) != 0
     moveSel(typedArrow(c), c & (pc.SHIFT | pc.CTRL))
     return
   end
-  if prompting()
-    promptKey(c)
-  case mode == OPEN_WITH
-    openWithKey(c)
-  case mode == MENU
-    menuKey(c)
-  case mode == VIEW
-    viewKey(c)
-  else
-    listKey(c)
-  end
+  listKey(c)
 end
 
 # the row at a point on the screen (-1: none), and the menu's item (-1: none)
@@ -236,14 +180,11 @@ rowAt :: proc(px: Int, py: Int) -> Int
   end
   return top + row
 end
-MENU_X :: 150
-MENU_Y :: 50
-menuAt :: proc(px: Int, py: Int) -> Int
-  i := (py - MENU_Y - 14) / 11
-  if px < MENU_X or px >= MENU_X + 160 or py < MENU_Y + 14 or i >= itemCount
-    return -1
-  end
-  return i
+# the next key: what the ui kept (typed after a question's answer), then what's typed
+nextKey :: proc() -> Int
+  c := ui.pending()
+  if c < 0 do c = pc.key()
+  return c
 end
 
 held := 0
@@ -264,13 +205,16 @@ update* :: proc()
     end
     return
   end
-  c := pc.key()
+  if mode != NONE # (a menu, Open with, a question or the text viewed: the ui's, in draw)
+    return
+  end
+  c := nextKey()
   for c >= 0
     message.clear()
     key(c)
     c = -1
-    if not gone and not jobOn() # (gone back to its caller: the rest typed is its; a job begun: the rest is its box's, Esc to stop it)
-      c = pc.key()
+    if not gone and not jobOn() and mode == NONE # (gone back to its caller: the rest typed is its; a job begun: the rest is its box's, Esc to stop it; a menu or a question: the ui's)
+      c = nextKey()
     end
   end
   # up and down: the arrows and the d-pad, as buttons (a step a press, then more while it's held); Y the
@@ -289,7 +233,7 @@ update* :: proc()
     end
   end
   held = bits
-  if step != 0 and not prompting()
+  if step != 0
     mods := max(pc.modsHeld(), 0) & (pc.SHIFT | pc.CTRL) # (Shift and Ctrl held: as with the arrows typed)
     moveSel(step, mods)
   end
@@ -307,21 +251,7 @@ update* :: proc()
   if click & ~clicked != 0
     px := ps.at.x
     py := ps.at.y
-    if mode == OPEN_WITH # (a click on one opens it in that; outside, closes it)
-      i := owAt2(px, py)
-      if i >= 0 and click & 1 != 0
-        openWith(i, false)
-      case i < 0
-        mode = NONE
-      end
-    case mode == MENU
-      i := menuAt(px, py)
-      if i >= 0 and click & 1 != 0
-        act(i)
-      case i < 0
-        mode = NONE
-      end
-    case mode == NONE
+    if mode == NONE
       r := rowAt(px, py)
       mods := max(pc.modsHeld(), 0) & (pc.SHIFT | pc.CTRL)
       if r >= 0
@@ -341,14 +271,12 @@ update* :: proc()
       case click & 1 != 0 and wasShown == 0
         enter(picked())
       end
-    case mode == VIEW and click & 2 != 0
-      mode = NONE
     end
   end
   clicked = click
   wasShown = ps.shown.toInt()
   s := ps.scrolled.y
-  if s != 0 and (mode == NONE or mode == VIEW)
+  if s != 0 and mode == NONE
     move(-s * 2)
   end
   keepView()

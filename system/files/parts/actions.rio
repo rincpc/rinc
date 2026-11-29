@@ -18,7 +18,6 @@ KEYS := [10]Int{111, 101, 114, 99, 110, 100, 105, 118, 102, 119} # o e r c n d i
 items: [10]Int
 itemOk: [10]Bool
 itemCount := 0
-menuPick := 0
 
 addItem :: proc(id: Int, ok: Bool)
   items[itemCount] = id
@@ -69,7 +68,6 @@ openMenu :: proc()
     return
   end
   target = k
-  menuPick = 0
   mode = MENU
 end
 
@@ -78,17 +76,19 @@ startPrompt :: proc(m: Int)
     return
   end
   mode = m
-  field.set("")
+  input.clear()
+  promptFrom = 0
+  promptTo = 0
   if m == RENAME or m == COPY # (from its name, selected but for a file's extension, as Windows has it)
     n := nameOf(target)
-    field.set(n)
+    _ = input.pushAll(n)
     dot := n.len()
     for i in 1..<n.len()
       if n[i] == '.' and kind[target] == FILE
         dot = i
       end
     end
-    field.select(0, dot)
+    promptTo = dot
   end
 end
 

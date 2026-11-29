@@ -113,6 +113,59 @@ with open(dup, 'w', newline='\n') as f:
 r = subprocess.run([rinc, dup, '-frames', '5'], capture_output=True, text=True, timeout=60)
 cases.append(('a letter two widgets have: said once', None, ['ui: two widgets with the letter Get (Alt and its letter, or the letter alone, reach the first)'],
               [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
+# a menu (an item's letter; one that can't be done, dim, not picked; Esc), a question with a line of text
+# (part of it selected as it's shown, typed over; Enter), text viewed (End: its last lines)
+dialogs = os.path.join(work, 'dialogs.rio')
+with open(dialogs, 'w', newline='\n') as f:
+  f.write('''import ui
+mode := 0
+name: Blob[..24]
+top := 0
+lines: Blob[..400]
+for i in 0..<30 do _ = lines.print("line ", i, "\\n")
+frame := 0
+draw* :: proc()
+  frame += 1
+  ui.begin()
+  if ui.button("&Menu") do mode = 1
+  if ui.button("&Name")
+    mode = 2
+    name.clear()
+    _ = name.print("name.txt")
+  end
+  ui.view("", lines.asString(), &top, 5)
+  if mode == 1
+    r := ui.menu("Things", "&Apple|~&Banana|&Cherry")
+    if r != -1
+      log("menu", r)
+      mode = 0
+    end
+  end
+  if mode == 2
+    r := ui.askText("Rename to:", name, 0, 4)
+    if r != -1
+      log("asked", r, name.asString())
+      mode = 0
+    end
+  end
+  ui.done()
+  if frame == 40 do log("top", top)
+end
+''')
+dialogCases = [
+  ("a menu: an item's letter", B + 'f' + 'm' + W + 'c', ['menu 2', 'top 0']),
+  ("a menu: one that can't be done isn't picked; Esc closes it", B + 'f' + 'm' + W + 'b' + W + B + 'e', ['menu -2', 'top 0']),
+  ('a question with text: its part selected, typed over; Enter', B + 'f' + 'n' + W + 'x' + W + B + 'n', ['asked 0 x.txt', 'top 0']),
+  ('text viewed: End, its last lines; Home, its first', B + 'f' + B + 't' + W + B + 't' + W + B + 'x1b[F', ['top 25']),
+]
+for name, keys, want in dialogCases:
+  r = subprocess.run([rinc, dialogs, '-frames', '41', '-type', keys], capture_output=True, text=True, timeout=60)
+  cases.append((name, None, want, [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
+wrapped = os.path.join(work, 'wrapped.rio') # (a long line broken over rows: 200 characters, 50 a row, 4 rows; 2 shown, End: row 2)
+with open(wrapped, 'w', newline='\n') as f:
+  f.write('import ui\nlong: Blob[..256]\nfor i in 0..<200 do _ = long.push(\'a\' + i % 26)\ntop := 0\nframe := 0\ndraw* :: proc()\n  frame += 1\n  ui.begin()\n  ui.view("", long.asString(), &top, 2, true)\n  ui.done()\n  if frame == 20 do log("top", top)\nend\n')
+r = subprocess.run([rinc, wrapped, '-frames', '21', '-type', B + 'f' + B + 'x1b[F'], capture_output=True, text=True, timeout=60)
+cases.append(('text wrapped: its rows, End to the last of them', None, ['top 2'], [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
 for name, args, want in pageCases:
   r = subprocess.run([rinc, pages, '-frames', '41'] + args, capture_output=True, text=True, timeout=60)
   got = [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]

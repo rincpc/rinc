@@ -9,7 +9,6 @@ owList: Blob[..512]
 owAt: [OW_MOST]Int
 owNameLen: [OW_MOST]Int
 owCount := 0          # (the text view comes after them, in Open with)
-owPick := 0
 owFirst := false      # (none picked for its kind yet: the one picked in Open with becomes it)
 owTarget := -1
 owExt: Blob[..16]     # the extension, lowercase
@@ -119,7 +118,6 @@ startOpenWith :: proc(k: Int, first: Bool)
   _ = appsFor(k)
   owTarget = k
   owFirst = first
-  owPick = 0
   mode = OPEN_WITH
 end
 # Enter on a file: the app picked for its kind (in Open with, any listed there), else the only one for its
@@ -157,53 +155,4 @@ openWith :: proc(i: Int, always: Bool)
     saved := pc.fileWrite(regFor(), owApp(i))
   end
   openIn(i, owTarget)
-end
-openWithKey :: proc(c: Int)
-  k := pc.keyBase(c)
-  switch
-  case k == pc.ESC
-    mode = NONE
-  case c == pc.ENTER
-    openWith(owPick, false)
-  case c == pc.ENTER | pc.CTRL # Ctrl+Enter: and always, for its kind
-    openWith(owPick, true)
-  case k == pc.TAB # (Tab: the next)
-    owPick = (owPick + 1) % (owCount + 1)
-  end
-end
-# Open with, drawn: the apps, then the text view, the one picked lit
-OW_X :: 70
-OW_Y :: 50
-owAt2 :: proc(px: Int, py: Int) -> Int # (the row at a point: -1, none)
-  i := (py - OW_Y - 14) / 11
-  if px < OW_X or px >= OW_X + 220 or py < OW_Y + 14 or i > owCount
-    return -1
-  end
-  return i
-end
-drawOpenWith :: proc()
-  h := 36 + (owCount + 1) * 11
-  pc.rect({OW_X - 2, OW_Y - 2}, {224, h + 4}, barColor)
-  pc.rect({OW_X, OW_Y}, {220, h}, selectColor)
-  pc.print("Open with:", {OW_X + 4, OW_Y + 3}, accentColor)
-  pc.print(nameOf(owTarget)[0..<min(nameLen[owTarget], 24)], {OW_X + 70, OW_Y + 3}, textColor)
-  for i in 0..<owCount + 1
-    y := OW_Y + 14 + i * 11
-    if i == owPick
-      pc.rect({OW_X + 2, y - 1}, {216, 10}, pickColor)
-    end
-    if i < owCount
-      pc.print(owApp(i), {OW_X + 5, y + 1}, textColor)
-      w := owWhat(i)
-      pc.print(w[0..<min(w.len(), 34 - owNameLen[i])], {OW_X + 11 + owNameLen[i] * 6, y + 1}, dimColor)
-    else
-      pc.print("the text, here", {OW_X + 5, y + 1}, softColor)
-    end
-  end
-  hint := "Enter open  ^Enter always for ."
-  if owFirst
-    hint = "Enter: open, and always for ."
-  end
-  pc.print(hint, {OW_X + 4, OW_Y + h - 10}, faintColor)
-  pc.print(owExt[0..<owExt.len()].asString(), {OW_X + 4 + hint.len() * 6, OW_Y + h - 10}, faintColor)
 end

@@ -5,10 +5,12 @@ more room. The system key with O opens it at the log of the app you were in, and
 
 | key | |
 |---|---|
-| Tab, Shift+Tab | the next app with a log, or the one before |
+| Left, Right | another app with a log (on App, at the top) |
+| Tab | between the app and its log |
 | Up, Down, Page Up, Page Down | move through it (the wheel too) |
 | Home, End | its start, its end (where it opens: the newest) |
 | Esc | back to the app |
 
 Each app's log is the newest 4 KB of it, kept in the app's cache space (`/cache/<app>/log`), with a
-`-- started` line each time the app starts. Lines that say "error" are in the error color.
+`-- started` line each time the app starts (shown dim). Lines that say "error" are in the error color, and
+long lines wrap.

@@ -67,8 +67,9 @@ NEW_FOLDER :: 7
 OPEN_WITH :: 8
 mode := NONE
 target := -1          # what it's about
-input: Blob[..60]
-field := pc.Field{text = input} # (edited as a text box is: renaming, its name to start, the extension left out of what's selected)
+input: Blob[..60]     # a name typed, asked for (ui.askText): renaming, its name to start, the extension left out of what's selected
+promptFrom := 0
+promptTo := 0
 
 # back to its caller, with what was picked (what's typed after is the caller's)
 gone := false
@@ -80,6 +81,7 @@ end
 # ---------------------------------------------------------------- its parts
 
 import clip         # (rinc's library: the clipboard every app shares)
+import ui           # (and its menus, questions and text viewed)
 import appfiles     # (and apps and projects by name: copied, renamed, deleted)
 include "parts/folder.rio"
 include "parts/opening.rio"

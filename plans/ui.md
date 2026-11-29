@@ -184,7 +184,17 @@ on the board it draws in 3.2 ms a frame. And from it, in the library: a plain le
 with no field focused (as a Windows dialog has it); keys in order, a focus change at a time (keys after
 one wait a frame, so a paste or quick typing lands where focus is as each comes); keys typed as a screen
 changes kept for the next; a letter two widgets share said in the log, once.
-Next: more apps, as plans/consistency.md ranks them; and the later ideas below.
+Home (2026-11-29): its search and list on the ui (ui.find: a search steering the list after it).
+Files, Colors and Log (2026-11-29, a batch): Files' menu, Open with, questions (rename, copy, new, delete)
+and text viewed on the ui (ui.menu, ui.askText, ui.view), its list its own still (its many picked, the
+anchor, cut and paste: ui.list's many-picking, later, would take it on); Colors' 256 on ui.grid (the app
+drawing each cell, ui.cellBox), its bands' gaps now lines; Log as a choice of the apps and its log viewed,
+wrapped, each line's color (ui.view's wrap and colors: its 8 KB of rows gone). In the ui from them:
+ui.placeAt, ui.hint, ui.pending, Tab with nowhere to go the app's, keys after a menu's or question's
+answer kept for the next screen, a frame's keys read only as far as there's room (the rest wait in
+Rinc's queue).
+Next: Help (its own text view, Markdown: step 4), the console, Edit; Files' list onto ui.list once it
+picks many; and the later ideas below.
 
 Later (the user, 2026-11-28; to weigh):
 - A list picking many: Shift for a range, Ctrl (Ctrl+Space, Ctrl+click) toggling one, the app's own Bools

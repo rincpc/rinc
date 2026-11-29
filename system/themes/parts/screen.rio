@@ -168,7 +168,7 @@ drawPrompt :: proc()
 end
 
 draw* :: proc()
-  ui.style = {own = true, text = ink(R_TEXT), dim = ink(R_DIM), bar = ink(R_BAR), pick = ink(R_PICK), accent = ink(R_ACCENT)}
+  ui.style = {own = true, bg = ink(R_BG), text = ink(R_TEXT), dim = ink(R_DIM), bar = ink(R_BAR), pick = ink(R_PICK), accent = ink(R_ACCENT)}
   pc.cls(ink(R_BG))
   ui.begin()
   if prompting > 0

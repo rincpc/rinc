@@ -268,10 +268,7 @@ end
 view: Blob[16384]
 viewLen := 0
 viewAll := 0          # (its whole length: more than shows, if it's bigger)
-lineAt: [2048]Int
-lineCount := 0
-viewTop := 0
-VIEW_ROWS :: 22
+viewTop := 0          # (its first line shown: ui.view's)
 
 showFile :: proc(k: Int)
   got: Blob[..] = view
@@ -282,19 +279,7 @@ showFile :: proc(k: Int)
   end
   viewAll = n
   viewLen = got.len()
-  lineCount = 1
-  lineAt[0] = 0
-  for i in 0..<viewLen
-    if view[i] == '\n' and lineCount < 2048
-      lineAt[lineCount] = i + 1
-      lineCount += 1
-    end
-  end
   viewTop = 0
   mode = VIEW
   target = k
-end
-
-viewScroll :: proc(by: Int)
-  viewTop = max(0, min(viewTop + by, lineCount - VIEW_ROWS))
 end

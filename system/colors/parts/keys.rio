@@ -68,99 +68,12 @@ leaving* :: proc()
   remember()
 end
 
-# ---------------------------------------------------------------- keys, buttons and the pointer
-
-# an arrow typed but not held as a button (a terminal's, say): the buttons, below, take the rest
-key :: proc(c: Int)
-  k := pc.keyBase(c)
-  if c & pc.ALT == 0 and k >= pc.LEFT and k <= pc.DOWN and pc.btn(pc.keyButton(k)) == 0
-    switch k
-    case pc.LEFT
-      move({-1, 0})
-    case pc.RIGHT
-      move({1, 0})
-    case pc.UP
-      move({0, -1})
-    else
-      move({0, 1})
-    end
-    return
-  end
-  switch c
-  case pc.TAB, SHIFT_TAB
-    otherHalf()
-  case pc.PAGE_UP
-    move({0, -4})
-  case pc.PAGE_DOWN
-    move({0, 4})
-  case pc.ENTER
-    choose()
-  case pc.ESC
-    if calledFor
-      finish("")
-    end
-  end
-end
+# ---------------------------------------------------------------- the pointer, beyond the grid
 
 # the big color: a click there chooses it
 onBig :: proc(p: [2]Int) -> Bool do return pc.Rect.of(infoPos, infoSize).has(p)
 
-held := 0
-repeat := 0
-clicked := 0
 pc.pointer(pc.Pointer.ui)
-update* :: proc()
-  c := pc.key()
-  for c >= 0
-    key(c)
-    c = -1
-    if not gone # (gone back to its caller: the rest typed is its)
-      c = pc.key()
-    end
-  end
-  if gone
-    return
-  end
-  # the arrows and the d-pad, as buttons: a step a press, then more while it's held; Y, the other half
-  bits := pc.btn(.left) + pc.btn(.right) * 2 + pc.btn(.up) * 4 + pc.btn(.down) * 8 + pc.btn(.y) * 16
-  pressed := bits & ~held
-  step := false
-  if bits & 15 != held & 15
-    repeat = 15
-    step = true
-  case bits & 15 != 0
-    repeat -= 1
-    if repeat == 0
-      repeat = 4
-      step = true
-    end
-  end
-  held = bits
-  if step
-    move({(bits & 2) / 2 - (bits & 1), (bits & 8) / 8 - (bits & 4) / 4})
-  end
-  if pressed & 16 != 0
-    otherHalf()
-  end
-  # the pointer: held down over a color picks it (a drag goes through them); pressed on the one
-  # already picked, or the big one, chooses it; the secondary button, the other half
-  ps := pc.pointerState()
-  click := ps.primary.toInt() + ps.secondary.toInt() * 2
-  p := ps.at
-  if click & 1 != 0
-    was := picked
-    over := pointAt(p)
-    if clicked & 1 == 0 and ((over and picked == was) or onBig(p))
-      choose()
-    end
-  end
-  if click & 2 != 0 and clicked & 2 == 0
-    otherHalf()
-  end
-  clicked = click
-  s := ps.scrolled.y
-  if s != 0
-    move({0, -s})
-  end
-  remember()
+update* :: proc() # (the keys, buttons and pointer: the ui's, in draw*)
+  if not gone do remember()
 end

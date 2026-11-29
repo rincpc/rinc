@@ -80,27 +80,47 @@ describe :: proc(at: [2]Int)
   end
 end
 
+clicked := 0
 draw* :: proc()
   pc.cls(backColor)
-  # the colors, on the gray behind them
-  far := cellPos(255) + CELL
-  pc.rect(gridPos - 4, far - gridPos + 8, behind)
+  ui.begin()
+  ui.placeAt(gridPos)
+  box := ui.grid("", &picked, 256, 16, {CELL, CELL})
+  if ui.chosen() do choose()
+  # the colors, on the gray behind them; each band's start a line across
+  pc.rect(box.pos - 4, box.size + 7, behind)
   for c in 0..<256
-    pc.rect(cellPos(c), {CELL - 1, CELL - 1}, c)
+    r := cellRect(c)
+    pc.rect(r.pos, r.size, c)
+  end
+  for row in 1..<16 # (PICO-8's, the hues, the tints and grays: a line between)
+    if row == 2 or row == 14 do pc.rect({box.pos.x - 4, box.pos.y + row * CELL - 1}, {box.size.x + 7, 1}, backColor)
   end
   frame(cellRect(picked))
   # each band's name, at its left: the picked one's brighter
   row := picked / 16
   for r in 0..<16
-    pc.print(names[r], {4, cellPos(r * 16).y + 2}, brightIf(r == row))
+    pc.print(names[r], {4, cellRect(r * 16).pos.y + 2}, brightIf(r == row))
   end
   # the color, big, and what it is
   pc.rect(infoPos - 3, infoSize + 6, behind)
   pc.rect(infoPos, infoSize, picked)
   describe(infoPos + {0, infoSize.y + 8})
-  if calledFor
-    pc.print("arrows  Tab vivid/muted  Enter pick", {8, 228}, faintColor)
-  else
-    pc.print("arrows  Tab vivid/muted", {8, 228}, faintColor)
+  ui.done()
+  for
+    k := ui.key()
+    if k < 0 do break
+    if k & ~pc.SHIFT == pc.TAB do otherHalf() # (Tab, Shift+Tab: vivid and muted)
   end
+  if pc.btnp(.y) == 1 do otherHalf()
+  ps := pc.pointerState()
+  click := ps.primary.toInt() + ps.secondary.toInt() * 2
+  if click & 1 != 0 and clicked & 1 == 0 and onBig(ps.at) do choose()
+  if click & 2 != 0 and clicked & 2 == 0 do otherHalf()
+  clicked = click
+  if ui.back() and calledFor do finish("")
+  said := "Arrows move   Tab vivid or muted"
+  if calledFor do said = "Arrows move   Tab vivid or muted   Enter pick"
+  ui.hint(said)
+  ui.hints()
 end

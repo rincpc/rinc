@@ -785,6 +785,16 @@ end
   over the rest (`ui.ask`, called each frame while it's asked: -1 till it's answered), a few words for a
   few seconds (`ui.toast`), and a button that's a command (`ui.command`: pressed by its key typed anywhere,
   or picked from the command list, its keys shown in the hints).
+  More, for an app's own screens: a search steering the list after it (`ui.find`), a menu over the rest
+  (`ui.menu`, its items apart by `|`, `~` one that can't be done now), a question with a line of text to
+  type (`ui.askText`), text to read, scrolled, wrapped or not, a color a line if the app gives them
+  (`ui.view`), cells to pick from that the app draws (`ui.grid`, each at `ui.cellBox(i)`), and for drawing of
+  its own: a box among the widgets (`ui.space`), the box the last one took (`ui.last`), and a list row's
+  room before its words (`ui.item(s, indent)`). `ui.placeAt` puts the next widget where the app says,
+  `ui.hint` sets the hints' words for a screen, `ui.entered` says Enter was pressed in a field, and
+  `ui.pending` gives an app that reads keys itself the ones the ui kept (typed after a question's answer).
+  A letter alone, with no field focused, is its widget's (as in a Windows dialog); keys go in order, a
+  focus change at a time; Tab with nowhere else to go is the app's.
 
 ```rio fragment
 import ui

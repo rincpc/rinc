@@ -1,11 +1,13 @@
 # Log: what an app logged lately, and what Rinc said about it (its errors, say)
 # Sys+O opens it at the app it's over, and Esc goes back there. Each app's log is in its cache space
-# (/cache/<app>/log), the newest 4 KB of it, kept as it comes. Tab goes to the next app with a log
-# (Shift+Tab the one before); Up, Down, Page Up, Page Down, Home and End move through it
+# (/cache/<app>/log), the newest 4 KB of it, kept as it comes. Left and Right pick another app with a
+# log; Up, Down, Page Up, Page Down, Home and End move through it (Tab between the two). On the ui
+# library: a choice of the apps, the log's text viewed, its long lines wrapped, Rinc's notes dim and
+# errors in their color
 
-ROWS :: 24
-COLS :: 53
-TOP_Y :: 13
+import ui
+
+ROWS :: 16
 
 backColor := pc.theme(pc.Role.bg)
 barColor := pc.theme(pc.Role.bar)
@@ -49,54 +51,14 @@ end
 appName :: proc(k: Int) -> String
   return apps[appAt[k]..<appAt[k] + appLen[k]].asString()
 end
-
-# the one shown: its log, and where each row of it starts on the screen (a long line takes more rows)
-now := -1
-text: Blob[..4200]
-rowAt: [1024]Int
-rowLen: [1024]Int
-rowCount := 0
-top := 0
-show :: proc(k: Int)
-  now = k
-  text.clear()
-  rowCount = 0
-  if k < 0
-    return
+# the apps' names, apart by | (the choice's)
+appNames: Blob[..2048]
+nameAll :: proc()
+  appNames.clear()
+  for k in 0..<appCount
+    if k > 0 do _ = appNames.push('|')
+    _ = appNames.print(appName(k))
   end
-  path: Blob[..96]
-  _ = path.print("/cache/", appName(k), "/log")
-  _ = pc.fileRead(path.asString(), text)
-  at := 0
-  for i in 0..<text.len() + 1
-    if i == text.len() or text[i] == '\n'
-      if i < text.len() or i > at # (a line, not the nothing after the last: its rows, COLS characters each)
-        for r in 0..<max(1, (i - at + COLS - 1) / COLS)
-          if rowCount < 1024
-            rowAt[rowCount] = at + r * COLS
-            rowLen[rowCount] = min(COLS, i - at - r * COLS)
-            rowCount += 1
-          end
-        end
-      end
-      at = i + 1
-    end
-  end
-  top = max(0, rowCount - ROWS) # (the newest at the bottom)
-end
-
-# what to show first: the app it was called for (Sys+O), else the first with a log
-findApps()
-called: Blob[..40]
-_ = pc.args(called)
-first := 0
-for k in 0..<appCount
-  if appName(k) == called.asString()
-    first = k
-  end
-end
-if appCount > 0
-  show(first)
 end
 
 # does s have word in it, any case
@@ -113,64 +75,73 @@ has :: proc(s: String, word: String) -> Bool
   return false
 end
 
-update* :: proc()
-  c := pc.key()
-  for c >= 0
-    base := pc.keyBase(c)
-    if base == pc.ESC
-      pc.done("")
-    case base == pc.TAB and appCount > 0 # (Tab: the next app's log; Shift+Tab, the one before)
-      if c & pc.SHIFT != 0
-        show((now + appCount - 1) % appCount)
-      else
-        show((now + 1) % appCount)
+# the one shown: its log, and a color for each of its lines (Rinc's own, -- ..., dim; one with an error,
+# the error's color)
+now := -1
+shownNow := -1
+text: Blob[..4200]
+lineColors: Blob[..512]
+top := 0
+show :: proc(k: Int)
+  now = k
+  shownNow = k
+  text.clear()
+  lineColors.clear()
+  if k < 0
+    return
+  end
+  path: Blob[..96]
+  _ = path.print("/cache/", appName(k), "/log")
+  _ = pc.fileRead(path.asString(), text)
+  at := 0
+  for i in 0..<text.len() + 1
+    if i == text.len() or text[i] == '\n'
+      if i < text.len() or i > at
+        line := text[at..<i].asString()
+        color := 0
+        if line.len() >= 2 and line[0..<2] == "--"
+          color = faintColor
+        case has(line, "error")
+          color = errorColor
+        end
+        _ = lineColors.push(color)
       end
-    case base == pc.UP # up
-      top = max(0, top - 1)
-    case base == pc.DOWN # down
-      top = max(0, min(top + 1, rowCount - ROWS))
-    case base == pc.PAGE_UP # page up
-      top = max(0, top - (ROWS - 1))
-    case base == pc.PAGE_DOWN # page down
-      top = max(0, min(top + ROWS - 1, rowCount - ROWS))
-    case base == pc.HOME # home
-      top = 0
-    case base == pc.END # end
-      top = max(0, rowCount - ROWS)
+      at = i + 1
     end
-    c = pc.key()
   end
-  s := pc.pointerState().scrolled.y
-  if s != 0
-    top = max(0, min(top + s, rowCount - ROWS))
+  top = 100000 # (the newest at the bottom: the view keeps it to its last rows)
+end
+
+# what to show first: the app it was called for (Sys+O), else the first with a log
+findApps()
+called: Blob[..40]
+_ = pc.args(called)
+first := 0
+for k in 0..<appCount
+  if appName(k) == called.asString()
+    first = k
   end
+end
+nameAll()
+if appCount > 0
+  show(first)
+end
+
+pc.pointer(pc.Pointer.ui)
+update* :: proc()
 end
 
 draw* :: proc()
   pc.cls(backColor)
-  pc.rect({0, 0}, {320, 10}, barColor)
+  ui.begin()
+  ui.title("Log")
   if now < 0
-    pc.print("Log", {2, 1}, textColor)
-    pc.print("No app has logged anything yet", {6, TOP_Y + 4}, softColor)
+    ui.text("No app has logged anything yet")
   else
-    pc.print("Log: ", {2, 1}, softColor)
-    pc.print(appName(now), {32, 1}, textColor)
-    if appCount > 1
-      n: Blob[..12]
-      _ = n.print(now + 1, " of ", appCount)
-      pc.print(n.asString(), {318 - n.len() * 6, 1}, softColor)
-    end
-    for row in 0..<min(ROWS, rowCount - top)
-      r := top + row
-      line := text[rowAt[r]..<rowAt[r] + rowLen[r]].asString()
-      color := textColor
-      if line.len() >= 2 and line[0..<2] == "--"
-        color = faintColor
-      case has(line, "error")
-        color = errorColor
-      end
-      pc.print(line, {2, TOP_Y + row * 9}, color)
-    end
+    if ui.choice("&App", &now, appNames.asString()) do show(now)
+    ui.view("", text.asString(), &top, ROWS, true, lineColors[0..<lineColors.len()])
   end
-  pc.print("Tab next app  Up/Down scroll  Esc back", {2, 231}, faintColor)
+  ui.done()
+  if ui.back() do pc.done("")
+  ui.hints()
 end
