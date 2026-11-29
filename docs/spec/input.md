@@ -16,8 +16,8 @@ frame. A Rinc may have no controller, or (in principle) no keyboard; the procs t
 | `.y` | Y | Z | Y |
 | `.lb`, `.rb` | LB, RB | | shoulder buttons (pressing one also types Shift+Tab or Tab: see below) |
 | `.ls`, `.rs` | LS, RS | | sticks pressed in |
-| `.start` | Start | | Start: an app never sees it held (it opens the command list: see below) |
-| `.back` | Back | | Back, or a SNES pad's Select |
+| `.start` | Start | | Start: the app's own, for its pause and its menus |
+| `.back` | Back | | Back, or a SNES pad's Select: an app never sees it held (it opens the command list: see below) |
 
 `pc.btnp(b)` is 1 in the frame `b` is pressed, and again while it's held: after 15 frames, then each
 4th, as PICO-8's `btnp` (a menu's step, held). `pc.dpad()` is the arrows held, a `[2]Int` of -1, 0 or 1
@@ -35,12 +35,14 @@ letter.
 Each of these takes a player last, 0 to 3: `pc.btn(.a, 1)`, `pc.btnp(.start, 2)`, `pc.stick(0, 3)`,
 `pc.trigger(1, 1)`. Left out, it's player 0: the keyboard and the first controller, a button held if
 either holds it. Each controller is a player's as it's plugged in, the lowest number free, and keeps it
-while it's there (a notice says so: "Controller in: 1"), so unplugging one doesn't renumber the rest. A
-player with no controller, or one past 3, holds nothing.
+while it's there, so unplugging one doesn't renumber the rest. `pc.controllers()` says which players have
+one: bit k is player k's (`pc.controllers() & 2`: player 1 has one), for a game to show who's there, or
+ask for another. A player with no controller, or one past 3, holds nothing.
 
-Start, any player's, opens the [command list](apps.md#its-commands), and again closes it: the app's
-pause, with the system's commands (home first) there for a controller, the app and its sound waiting
-under it. So no app sees Start: a title screen waits for A.
+Back (a SNES pad's Select), any player's, opens the [command list](apps.md#its-commands), and again
+closes it: a pause, with the system's commands (home first) there for a controller, the app and its
+sound waiting under it, and any player's d-pad, A and B working it. So no app sees Back. Start is the
+app's own, for its pause and its menus.
 
 Over serial, where a terminal sends keys only as they're typed, a developer's tool can hold buttons
 the way kitty's keyboard protocol says when keys go down and up: `ESC [ 1 ; 1 : 1 C` presses right,

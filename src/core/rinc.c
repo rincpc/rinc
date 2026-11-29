@@ -2227,6 +2227,7 @@ static float rinc_stickOf(const int16_t *axes, int i) {
 }
 static float rinc_stickAt(int i) { return rinc_stickOf(rinc_axes, i); }
 static void rinc_hostStick(rio_Vm *v, rio_Val *a) { int p = rinc_playerAt(a[1].i); (void)v; a[0].f = a[0].u < 4 && p >= 0 ? rinc_stickOf(rinc_playerSticks(p), a[0].i) : 0; }
+static void rinc_hostControllers(rio_Vm *v, rio_Val *a) { (void)v; a[0].i = rinc_padsOn; }
 static void rinc_hostTrigger(rio_Vm *v, rio_Val *a) { int p = rinc_playerAt(a[1].i); (void)v; a[0].f = a[0].u < 2 && p >= 0 ? (float)rinc_playerSticks(p)[4 + a[0].i] / 32767.0f : 0; }
 static double rinc_appEpoch; /* (pc.appTime's 0: the app's start, or its appTimeReset) */
 static void rinc_hostAppTimeReset(rio_Vm *v, rio_Val *a) { (void)v; (void)a; rinc_appEpoch = rinc_clock(); }
@@ -3110,7 +3111,7 @@ static int rinc_pcSource(rio_Vm *vm) {
 int rinc_hostProcs(rio_Vm *vm) {
   return rio_addFfi(vm, "pc.cls", pc_cls_SIG, rinc_hostCls) || rio_addFfi(vm, "pc.pset", pc_pset_SIG, rinc_hostPset) || rio_addFfi(vm, "pc.pget", pc_pget_SIG, rinc_hostPget) || rio_addFfi(vm, "pc.appsFor", pc_appsFor_SIG, rinc_hostAppsFor) || rio_addFfi(vm, "pc.showCommands", pc_showCommands_SIG, rinc_hostShowCommands) || rio_addFfi(vm, "pc.rgb", pc_rgb_SIG, rinc_hostRgb) ||
          rio_addFfi(vm, "pc.rect", pc_rect_SIG, rinc_hostRect) || rio_addFfi(vm, "pc.line", pc_line_SIG, rinc_hostLine) || rio_addFfi(vm, "pc.ellipse", pc_ellipse_SIG, rinc_hostEllipse) || rio_addFfi(vm, "pc.triangle", pc_triangle_SIG, rinc_hostTriangle) || rio_addFfi(vm, "pc.curve", pc_curve_SIG, rinc_hostCurve) || rio_addFfi(vm, "pc.polygon", pc_polygon_SIG, rinc_hostPolygon) || rio_addFfi(vm, "pc.path", pc_path_SIG, rinc_hostPath) || rio_addFfi(vm, "pc.transform", pc_transform_SIG, rinc_hostTransform) || rio_addFfi(vm, "pc.transformBy", pc_transformBy_SIG, rinc_hostTransformBy) || rio_addFfi(vm, "pc.blit", pc_blit_SIG, rinc_hostBlit) || rio_addFfi(vm, "pc.print", pc_print_SIG, rinc_hostPrint) || rio_addFfi(vm, "pc.textSize", pc_textSize_SIG, rinc_hostTextSize) || rio_addFfi(vm, "pc.btn", pc_btn_SIG, rinc_hostBtn) || rio_addFfi(vm, "pc.btnp", pc_btnp_SIG, rinc_hostBtnp) || rio_addFfi(vm, "pc.screen", pc_screen_SIG, rinc_hostScreen) || rio_addFfi(vm, "pc.screenSize", pc_screenSize_SIG, rinc_hostScreenSize) || rinc_audioProcs(vm) || rio_addFfi(vm, "pc.appTime", pc_appTime_SIG, rinc_hostAppTime) || rio_addFfi(vm, "pc.appTimeReset", pc_appTimeReset_SIG, rinc_hostAppTimeReset) ||
-         rio_addFfi(vm, "pc.fromHex", pc_fromHex_SIG, rinc_hostFromhex) || rio_addFfi(vm, "pc.formatRio", pc_formatRio_SIG, rinc_hostFormatrio) || rio_addFfi(vm, "pc.moduleSource", pc_moduleSource_SIG, rinc_hostModulesource) || rio_addFfi(vm, "pc.stick", pc_stick_SIG, rinc_hostStick) || rio_addFfi(vm, "pc.trigger", pc_trigger_SIG, rinc_hostTrigger) ||
+         rio_addFfi(vm, "pc.fromHex", pc_fromHex_SIG, rinc_hostFromhex) || rio_addFfi(vm, "pc.formatRio", pc_formatRio_SIG, rinc_hostFormatrio) || rio_addFfi(vm, "pc.moduleSource", pc_moduleSource_SIG, rinc_hostModulesource) || rio_addFfi(vm, "pc.stick", pc_stick_SIG, rinc_hostStick) || rio_addFfi(vm, "pc.trigger", pc_trigger_SIG, rinc_hostTrigger) || rio_addFfi(vm, "pc.controllers", pc_controllers_SIG, rinc_hostControllers) ||
          rio_addFfi(vm, "pc.key", pc_key_SIG, rinc_hostKey) || rio_addFfi(vm, "pc.modsHeld", pc_modsHeld_SIG, rinc_hostModsHeld) || rio_addFfi(vm, "pc.keyHeld", pc_keyHeld_SIG, rinc_hostKeyHeld) || rio_addFfi(vm, "pc.launch", pc_launch_SIG, rinc_hostLaunch) ||
          rio_addFfi(vm, "pc.boot", pc_boot_SIG, rinc_hostBoot) ||
          rio_addFfi(vm, "pc.theme", pc_theme_SIG, rinc_hostTheme) ||
@@ -3497,6 +3498,7 @@ static void rinc_cmdClose(void) {
   if (rinc_cmdZoom) { rinc_zoomIn(rinc_cmdZoom); rinc_setZoom(rinc_cmdZoom); rinc_cmdZoom = 0; }
 }
 static void rinc_cmdReset(void) { rinc_cmdOn = 0; rinc_cmdZoom = 0; rinc_cmdWanted = 0; rinc_audioHeld = 0; }
+static uint16_t rinc_allButtons(void); /* (each player's buttons together: below) */
 static int rinc_cmdOpen(rio_Vm *vm) { /* (the app's, asked now: -1 if that stopped with an error) */
   int fn = rio_findProc(vm, "commandList");
   rinc_cmdAppCount = 0; rinc_cmdVm = vm;
@@ -3518,7 +3520,7 @@ static int rinc_cmdOpen(rio_Vm *vm) { /* (the app's, asked now: -1 if that stopp
   rinc_cmdCount = rinc_cmdAppCount + rinc_SYS_COMMANDS - (rinc_stickSave ? 0 : 2);
   rinc_cmdFilterLen = rinc_cmdPick = 0;
   rinc_cmdNarrow();
-  rinc_cmdButtons = rinc_buttons; rinc_cmdClicked = rinc_pointerHeld; /* (held already: not presses) */
+  rinc_cmdButtons = rinc_allButtons(); rinc_cmdClicked = rinc_pointerHeld; /* (held already: not presses) */
   rinc_cmdOn = 1;
   if ((rinc_cmdZoom = rinc_zoom)) { rinc_zoomOut(rinc_zoom); rinc_setZoom(0); } /* (drawn over at full size) */
   return 0;
@@ -3562,14 +3564,17 @@ static void rinc_cmdPrint(const char *s, int n, int x, int y, int c) { /* (n cha
 #define rinc_CMD_Y 20
 #define rinc_CMD_W 260
 static void rinc_cmdFrame(void) {
-  int c, i, step = 0, from, held = rinc_buttons & (rinc_Button_up | rinc_Button_down), click = rinc_pointerHeld & ~rinc_cmdClicked & 1;
+  int c, i, step = 0, from, all = rinc_allButtons(), held = all & (rinc_Button_up | rinc_Button_down), click = rinc_pointerHeld & ~rinc_cmdClicked & 1,
+      pressed = all & ~rinc_cmdButtons;
   while (rinc_cmdOn && (c = rinc_dequeue(&rinc_typed)) >= 0) rinc_cmdKey(c);
   if (!rinc_cmdOn) return;
+  if (pressed & rinc_Button_b) { rinc_cmdClose(); return; } /* (any controller's: B closes it, A picks) */
+  if ((pressed & rinc_Button_a) && rinc_cmdPick < rinc_cmdNShown) { rinc_cmdButtons = all; rinc_cmdRun(rinc_cmdShown[rinc_cmdPick]); return; }
   /* up and down held (the d-pad's too): a step a press, then more while it's held */
   if (held != (rinc_cmdButtons & (rinc_Button_up | rinc_Button_down))) { rinc_cmdRepeat = 15; step = held ? 1 : 0; }
   else if (held && --rinc_cmdRepeat == 0) { rinc_cmdRepeat = 4; step = 1; }
   if (step) rinc_cmdMove(held & rinc_Button_up ? -1 : 1);
-  rinc_cmdButtons = rinc_buttons;
+  rinc_cmdButtons = all;
   rinc_cmdClicked = rinc_pointerHeld;
   from = rinc_cmdPick - rinc_CMD_ROWS + 1 > 0 ? rinc_cmdPick - rinc_CMD_ROWS + 1 : 0;
   if (click) { /* (a row: picked; outside the box: closed) */
@@ -3623,24 +3628,22 @@ void rinc_frameSummary(char *said, size_t cap) {
              (unsigned long)(rinc_updSum * 1e6 / rinc_framesTimed), (unsigned long)(rinc_updPeak * 1e6), (unsigned long)(rinc_drawSum * 1e6 / rinc_framesTimed), (unsigned long)(rinc_drawPeak * 1e6), (unsigned long)rinc_framesTimed, (unsigned long)rinc_framesSlow, (unsigned long)(rinc_gapPeak * 1e6));
   rinc_updSum = rinc_drawSum = rinc_updPeak = rinc_drawPeak = rinc_gapPeak = rinc_lastFrame = 0; rinc_framesTimed = rinc_framesSlow = 0;
 }
-/* each frame, before the app's: Start, any player's, opens the command list (or closes it: the app's
-   own pause, with Rinc's commands, Home first, there for a controller); the app doesn't get it. And a
-   notice as a controller comes or goes, with its player's number */
+/* each player's buttons together: the command list's, which any controller works */
+static uint16_t rinc_allButtons(void) {
+  uint16_t b = rinc_buttons; int p;
+  for (p = 1; p < rinc_PLAYERS; p++) b |= rinc_playerButtons[p];
+  return b;
+}
+/* each frame, before the app's: a controller's Back (a SNES pad's Select), any player's, opens the
+   command list (or closes it: a pause, with Rinc's commands, Home first, there for a controller); the
+   app doesn't get it, and Start is the app's own, for its pause and its menus */
 static void rinc_playersFrame(void) {
-  static int wasStart; static uint8_t wasOn;
-  int p, start = (rinc_buttons & rinc_Button_start) != 0;
-  for (p = 1; p < rinc_PLAYERS; p++) start |= (rinc_playerButtons[p] & rinc_Button_start) != 0;
-  if (start && !wasStart) { if (rinc_cmdOn) rinc_cmdClose(); else rinc_cmdWanted = 1; }
-  wasStart = start;
-  rinc_buttons &= (uint16_t)~rinc_Button_start;
-  for (p = 1; p < rinc_PLAYERS; p++) rinc_playerButtons[p] &= (uint16_t)~rinc_Button_start;
-  if (rinc_padsOn != wasOn) { /* (one notice for all that changed at once: "Controllers in: 0 1", or out) */
-    uint8_t in = rinc_padsOn & ~wasOn, out = wasOn & ~rinc_padsOn, which = in ? in : out;
-    char n[16]; int k = 0, many = 0;
-    for (p = 0; p < rinc_PLAYERS; p++) if (which >> p & 1) { k += snprintf(n + k, sizeof n - (size_t)k, " %d", p); many++; }
-    rinc_noticeSay(in ? (many > 1 ? "Controllers in:" : "Controller in:") : (many > 1 ? "Controllers out:" : "Controller out:"), n);
-    wasOn = rinc_padsOn;
-  }
+  static int was;
+  int p, back = (rinc_allButtons() & rinc_Button_back) != 0;
+  if (back && !was) { if (rinc_cmdOn) rinc_cmdClose(); else rinc_cmdWanted = 1; }
+  was = back;
+  rinc_buttons &= (uint16_t)~rinc_Button_back;
+  for (p = 1; p < rinc_PLAYERS; p++) rinc_playerButtons[p] &= (uint16_t)~rinc_Button_back;
 }
 int rinc_frame(rio_Vm *vm) {
   int u = rio_findProc(vm, "update"), d = rio_findProc(vm, "draw");

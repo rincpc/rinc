@@ -195,7 +195,7 @@ int main(void) {
     static const char game[] =
       "update* :: proc()\n  p := pc.pointerState()\n  log(p.at.x)\n  log(p.at.y)\n  log(p.primary.toInt())\n  log(p.shown.toInt())\n"
       "  log(p.scrolled.y)\n  log((pc.pointerState().scrolled == p.scrolled).toInt())\n  log(pc.btn(.right))\n  for pc.key() >= 0\n  end\n"
-      "  if pc.btn(.back) == 1\n    pc.pointer(pc.Pointer.ui)\n  end\nend\n";
+      "  if pc.btn(.start) == 1\n    pc.pointer(pc.Pointer.ui)\n  end\nend\n";
     static const char want[] = "10\n20\n0\n1\n0\n1\n0\n" "10\n20\n0\n0\n1\n1\n0\n" "10\n20\n0\n0\n0\n1\n1\n" "15\n20\n1\n1\n0\n1\n0\n" "15\n20\n0\n0\n0\n1\n0\n";
     outLen = 0; out[0] = 0;
     if (rinc_appBegin(&vm, space, sizeof space, "point", put) || rinc_appRun(&vm, space, sizeof space, "point", game, sizeof game - 1, 0) || !rinc_game) {
@@ -205,7 +205,7 @@ int main(void) {
     outLen = 0; out[0] = 0;
     rinc_mouseMove(10.5f, 20); rinc_gameFrame(&vm);
     rinc_textPush('a'); rinc_mouseWheel(0, 1.5f); rinc_gameFrame(&vm);
-    rinc_axes[0] = 32767; rinc_buttons = rinc_Button_back; rinc_gameFrame(&vm); /* (mode 0 still: the stick's the arrows; then mode 1) */
+    rinc_axes[0] = 32767; rinc_buttons = rinc_Button_start; rinc_gameFrame(&vm); /* (mode 0 still: the stick's the arrows; then mode 1) */
     rinc_buttons = rinc_Button_a; rinc_gameFrame(&vm);
     rinc_axes[0] = 0; rinc_buttons = rinc_Button_left; rinc_gameFrame(&vm); /* (the d-pad hides it) */
     rinc_buttons = 0;

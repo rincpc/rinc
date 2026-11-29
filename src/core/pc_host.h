@@ -120,6 +120,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_keyHeld_SIG "i>i"
 #define pc_stick_SIG "ii>f"
 #define pc_trigger_SIG "ii>f"
+#define pc_controllers_SIG ">i"
 #define pc_appTime_SIG ">f"
 #define pc_appTimeReset_SIG ""
 #define pc_showCommands_SIG ""
@@ -207,6 +208,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(keyHeld, pc_keyHeld_SIG) \
   X(stick, pc_stick_SIG) \
   X(trigger, pc_trigger_SIG) \
+  X(controllers, pc_controllers_SIG) \
   X(appTime, pc_appTime_SIG) \
   X(appTimeReset, pc_appTimeReset_SIG) \
   X(showCommands, pc_showCommands_SIG) \
@@ -268,7 +270,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x2c1e9907u /* (rio_hashText of the source) */
+#define pc_HASH 0xc3c56a4fu /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -461,9 +463,9 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "  back\n" \
   "end\n" \
   "# Each a player's: 0 to 3, player 0 (left out) the keyboard and the first controller. A controller keeps\n" \
-  "# its player's number while it's plugged in (a notice says it, \"Controller in: 1\", as it comes), and a new\n" \
-  "# one takes the lowest free. Start, any player's, opens the command list (the app's own pause, with Rinc's\n" \
-  "# commands): an app doesn't get it\n" \
+  "# its player's number while it's plugged in, and a new one takes the lowest free (controllers says which\n" \
+  "# are there). Back, any player's (a SNES pad's Select), opens the command list (a pause, with Rinc's\n" \
+  "# commands): an app doesn't get it. Start is the app's\n" \
   "btn* :: host proc(b: Button, player?: Int) -> Int  # 1 while it's held\n" \
   "btnp* :: host proc(b: Button, player?: Int) -> Int # 1 when it's pressed, and again while it's held (after 15 frames, each 4th), as PICO-8's\n" \
   "dpad* :: proc() -> [2]Int do return {btn(.right) - btn(.left), btn(.down) - btn(.up)} # the arrows held: -1, 0 or 1 each way\n" \
@@ -538,6 +540,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "# a controller's sticks: 0 left x, 1 left y, 2 right x, 3 right y; -1 to 1, + right and down\n" \
   "stick* :: host proc(i: Int, player?: Int) -> Float\n" \
   "trigger* :: host proc(i: Int, player?: Int) -> Float # 0 left, 1 right; 0 to 1\n" \
+  "controllers* :: host proc() -> Int # the players with a controller: bit k player k's (0: none)\n" \
   "appTime* :: host proc() -> Float                    # seconds since the app started (or since appTimeReset)\n" \
   "appTimeReset* :: host proc()                        # appTime from 0 again\n" \
   "# a command, in the list the system key with P shows (or showCommands): an app's own come from its\n" \

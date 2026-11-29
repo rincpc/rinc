@@ -1,5 +1,5 @@
 # Pads: each player's controller, 0 to 3, its buttons and sticks, to check them all at once.
-# Player 0 is the keyboard too (the arrows, V C X Z). Start opens the command list, as always.
+# Player 0 is the keyboard too (the arrows, V C X Z). Back (Select) opens the command list, as always.
 
 names := [14]String{"L", "R", "U", "D", "A", "B", "X", "Y", "LB", "RB", "LS", "RS", "ST", "BK"}
 
@@ -14,8 +14,9 @@ draw* :: proc()
     for b in 0..<14
       if held(b, p) do on = 11
     end
-    label: Blob[..12]
+    label: Blob[..32]
     _ = label.print("PLAYER ", p)
+    if pc.controllers() & (1 << p) == 0 do _ = label.print(" (NO CONTROLLER)")
     pc.print(label.asString(), {8, y}, on)
     for b in 0..<14
       x := 8 + b * 22

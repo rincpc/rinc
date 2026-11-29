@@ -189,9 +189,9 @@ Button* :: enum
   back
 end
 # Each a player's: 0 to 3, player 0 (left out) the keyboard and the first controller. A controller keeps
-# its player's number while it's plugged in (a notice says it, "Controller in: 1", as it comes), and a new
-# one takes the lowest free. Start, any player's, opens the command list (the app's own pause, with Rinc's
-# commands): an app doesn't get it
+# its player's number while it's plugged in, and a new one takes the lowest free (controllers says which
+# are there). Back, any player's (a SNES pad's Select), opens the command list (a pause, with Rinc's
+# commands): an app doesn't get it. Start is the app's
 btn* :: host proc(b: Button, player?: Int) -> Int  # 1 while it's held
 btnp* :: host proc(b: Button, player?: Int) -> Int # 1 when it's pressed, and again while it's held (after 15 frames, each 4th), as PICO-8's
 dpad* :: proc() -> [2]Int do return {btn(.right) - btn(.left), btn(.down) - btn(.up)} # the arrows held: -1, 0 or 1 each way
@@ -266,6 +266,7 @@ keyHeld* :: host proc(k: Int) -> Int
 # a controller's sticks: 0 left x, 1 left y, 2 right x, 3 right y; -1 to 1, + right and down
 stick* :: host proc(i: Int, player?: Int) -> Float
 trigger* :: host proc(i: Int, player?: Int) -> Float # 0 left, 1 right; 0 to 1
+controllers* :: host proc() -> Int # the players with a controller: bit k player k's (0: none)
 appTime* :: host proc() -> Float                    # seconds since the app started (or since appTimeReset)
 appTimeReset* :: host proc()                        # appTime from 0 again
 # a command, in the list the system key with P shows (or showCommands): an app's own come from its
