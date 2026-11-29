@@ -98,6 +98,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_cls_SIG "i"
 #define pc_screen_SIG "Enum{full,half,quarter}"
 #define pc_screenSize_SIG ">ii"
+#define pc_holdFrame_SIG ""
 #define pc_pset_SIG "iii"
 #define pc_pget_SIG "ii>i"
 #define pc_rect_SIG "iiiii" pc_Shape_LAYOUT
@@ -186,6 +187,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(cls, pc_cls_SIG) \
   X(screen, pc_screen_SIG) \
   X(screenSize, pc_screenSize_SIG) \
+  X(holdFrame, pc_holdFrame_SIG) \
   X(pset, pc_pset_SIG) \
   X(pget, pc_pget_SIG) \
   X(rect, pc_rect_SIG) \
@@ -270,7 +272,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x433e18a2u /* (rio_hashText of the source) */
+#define pc_HASH 0x28dad551u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -289,6 +291,10 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "end\n" \
   "screen* :: host proc(size: Screen)\n" \
   "screenSize* :: host proc() -> [2]Int                # the screen's size now, in its pixels\n" \
+  "# this frame not shown: the one before stays on the screen a frame more (asked during a frame, for it\n" \
+  "# alone). For drawing that comes out right a frame late (the ui library's layouts, as they change): never\n" \
+  "# two held in a row, the next always shown\n" \
+  "holdFrame* :: host proc()\n" \
   "pset* :: host proc(pos: [2]Int, c: Int)             # one pixel\n" \
   "pget* :: host proc(pos: [2]Int) -> Int\n" \
   "# how a shape's drawn (rect, ellipse, triangle; left out: filled, square)\n" \

@@ -6,25 +6,89 @@ gap :: proc() -> Int
   if style.gap == 0 do return 1
   return style.gap
 end
-# where a widget goes, h high: its top left; its width in placed (and the box, in lastBox)
+unsettle :: proc(what: String, n: Int)
+  if not unsettled
+    unsettledWhere.clear()
+    _ = unsettledWhere.print(what, " ", n + 1)
+  end
+  unsettled = true
+end
+# a row ends: its height the page's, its sizes kept for the next frame (and seen to change)
+rowEnd :: proc()
+  g := gap()
+  at.y = rowStart.y + rowTall + g
+  colNatNow += rowTall + g
+  k := min(rowNo, KEPT - 1)
+  if rowNo < KEPT
+    if (rowFlex[k] > 0 or rowFlexNow > 0) and (rowNat[k] != rowNatNow or rowFlex[k] != rowFlexNow) do unsettle("row", rowNo)
+    rowNat[k] = rowNatNow
+    rowFlex[k] = rowFlexNow
+  end
+  rowNo += 1
+end
+# a flex's share of the page's height left (last frame's sizes): what a list or a view takes as its rows
+flexShare :: proc(flex: Int) -> Int
+  s := pc.screenSize()
+  if colFlex <= 0 do return max(s.y - lineH - gap() - at.y - gap(), 0) # (no sizes yet, a first frame: all that's left, as one flex last on the page has)
+  free := s.y - lineH - gap() - colTop - colNat - gap() * max(colFlex, 1)
+  return max(free * flex / colFlex, 0)
+end
+# where a widget goes, h high: its top left; its width in placed (and the box, in lastBox). In a row, an equal
+# share of its width; with a flex among them, its own width (wantW) or its flex's share of what they leave.
+# Down the page, h; with a flex, its share of what's left above the hints' line, if that's more
 placed := 0
 lastBox: pc.Rect
 place :: proc(h: Int) -> [2]Int
   g := gap()
+  flex := max(now.flex, 0)
+  own := wantW
+  if own <= 0 do own = 60 # (one with no width of its own: a field's, a list's)
+  wantW = 0
+  inRow = rowLeft > 0
   if rowLeft > 0
     w := (rowWidth - g * (rowCount - 1)) / rowCount
-    p := rowStart + {(w + g) * (rowCount - rowLeft), 0}
+    k := min(rowNo, KEPT - 1)
+    if rowFlex[k] > 0 # (a flex in it, last frame: the rest as big as they need)
+      w = own
+      free := rowWidth - g * (rowCount - 1) - rowNat[k]
+      if flex > 0 do w = max(free * flex / rowFlex[k], 0)
+    end
+    if flex > 0
+      rowFlexNow += flex
+    else
+      rowNatNow += own
+    end
+    p := {rowX, rowStart.y}
+    rowX += w + g
     placed = w
+    rowTall = max(rowTall, h)
     rowLeft -= 1
-    if rowLeft == 0 do at.y = rowStart.y + h + g
+    if rowLeft == 0 do rowEnd()
     lastBox = pc.Rect.of(p, {w, h})
     return p
   end
   p := at
   placed = width
-  at.y += h + g
+  step := h
+  if flex > 0
+    colFlexNow += flex
+    step = max(h, flexShare(flex))
+  else
+    colNatNow += h + g
+  end
+  at.y += step + g
   lastBox = pc.Rect.of(p, {width, h})
   return p
+end
+# the next widget's height, as a flex down the page has it (else h): for a list's, a view's, a space's
+flexHeight :: proc(h: Int) -> Int
+  if now.flex <= 0 or rowLeft > 0 do return h
+  return max(h, flexShare(now.flex))
+end
+
+# its box drawn: plain, a frame; else filled (the bar's color, as a field's)
+boxAt :: proc(p: [2]Int, size: [2]Int, plain: Bool)
+  pc.rect(p, size, c(.bar, style.bar), {outline = plain})
 end
 
 # a list's parts, apart by | ("Slow|Normal|Fast"; || is an | in a part): how many, and part k's place in it
@@ -193,23 +257,24 @@ meet :: proc(label: String, box: [2]Int, size: [2]Int, presses: Bool, k: Int) ->
 end
 # the label shown (its & letter underlined while Alt's held)
 say :: proc(pos: [2]Int, color: Int)
-  ink(shown.asString(), pos, color)
-  if altHeld and letter != 0 do pc.rect(pos + {letterAt * 6, 11}, {5, 1}, color)
+  s := shown.asString()
+  ink(s, pos, color)
+  if altHeld and letter != 0 do pc.rect(pos + {xAt(s, letterAt), lineH - 1}, {charW(s, letterAt, charEnd(s, letterAt)), 1}, color)
 end
 
 # a value's place, beside its label: the label drawn, the value's top left given (and its width in placed)
 valueAt :: proc(label: String, p: [2]Int) -> [2]Int
   w := measure(shown.asString())
   labels = max(labels, w)
-  col := max(column, w) + 12 # (room in the gap for a value's < while focused)
+  col := max(column, w) + widths('<') + gapW + 6 # (room in the gap for a value's < while focused)
   if placed < 120 do col = w + 6 # (in a narrow row: right after it)
   say(p, c(.text, style.text))
   placed -= col
   return p + {col, 0}
 end
 
-# a value's arrows, while it's focused: < in the gap before it, > after its chars
-arrows :: proc(v: [2]Int, chars: Int)
-  ink("<", v + {-8, 0}, c(.dim, style.dim))
-  ink(">", v + {chars * 6 + 2, 0}, c(.dim, style.dim))
+# a value's arrows, while it's focused: < in the gap before it, > after it (w pixels wide)
+arrows :: proc(v: [2]Int, w: Int)
+  ink("<", v + {-widths('<') - 3, 0}, c(.dim, style.dim))
+  ink(">", v + {w + 2, 0}, c(.dim, style.dim))
 end

@@ -257,6 +257,19 @@ w, h, px = screen(shot)
 edge = [px(x, by) for x in range(bx + 2, bx + bw - 2)] + [px(bx, y) for y in range(by + 2, by + bh - 2)]
 inside = px(bx + bw // 2, by + bh - 4)
 cases.append(("a view focused: a frame around it", None, ['framed'], ['framed' if len(set(edge)) == 1 and edge[0] != inside else 'no frame']))
+plainColors = {} # (ui.next plain: a list on the screen's own background, focused or not; else on a panel)
+for name, plainCall in (('plain', '  ui.next({plain = true})\n'), ('panel', '')):
+  plainApp = os.path.join(work, '%s.rio' % name)
+  with open(plainApp, 'w', newline='\n') as f:
+    f.write('import ui\npick := 0\ntop := 0\ndraw* :: proc()\n  pc.cls(1)\n  ui.begin()\n' + plainCall + '  _ = ui.list("", &pick, 1, 6)\n' + plainCall + '  ui.view("", "words", &top, 4)\n  ui.done()\nend\n')
+  shot = os.path.join(work, '%s.ppm' % name)
+  subprocess.run([rinc, plainApp, '-frames', '20', '-type', '\\t\\w', '-o', shot], capture_output=True, text=True, timeout=60)
+  w, h, px = screen(shot)
+  plainColors[name] = (px(w // 2, 6 + 12 * 4), px(w // 2, 6 + 12 * 6 + 3 + 12 * 3), px(1, 1)) # (inside the list, below its row; inside the view, below its words; the screen)
+inList, inView, back = plainColors['plain']
+pList, pView, _ = plainColors['panel']
+cases.append(("ui.next plain: the list and the view (focused) on the screen's background; else on a panel", None, ['plain', 'panels'],
+  ['plain' if inList == back and inView == back else 'not plain', 'panels' if pList != back and pView != back else 'no panels']))
 bars = {} # (a dialog's hints, as it's laid out: a menu's Up Down, a question's Left Right, text's Type)
 for kind, call in (('menu', 'ui.menu("Things", "&One|&Two")'), ('ask', 'ui.ask("Sure?", "&Yes|&No")'), ('text', 'ui.askText("Say:", said)')):
   hintApp = os.path.join(work, 'hint%s.rio' % kind)

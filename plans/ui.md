@@ -205,10 +205,24 @@ The library in a folder (2026-11-29): library/ui/ui.rio (its words, style and wh
 parts (frame, layout, fields, lists, dialogs, view, grid, hints), included in order; Rinc's library
 built in and installed with its folders (tests/folderlib.py: one from the card). The same code; an app
 about 350 bytes shorter of room (each file's record, kept for its errors).
-Next: fuzz and variation testing of the ui and its apps (the user, 2026-11-29: on the desktop, maybe;
-behavior, and visual misalignments, and what could be nicer to use; each finding a targeted test, kept;
-fixes that generalize and simplify); then Help (its own text view, Markdown: step 4), the console,
-Edit; and the later ideas below.
+Testing and refining (2026-11-29): tools/uifuzz.py drives every app on the ui at random, with a probe in
+the test card's copy of the library (tools/uiprobe.rio: nothing under a dialog changes, values in their
+bounds, Esc a dialog's alone, the focus box on the screen; browsing changes no files; a layout that
+won't settle), 18 runs in ctest; tests/uiprops.py the same of a test app. Found and fixed, each with a
+test: Esc closing a menu was the app's back too; a plain move picked the row (so Ctrl+Space took it
+away); rowAt answered rows past a list's last; a view focused showed nothing; lists ended in different
+places (ui.rowsLeft); "Nothing matches" Home's alone; words cut mid-word (ui.fitted, the comma left off);
+going up a folder selected it; a terminal's Esc (kitty's, xterm's) dropped.
+Fonts, flex and plain (2026-11-29, the user: layouts for any font, fixed or proportional; flex on any
+widget along the way they go, laid out by last frame's sizes and a frame held rather than one shown
+wrong; a plain background asked for, not a rule): ui.style.font and pad, every width measured
+(a table of a font's ASCII widths, a byte each, four fonts kept: no host call a character); ui.next({plain,
+font, flex}) the next widget's own way (ui.fonts for fonts by number: a struct holding a font is too big
+to pass); pc.holdFrame (the core, a frame not shown, never two in a row); Home and Log's lists flex,
+plain. tests/uifonts.py, tests/uiflex.py, tests/holdframe.py.
+Next: Help (its own text view, Markdown: step 4), the console, Edit, and Studio's apps on the ui where it
+fits; nested layouts (a column in a row: Themes' list beside its preview, by hand now); and the later
+ideas below.
 
 Later (the user, 2026-11-28; to weigh):
 - Little icons on labels, and an app's own drawing beside a widget: maybe ui.last(), the box the last

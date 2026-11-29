@@ -132,6 +132,9 @@ static void rinc_hostCls(rio_Vm *v, rio_Val *a) {
    4 times as big; screenSize() -> [2]Int: its size now */
 static void rinc_hostScreen(rio_Vm *v, rio_Val *a) { (void)v; rinc_setZoom(a[0].i); }
 static void rinc_hostScreenSize(rio_Vm *v, rio_Val *a) { (void)v; a[0].i = rinc_appW; a[1].i = rinc_appH; }
+int rinc_frameHeld;
+static int rinc_holdAsked;
+static void rinc_hostHoldFrame(rio_Vm *v, rio_Val *a) { (void)v; (void)a; rinc_holdAsked = 1; }
 /* the shapes' transform and helpers (below, with the shapes) */
 static int rinc_tmOn;
 static float rinc_tm[6];
@@ -3131,7 +3134,7 @@ static int rinc_pcSource(rio_Vm *vm) {
 }
 int rinc_hostProcs(rio_Vm *vm) {
   return rio_addFfi(vm, "pc.cls", pc_cls_SIG, rinc_hostCls) || rio_addFfi(vm, "pc.pset", pc_pset_SIG, rinc_hostPset) || rio_addFfi(vm, "pc.pget", pc_pget_SIG, rinc_hostPget) || rio_addFfi(vm, "pc.appsFor", pc_appsFor_SIG, rinc_hostAppsFor) || rio_addFfi(vm, "pc.showCommands", pc_showCommands_SIG, rinc_hostShowCommands) || rio_addFfi(vm, "pc.rgb", pc_rgb_SIG, rinc_hostRgb) ||
-         rio_addFfi(vm, "pc.rect", pc_rect_SIG, rinc_hostRect) || rio_addFfi(vm, "pc.line", pc_line_SIG, rinc_hostLine) || rio_addFfi(vm, "pc.ellipse", pc_ellipse_SIG, rinc_hostEllipse) || rio_addFfi(vm, "pc.triangle", pc_triangle_SIG, rinc_hostTriangle) || rio_addFfi(vm, "pc.curve", pc_curve_SIG, rinc_hostCurve) || rio_addFfi(vm, "pc.polygon", pc_polygon_SIG, rinc_hostPolygon) || rio_addFfi(vm, "pc.path", pc_path_SIG, rinc_hostPath) || rio_addFfi(vm, "pc.transform", pc_transform_SIG, rinc_hostTransform) || rio_addFfi(vm, "pc.transformBy", pc_transformBy_SIG, rinc_hostTransformBy) || rio_addFfi(vm, "pc.blit", pc_blit_SIG, rinc_hostBlit) || rio_addFfi(vm, "pc.print", pc_print_SIG, rinc_hostPrint) || rio_addFfi(vm, "pc.textSize", pc_textSize_SIG, rinc_hostTextSize) || rio_addFfi(vm, "pc.btn", pc_btn_SIG, rinc_hostBtn) || rio_addFfi(vm, "pc.btnp", pc_btnp_SIG, rinc_hostBtnp) || rio_addFfi(vm, "pc.screen", pc_screen_SIG, rinc_hostScreen) || rio_addFfi(vm, "pc.screenSize", pc_screenSize_SIG, rinc_hostScreenSize) || rinc_audioProcs(vm) || rio_addFfi(vm, "pc.appTime", pc_appTime_SIG, rinc_hostAppTime) || rio_addFfi(vm, "pc.appTimeReset", pc_appTimeReset_SIG, rinc_hostAppTimeReset) ||
+         rio_addFfi(vm, "pc.rect", pc_rect_SIG, rinc_hostRect) || rio_addFfi(vm, "pc.line", pc_line_SIG, rinc_hostLine) || rio_addFfi(vm, "pc.ellipse", pc_ellipse_SIG, rinc_hostEllipse) || rio_addFfi(vm, "pc.triangle", pc_triangle_SIG, rinc_hostTriangle) || rio_addFfi(vm, "pc.curve", pc_curve_SIG, rinc_hostCurve) || rio_addFfi(vm, "pc.polygon", pc_polygon_SIG, rinc_hostPolygon) || rio_addFfi(vm, "pc.path", pc_path_SIG, rinc_hostPath) || rio_addFfi(vm, "pc.transform", pc_transform_SIG, rinc_hostTransform) || rio_addFfi(vm, "pc.transformBy", pc_transformBy_SIG, rinc_hostTransformBy) || rio_addFfi(vm, "pc.blit", pc_blit_SIG, rinc_hostBlit) || rio_addFfi(vm, "pc.print", pc_print_SIG, rinc_hostPrint) || rio_addFfi(vm, "pc.textSize", pc_textSize_SIG, rinc_hostTextSize) || rio_addFfi(vm, "pc.btn", pc_btn_SIG, rinc_hostBtn) || rio_addFfi(vm, "pc.btnp", pc_btnp_SIG, rinc_hostBtnp) || rio_addFfi(vm, "pc.screen", pc_screen_SIG, rinc_hostScreen) || rio_addFfi(vm, "pc.screenSize", pc_screenSize_SIG, rinc_hostScreenSize) || rio_addFfi(vm, "pc.holdFrame", pc_holdFrame_SIG, rinc_hostHoldFrame) || rinc_audioProcs(vm) || rio_addFfi(vm, "pc.appTime", pc_appTime_SIG, rinc_hostAppTime) || rio_addFfi(vm, "pc.appTimeReset", pc_appTimeReset_SIG, rinc_hostAppTimeReset) ||
          rio_addFfi(vm, "pc.fromHex", pc_fromHex_SIG, rinc_hostFromhex) || rio_addFfi(vm, "pc.formatRio", pc_formatRio_SIG, rinc_hostFormatrio) || rio_addFfi(vm, "pc.moduleSource", pc_moduleSource_SIG, rinc_hostModulesource) || rio_addFfi(vm, "pc.stick", pc_stick_SIG, rinc_hostStick) || rio_addFfi(vm, "pc.trigger", pc_trigger_SIG, rinc_hostTrigger) || rio_addFfi(vm, "pc.controllers", pc_controllers_SIG, rinc_hostControllers) ||
          rio_addFfi(vm, "pc.key", pc_key_SIG, rinc_hostKey) || rio_addFfi(vm, "pc.modsHeld", pc_modsHeld_SIG, rinc_hostModsHeld) || rio_addFfi(vm, "pc.keyHeld", pc_keyHeld_SIG, rinc_hostKeyHeld) || rio_addFfi(vm, "pc.launch", pc_launch_SIG, rinc_hostLaunch) ||
          rio_addFfi(vm, "pc.boot", pc_boot_SIG, rinc_hostBoot) ||
@@ -3424,7 +3427,9 @@ int rinc_gameFrame(rio_Vm *vm) {
   if (rinc_boardSpeed && rinc_boardOwe > 0) { rinc_boardOwe--; return 0; } /* (the board, still busy with the frame before) */
 #endif
   t0 = rinc_clock();
+  rinc_holdAsked = 0;
   res = rinc_frame(vm);
+  rinc_frameHeld = rinc_holdAsked && !rinc_frameHeld && res == 0; /* (held: not shown; never two in a row) */
   rinc_perfNote(rinc_msSince(t0)); /* (for the performance strip) */
 #ifdef rio_METER
   if (rinc_boardSpeed) rinc_boardFrameEnd();

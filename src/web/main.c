@@ -248,6 +248,7 @@ rinc_EXPORT(mix) int16_t *rinc_webMix(int frames) { rinc_audioMix(rinc_sound, fr
 /* the screen as RGBA bytes for a canvas (with the system overlay, while it's up) */
 rinc_EXPORT(pixels) uint32_t *rinc_webPixels(void) {
   int i;
+  if (rinc_frameHeld) return rinc_rgba; /* (a held frame: the last one shown stays) */
   for (i = 0; i < rinc_W * rinc_H; i++) {
     uint16_t c = rinc_palette[rinc_shownAt(i % rinc_W, i / rinc_W)];
     uint32_t r = (uint32_t)(c >> 11) * 255 / 31, g = (uint32_t)(c >> 5 & 63) * 255 / 63, b = (uint32_t)(c & 31) * 255 / 31;

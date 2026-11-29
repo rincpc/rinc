@@ -26,7 +26,7 @@
 # pages', an ask's answers) are apart by | ("&Options|&Fruit", each with its letter; || is an | in one). A click focuses and presses. "Delete##2": shown as "Delete", the
 # rest telling it from another "Delete". The keys the ui didn't use this frame: ui.key(), as pc.key().
 
-# how it looks: the theme's colors and Rinc's font unless an app sets its own (rarely: a game's menu)
+# how it looks: the theme's colors and Rinc's font unless an app sets its own (a game's menu, in its font)
 Style* :: struct
   margin: Int     # around it all (0: 6)
   gap: Int        # between widgets (0: 1)
@@ -38,21 +38,161 @@ Style* :: struct
   pick: Int       # behind the focused widget
   select: Int     # behind what's picked, of many
   accent: Int     # a title, a mark
+  font: pc.Font   # its words' (the zero Font: Rinc's own, whole, a line of 12; {line = 9}: compact; one of
+                  # the app's, pc.fontRead's, fixed or proportional): a widget's height is its line
+  pad: Int        # pixels more in each widget's height, half above its words (0: none; a small font's room)
 end
 style*: Style
 
-LINE :: 12 # a widget's height: Rinc's font whole (its top rows room for accents: É, Ñ), its line's 12
-full := pc.Text{font = {line = LINE}} # (how it's printed: whole, not compact)
+# ---------------------------------------------------------------- the font
 
-# s printed, whole (and its size so)
-ink :: proc(s: String, pos: [2]Int, color: Int) do pc.print(s, pos, color, full)
-measure :: proc(s: String) -> Int do return pc.textSize(s, full).x
+how := pc.Text{font = {line = 12}} # how words are printed: the widget's font (the style's; Rinc's own, whole, if it's not set)
+lineH := 12       # a widget's height: the font's line, and the style's pad
+textTop := 0      # (words' place in a widget: below half the pad)
+fontLine := 12
+gapW := 1         # (pixels between two characters)
+fontSign := -1    # (the font in use, to see it change)
+FONTS :: 4        # fonts measured at once (the style's, and a few widgets' own: ui.next)
+fontSigns: [FONTS]Int
+fontGaps: [FONTS]Int
+fontLines: [FONTS]Int
+fontWidths: Blob[..380] # each font's characters' widths, 32 to 126, a byte each (its glyphs measured once: no host call a character)
+fontAt := 0       # (the one in use: its widths from fontAt * 95)
+fontNew := 0      # (the next one measured: in place of the oldest)
+one: Blob[..4]
+widths :: proc(ch: Int) -> Int do return fontWidths[fontAt * 95 + ch - 32] # (an ASCII character's width)
+# a font to print in, from now: measured, if it's not one of those measured lately
+fontUse :: proc(f: static pc.Font)
+  how = pc.Text{font = f}
+  if f.cell.x == 0 and f.line == 0 do how.font.line = 12 # (Rinc's own: whole, its accents' rows too)
+  t := pc.textSize("Wi.m\nA", how)
+  sign := (t.x * 4096 + t.y) * 64 + how.font.line + f.cell.x * 7 + f.gap * 3
+  if sign != fontSign
+    fontSign = sign
+    if fontWidths.len() == 0
+      for i in 0..<FONTS * 95 do _ = fontWidths.push(0)
+      for i in 0..<FONTS do fontSigns[i] = -1
+    end
+    fontAt = -1
+    for i in 0..<FONTS
+      if fontSigns[i] == sign do fontAt = i
+    end
+    if fontAt < 0
+      fontAt = fontNew
+      fontNew = (fontNew + 1) % FONTS
+      fontSigns[fontAt] = sign
+      for ch in 32..<127
+        one.clear()
+        _ = one.push(ch)
+        fontWidths[fontAt * 95 + ch - 32] = pc.textSize(one.asString(), how).x
+      end
+      fontGaps[fontAt] = pc.textSize("ii", how).x - widths('i') * 2
+      fontLines[fontAt] = pc.textSize("A\nA", how).y - pc.textSize("A", how).y
+    end
+    gapW = fontGaps[fontAt]
+    fontLine = fontLines[fontAt]
+  end
+  lineH = fontLine + style.pad
+  textTop = style.pad / 2
+end
+fontKeep :: proc() do fontUse(style.font) # (the style's: as each frame begins)
+inFrame := false  # (between ui.begin and ui.done: the widget's font in use; else the style's, as it is now)
+fontNow :: proc()
+  if not inFrame do fontKeep()
+end
+
+# the next widget's own way (ui.next): what's left out, as the style has it
+Next* :: struct
+  plain: Bool     # a list or a view on the screen's own background, in a thin frame, not on a panel of its
+                  # own (one that's most of the screen: Home's, Files')
+  font: Int       # its words' font: one of ui.fonts (0, or left out: the style's)
+  flex: Int       # its share of the room left, along the way the widgets go (in a row, across; else down,
+                  # to the hints' line): the widgets without one as big as they need, those with one sharing
+                  # the rest by it (2: twice a 1's). A list's or a view's rows, as many as its share holds
+end
+fonts*: [3]pc.Font # fonts for a widget of its own (ui.next's font: 1 to 3, fonts[0] to [2]; the app puts them here: ui.fonts[0] = big, and ui.next({font = 1}))
+now: Next         # (the widget being met's)
+nowLive := false
+nextOpts: Next
+nextSet := false
+next* :: proc(o: Next)
+  nextOpts = o
+  nextSet = true
+end
+# a widget begins: the last one's own way gone, the next's (ui.next) taken
+widgetStart :: proc()
+  if nowLive
+    now = Next{}
+    nowLive = false
+    fontKeep()
+  end
+  if nextSet
+    now = nextOpts
+    nextSet = false
+    nowLive = true
+    if now.font > 0 and now.font <= 3 do fontUse(fonts[now.font - 1])
+  end
+end
+# a character's width: ASCII's from the table, the rest (UTF-8: from its first byte to e) the host's
+charW :: proc(s: String, i: Int, e: Int) -> Int
+  ch := s[i]
+  if ch >= 32 and ch < 127 do return widths(ch)
+  if ch < 0xC0 do return 0 # (a control, or a stray byte of a character)
+  return pc.textSize(s[i..<e], how).x
+end
+charEnd :: proc(s: String, i: Int) -> Int # (where the character at i ends: after its UTF-8 bytes)
+  e := i + 1
+  if s[i] >= 0xC0
+    for e < s.len() and s[e] >= 0x80 and s[e] < 0xC0 do e += 1
+  end
+  return e
+end
+# how many of s's bytes fit in w pixels, whole characters (from its start)
+fits* :: proc(s: String, w: Int) -> Int
+  fontNow()
+  x := 0
+  i := 0
+  for i < s.len()
+    e := charEnd(s, i)
+    cw := charW(s, i, e)
+    if i > 0 do cw += gapW
+    if x + cw > w do return i
+    x += cw
+    i = e
+  end
+  return s.len()
+end
+# s's width, in pixels, in the style's font
+measure* :: proc(s: String) -> Int
+  fontNow()
+  x := 0
+  i := 0
+  for i < s.len()
+    e := charEnd(s, i)
+    if i > 0 do x += gapW
+    x += charW(s, i, e)
+    i = e
+  end
+  return x
+end
+# where in s, in pixels, the character at byte k starts
+xAt :: proc(s: String, k: Int) -> Int
+  if k <= 0 do return 0
+  return measure(s[0..<k]) + gapW
+end
+# s printed in the style's font, at a widget's top left (its words placed in it, below the pad's half)
+ink* :: proc(s: String, pos: [2]Int, color: Int) do pc.print(s, pos + {0, textTop}, color, how)
+# a widget's height, in the style's font: for an app's own drawing among them
+lineHeight* :: proc() -> Int
+  fontNow()
+  return lineH
+end
 
 # s fitted to w pixels: as much as fits, cut where a word ends, and the spaces and the , ; or : before the
-# cut left off (Rinc's font: 6 a character): for words drawn in a row of a list, or a line of hints
+# cut left off: for words drawn in a row of a list, or a line of hints
 fitted* :: proc(s: String, w: Int) -> String
-  most := w / 6
-  if s.len() <= most do return s
+  most := fits(s, w)
+  if most >= s.len() do return s
   e := most
   for e > 0 and s[e] != ' ' do e -= 1
   if e == 0 do return s[0..<most] # (one word, longer than the width: cut in it)
@@ -136,14 +276,38 @@ rowLeft := 0      # widgets still to place side by side in a row, and the row's
 rowCount := 0
 rowStart: [2]Int
 rowWidth := 0
+rowX := 0         # (the next one's left, in the row; the row's height so far)
+rowTall := 0
+inRow := false    # (the widget just placed was in a row)
+wantW := 0        # (the widget being placed's own width: its words', its label's and value's; 0, none of its own)
+
+# flex (ui.next's): each row and the page placed by last frame's sizes (what the widgets without flex took,
+# and the flexes' sum), as this frame's are added up; if they changed where it mattered (a flex there), the
+# frame's held back (pc.holdFrame), the next laid out by them. One that's never the same: said on the screen
+KEPT :: 8         # rows a frame kept (more: placed as the 8th was)
+rowNat: [KEPT]Int # last frame's, each row's: the widths without flex; the flexes' sum
+rowFlex: [KEPT]Int
+rowNatNow := 0    # (this one's, so far)
+rowFlexNow := 0
+rowNo := 0        # (the row being placed: its place in the frame)
+colNat := 0       # the page's, last frame: the heights without flex (and every gap); the flexes' sum
+colFlex := 0
+colNatNow := 0
+colFlexNow := 0
+colTop := 0       # (where the page begins)
+unsettled := false # (this frame's sizes not last frame's, where it mattered)
+unsettledRun := 0 # (3 a frame that didn't settle, less 1 a frame that did: past UNSETTLED, said)
+UNSETTLED :: 12
+unsettledSaid := false
+unsettledWhere: Blob[..40]
 
 c :: proc(role: pc.Role, own: Int) -> Int # (a color: the style's, or the theme's)
   if style.own do return own
   return pc.theme(role)
 end
 
-include "parts/frame.rio"
 include "parts/layout.rio"
+include "parts/frame.rio"
 include "parts/fields.rio"
 include "parts/lists.rio"
 include "parts/dialogs.rio"

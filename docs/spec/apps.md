@@ -780,7 +780,9 @@ end
   `ui.back()`, and the keys the ui didn't use are `ui.key()`'s. `ui.hints()` is a line at the bottom saying
   what the keys do on the focused widget, for the keyboard or the controller, whichever was used last.
   Its looks are the theme's, its letters Rinc's font whole (room above for accents); `ui.style` sets an
-  app's own (rarely: a game's menu). And pages (`ui.tabs`: LB and RB, Ctrl+Page Up and Down, a click), a
+  app's own colors (rarely: a game's menu), and its font (`ui.style.font`: `{line = 9}` is Rinc's own
+  compact, or one of the app's, `pc.fontRead`'s, fixed or proportional; `ui.style.pad`, pixels more a
+  row): a widget's height is its font's line, and everything's measured in it. And pages (`ui.tabs`: LB and RB, Ctrl+Page Up and Down, a click), a
   list (`ui.list`, its rows each drawn by `ui.item`; Up and Down move its pick, Enter chooses), a question
   over the rest (`ui.ask`, called each frame while it's asked: -1 till it's answered), a few words for a
   few seconds (`ui.toast`), and a button that's a command (`ui.command`: pressed by its key typed anywhere,
@@ -794,14 +796,29 @@ end
   `ui.hint` sets the hints' words for a screen, `ui.entered` says Enter was pressed in a field, and
   `ui.pending` gives an app that reads keys itself the ones the ui kept (typed after a question's answer).
   A list can pick many (`ui.list(label, &pick, count, rows, marks)`, a Bool a row, the app's), as
-  Windows' Explorer does: a move picks one, Shift a run from the anchor, Ctrl moves alone, Ctrl+Space
+  Windows' Explorer does, but seen: a move picks none (the pick alone is what's acted on), Shift a run
+  from the anchor, Ctrl moves alone, Ctrl+Space
   (Ctrl+click, a controller's X) adds one or takes it away, Ctrl+A all; `ui.item` shows a row picked
   (`marked`) and in a color of the app's, and `ui.rowAt` says which row is at a point (a right click's).
   `ui.modal()` says a menu or a question is shown this frame (opened after the last frame's widgets): the
   widgets before it answer to nothing. A letter alone, with no field focused, is its widget's (as in a
   Windows dialog), a button pressed, the rest focused; keys go in order, a focus change at a time (the
   rest wait in Rinc's queue, for whatever's next: the command list, say); Tab with nowhere else to go is
-  the app's.
+  the app's. A list after a find with words in it, and nothing in it, says nothing matches; `ui.rowAt`
+  is -1 below its last row.
+  `ui.next({...})` sets the next widget's own way, the rest as the style has it: `plain`, a list or a view
+  on the screen's own background in a thin frame (one that's most of the screen: Home's, Files'); `font`,
+  one of the app's in `ui.fonts` (1 to 3: `ui.fonts[0] = big`, then `{font = 1}`); and `flex`, its share of the room left
+  along the way the widgets go. In a row (`ui.row`), the widgets without a flex are as wide as they need
+  (a button its words, a check its label and box) and those with one share the rest by it; down the page,
+  a flex's share is of the height left above the hints' line, a list's or a view's rows as many as it
+  holds (a flex space in a row pushes what's after it to the right). Flex is laid out by last frame's
+  sizes; a frame whose sizes changed where it mattered isn't shown (`pc.holdFrame`), the next, laid out
+  by them, is, so nothing jumps; a layout that never settles is said, in the log and in the hints' line.
+  `ui.rowsLeft()` is the rows a list fits above the hints (for an app that needs the number first), and
+  for an app's own words among the widgets: `ui.ink` prints in the style's font, `ui.measure` and
+  `ui.fits` measure in it, `ui.lineHeight()` is a widget's height, and `ui.fitted` cuts words to a width
+  where a word ends.
 
 ```rio fragment
 import ui

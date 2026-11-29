@@ -39,13 +39,20 @@ static rinc_Repl rinc_repl;
 
 static void rinc_put(const char *s, int n) { fwrite(s, 1, (size_t)n, stdout); }
 
-static int rinc_savePpm(const char *path) { /* the screen through the palette, as 8-bit RGB */
+static uint8_t rinc_shownCopy[rinc_H][rinc_W]; static int rinc_haveShown; /* (-o's: the last frame shown, as a held frame (pc.holdFrame) isn't) */
+static void rinc_keepShown(void) {
+  int x, y;
+  if (rinc_frameHeld) return;
+  for (y = 0; y < rinc_H; y++) for (x = 0; x < rinc_W; x++) rinc_shownCopy[y][x] = rinc_appAt(x, y);
+  rinc_haveShown = 1;
+}
+static int rinc_savePpm(const char *path) { /* the screen shown through the palette, as 8-bit RGB */
   FILE *f = fopen(path, "wb"); int x, y;
   if (!f) return -1;
   fprintf(f, "P6 %d %d 255\n", rinc_W, rinc_H);
   for (y = 0; y < rinc_H; y++)
     for (x = 0; x < rinc_W; x++) {
-      uint16_t c = rinc_palette[rinc_sleeping ? 0 : rinc_appAt(x, y)]; /* (asleep: black, as it's shown) */
+      uint16_t c = rinc_palette[rinc_sleeping ? 0 : rinc_haveShown ? rinc_shownCopy[y][x] : rinc_appAt(x, y)]; /* (asleep: black, as it's shown) */
       unsigned char rgb[3];
       rgb[0] = (unsigned char)((c >> 11) * 255 / 31); rgb[1] = (unsigned char)((c >> 5 & 63) * 255 / 63); rgb[2] = (unsigned char)((c & 31) * 255 / 31);
       fwrite(rgb, 1, 3, f);
@@ -845,7 +852,7 @@ static int rinc_window(const char *title) {
       rinc_switch();
       next = SDL_GetTicksNS();
     }
-    if (SDL_LockTexture(tex, 0, (void **)&px, &pitch)) {
+    if (!rinc_frameHeld && SDL_LockTexture(tex, 0, (void **)&px, &pitch)) { /* (a held frame: the last one shown stays) */
       for (y = 0; y < rinc_H; y++)
         for (x = 0; x < rinc_W; x++) px[y * (pitch / 2) + x] = rinc_palette[rinc_shownAt(x, y)];
       SDL_UnlockTexture(tex);
@@ -1043,6 +1050,7 @@ int main(int argc, char **argv) {
       rinc_frameNow = i;
       if (rinc_ctrlFrames || rinc_shiftFrames) rinc_modsHeld = (i < rinc_ctrlFrames ? 2 : 0) | (i < rinc_shiftFrames ? 1 : 0);
       if (rinc_gameFrame(&rinc_vm) < 0) return 1; /* (it said why) */
+      if (out) rinc_keepShown();
       if (rinc_launch) rinc_switch();
       { static int16_t heard[rinc_RATE / 60 * 2]; /* (a frame's worth of sound, each frame: into -wav's, else let go, so sound's time goes on as it would heard: a song's) */
         rinc_audioMix(wavout && i < 60 * 60 ? rinc_wav + i * (rinc_RATE / 60) * 2 : heard, rinc_RATE / 60); }

@@ -15,6 +15,10 @@ Screen* :: enum
 end
 screen* :: host proc(size: Screen)
 screenSize* :: host proc() -> [2]Int                # the screen's size now, in its pixels
+# this frame not shown: the one before stays on the screen a frame more (asked during a frame, for it
+# alone). For drawing that comes out right a frame late (the ui library's layouts, as they change): never
+# two held in a row, the next always shown
+holdFrame* :: host proc()
 pset* :: host proc(pos: [2]Int, c: Int)             # one pixel
 pget* :: host proc(pos: [2]Int) -> Int
 # how a shape's drawn (rect, ellipse, triangle; left out: filled, square)

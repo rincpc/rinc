@@ -5,6 +5,7 @@ name: Blob[..24]
 volume := 5
 speed := 1
 music := true
+font := 0
 page := 0
 pick := 0
 resetting := false
@@ -22,11 +23,18 @@ draw* :: proc()
     _ = ui.number("&Volume", &volume, 0, 10)
     _ = ui.choice("S&peed", &speed, "Slow|Normal|Fast")
     _ = ui.check("&Music", &music)
-    ui.row(2)
+    if ui.choice("&Font", &font, "Whole|Compact") # (the style's font: every widget's height its line)
+      ui.style.font = {}
+      if font == 1 do ui.style.font = {line = 9}
+    end
+    ui.row(3) # (Save at the left, Reset at the right: a flex space between them takes the rest)
     if ui.command(commands[0]) do ui.toast("Saved")
+    ui.next({flex = 1})
+    _ = ui.space(ui.lineHeight())
     if ui.button("&Reset") do resetting = true
   case 1
-    r := ui.list("&Pick a fruit", &pick, 8, 6)
+    ui.next({flex = 1}) # (as many rows as fit above the hints)
+    r := ui.list("&Pick a fruit", &pick, 8, 1)
     for i in r.x..<r.y do ui.item(fruits[i])
     if ui.chosen() do ui.toast("Chosen")
   else
@@ -39,6 +47,8 @@ draw* :: proc()
       volume = 5
       speed = 1
       music = true
+      font = 0
+      ui.style.font = {}
       name.clear()
       ui.toast("Reset")
     end

@@ -161,10 +161,11 @@ draw* :: proc()
     n: Blob[..16]
     _ = n.print(count, " apps")
     b := ui.last()
-    pc.print(n.asString(), b.pos + {b.size.x - n.len() * 6, 2}, dimColor)
+    ui.ink(n.asString(), b.pos + {b.size.x - ui.measure(n.asString()), 1}, dimColor)
   end
   if ui.find("&Search", filter) do narrow()
-  r := ui.list("", &pick, nshown, ui.rowsLeft())
+  ui.next({plain = true, flex = 1}) # (on the screen's background, down to the hints)
+  r := ui.list("", &pick, nshown, 1)
   for i in r.x..<r.y
     k := shown[i]
     t := title(k)
@@ -174,7 +175,7 @@ draw* :: proc()
     if project do room = 11
     ui.item(t[0..<min(t.len(), room)].asString())
     b := ui.last()
-    if project do pc.print("+", b.pos + {6 + min(t.len(), room) * 6, 2}, accentColor) # (its +)
+    if project do ui.ink("+", b.pos + {5 + ui.measure(t[0..<min(t.len(), room)].asString()) + 1, 0}, accentColor) # (its +)
     if isActive(k) do pc.rect(b.pos + {-1, 2}, {2, 8}, accentColor) # (the active one: a mark at its left)
     if titleLen[k] > 0 # (what it does)
       at := titleLen[k] + 1
@@ -182,13 +183,13 @@ draw* :: proc()
       d := listing[infoAt[k] + at..<infoAt[k] + infoLen[k]]
       dim := dimColor
       if i == pick do dim = softColor
-      pc.print(ui.fitted(d.asString(), b.size.x - 92), b.pos + {86, 2}, dim) # (cut where a word ends)
+      ui.ink(ui.fitted(d.asString(), b.size.x - 92), b.pos + {86, 0}, dim) # (cut where a word ends)
     end
   end
   if ui.chosen() do start()
   if count == 0 # (none at all: the list says nothing matches, something typed)
     b := ui.last()
-    pc.print("No apps yet", b.pos + {7, 3}, dimColor)
+    ui.ink("No apps yet", b.pos + {6, 1}, dimColor)
   end
   ui.done()
   if ui.back() # (Esc: what's typed cleared)

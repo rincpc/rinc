@@ -11,6 +11,7 @@ gridAt: [2]Int
 gridCell: [2]Int
 gridAcross := 1
 grid* :: proc(label: String, pick: &Int, count: Int, across: Int, cell: [2]Int) -> pc.Rect
+  widgetStart()
   rows := (count + across - 1) / across
   size := {across * cell.x, rows * cell.y}
   p := place(size.y)

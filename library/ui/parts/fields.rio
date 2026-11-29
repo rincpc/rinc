@@ -4,27 +4,33 @@
 
 # a heading
 title* :: proc(s: String)
-  p := place(LINE + 2)
+  widgetStart()
+  wantW = measure(s)
+  p := place(lineH + 2)
   ink(s, p + {0, 1}, c(.accent, style.accent))
 end
 
 # words, wrapped to the width
 text* :: proc(s: String)
+  widgetStart()
   w := width
   if rowLeft > 0 do w = (rowWidth - gap() * (rowCount - 1)) / rowCount
-  how := pc.Text{width = w, font = {line = LINE}}
-  h := pc.textSize(s, how).y
+  wrapped := pc.Text{width = w, font = how.font}
+  h := pc.textSize(s, wrapped).y
+  wantW = measure(s)
   p := place(h)
-  pc.print(s, p, c(.dim, style.dim), how)
+  pc.print(s, p, c(.dim, style.dim), wrapped)
 end
 
 # a button: true the frame it's pressed (Enter, A, a click, its Alt letter)
 button* :: proc(label: String) -> Bool
+  widgetStart()
   _ = named(label)
   w := measure(shown.asString()) + 8
-  p := place(LINE)
-  size := {w, LINE}
-  if rowLeft > 0 or rowCount > 0 do size.x = max(w, placed)
+  wantW = w
+  p := place(lineH)
+  size := {w, lineH}
+  if inRow do size.x = max(w, placed) # (in a row: its share)
   _ = meet(label, p, size, true, 1)
   if focused
     kind = 1
@@ -38,9 +44,11 @@ end
 
 # on or off: true the frame it changes
 check* :: proc(label: String, on: &Bool) -> Bool
+  widgetStart()
   _ = named(label)
-  p := place(LINE)
-  _ = meet(label, p, {placed, LINE}, true, 2)
+  wantW = measure(shown.asString()) + 6 + 7
+  p := place(lineH)
+  _ = meet(label, p, {placed, lineH}, true, 2)
   if focused
     kind = 2
     if enter() do pressed = true
@@ -52,18 +60,28 @@ check* :: proc(label: String, on: &Bool) -> Bool
     end
   end
   v := valueAt(label, p)
-  pc.rect(v + {0, 3}, {7, 7}, c(.dim, style.dim), {outline = true})
+  b := max(min(7, lineH - 2), 4) # (its box: 7 across in Rinc's font, smaller in a small one)
+  q := v + {0, (lineH - b + 1) / 2}
+  pc.rect(q, {b, b}, c(.dim, style.dim), {outline = true})
   if pressed do on = not on
-  if on do pc.rect(v + {2, 5}, {3, 3}, c(.accent, style.accent))
+  if on do pc.rect(q + {2, 2}, {b - 4, b - 4}, c(.accent, style.accent))
   return pressed
 end
 
 # one of a few, its names apart by | ("Slow|Normal|Fast"): Left and Right (or Enter, a click) for the next
 choice* :: proc(label: String, i: &Int, names: String) -> Bool
+  widgetStart()
   _ = named(label)
-  p := place(LINE)
-  _ = meet(label, p, {placed, LINE}, true, 3) # (a click, A or Enter: the next)
   n := partCount(names)
+  widest := 0
+  for k in 0..<n # (its own width: its label, its widest name, the arrows)
+    r := partAt(names, k)
+    widest = max(widest, measure(names[r.x..<r.y]))
+  end
+  wantW = measure(shown.asString()) + 6 + widest + 20
+  _ = named(label)
+  p := place(lineH)
+  _ = meet(label, p, {placed, lineH}, true, 3) # (a click, A or Enter: the next)
   was := i
   if focused
     kind = 3
@@ -77,16 +95,20 @@ choice* :: proc(label: String, i: &Int, names: String) -> Bool
   r := partAt(names, i)
   _ = named(names[r.x..<r.y])
   ink(shown.asString(), v, c(.text, style.text))
-  if focused do arrows(v, shown.len())
+  if focused do arrows(v, measure(shown.asString()))
   return i != was
 end
 
 # a number, lo to hi: Left and Right a step, + and -, its digits typed (Backspace takes one back)
 number* :: proc(label: String, n: &Int, lo: Int, hi: Int) -> Bool
+  widgetStart()
   id := named(label)
-  p := place(LINE)
+  most: Blob[..12]
+  _ = most.print(hi)
+  wantW = measure(shown.asString()) + 6 + measure(most.asString()) + 20
+  p := place(lineH)
   if focus != id do typedNumber = false
-  _ = meet(label, p, {placed, LINE}, false, 3)
+  _ = meet(label, p, {placed, lineH}, false, 3)
   was := n
   if focused
     kind = 3
@@ -120,7 +142,7 @@ number* :: proc(label: String, n: &Int, lo: Int, hi: Int) -> Bool
   digits: Blob[..12]
   _ = digits.print(n)
   ink(digits.asString(), v, c(.text, style.text))
-  if focused do arrows(v, digits.len())
+  if focused do arrows(v, measure(digits.asString()))
   return n != was
 end
 
@@ -150,16 +172,23 @@ editLine :: proc(text: Blob[..], v: [2]Int, w: Int, finding: Bool) -> Bool
       if pc.isText(k) or b == pc.BACKSPACE or b == pc.DELETE or text.len() != n do changed = true
     end
   end
-  chars := (w - 4) / 6
+  room := w - 6 # (its width, the cursor's room at its end too)
+  all := text.asString()
   if edit.cursor < edit.scroll do edit.scroll = edit.cursor
-  if edit.cursor > edit.scroll + chars - 1 do edit.scroll = edit.cursor - chars + 1
+  for edit.scroll < edit.cursor and xAt(all[edit.scroll..<all.len()], edit.cursor - edit.scroll) > room do edit.scroll = charEnd(all, edit.scroll) # (the cursor in sight: scrolled a character at a time)
   edit.scroll = max(0, min(edit.scroll, text.len()))
-  upTo := min(text.len(), edit.scroll + chars)
+  rest := all[edit.scroll..<all.len()]
+  upTo := edit.scroll + fits(rest, room)
   lo := max(min(edit.anchor, edit.cursor), edit.scroll)
   hi := min(max(edit.anchor, edit.cursor), upTo)
-  if hi > lo do pc.rect(v + {2 + (lo - edit.scroll) * 6 - 1, 2}, {(hi - lo) * 6 + 1, LINE - 3}, c(.pick, style.pick))
+  bar := {1, lineH - 3} # (the cursor's, and a selection's height: Rinc's font's rows, or a small font's line)
+  if lineH < 12 do bar = {0, lineH}
+  if hi > lo
+    x0 := xAt(rest, lo - edit.scroll)
+    pc.rect(v + {2 + x0 - 1, bar.x + textTop}, {xAt(rest, hi - edit.scroll) - x0 + 1, bar.y - textTop * 2}, c(.pick, style.pick))
+  end
   ink(text[edit.scroll..<upTo].asString(), v + {2, 0}, c(.text, style.text))
-  pc.rect(v + {2 + (edit.cursor - edit.scroll) * 6 - 1, 2}, {1, LINE - 3}, c(.accent, style.accent))
+  pc.rect(v + {2 + xAt(rest, edit.cursor - edit.scroll) - 1, bar.x + textTop}, {1, bar.y - textTop * 2}, c(.accent, style.accent))
   editCursor = edit.cursor
   editAnchor = edit.anchor
   editScroll = edit.scroll
@@ -167,17 +196,18 @@ editLine :: proc(text: Blob[..], v: [2]Int, w: Int, finding: Bool) -> Bool
 end
 
 typed :: proc(label: String, text: Blob[..], finding: Bool) -> Bool
+  widgetStart()
   id := named(label)
-  p := place(LINE)
+  p := place(lineH)
   upDown = finding
-  _ = meet(label, p, {placed, LINE}, false, 4)
+  _ = meet(label, p, {placed, lineH}, false, 4)
   upDown = false
   v := p
   if not finding do v = valueAt(label, p)
   changed := false
   fieldEntered = false
   steer = focused and finding
-  pc.rect(v, {placed, LINE}, c(.bar, style.bar))
+  pc.rect(v, {placed, lineH}, c(.bar, style.bar))
   if finding and text.len() == 0 do say(v + {4, 0}, c(.dim, style.dim)) # (its label, in it while it's empty, past the cursor)
   if focused
     kind = 4
@@ -191,8 +221,7 @@ typed :: proc(label: String, text: Blob[..], finding: Bool) -> Bool
     changed = editLine(text, v, placed, finding)
   else
     shownText := text.asString()
-    if shownText.len() > (placed - 4) / 6 do shownText = shownText[0..<max((placed - 4) / 6, 0)]
-    ink(shownText, v + {2, 0}, c(.text, style.text))
+    ink(shownText[0..<fits(shownText, placed - 6)], v + {2, 0}, c(.text, style.text))
   end
   return changed
 end

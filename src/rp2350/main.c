@@ -63,6 +63,7 @@ static void rinc_fwBegin(const char *why);
 static rinc_Repl *rinc_fw; /* the firmware's own console, while it's on (rinc_fwBegin) */
 static void rinc_open(const char *name) {
   rinc_fw = 0; /* (its memory is the app's now) */
+  rinc_drawing = 0; /* (a frame held, as an app left: not kept back) */
   int home = !strcmp(name, "home");
   name = rinc_appFor(name); /* (home: rinc_homeName's) */
   if ((home || !strcmp(name, "console")) && rinc_readApp(name, 0, 0) == -1 && !rinc_bundled(name)) {
@@ -83,6 +84,7 @@ static void rinc_open(const char *name) {
 #define rinc_FW_MEM (128 << 10)
 static void rinc_fwPut(const char *s, int n) { rinc_put(s, n); rinc_consolePut(s, n); }
 static void rinc_fwBegin(const char *why) {
+  rinc_drawing = 0; /* (a frame held, as an app left: not kept back) */
   uint32_t k = (sizeof(rinc_Repl) + 15) & ~15u;
   if (!rinc_fw && rinc_vm.ready) rinc_appLeave(&rinc_vm); /* (the app running gives way as to any other: its leaving*, keeping what's not kept yet) */
   rinc_game = 0; rinc_showLog = 1;
@@ -159,11 +161,11 @@ static void rinc_frameNow(void) {
   { uint32_t copies = rinc_shownCopies;
     rinc_drawing = 1; /* (until it's done, the screen shown stays the last whole frame) */
     rinc_gameFrame(&rinc_vm); /* (an error goes on the screen) */
-    rinc_drawing = 0;
+    rinc_drawing = rinc_frameHeld; /* (a held frame: not copied for showing, the last whole one staying, till the next is done) */
     /* a frame longer than the display's (a copy onto a thumb drive, say), with none shown since it began:
        this one shown before the next begins (at most a 60th of a second), else frames back to back would
        leave the screen as it was, the display only ever finding one under way */
-    rinc_waitShown(copies, rinc_keyboardPoll);
+    if (!rinc_frameHeld) rinc_waitShown(copies, rinc_keyboardPoll);
   }
   if (rinc_launch) { rinc_launch = 0; rinc_open(rinc_launchName); } /* (pc.launch: after the frame) */
 }

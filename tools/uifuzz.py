@@ -154,6 +154,7 @@ def main():
       l = line.lower()
       if 'runtime error' in l or 'error:' in l or 'out of memory' in l: problems.append(line.strip())
       if line.startswith('PROBE ') and line not in problems: problems.append(line.strip())
+      if "doesn't settle" in line and line.strip() not in problems: problems.append(line.strip())
       if line.startswith('ui: two widgets') and (app, line) not in warned:
         warned.add((app, line))
         problems.append(line.strip())

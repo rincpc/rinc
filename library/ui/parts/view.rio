@@ -5,7 +5,8 @@
 # moved by Up and Down, Page Up and Down (Space too), Home and End, the wheel. Focused as any widget is;
 # Backspace and Esc the app's (ui.key, ui.back)
 viewLen := -1     # (the text last shown: its length, the width and wrap it had, its rows; and a row's place, kept to walk from)
-viewChars := 0
+viewRoom := 0
+viewFont := 0
 viewWrap := false
 viewRows := 0
 viewRow := 0
@@ -14,12 +15,21 @@ viewNo := 0       # (that row's line)
 rowNext := 0      # (rowFrom's answer: where the next row starts, and whether a line ended there)
 rowEnded := false
 lineText: Blob[..64]
-rowFrom :: proc(text: String, at: Int, chars: Int, wrap: Bool) -> Int # (a row from at: its end; rowNext, rowEnded)
+viewW :: proc(ch: Int) -> Int # (a byte's width as it's shown: one that isn't text, as a dot)
+  if ch < 32 or ch > 126 do return widths('.')
+  return widths(ch)
+end
+rowFrom :: proc(text: String, at: Int, room: Int, wrap: Bool) -> Int # (a row from at, room pixels wide: its end; rowNext, rowEnded)
   e := at
-  if wrap
-    for e < text.len() and text[e] != '\n' and e - at < chars do e += 1
-  else
-    for e < text.len() and text[e] != '\n' do e += 1
+  x := 0
+  for e < text.len() and text[e] != '\n'
+    if wrap
+      cw := viewW(text[e])
+      if e > at do cw += gapW
+      if e > at and (x + cw > room or e - at >= 64) do break
+      x += cw
+    end
+    e += 1
   end
   rowNext = e
   rowEnded = false
@@ -31,19 +41,24 @@ rowFrom :: proc(text: String, at: Int, chars: Int, wrap: Bool) -> Int # (a row f
   return e
 end
 view* :: proc(label: String, text: String, top: &Int, rows: Int, wrap?: Bool, colors?: Blob)
-  p := place(rows * LINE + 2)
+  widgetStart()
+  rowsShown := max(rows, (flexHeight(0) - 2) / lineH) # (a flex: as many as its share holds)
+  p := place(rowsShown * lineH + 2)
   upDown = true
-  _ = meet(label, p, {placed, rows * LINE + 2}, false, 6)
+  plain := now.plain
+  _ = meet(label, p, {placed, rowsShown * lineH + 2}, false, 6)
+  if focused and plain do aimSize = {0, 0} # (plain: no highlight behind it, its frame shows it's focused)
   upDown = false
-  chars := min((placed - 8) / 6, 64)
-  if text.len() != viewLen or chars != viewChars or wrap != viewWrap # (another text, or another width: its rows counted again)
+  room := placed - 8
+  if text.len() != viewLen or room != viewRoom or wrap != viewWrap or fontSign != viewFont # (another text, width or font: its rowsShown counted again)
     viewLen = text.len()
-    viewChars = chars
+    viewRoom = room
+    viewFont = fontSign
     viewWrap = wrap
     viewRows = 0
     at := 0
     for at < text.len()
-      _ = rowFrom(text, at, chars, wrap)
+      _ = rowFrom(text, at, room, wrap)
       at = rowNext
       viewRows += 1
     end
@@ -60,9 +75,9 @@ view* :: proc(label: String, text: String, top: &Int, rows: Int, wrap?: Bool, co
       b := keys[i] & ~pc.MODS
       switch
       case b == pc.PAGE_UP
-        top -= rows - 1
+        top -= rowsShown - 1
       case b == pc.PAGE_DOWN or keys[i] == ' '
-        top += rows - 1
+        top += rowsShown - 1
       case b == pc.HOME
         top = 0
       case b == pc.END
@@ -74,39 +89,43 @@ view* :: proc(label: String, text: String, top: &Int, rows: Int, wrap?: Bool, co
     end
     top -= pc.pointerState().scrolled.y * 2
   end
-  top = max(0, min(top, viewRows - rows))
+  top = max(0, min(top, viewRows - rowsShown))
   if top < viewRow # (back: from its start again)
     viewRow = 0
     viewAt = 0
     viewNo = 0
   end
   for viewRow < top
-    _ = rowFrom(text, viewAt, chars, wrap)
+    _ = rowFrom(text, viewAt, room, wrap)
     if rowEnded do viewNo += 1
     viewAt = rowNext
     viewRow += 1
   end
-  pc.rect(p, {placed, rows * LINE + 2}, c(.bar, style.bar))
+  boxAt(p, {placed, rowsShown * lineH + 2}, plain)
   at := viewAt
   no := viewNo
-  for row in 0..<rows
+  for row in 0..<rowsShown
     if at >= text.len() do break
-    e := rowFrom(text, at, chars, wrap)
+    e := rowFrom(text, at, room, wrap)
     lineText.clear()
-    for i in at..<min(e, at + chars)
+    x := 0
+    for i in at..<min(e, at + 64)
       ch := text[i]
       if ch < 32 or ch > 126 do ch = '.'
+      x += viewW(ch)
+      if i > at do x += gapW
+      if x > room do break
       _ = lineText.push(ch)
     end
     color := c(.text, style.text)
     if no < colors.len() and colors[no] != 0 do color = colors[no]
-    ink(lineText.asString(), p + {4, 1 + row * LINE}, color)
+    ink(lineText.asString(), p + {4, 1 + row * lineH}, color)
     if rowEnded do no += 1
     at = rowNext
   end
-  if viewRows > rows # (where it is in it: a thin bar at the right)
-    h := rows * LINE
-    pc.rect({p.x + placed - 3, p.y + 1 + h * top / viewRows}, {2, max(h * rows / viewRows, 4)}, c(.dim, style.dim))
+  if viewRows > rowsShown # (where it is in it: a thin bar at the right)
+    h := rowsShown * lineH
+    pc.rect({p.x + placed - 3, p.y + 1 + h * top / viewRows}, {2, max(h * rowsShown / viewRows, 4)}, c(.dim, style.dim))
   end
-  if focused do pc.rect(p, {placed, rows * LINE + 2}, c(.pick, style.pick), {outline = true}) # (focused: a frame, as it has no pick to show it)
+  if focused do pc.rect(p, {placed, rowsShown * lineH + 2}, c(.pick, style.pick), {outline = true}) # (focused: a frame, as it has no pick to show it)
 end

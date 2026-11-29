@@ -5,7 +5,8 @@ last* :: proc() -> pc.Rect do return lastBox
 
 # a box h high, in its place among the widgets (a row's column, in a row), for the app's own drawing
 space* :: proc(h: Int) -> pc.Rect
-  _ = place(h)
+  widgetStart()
+  _ = place(flexHeight(h)) # (a flex: its share, if that's more)
   return lastBox
 end
 
@@ -13,7 +14,7 @@ end
 # a screen that's mostly one (Home's, Files', Log's). A list's label, if it has one, takes one of them
 rowsLeft* :: proc() -> Int
   s := pc.screenSize()
-  return max((s.y - LINE - gap() - at.y - 2) / LINE, 1)
+  return max((s.y - lineH - gap() - at.y - 2) / lineH, 1)
 end
 
 # Enter pressed in the field just drawn (it moves on to the next widget too): a name typed, done
@@ -70,9 +71,18 @@ hints* :: proc()
   end
   if pad do keys = pads
   if hintText.len() > 0 and not asked do keys = hintText.asString()
+  if unsettledRun >= UNSETTLED # (a layout that won't settle: said, in the error's color, for the app's maker to see)
+    s := pc.screenSize()
+    pc.rect({0, s.y - lineH}, {s.x, lineH}, c(.bar, style.bar))
+    warn := c(.error, style.accent)
+    said := "ui: a layout that won't settle:"
+    ink(said, {6, s.y - lineH}, warn)
+    ink(unsettledWhere.asString(), {12 + measure(said), s.y - lineH}, warn)
+    return
+  end
   if keys.len() == 0 or saidLeft > 0 do return # (a toast in its place: the hints back after it)
   s := pc.screenSize()
-  pc.rect({0, s.y - LINE}, {s.x, LINE}, c(.bar, style.bar))
-  ink(fitted(keys, s.x - 12), {6, s.y - LINE}, c(.dim, style.dim))
-  if hintKeys.len() > 0 and not pad do ink(hintKeys.asString(), {s.x - 6 - hintKeys.len() * 6, s.y - LINE}, c(.dim, style.dim))
+  pc.rect({0, s.y - lineH}, {s.x, lineH}, c(.bar, style.bar))
+  ink(fitted(keys, s.x - 12), {6, s.y - lineH}, c(.dim, style.dim))
+  if hintKeys.len() > 0 and not pad do ink(hintKeys.asString(), {s.x - 6 - measure(hintKeys.asString()), s.y - lineH}, c(.dim, style.dim))
 end

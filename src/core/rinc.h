@@ -245,6 +245,7 @@ void rinc_shotAsk(void);
    (rinc_say: and to put), with the way home. Each frame after, rinc_gameFrame: a game's frame, and its
    error on the screen if it fails (0: ran, 1 nothing running, -1 it failed) */
 extern int rinc_game;    /* the app has frames to run (update*, draw*) */
+extern int rinc_frameHeld; /* the last frame not to be shown (pc.holdFrame): the one before it stays on the screen */
 extern int rinc_showLog; /* what's logged goes on the screen too: while an app starts, and once it's stopped */
 int rinc_appBegin(rio_Vm *vm, void *space, uint32_t size, const char *name, void (*put)(const char *s, int n));
 /* the app running, about to give way (rinc_appBegin calls it), or Rinc about to stop (the desktop's window closed): its leaving*, to keep where it is (docs/spec/apps.md#leaving) */

@@ -103,6 +103,7 @@ drawList :: proc()
   marks := rowMarks[0..<nshown]
   if picking do marks = rowMarks[0..<0] # (one at a time, picking)
   rows = ui.rowsLeft()
+  ui.next({plain = true})
   r := ui.list("", &pick, nshown, rows, marks)
   for i in 0..<nshown do setMark(shown[i], rowMarks[i])
   for i in r.x..<r.y
@@ -120,15 +121,15 @@ drawList :: proc()
     end
     b := ui.last()
     if isActive(k) do pc.rect(b.pos + {-1, 2}, {2, 8}, accentColor) # (the active app: a mark at its left)
-    if kind[k] == FOLDER do pc.print("/", b.pos + {5 + nameLen[k] * 6, 2}, dimColor)
+    if kind[k] == FOLDER do ui.ink("/", b.pos + {5 + ui.measure(nameOf(k)) + 1, 0}, dimColor) # (in the ui's font, as the row's words)
     if kind[k] == FILE and size[k] >= 0 # (its size, at the right)
       t := sizeOf(size[k])
-      pc.print(t, b.pos + {b.size.x - 4 - t.len() * 6, 2}, dimColor)
+      ui.ink(t, b.pos + {b.size.x - 4 - ui.measure(t), 0}, dimColor)
     end
   end
   if nshown <= 1 and filter.len() == 0 and (count == 0 or kind[0] == UP)
     b := ui.last()
-    pc.print("(empty)", {b.pos.x + 5, b.pos.y + 2 + nshown * 12}, dimColor)
+    ui.ink("(empty)", {b.pos.x + 5, b.pos.y + 1 + nshown * ui.lineHeight()}, dimColor)
   end
   if ui.chosen()
     if saving and saveName.len() > 0
@@ -144,6 +145,7 @@ menuText: Blob[..200]
 asked: Blob[..48]
 drawUi :: proc()
   if mode == VIEW
+    ui.next({plain = true})
     ui.view("", view[0..<viewLen].asString(), &viewTop, ui.rowsLeft())
   case mode == MENU # (what can be done, each with its letter; what can't be here, dim)
     menuText.clear()
@@ -213,7 +215,7 @@ draw* :: proc()
   room := 50 - title.len()
   if p.len() > room do p = p[p.len() - room..<p.len()] # (its end, if it's long)
   b := ui.last()
-  pc.print(p, b.pos + {(title.len() + 1) * 6, 1}, softColor)
+  ui.ink(p, b.pos + {ui.measure(title) + 7, 1}, softColor) # (beside the title, in its line)
   if mode != VIEW do drawList()
   if mode != NONE and not jobOn() do drawUi()
   ui.done()

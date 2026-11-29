@@ -5,6 +5,7 @@
 # and they answer to nothing meanwhile). Left and Right (Tab) move, Enter (A) picks, an answer's letter
 # picks it, and Esc (B) the last
 ask* :: proc(question: String, answers: String) -> Int
+  widgetStart()
   asking = true
   askKind = 0
   n := partCount(answers)
@@ -20,24 +21,24 @@ ask* :: proc(question: String, answers: String) -> Int
   end
   s := pc.screenSize()
   w := min(s.x - 24, max(measure(question) + 16, 160))
-  how := pc.Text{width = w - 16, font = {line = LINE}}
-  qh := pc.textSize(question, how).y
-  h := qh + LINE + 20
+  wrapped := pc.Text{width = w - 16, font = how.font}
+  qh := pc.textSize(question, wrapped).y
+  h := qh + lineH + 20
   at := {(s.x - w) / 2, (s.y - h) / 2}
   pc.rect(at - {1, 1}, {w + 2, h + 2}, c(.dim, style.dim))
   pc.rect(at, {w, h}, c(.bg, style.bar))
-  pc.print(question, at + {8, 6}, c(.text, style.text), how)
+  pc.print(question, at + {8, 6}, c(.text, style.text), wrapped)
   bw := (w - 16 - (n - 1) * 4) / n
   for k in 0..<n
     r := partAt(answers, k)
     _ = named(answers[r.x..<r.y])
-    b := at + {8 + k * (bw + 4), h - LINE - 6}
+    b := at + {8 + k * (bw + 4), h - lineH - 6}
     box := c(.bar, style.bar)
     if k == answer do box = c(.pick, style.pick)
-    pc.rect(b, {bw, LINE}, box)
+    pc.rect(b, {bw, lineH}, box)
     say(b + {(bw - measure(shown.asString())) / 2, 0}, c(.text, style.text))
     if k < 32 do choiceLetters[k] = letter
-    if click and clickAt.x >= b.x and clickAt.x < b.x + bw and clickAt.y >= b.y and clickAt.y < b.y + LINE do got = k
+    if click and clickAt.x >= b.x and clickAt.x < b.x + bw and clickAt.y >= b.y and clickAt.y < b.y + lineH do got = k
   end
   for i in 0..<keyCount # (the first key that's an answer's letter (with Alt or alone), or Enter, in the order typed)
     if got != -1 or used[i] do continue
@@ -92,12 +93,13 @@ end
 # to select part of the text as it's first shown (a name, its extension left out); left out, the cursor's
 # at its end
 askText* :: proc(question: String, text: Blob[..], from?: Int, to?: Int) -> Int
+  widgetStart()
   asking = true
   askKind = 2
   got := -1
   s := pc.screenSize()
   w := min(s.x - 24, 240)
-  h := LINE * 3 + 22
+  h := lineH * 3 + 22
   at := {(s.x - w) / 2, (s.y - h) / 2}
   pc.rect(at - {1, 1}, {w + 2, h + 2}, c(.dim, style.dim))
   pc.rect(at, {w, h}, c(.bg, style.bar))
@@ -110,8 +112,8 @@ askText* :: proc(question: String, text: Blob[..], from?: Int, to?: Int) -> Int
     if from == 0 and to == 0 do editAnchor = editCursor
     editScroll = 0
   end
-  v := at + {8, LINE + 8}
-  pc.rect(v, {w - 16, LINE}, c(.bg, style.bg))
+  v := at + {8, lineH + 8}
+  pc.rect(v, {w - 16, lineH}, c(.bg, style.bg))
   fieldEntered = false
   _ = editLine(text, v, w - 16, false)
   moving = 0
@@ -122,12 +124,12 @@ askText* :: proc(question: String, text: Blob[..], from?: Int, to?: Int) -> Int
   end
   bw := (w - 20) / 2
   for k in 0..<2
-    b := at + {8 + k * (bw + 4), h - LINE - 6}
-    pc.rect(b, {bw, LINE}, c(.bar, style.bar))
+    b := at + {8 + k * (bw + 4), h - lineH - 6}
+    pc.rect(b, {bw, lineH}, c(.bar, style.bar))
     label := "OK"
     if k == 1 do label = "Cancel"
     ink(label, b + {(bw - measure(label)) / 2, 0}, c(.text, style.text))
-    if click and clickAt.x >= b.x and clickAt.x < b.x + bw and clickAt.y >= b.y and clickAt.y < b.y + LINE do got = k
+    if click and clickAt.x >= b.x and clickAt.x < b.x + bw and clickAt.y >= b.y and clickAt.y < b.y + lineH do got = k
   end
   if got >= 0
     editId = 0
@@ -144,6 +146,7 @@ end
 menuPick := 0
 menuItem* :: proc() -> Int do return menuPick # (the menu's item picked, as it is: for a key of the app's own, Ctrl+Enter, on it)
 menu* :: proc(title: String, items: String) -> Int
+  widgetStart()
   asking = true
   askKind = 1
   n := partCount(items)
@@ -159,7 +162,7 @@ menu* :: proc(title: String, items: String) -> Int
   end
   s := pc.screenSize()
   w := min(s.x - 24, widest + 24)
-  h := LINE * (n + 1) + 10
+  h := lineH * (n + 1) + 10
   at := {(s.x - w) / 2, max(4, (s.y - h) / 2)}
   pc.rect(at - {1, 1}, {w + 2, h + 2}, c(.dim, style.dim))
   pc.rect(at, {w, h}, c(.bg, style.bar))
@@ -170,8 +173,8 @@ menu* :: proc(title: String, items: String) -> Int
     off := item.len() > 0 and item[0] == '~'
     if off do item = item[1..<item.len()]
     _ = named(item)
-    b := at + {4, LINE + 6 + k * LINE}
-    if k == menuPick do pc.rect(b, {w - 8, LINE}, c(.pick, style.pick))
+    b := at + {4, lineH + 6 + k * lineH}
+    if k == menuPick do pc.rect(b, {w - 8, lineH}, c(.pick, style.pick))
     color := c(.text, style.text)
     if off do color = c(.dim, style.dim)
     altHeld = true # (a menu's letters always shown: they're how it's used)
@@ -180,7 +183,7 @@ menu* :: proc(title: String, items: String) -> Int
       choiceLetters[k] = letter
       if off do choiceLetters[k] = -1
     end
-    if click and clickAt.x >= b.x and clickAt.x < b.x + w - 8 and clickAt.y >= b.y and clickAt.y < b.y + LINE and not off do got = k
+    if click and clickAt.x >= b.x and clickAt.x < b.x + w - 8 and clickAt.y >= b.y and clickAt.y < b.y + lineH and not off do got = k
     if act and k == menuPick and not off do got = k
   end
   for i in 0..<keyCount # (the first key that's an item's letter, or Enter, in the order typed: the rest the next screen's)

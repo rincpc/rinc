@@ -80,6 +80,12 @@ log(pc.screenSize())
 [320, 240]
 ```
 
+A frame that would come out wrong can be held back: `pc.holdFrame()`, during a frame, keeps it from being
+shown, the frame before it staying on the screen a 60th of a second more. It's for drawing that's right a
+frame late, as the ui library's layouts are when what's in them changes size: it holds that frame, and the
+next, laid out by it, is shown. Never two in a row: the next frame is shown whatever it asks, so a screen
+can't freeze.
+
 ## Text
 
 `pc.print` draws each character of the text (UTF-8: a code point each) with Rinc's own font, 5x11 glyphs

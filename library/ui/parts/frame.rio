@@ -98,12 +98,22 @@ begin* :: proc()
   lettersUsed = 0
   hintKeys.clear()
   hintText.clear()
+  nextSet = false
+  now = Next{}
+  nowLive = false
+  fontKeep()
+  inFrame = true
   s := pc.screenSize()
   m := style.margin
   if m == 0 do m = 6
   at = {m, m}
   width = s.x - m * 2
   rowLeft = 0
+  rowNo = 0
+  colTop = m
+  colNatNow = 0
+  colFlexNow = 0
+  unsettled = false
   if focus != 0 and aimSize.x > 0 # (the focus highlight, sliding to where the focused widget was)
     shownAt += ({aimAt.x.toFloat(), aimAt.y.toFloat()} - shownAt) * 0.45
     shownSize += ({aimSize.x.toFloat(), aimSize.y.toFloat()} - shownSize) * 0.45
@@ -137,6 +147,25 @@ end
 
 # the frame's UI done: a step to the next widget or the one before, as asked; a focus gone, the first's
 done* :: proc()
+  widgetStart() # (the last widget's own way gone: the hints and a toast in the style's)
+  inFrame = false
+  if rowLeft > 0 # (a row not filled: ended as it is)
+    rowLeft = 0
+    rowEnd()
+  end
+  if (colFlex > 0 or colFlexNow > 0) and (colNat != colNatNow or colFlex != colFlexNow) do unsettle("page", 0)
+  colNat = colNatNow
+  colFlex = colFlexNow
+  if unsettled # (laid out by last frame's sizes, not this one's: not shown, the next is)
+    pc.holdFrame()
+    unsettledRun += 3
+    if unsettledRun >= UNSETTLED and not unsettledSaid
+      unsettledSaid = true
+      log("ui: a layout that doesn't settle, its sizes changing frame after frame:", unsettledWhere.asString(), "(a flex's size changing what's around it?)")
+    end
+  else
+    unsettledRun = max(unsettledRun - 1, 0) # (a change now and then settles: only one that keeps on is said)
+  end
   if not seen and not asking do keepUnused() # (its focus gone, a screen changing: what's typed is the next frame's, not lost; not a menu's or a question's frame, which has none)
   if moving != 0 and ((moving > 0 and (after == 0 or after == focus) and first == focus) or (moving < 0 and (before == 0 or before == focus) and lastId == focus)) # (nowhere else to go: one widget alone; its Tab the app's)
     moving = 0
@@ -178,8 +207,8 @@ done* :: proc()
     saidLeft -= 1
     s := pc.screenSize()
     slide := min(min(saidLeft, 150 - saidLeft), 6)
-    y := s.y - LINE + (6 - slide) * 2
-    pc.rect({0, y}, {s.x, LINE}, c(.bar, style.bar))
+    y := s.y - lineH + (6 - slide) * 2
+    pc.rect({0, y}, {s.x, lineH}, c(.bar, style.bar))
     ink(fitted(said, s.x - 12), {6, y}, c(.text, style.text))
   end
 end
@@ -212,8 +241,16 @@ back* :: proc() -> Bool do return escaped
 
 # the next n widgets side by side, the width shared
 row* :: proc(n: Int)
+  if rowLeft > 0 # (one before it not filled: ended as it is)
+    rowLeft = 0
+    rowEnd()
+  end
   rowLeft = max(n, 1)
   rowCount = rowLeft
   rowStart = at
   rowWidth = width
+  rowX = at.x
+  rowTall = 0
+  rowNatNow = 0
+  rowFlexNow = 0
 end
