@@ -62,7 +62,10 @@ its d-pad is the arrows.
 ## Typed text
 
 `pc.key()` takes the next key typed from a queue, or gives -1 when it's empty, for text and for editing
-it, all in the order they came:
+it, all in the order they came. The queue keeps what's typed for an app that reads it: in a frame where
+the app doesn't call `pc.key()`, what's waiting is dropped as the frame ends, so a game that reads no keys
+(its V, C, X and Z, say, which type as well as press) doesn't collect them, and when it starts to (a name
+to type) it gets what came since. An app reading keys each frame keeps all that's typed ahead:
 
 | key | |
 |---|---|

@@ -1428,7 +1428,13 @@ static void rinc_hostLaunch(rio_Vm *v, rio_Val *a) {
 void rinc_textEsc(void) { rinc_typed.esc = 0; rinc_queue(&rinc_typed, 27); }
 static rio_Vm rinc_nest; static int rinc_nestOn, rinc_nestTried; /* (below: Rio inside an app) */
 static char rinc_nestApp[rinc_REF]; /* (the app the session's own paths start in: "" for none) */
-static void rinc_hostKey(rio_Vm *v, rio_Val *a) { a[0].i = v == &rinc_nest ? rinc_dequeue(&rinc_nestTyped) : rinc_cmdWanted ? -1 : rinc_dequeue(&rinc_typed); } /* (the command list asked for: the rest is its) */
+/* key(): the app reads what's typed. A frame it doesn't ask in, what's typed isn't kept for it (rinc_frame):
+   so a game reading no keys collects none, and one that starts to reads only what came since */
+static int rinc_keyAsked;
+static void rinc_hostKey(rio_Vm *v, rio_Val *a) {
+  if (v != &rinc_nest) rinc_keyAsked = 1;
+  a[0].i = v == &rinc_nest ? rinc_dequeue(&rinc_nestTyped) : rinc_cmdWanted ? -1 : rinc_dequeue(&rinc_typed); /* (the command list asked for: the rest is its) */
+}
 extern int rinc_pointerMode; /* (below) */
 uint8_t rinc_keysHeld[32];
 /* the buttons and keys held as this app started (the Enter or A that started it from home, say): not its
@@ -2214,7 +2220,8 @@ static void rinc_hostBtnp(rio_Vm *v, rio_Val *a) {
   (void)v;
   a[0].i = h == 1 || (h >= 16 && (h - 16) % 4 == 0);
 }
-static void rinc_hostShowCommands(rio_Vm *v, rio_Val *a) { (void)a; if (v != &rinc_nest) rinc_cmdWanted = 1; }
+static void rinc_cmdAsk(int typedTo); /* (the command list asked for: below) */
+static void rinc_hostShowCommands(rio_Vm *v, rio_Val *a) { (void)a; if (v != &rinc_nest) rinc_cmdAsk(rinc_typed.tail); } /* (all the app hasn't read came after its key for it) */
 /* stick(i) -> Float: 0 the left stick's x, 1 its y, 2 and 3 the right one's; -1 to 1, + right and down,
    0 when it's near the middle (it gets there on its own only roughly). trigger(i) -> Float: 0 left, 1
    right; 0 to 1 */
@@ -3013,7 +3020,7 @@ static int rinc_sysDo(int pressed, int mods, int held) {
         rinc_calling = 1;
         go = 1;
       } else rinc_noticeSay("No help for ", rinc_appRef);
-    } else if (pressed & rinc_SysKey_p) rinc_cmdWanted = 1; /* (the command list: once the app's frame can ask it for its own) */
+    } else if (pressed & rinc_SysKey_p) rinc_cmdAsk(rinc_typed.head); /* (the command list: once the app's frame can ask it for its own) */
     else if (pressed & rinc_SysKey_m) rinc_perfOn = !rinc_perfOn;
     else if (pressed & rinc_SysKey_l) rinc_sleeping = 1; /* (asleep: the display rests, until a key) */
     else if (pressed & rinc_SysKey_enter) rinc_fullscreen = !rinc_fullscreen;
@@ -3147,6 +3154,7 @@ void rinc_appLeave(rio_Vm *vm) {
 static void rinc_cmdReset(void); /* (below: the command list closed, for an app starting) */
 int rinc_appBegin(rio_Vm *vm, void *space, uint32_t size, const char *name, void (*put)(const char *s, int n)) {
   rinc_appLeave(vm);
+  rinc_audioReset(); /* (its sound stops now, not after the next app's compiled: none heard between) */
   rinc_cmdReset(); /* (a list left open, say by Ctrl-C over serial opening the console: not over the next app) */
   rinc_game = 0;
   rinc_showLog = 1;
@@ -3498,9 +3506,19 @@ static void rinc_cmdClose(void) {
   if (rinc_cmdZoom) { rinc_zoomIn(rinc_cmdZoom); rinc_setZoom(rinc_cmdZoom); rinc_cmdZoom = 0; }
 }
 static void rinc_cmdReset(void) { rinc_cmdOn = 0; rinc_cmdZoom = 0; rinc_cmdWanted = 0; rinc_audioHeld = 0; }
+/* the list asked for (the system key with P, a controller's Back, pc.showCommands): opened at the app's
+   next frame, or closed if it's up (rinc_frame). What was typed before it was asked for is the app's, the
+   rest the list's: typedTo is where in the typing that falls, kept, and as it opens what's waiting from
+   before it is set aside. Asked from outside the app's typing (the system key, Back), that's all typed
+   so far (a game that reads no keys leaves them waiting); by the app (its own key for it), what it's read */
+static int rinc_cmdTypedTo;
+static void rinc_cmdAsk(int typedTo) { rinc_cmdWanted = 1; rinc_cmdTypedTo = typedTo; }
 static uint16_t rinc_allButtons(void); /* (each player's buttons together: below) */
+/* the list opened over the app: what it changes of the app's (its screen mode, what's typed for it) kept
+   or set aside here, only as it goes from closed to open, and given back as it closes (rinc_cmdClose) */
 static int rinc_cmdOpen(rio_Vm *vm) { /* (the app's, asked now: -1 if that stopped with an error) */
   int fn = rio_findProc(vm, "commandList");
+  if (rinc_cmdOn) return 0; /* (open already: nothing kept again, which would keep the list's own) */
   rinc_cmdAppCount = 0; rinc_cmdVm = vm;
   if (fn >= 0) {
     rio_Val *r; uint32_t at, n;
@@ -3521,6 +3539,10 @@ static int rinc_cmdOpen(rio_Vm *vm) { /* (the app's, asked now: -1 if that stopp
   rinc_cmdFilterLen = rinc_cmdPick = 0;
   rinc_cmdNarrow();
   rinc_cmdButtons = rinc_allButtons(); rinc_cmdClicked = rinc_pointerHeld; /* (held already: not presses) */
+  { /* (what was typed before it was asked for and is waiting still: the app's, set aside, not the list's) */
+    int before = (rinc_cmdTypedTo - rinc_typed.tail + rinc_TEXT_CAP) % rinc_TEXT_CAP, waiting = (rinc_typed.head - rinc_typed.tail + rinc_TEXT_CAP) % rinc_TEXT_CAP;
+    if (before <= waiting) rinc_typed.tail = rinc_cmdTypedTo;
+  }
   rinc_cmdOn = 1;
   if ((rinc_cmdZoom = rinc_zoom)) { rinc_zoomOut(rinc_zoom); rinc_setZoom(0); } /* (drawn over at full size) */
   return 0;
@@ -3640,7 +3662,7 @@ static uint16_t rinc_allButtons(void) {
 static void rinc_playersFrame(void) {
   static int was;
   int p, back = (rinc_allButtons() & rinc_Button_back) != 0;
-  if (back && !was) { if (rinc_cmdOn) rinc_cmdClose(); else rinc_cmdWanted = 1; }
+  if (back && !was) rinc_cmdAsk(rinc_typed.head); /* (opened, or closed if it's up: rinc_frame) */
   was = back;
   rinc_buttons &= (uint16_t)~rinc_Button_back;
   for (p = 1; p < rinc_PLAYERS; p++) rinc_playerButtons[p] &= (uint16_t)~rinc_Button_back;
@@ -3675,7 +3697,11 @@ int rinc_frame(rio_Vm *vm) {
   }
   if (u < 0 && d < 0) return 1;
   if (vm != &rinc_nest) { /* (the command list: while it's up, the app waits) */
-    if (rinc_cmdWanted) { rinc_cmdWanted = 0; if (rinc_cmdOpen(vm)) return -1; }
+    if (rinc_cmdWanted) { /* (asked for: opened, or closed if it's up, whatever asks: Sys+P, Back, the app) */
+      rinc_cmdWanted = 0;
+      if (rinc_cmdOn) rinc_cmdClose();
+      else if (rinc_cmdOpen(vm)) return -1;
+    }
     rinc_audioHeld = rinc_cmdOn; /* (the app's sound held while the list's up, as the app is) */
     if (rinc_cmdOn) { rinc_cmdFrame(); if (rinc_shotWanted) rinc_shot(); return 0; } /* (Print Screen: the list too) */
     if (rinc_cmdSettle && !rinc_buttons && !rinc_pointerHeld) rinc_cmdSettle = 0;
@@ -3686,6 +3712,10 @@ int rinc_frame(rio_Vm *vm) {
   t1 = rinc_clock();
   if (d >= 0 && rio_call(vm, d)) return -1;
   t2 = rinc_clock();
+  if (vm != &rinc_nest) { /* (a frame without key(): what's typed isn't the app's, not kept) */
+    if (!rinc_keyAsked && !rinc_cmdWanted) rinc_typed.tail = rinc_typed.head;
+    rinc_keyAsked = 0;
+  }
   if (vm != &rinc_nest) {
     if (rinc_framesOf != rinc_appStarts) { /* (another app: counted from its first frame, after its loading, the app before's left out) */
       rinc_framesOf = rinc_appStarts;

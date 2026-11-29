@@ -93,7 +93,7 @@ end
 ''')
 downloads = os.path.join(work, 'downloads')
 os.makedirs(downloads)
-code, out = run(wapp, '-stick', z, '-data', os.path.join(work, 'wdata'), '-downloads', downloads, '-frames', '30', '-type', 'download\\n')
+code, out = run(wapp, '-stick', z, '-data', os.path.join(work, 'wdata'), '-downloads', downloads, '-frames', '30', '-type', '\\f\\f\\f\\fdownload\\n')
 for want in ('w1 0', 'w2 0', 'mk 0', 'mv 0', 'rm 0', 'cp 0', 'back 10 longer now', 'the stick, downloaded:'):
   if want not in out: fail('writing to the stick: no %r in:\n%s' % (want, out))
 got = os.path.join(downloads, 'things.zip')
@@ -128,7 +128,7 @@ end
 ''')
 fdown = os.path.join(work, 'fdownloads')
 os.makedirs(fdown)
-code, out = run(fapp, '-stick', folder, '-data', os.path.join(work, 'fsdata'), '-downloads', fdown, '-frames', '30', '-type', 'download\\n')
+code, out = run(fapp, '-stick', folder, '-data', os.path.join(work, 'fsdata'), '-downloads', fdown, '-frames', '30', '-type', '\\f\\f\\f\\fdownload\\n')
 for want in ('fr 15 from the folder', 'fw 0', 'fmv 0', 'froot 2 d stash\nd stick\n', 'the stick, downloaded:'):
   if want not in out: fail('a folder as the stick: no %r in:\n%s' % (want, out))
 if open(os.path.join(folder, 'made', 'b.txt')).read() != 'made on the folder' or not os.path.exists(os.path.join(folder, 'inner', 'c.txt')):
