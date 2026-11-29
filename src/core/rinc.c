@@ -2366,12 +2366,16 @@ static void rinc_back(void) { static const char s[] = "\r\n(Sys+Esc: back home)\
    compiler wants them, and each from storage is noted, for the app's cached image */
 static char rinc_loadApp[rinc_REF]; /* (the app compiling: its folder) */
 static int rinc_srcOn; /* (compiling an app: its other files can be read) */
-#define rinc_SRC_FILES 16
+#define rinc_SRC_FILES 32
 /* a file read a part at a time: from storage (one file open at a time: this one, opened again whenever
    another was), or the host's (host: path in rinc_hostFolder); hashed as it's read, in order, for the
-   cached image (to its end: ended) */
-typedef struct { char path[100]; uint8_t host, ended; uint32_t hashed; uint64_t x; } rinc_Reader;
+   cached image (to its end: ended). Its path in a pool the compile's files share (path: where; 0, none),
+   so many files take little room: as many as rinc_SRC_FILES, or as the pool holds */
+typedef struct { uint16_t path; uint8_t host, ended; uint32_t hashed; uint64_t x; } rinc_Reader;
 static rinc_Reader rinc_srcFiles[rinc_SRC_FILES + 1], *rinc_readerOpen; /* (the last: the main file) */
+static char rinc_srcPaths[1400]; static int rinc_srcPathsUsed = 1; /* (0: the empty path) */
+static const char *rinc_srcPath(const rinc_Reader *r) { return rinc_srcPaths + r->path; }
+static void rinc_srcReset(void) { rinc_srcPathsUsed = 1; rinc_srcPaths[0] = 0; } /* (a compile's start: the pool empty) */
 static void rinc_readerDrop(void) { if (rinc_readerOpen) { rinc_fs->close(); rinc_readerOpen = 0; } } /* (it opens again where it was, as it's next read) */
 static int rinc_srcCount, rinc_srcLost; /* (lost: more than were noted) */
 #ifdef rio_NO_COMPILER
@@ -2383,12 +2387,12 @@ static int rinc_readAt(void *ud, char *buf, uint32_t at, uint32_t n) {
   rinc_Reader *r = (rinc_Reader *)ud; int got = 0, k;
   if (r->host) {
     static char full[640]; /* (static, as are the loader's: off the stack, small on a board, which an app's check also loads from: pc.checkRio) */
-    snprintf(full, sizeof full, "%s/%s", rinc_hostFolder, r->path);
+    snprintf(full, sizeof full, "%s/%s", rinc_hostFolder, rinc_srcPath(r));
     if (!rinc_hostRead || (got = rinc_hostRead(full, buf, at, n)) < 0) return -1;
   } else {
     if (rinc_readerOpen != r) {
       rinc_readerOpen = 0;
-      if (!rinc_fs || rinc_fs->open(r->path, 0)) return -1;
+      if (!rinc_fs || rinc_fs->open(rinc_srcPath(r), 0)) return -1;
       rinc_readerOpen = r;
     }
     if (rinc_fs->seek(at)) return -1;
@@ -2407,10 +2411,15 @@ static int rinc_readAt(void *ud, char *buf, uint32_t at, uint32_t n) {
 }
 /* a reader, set going on path (from storage, else host's): whether the file's there */
 static int rinc_readerStart(rinc_Reader *r, const char *path, int host) {
-  char probe;
-  if (strlen(path) >= sizeof r->path) return 0;
+  char probe; int n = (int)strlen(path); uint16_t at = r->path;
+  if (!at || at >= rinc_srcPathsUsed || strcmp(rinc_srcPaths + at, path)) { /* (its path in the pool: again, the same place, if it's still the pool's) */
+    if (rinc_srcPathsUsed + n + 1 > (int)sizeof rinc_srcPaths) return 0;
+    at = (uint16_t)rinc_srcPathsUsed;
+    memcpy(rinc_srcPaths + at, path, (size_t)n + 1);
+    rinc_srcPathsUsed += n + 1;
+  }
   memset(r, 0, sizeof *r);
-  memcpy(r->path, path, strlen(path) + 1); /* (it fits: just checked) */
+  r->path = at;
   r->host = (uint8_t)host;
   r->x = 0xcbf29ce484222325ull;
   if (rinc_readAt(r, &probe, 0, 0) < 0) return 0; /* (there: open, to be read) */
@@ -2422,18 +2431,19 @@ static int rinc_loadFile(const char *path, rio_Source *out, int host) {
   rinc_Reader *r = &rinc_srcFiles[rinc_srcCount];
   int i;
   for (i = 0; i < rinc_srcCount; i++) /* (read before in this compile: Rio compiling again, with room for more, reads it again) */
-    if (rinc_srcFiles[i].host == (uint8_t)host && !strcmp(rinc_srcFiles[i].path, path)) {
+    if (rinc_srcFiles[i].host == (uint8_t)host && !strcmp(rinc_srcPath(&rinc_srcFiles[i]), path)) {
       r = &rinc_srcFiles[i];
       if (!rinc_readerStart(r, path, host)) return 1;
       out->src = 0; out->len = 0; out->read = rinc_readAt; out->readData = r;
-      out->name = host ? r->path : r->path + 6;
+      out->name = host ? rinc_srcPath(r) : rinc_srcPath(r) + 6;
       return 0;
     }
-  if (rinc_srcCount == rinc_SRC_FILES) return 2;
+  if (rinc_srcCount == rinc_SRC_FILES || rinc_srcPathsUsed + (int)strlen(path) + 1 > (int)sizeof rinc_srcPaths) return 2;
+  r->path = 0;
   if (!rinc_readerStart(r, path, host)) return 1;
   rinc_srcCount++;
   out->src = 0; out->len = 0; out->read = rinc_readAt; out->readData = r;
-  out->name = host ? r->path : r->path + 6;
+  out->name = host ? rinc_srcPath(r) : rinc_srcPath(r) + 6;
   return 0;
 }
 int rinc_importsAppfiles;
@@ -2495,23 +2505,23 @@ static void rinc_staleLib(void) {
   for (i = 0; i < rinc_srcCount; i++) {
     rinc_Reader *r = &rinc_srcFiles[i];
     uint64_t own = 0xcbf29ce484222325ull, card = r->x; uint32_t k;
-    if (r->host || strncmp(r->path, "/rinc/lib/", 10)) continue;
-    for (j = 0; rinc_library[j].path && strcmp(rinc_library[j].path, r->path + 10); j++) {}
+    if (r->host || strncmp(rinc_srcPath(r), "/rinc/lib/", 10)) continue;
+    for (j = 0; rinc_library[j].path && strcmp(rinc_library[j].path, rinc_srcPath(r) + 10); j++) {}
     if (!rinc_library[j].path) continue; /* (none built in of that name: the card's own library) */
     for (k = 0; k < rinc_library[j].len; k++) own = (own ^ (uint8_t)rinc_library[j].data[k]) * 0x100000001b3ull;
     if (!r->ended) { /* (not read to its end: a compile that stopped in it) */
       static char chunk[128]; int got; /* (static: off the stack, small on a board) */
       card = 0xcbf29ce484222325ull;
-      if (!rinc_fs || rinc_fs->open(r->path, 0)) continue;
+      if (!rinc_fs || rinc_fs->open(rinc_srcPath(r), 0)) continue;
       while ((got = rinc_fs->read(chunk, sizeof chunk)) > 0)
         for (k = 0; k < (uint32_t)got; k++) card = (card ^ (uint8_t)chunk[k]) * 0x100000001b3ull;
       rinc_fs->close();
     }
     if (card != own) {
       static char said[160];
-      int n = snprintf(said, sizeof said, "(the card's %s isn't Rinc's own: an older or changed copy, used instead)", rinc_shown(r->path));
+      int n = snprintf(said, sizeof said, "(the card's %s isn't Rinc's own: an older or changed copy, used instead)", rinc_shown(rinc_srcPath(r)));
       rinc_logLine(0, said, n < (int)sizeof said ? n : (int)sizeof said - 1);
-      rinc_noticeSay("Card lib copy: ", r->path + 10); /* (15: a name of 32 fits) */
+      rinc_noticeSay("Card lib copy: ", rinc_srcPath(r) + 10); /* (15: a name of 32 fits) */
     }
   }
 }
@@ -2524,11 +2534,12 @@ static int rinc_compileSource(rio_Vm *vm, const char *src, uint32_t len, const c
 #else
   rinc_Reader *top = &rinc_srcFiles[rinc_SRC_FILES]; /* (the main file) */
   rinc_srcCount = rinc_srcLost = 0;
+  rinc_srcReset();
   rinc_srcOn = 1;
   rio_setSourceWindow(vm, 2048); /* (every app's compile alike: the window, whether its main file's read so or not) */
   if (!path) res = rio_compile(vm, src, len) ? -1 : 0;
   else {
-    if (!rinc_readerStart(top, path, host)) top->path[0] = 0, top->host = 0; /* (not there: Rio says it can't read it) */
+    if (!rinc_readerStart(top, path, host)) top->path = 0, top->host = 0; /* (not there: Rio says it can't read it) */
     res = rio_compileStream(vm, rinc_readAt, top) ? -1 : 0;
   }
   rinc_srcOn = 0;
@@ -2552,6 +2563,7 @@ static int rinc_nestEval(const char *s, uint32_t n) {
   memcpy(was, rinc_loadApp, sizeof was);
   snprintf(rinc_loadApp, sizeof rinc_loadApp, "%s", rinc_nestApp);
   rinc_srcCount = rinc_srcLost = 0;
+  rinc_srcReset();
   rinc_srcOn = 1;
   res = rio_replEval(&rinc_nest, s, n);
   rinc_srcOn = 0;
@@ -2577,7 +2589,7 @@ static int rinc_checkLoader(void *ud, const char *path, int kind, rio_Source *ou
   int res = rinc_loader(ud, path, kind, out);
   const char *name = out->name;
   if (res || !name) return res;
-  if (out->read == rinc_readAt) name = ((rinc_Reader *)out->readData)->path; /* (storage's: /rinc/apps/...) */
+  if (out->read == rinc_readAt) name = rinc_srcPath((rinc_Reader *)out->readData); /* (storage's: /rinc/apps/...) */
   if (!strcmp(name, rinc_checkPath) || (!strncmp(rinc_checkPath, "/rinc/", 6) && !strcmp(name, rinc_checkPath + 6))) {
     out->src = rinc_checkCode; out->len = rinc_checkLen; out->read = 0; out->readData = 0;
     out->endsCheck = 1; /* (cut at the cursor's line: the check ends with it) */
@@ -2599,7 +2611,7 @@ static void rinc_runCheck(void *arg) {
     rinc_checking.result = rio_check(&rinc_nest, rinc_checkCode, rinc_checkLen, 0, 0, rinc_checking.room, rinc_checking.size);
   else {
     rinc_Reader *top = &rinc_srcFiles[rinc_SRC_FILES];
-    if (!rinc_readerStart(top, rinc_checking.main, 0)) top->path[0] = 0;
+    if (!rinc_readerStart(top, rinc_checking.main, 0)) top->path = 0;
     rio_checkMainDeclsOnly(&rinc_nest, 1); /* (a part's being edited: main's declarations, as the other files', not its bodies) */
     rinc_checking.result = rio_check(&rinc_nest, 0, 0, rinc_readAt, top, rinc_checking.room, rinc_checking.size);
     rio_checkMainDeclsOnly(&rinc_nest, 0);
@@ -2635,6 +2647,7 @@ static void rinc_hostCheckrio(rio_Vm *v, rio_Val *a) {
     }
   }
   rinc_srcCount = rinc_srcLost = 0;
+  rinc_srcReset();
   rinc_srcOn = 1;
   host = rinc_hostFolder[0];
   rinc_hostFolder[0] = 0; /* (storage's files, even for an app run from the host's) */
@@ -3332,14 +3345,14 @@ static void rinc_cacheSave(rio_Vm *vm, const char *name, uint32_t len, const uin
 #else
   char path[96]; uint8_t head[rinc_CACHE_HEAD], entry[64]; uint32_t imageLen = rio_saveImage(vm, 0, 0); int bad, i;
   for (i = 0; i < rinc_srcCount; i++) /* (each other file: read to its end, hashed, and its path fits) */
-    if (rinc_srcFiles[i].host || !rinc_srcFiles[i].ended || strlen(rinc_srcFiles[i].path + 6) > 51) rinc_srcLost = 1;
+    if (rinc_srcFiles[i].host || !rinc_srcFiles[i].ended || strlen(rinc_srcPath(&rinc_srcFiles[i]) + 6) > 51) rinc_srcLost = 1;
   if (!rinc_fs || !imageLen || rinc_srcLost || !rinc_cachePath(name, path, sizeof path) || rinc_fs->open(path, 1)) return; /* (lost: not all its files noted, so none) */
   rinc_cacheHead(head, len, hash, imageLen);
   bad = rinc_writeAll(0, head, sizeof head);
   for (i = 0; i < rinc_srcCount && !bad; i++) { /* (the other files read: /rinc/ left off) */
-    const rinc_Reader *r = &rinc_srcFiles[i]; uint32_t w[3]; uint8_t n = (uint8_t)strlen(r->path + 6);
+    const rinc_Reader *r = &rinc_srcFiles[i]; uint32_t w[3]; uint8_t n = (uint8_t)strlen(rinc_srcPath(r) + 6);
     w[0] = r->hashed; w[1] = (uint32_t)r->x; w[2] = (uint32_t)(r->x >> 32);
-    memset(entry, 0, sizeof entry); entry[0] = n; memcpy(entry + 1, r->path + 6, n);
+    memset(entry, 0, sizeof entry); entry[0] = n; memcpy(entry + 1, rinc_srcPath(r) + 6, n);
     bad = rinc_writeAll(0, w, sizeof w) || rinc_writeAll(0, entry, (uint32_t)((n + 4) & ~3));
   }
   bad = bad || rio_writeImage(vm, rinc_writeAll, 0) != imageLen;

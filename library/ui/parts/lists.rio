@@ -12,9 +12,9 @@ listRow := 0
 listPick := 0
 listFocused := false
 choseNow := false
-# Many picked (marks, the app's, a Bool a row): as Windows' Explorer has it. A move (the arrows, a click)
-# picks the row alone; with Shift, the rows from the anchor (where the last pick alone, or Ctrl's, was) to
-# it; with Ctrl, it moves alone, what's picked kept. Ctrl+Space (Ctrl+click, a controller's X) adds the row
+# Many picked (marks, the app's, a Bool a row): as Windows' Explorer has it, but seen. A move (the arrows, a
+# click) picks none (the app acts on the pick alone, then); with Shift, the rows from the anchor (where the
+# last move without Shift, or Ctrl's, was) to it; with Ctrl, it moves alone, what's picked kept. Ctrl+Space (Ctrl+click, a controller's X) adds the row
 # or takes it away; Ctrl+A picks them all
 listAnchor := 0
 listAnchorId := 0
@@ -138,9 +138,8 @@ list* :: proc(label: String, pick: &Int, count: Int, rows: Int, marks?: []Bool) 
       for j in min(listAnchor, pick)..=max(listAnchor, pick)
         if j < marks.len() do marks[j] = true
       end
-    case mods & pc.CTRL == 0
+    case mods & pc.CTRL == 0 # (a plain move: none picked, the pick alone what's acted on, and the anchor there)
       for j in 0..<min(count, marks.len()) do marks[j] = false
-      if pick < marks.len() do marks[pick] = true
       listAnchor = pick
     end
   end
@@ -169,10 +168,11 @@ item* :: proc(s: String, indent?: Int, marked?: Bool, color?: Int)
   lastBox = pc.Rect.of({listAt.x + 1, y}, {listWidth - 5, LINE})
   ink_ := c(.text, style.text)
   if color != 0 do ink_ = color
-  if listRow == listPick and listFocused
-    pc.rect({listAt.x + 1, y}, {listWidth - 5, LINE}, c(.pick, style.pick))
-  case marked
+  if marked # (one of many picked: the select color; the pick on it, a frame of the pick's)
     pc.rect({listAt.x + 1, y}, {listWidth - 5, LINE}, c(.select, style.select))
+    if listRow == listPick and listFocused do pc.rect({listAt.x + 1, y}, {listWidth - 5, LINE}, c(.pick, style.pick), {outline = true})
+  case listRow == listPick and listFocused
+    pc.rect({listAt.x + 1, y}, {listWidth - 5, LINE}, c(.pick, style.pick))
   end
   if listRow == listPick and not listFocused do pc.rect({listAt.x + 1, y}, {2, LINE}, c(.accent, style.accent)) # (not focused: a mark at its left)
   ink(s, {listAt.x + 6 + indent, y}, ink_)

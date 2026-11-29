@@ -48,6 +48,17 @@ full := pc.Text{font = {line = LINE}} # (how it's printed: whole, not compact)
 ink :: proc(s: String, pos: [2]Int, color: Int) do pc.print(s, pos, color, full)
 measure :: proc(s: String) -> Int do return pc.textSize(s, full).x
 
+# s fitted to w pixels: as much as fits, cut where a word ends (Rinc's font: 6 a character)
+fitted :: proc(s: String, w: Int) -> String
+  most := w / 6
+  if s.len() <= most do return s
+  e := most
+  for e > 0 and s[e] != ' ' do e -= 1
+  if e == 0 do e = most # (one word, longer than the width: cut in it)
+  for e > 0 and s[e - 1] == ' ' do e -= 1
+  return s[0..<e]
+end
+
 # ---------------------------------------------------------------- what's kept
 
 focus := 0        # the focused widget's id (0: the first)
@@ -85,6 +96,7 @@ steerShown := false # (and its hints)
 findNoSpace := false # (a find's: Space and Delete the app's)
 asked := false    # a question shown last frame: the widgets under it don't answer to anything
 asking := false   # (one shown this frame)
+askKind := 0      # (its kind, for its hints: 0 answers in a row, 1 a menu, 2 text to type)
 answer := 0       # its button focused
 hintKeys: Blob[..16] # a command's keys, for the hints (Ctrl+S)
 choiceLetters: [32]Int # (a menu's or a question's answers' letters, -1 one that can't be picked)

@@ -171,12 +171,64 @@ many = os.path.join(work, 'many.rio') # (a list picking many: a mark a row, the 
 with open(many, 'w', newline='\n') as f:
   f.write('import ui\npick := 0\nmarks: [6]Bool\nframe := 0\ndraw* :: proc()\n  frame += 1\n  ui.begin()\n  r := ui.list("", &pick, 6, 6, marks[0..<6])\n  for i in r.x..<r.y do ui.item("row")\n  ui.done()\n  if frame == 30\n    out: Blob[..16]\n    for i in 0..<6\n      if marks[i] do _ = out.push(\'0\' + i)\n    end\n    log(pick, out.asString())\n  end\nend\n')
 SHIFT_DOWN, CTRL_SPACE, CTRL_A = B + 'x1b[1;2B', B + 'x1b[27;5;32~', B + 'x1b[27;5;97~'
-for name, keys, want in [('many: a move picks one; Shift+Down, a run from the anchor', B + 'x1b[B' + W + SHIFT_DOWN + W + SHIFT_DOWN, ['3 123']),
-                         ('many: Ctrl+Space adds the pick, a plain move picks it alone again', B + 'x1b[B' + W + B + 'x1b[1;5B' + W + B + 'x1b[1;5B' + W + CTRL_SPACE, ['3 13']),
-                         ('many: Ctrl+A, all of them; a move, the pick alone', CTRL_A + W + B + 'x1b[B', ['1 1']),
+for name, keys, want in [('many: Shift+Down, a run from where the last move left the anchor', B + 'x1b[B' + W + SHIFT_DOWN + W + SHIFT_DOWN, ['3 123']),
+                         ('many: a move picks none; Ctrl+Down moves alone; Ctrl+Space picks there', B + 'x1b[B' + W + CTRL_SPACE + W + B + 'x1b[1;5B' + W + B + 'x1b[1;5B' + W + CTRL_SPACE, ['3 13']),
+                         ('many: Ctrl+A, all of them; a move, none', CTRL_A + W + B + 'x1b[B', ['1 ']),
                          ('many: Ctrl+A', CTRL_A, ['0 012345'])]:
   r = subprocess.run([rinc, many, '-frames', '31', '-type', keys], capture_output=True, text=True, timeout=60)
   cases.append((name, None, want, [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
+# the screen as it's drawn (rinc -o): a toast in the bottom line alone, covering nothing of the app's; the
+# hints cut where a word ends, not in one
+def screen(path):
+  data = open(path, 'rb').read()
+  head = data.split(b'\n', 1)[0].split()
+  w, h = int(head[1]), int(head[2])
+  body = data[data.index(b'255\n') + 4:]
+  return w, h, lambda x, y: body[(y * w + x) * 3:(y * w + x) * 3 + 3]
+toast = os.path.join(work, 'toast.rio')
+with open(toast, 'w', newline='\n') as f:
+  f.write('import ui\nframe := 0\ndraw* :: proc()\n  frame += 1\n  pc.cls(8)\n  ui.begin()\n  if frame == 2 do ui.toast("A toast, its words long enough to reach well across the screen")\n  ui.done()\n  ui.hints()\nend\n')
+shot = os.path.join(work, 'toast.ppm')
+subprocess.run([rinc, toast, '-frames', '30', '-o', shot], capture_output=True, text=True, timeout=60)
+w, h, px = screen(shot)
+red = px(5, 5)
+covered = sum(1 for y in range(h - 12) for x in range(0, w, 3) if px(x, y) != red)
+lit = sum(1 for x in range(0, w, 2) if px(x, h - 6) != red)
+cases.append(('a toast: in the bottom line alone', None, ['0 over the app', 'the bottom line its'], ['%d over the app' % covered, 'the bottom line its' if lit > 0 else 'nothing in the bottom line']))
+hinted = os.path.join(work, 'hint.rio')
+with open(hinted, 'w', newline='\n') as f:
+  f.write('import ui\ndraw* :: proc()\n  pc.cls(1)\n  ui.begin()\n  ui.done()\n  ui.hint("' + 'x' * 40 + ' ' + 'y' * 20 + '")\n  ui.hints()\nend\n')
+shot = os.path.join(work, 'hint.ppm')
+subprocess.run([rinc, hinted, '-frames', '3', '-o', shot], capture_output=True, text=True, timeout=60)
+w, h, px = screen(shot)
+bar = px(w - 1, h - 2)
+xs = sum(1 for x in range(6, 6 + 40 * 6) for y in range(h - 12, h) if px(x, y) != bar)
+ys = sum(1 for x in range(6 + 41 * 6, w) for y in range(h - 12, h) if px(x, y) != bar)
+cases.append(('hints too long: cut where a word ends', None, ['its words', 'nothing of the cut word'], ['its words' if xs > 0 else 'no words', 'nothing of the cut word' if ys == 0 else '%d pixels of it' % ys]))
+edge = os.path.join(work, 'edge.rio') # (the focus highlight: the widget's box, nothing of it past a field's edge)
+with open(edge, 'w', newline='\n') as f:
+  f.write('import ui\nname: Blob[..8]\ndraw* :: proc()\n  pc.cls(1)\n  ui.begin()\n  _ = ui.field("&Name", name)\n  ui.done()\nend\n')
+shot = os.path.join(work, 'edge.ppm')
+subprocess.run([rinc, edge, '-frames', '20', '-o', shot], capture_output=True, text=True, timeout=60)
+w, h, px = screen(shot)
+back = px(w - 1, 3)
+past = sum(1 for y in range(0, 30) for x in range(w - 6, w) if px(x, y) != back)
+cases.append(("the focus highlight: nothing of it past the widget's edge", None, ['0 past it'], ['%d past it' % past]))
+escMenu = os.path.join(work, 'escmenu.rio') # (Esc closing a menu: its own, not the app's too)
+with open(escMenu, 'w', newline='\n') as f:
+  f.write('import ui\nup := false\nframe := 0\ndraw* :: proc()\n  frame += 1\n  ui.begin()\n  if ui.button("&Menu") do up = true\n  if up and ui.menu("Things", "&One|&Two") != -1 do up = false\n  ui.done()\n  if ui.back() do log("back too")\n  if frame == 20 do log("menu up", up)\nend\n')
+r = subprocess.run([rinc, escMenu, '-frames', '21', '-type', B + 'f' + 'm' + W + B + 'e'], capture_output=True, text=True, timeout=60)
+cases.append(("Esc closing a menu: not the app's back too", None, ['menu up false'], [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
+bars = {} # (a dialog's hints, as it's laid out: a menu's Up Down, a question's Left Right, text's Type)
+for kind, call in (('menu', 'ui.menu("Things", "&One|&Two")'), ('ask', 'ui.ask("Sure?", "&Yes|&No")'), ('text', 'ui.askText("Say:", said)')):
+  hintApp = os.path.join(work, 'hint%s.rio' % kind)
+  with open(hintApp, 'w', newline='\n') as f:
+    f.write('import ui\nsaid: Blob[..8]\ndraw* :: proc()\n  pc.cls(1)\n  ui.begin()\n  _ = ' + call + '\n  ui.done()\n  ui.hints()\nend\n')
+  shot = os.path.join(work, 'hint%s.ppm' % kind)
+  subprocess.run([rinc, hintApp, '-frames', '4', '-o', shot], capture_output=True, text=True, timeout=60)
+  w, h, px = screen(shot)
+  bars[kind] = b''.join(px(x, y) for y in range(h - 12, h) for x in range(0, w))
+cases.append(("each dialog's hints, its own", None, ['3 kinds'], ['%d kinds' % len(set(bars.values()))]))
 for name, args, want in pageCases:
   r = subprocess.run([rinc, pages, '-frames', '41'] + args, capture_output=True, text=True, timeout=60)
   got = [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]

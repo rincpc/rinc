@@ -174,14 +174,13 @@ done* :: proc()
   if asked and not asking do answer = 0
   asked = asking
   asking = false
-  if saidLeft > 0 # (a toast: in for a few frames, out the same)
+  if saidLeft > 0 # (a toast: the bottom line, in the hints' place while it lasts, sliding up into it and out)
     saidLeft -= 1
     s := pc.screenSize()
-    w := measure(said) + 12
-    slide := min(min(saidLeft, 150 - saidLeft), 8)
-    y := s.y - LINE * 2 - 6 + (8 - slide) * 3
-    pc.rect({(s.x - w) / 2, y}, {w, LINE + 4}, c(.bar, style.bar))
-    ink(said, {(s.x - w) / 2 + 6, y + 2}, c(.text, style.text))
+    slide := min(min(saidLeft, 150 - saidLeft), 6)
+    y := s.y - LINE + (6 - slide) * 2
+    pc.rect({0, y}, {s.x, LINE}, c(.bar, style.bar))
+    ink(fitted(said, s.x - 12), {6, y}, c(.text, style.text))
   end
 end
 

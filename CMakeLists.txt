@@ -341,6 +341,8 @@ else()
     set_tests_properties(synth_played PROPERTIES PASS_REGULAR_EXPRESSION "the synth came through")
     # a library in a folder, from the card: its entry file found, its parts included (as Rinc's ui is built)
     add_test(NAME folder_lib COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/folderlib.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/folder-lib-data)
+    add_test(NAME ui_props COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/uiprops.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/ui-props-data --runs 12)
+    set_tests_properties(ui_props PROPERTIES PASS_REGULAR_EXPRESSION "the ui kept its properties")
     set_tests_properties(folder_lib PROPERTIES PASS_REGULAR_EXPRESSION "a folder library came through")
     # the ui library: a form driven by the keyboard, Alt letters, a controller and clicks
     add_test(NAME ui COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/ui.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/ui-out)

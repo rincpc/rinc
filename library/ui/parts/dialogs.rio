@@ -6,6 +6,7 @@
 # picks it, and Esc (B) the last
 ask* :: proc(question: String, answers: String) -> Int
   asking = true
+  askKind = 0
   n := partCount(answers)
   got := -1
   if left do answer -= 1
@@ -13,7 +14,10 @@ ask* :: proc(question: String, answers: String) -> Int
   t := tabbed()
   answer = ((answer + t) % n + n) % n
   if act do got = answer
-  if escaped do got = n - 1
+  if escaped # (Esc: the last answer; the Esc its, not the app's too)
+    got = n - 1
+    escaped = false
+  end
   s := pc.screenSize()
   w := min(s.x - 24, max(measure(question) + 16, 160))
   how := pc.Text{width = w - 16, font = {line = LINE}}
@@ -89,6 +93,7 @@ end
 # at its end
 askText* :: proc(question: String, text: Blob[..], from?: Int, to?: Int) -> Int
   asking = true
+  askKind = 2
   got := -1
   s := pc.screenSize()
   w := min(s.x - 24, 240)
@@ -111,7 +116,10 @@ askText* :: proc(question: String, text: Blob[..], from?: Int, to?: Int) -> Int
   _ = editLine(text, v, w - 16, false)
   moving = 0
   if fieldEntered do got = 0
-  if escaped do got = 1
+  if escaped
+    got = 1
+    escaped = false
+  end
   bw := (w - 20) / 2
   for k in 0..<2
     b := at + {8 + k * (bw + 4), h - LINE - 6}
@@ -137,6 +145,7 @@ menuPick := 0
 menuItem* :: proc() -> Int do return menuPick # (the menu's item picked, as it is: for a key of the app's own, Ctrl+Enter, on it)
 menu* :: proc(title: String, items: String) -> Int
   asking = true
+  askKind = 1
   n := partCount(items)
   got := -1
   if up do menuPick -= 1
@@ -191,7 +200,10 @@ menu* :: proc(title: String, items: String) -> Int
       end
     end
   end
-  if escaped do got = -2
+  if escaped
+    got = -2
+    escaped = false
+  end
   if click and (clickAt.x < at.x or clickAt.y < at.y or clickAt.x >= at.x + w or clickAt.y >= at.y + h) do got = -2
   if got != -1
     menuPick = 0

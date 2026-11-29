@@ -99,7 +99,7 @@ typing('save\\nmulti\\n' + DOWN + SHIFT_DOWN + CTRL_X + ALT_UP + 'dest\\n' + CTR
 check(get('save/dest/a1') == 'a1' and get('save/dest/a2') == 'a2' and not there('save/multi/a1') and there('save/multi/a3'), 'Shift+Down, Ctrl+X, then Ctrl+V elsewhere: moved')
 typing('save\\ndest\\n' + CTRL_A + CTRL_C + CTRL_V)
 check(get('save/dest/a1-2') == 'a1' and get('save/dest/a2-2') == 'a2', 'Ctrl+A, Ctrl+C, Ctrl+V where they are: copies, named apart')
-typing('save\\ndest\\n' + DOWN + CTRL_DOWN + CTRL_DOWN + CTRL_SPACE + DEL + 'delete\\n') # (a1; Ctrl+Down twice, past a1-2 to a2, the selection kept; Ctrl+Space adds a2)
+typing('save\\ndest\\n' + DOWN + CTRL_SPACE + CTRL_DOWN + CTRL_DOWN + CTRL_SPACE + DEL + 'delete\\n') # (a1, Ctrl+Space picks it; Ctrl+Down twice, past a1-2 to a2, the selection kept; Ctrl+Space adds a2)
 check(not there('save/dest/a1') and not there('save/dest/a2') and there('save/dest/a1-2'), 'Ctrl+Down, Ctrl+Space, then Delete: what was selected, deleted')
 typing('save\\nmulti\\n' + DOWN + F2 + 'a9\\n')
 check(get('save/multi/a9') == 'a3' and not there('save/multi/a3'), 'F2: the one picked, renamed')

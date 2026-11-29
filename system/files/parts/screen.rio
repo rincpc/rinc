@@ -257,7 +257,7 @@ draw* :: proc()
     case markCount > 1
       _ = hintWords.print(markCount, " selected   ^X cut  ^C copy  Del delete")
     else
-      _ = hintWords.print("Enter open   Space more   ^N project   ^Shift+N folder")
+      _ = hintWords.print("Enter open   Space more   ^N new project")
     end
     ui.hint(hintWords.asString())
   end

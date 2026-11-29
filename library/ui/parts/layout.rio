@@ -178,8 +178,8 @@ meet :: proc(label: String, box: [2]Int, size: [2]Int, presses: Bool, k: Int) ->
   focused = id == focus
   if focused
     seen = true
-    aimAt = box - {1, 0}
-    aimSize = size + {2, 0}
+    aimAt = box # (the highlight: the widget's box, no wider, so nothing of it shows past what's drawn over it)
+    aimSize = size
     if aimSize != {0, 0} and shownSize.x == 0.0 # (first shown: there at once, not sliding in)
       shownAt = {aimAt.x.toFloat(), aimAt.y.toFloat()}
       shownSize = {aimSize.x.toFloat(), aimSize.y.toFloat()}

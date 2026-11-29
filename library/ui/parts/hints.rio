@@ -50,15 +50,22 @@ hints* :: proc()
     keys = "Arrows move   Enter pick   Tab next"
     pads = "D-pad move   A pick"
   end
-  if asked # (a question's up: its keys)
+  if asked # (a question's up: its keys, as it's laid out)
     keys = "Left Right pick   Enter answer   Esc cancel"
     pads = "Left Right pick   A answer   B cancel"
+    if askKind == 1
+      keys = "Up Down pick   Enter choose   Esc close"
+      pads = "Up Down pick   A choose   B close"
+    case askKind == 2
+      keys = "Type   Enter OK   Esc cancel"
+      pads = "A OK   B cancel"
+    end
   end
   if pad do keys = pads
   if hintText.len() > 0 and not asked do keys = hintText.asString()
-  if keys.len() == 0 do return
+  if keys.len() == 0 or saidLeft > 0 do return # (a toast in its place: the hints back after it)
   s := pc.screenSize()
   pc.rect({0, s.y - LINE}, {s.x, LINE}, c(.bar, style.bar))
-  ink(keys, {6, s.y - LINE}, c(.dim, style.dim))
+  ink(fitted(keys, s.x - 12), {6, s.y - LINE}, c(.dim, style.dim))
   if hintKeys.len() > 0 and not pad do ink(hintKeys.asString(), {s.x - 6 - hintKeys.len() * 6, s.y - LINE}, c(.dim, style.dim))
 end
