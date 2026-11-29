@@ -335,6 +335,9 @@ else()
   if(Python3_FOUND) # apps' compiled images, cached
     add_test(NAME synth_played COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/synth.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/synth-out)
     set_tests_properties(synth_played PROPERTIES PASS_REGULAR_EXPRESSION "the synth came through")
+    # the ui library: a form driven by the keyboard, Alt letters, a controller and clicks
+    add_test(NAME ui COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/ui.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/ui-out)
+    set_tests_properties(ui PROPERTIES PASS_REGULAR_EXPRESSION "the ui came through")
     # players: each one's buttons; Back, any player's, the command list, any player working it, the app and its sound held under it
     add_test(NAME players COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/players.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/players-out)
     set_tests_properties(players PROPERTIES PASS_REGULAR_EXPRESSION "players: each their own; Back the command list")

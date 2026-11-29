@@ -301,6 +301,7 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
     }
     if (e.ctrlKey && !altGr && !e.metaKey && (e.key === " " || e.key === "/")) { ex.key(e.key.charCodeAt(0) | mods); e.preventDefault(); return; } // (Ctrl+Space, Ctrl+/: the editor's completion and comments)
     if (e.ctrlKey && !altGr && !e.metaKey && /^[a-z]$/i.test(e.key)) { ex.key(e.key.toLowerCase().charCodeAt(0) | mods); e.preventDefault(); return; } // (Ctrl with a letter: the letter, with Ctrl's bit)
+    if (e.altKey && !altGr && !e.ctrlKey && !e.metaKey && /^Key[A-Z]$/.test(e.code)) { ex.key(e.code.charCodeAt(3) + 32 | mods); e.preventDefault(); return; } // (Alt with a letter: the letter, with Alt's bit; by the key, as a Mac's Option types another character)
     const c = [...e.key].length === 1 ? e.key.codePointAt(0) : 0; // (a character: one code point, past ASCII too)
     if (c >= 32 && c !== 127 && (!e.ctrlKey || altGr) && !e.metaKey) ex.typed(c);
   });

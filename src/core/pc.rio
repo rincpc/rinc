@@ -203,7 +203,7 @@ dpadp* :: proc() -> [2]Int
 end
 # the next key typed, or -1: what's typed, a character (its code point, as Unicode has it: 'a', 'A', '\u{E9}')
 # at a time, after the keyboard's layout and Shift; 13 Enter, 8 Backspace, 9 Tab, 27 Esc; the keys that
-# type nothing, named below, from 0x110000 (past Unicode's); Ctrl with a letter as the letter ('s' | CTRL); a
+# type nothing, named below, from 0x110000 (past Unicode's); Ctrl with a letter as the letter ('s' | CTRL), and Alt's ('s' | ALT); a
 # key that isn't a character with the modifiers held added on (bits 22 to 24: SHIFT, CTRL, ALT; Enter and
 # Backspace without Shift); and COMMAND + n, a command of the app's own picked from its list (Command, below)
 key* :: host proc() -> Int

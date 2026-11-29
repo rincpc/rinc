@@ -185,6 +185,12 @@ app is a Rio program.
        update* :: proc()
          if ui.button("Hello") do log("hi")
        end
+     The user (2026-11-28): approachable above all, and light in RAM; flow and form layout, fonts of other
+     sizes, Alt letters, fields with up and down, widgets linked to commands, rich text and animation
+     later. The design, for the user to pick from: plans/ui.md.
+  The user (2026-11-28): an on-screen keyboard, for typing from a controller (and maybe a touch screen
+     later): to roadmap. Recommended (not decided): Rinc's own, as the command list is, for every app,
+     typing into the queue key() reads (plans/ui.md, at its end).
   Held (the user, 2026-11-23): more sticks, /mount/stick and other mounts: still being considered.
   Not now (the user, 2026-11-23, the recommendation): patterns from another song (copy and paste
   covers it; a live link only if a real game asks).

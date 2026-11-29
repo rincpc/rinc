@@ -1,0 +1,34 @@
+# UI demo: the ui library's widgets, each once, to try them and check how they look (library/ui.rio).
+import ui
+
+name: Blob[..24]
+volume := 5
+speed := 1
+music := true
+saved := 0
+
+draw* :: proc()
+  pc.cls(pc.theme(.bg))
+  ui.begin()
+  ui.title("Options")
+  ui.text("Tab or the arrows move, Enter presses, Left and Right change.")
+  _ = ui.field("&Name", name)
+  _ = ui.number("&Volume", &volume, 0, 10)
+  _ = ui.choice("&Speed", &speed, "Slow|Normal|Fast")
+  _ = ui.check("&Music", &music)
+  ui.row(2)
+  if ui.button("&Save") do saved += 1
+  if ui.button("&Reset")
+    volume = 5
+    speed = 1
+    music = true
+    name.clear()
+  end
+  if saved > 0
+    said: Blob[..40]
+    _ = said.print("Saved ", saved, " times")
+    ui.text(said.asString())
+  end
+  ui.done()
+  ui.hints()
+end

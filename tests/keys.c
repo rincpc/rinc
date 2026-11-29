@@ -38,6 +38,7 @@ int main(void) {
     "\033[15~"      /* F5 */
     "\033[24~"      /* F12 */
     "\033[27;5;104~" /* Ctrl+H, with its modifier: 'h' with Ctrl (a byte alone, 8, is Backspace) */
+    "\033[27;3;115~" /* Alt+S: 's' with Alt (the UI library's Alt letters) */
     "\b"            /* Backspace: 8 */
     "\xc3\xa9"      /* e acute, in UTF-8: its code point, 233 */
     "\xe4\xb8\xad"  /* a CJK character, in UTF-8: 20013 */
@@ -48,7 +49,7 @@ int main(void) {
 #define C ((int)rinc_Mod_ctrl)
   static const int wants[] = {(int)rinc_Key_right, (int)rinc_Key_right | C, (int)rinc_Key_left | S, (int)rinc_Key_delete | S | C, 9 | S, 8 | C,
                               'z' | C | S, ' ' | C, '/' | C, 'k' | C | S, 's' | C, '/' | C, 'z' | C, (int)rinc_Key_f1 + 1, ((int)rinc_Key_f1 + 1) | S,
-                              (int)rinc_Key_f1 + 4, (int)rinc_Key_f1 + 11, 'h' | C, 8, 233, 20013, 'a', 13, ' ' | C};
+                              (int)rinc_Key_f1 + 4, (int)rinc_Key_f1 + 11, 'h' | C, 's' | (int)rinc_Mod_alt, 8, 233, 20013, 'a', 13, ' ' | C};
 #undef S
 #undef C
   static char want[512];

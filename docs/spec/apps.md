@@ -771,6 +771,39 @@ draw* :: proc()
 end
 ```
 
+- `ui`: forms, buttons and fields, so apps look and work alike (plans/ui.md). In `draw*`, each call draws its
+  widget and says what happened to it; the app keeps its own values, the library only which widget is
+  focused and where the text being edited is. Top to bottom, a label beside each value, lined up. The keys
+  are the same everywhere: Tab and Shift+Tab, or Up and Down (a controller's d-pad), go from widget to
+  widget in the order of the calls; Left and Right change a value; Enter (A) presses; a click focuses and
+  presses; `"&Save"` makes Alt+S press it (its letter underlined while Alt's held). Esc (B) is the app's,
+  `ui.back()`, and the keys the ui didn't use are `ui.key()`'s. `ui.hints()` is a line at the bottom saying
+  what the keys do on the focused widget, for the keyboard or the controller, whichever was used last.
+  Its looks are the theme's; `ui.style` sets an app's own (rarely: a game's menu).
+
+```rio fragment
+import ui
+name: Blob[..24]
+volume := 5
+speed := 1
+music := true
+draw* :: proc()
+  pc.cls(pc.theme(.bg))
+  ui.begin()
+  ui.title("Options")
+  _ = ui.field("&Name", name)             # a line of text, the app's own Blob: true as it changes
+  _ = ui.number("&Volume", &volume, 0, 10) # Left and Right, + and -, its digits typed
+  _ = ui.choice("&Speed", &speed, "Slow|Normal|Fast")
+  _ = ui.check("&Music", &music)
+  ui.row(2)                               # the next two side by side
+  if ui.button("&Save") do save()
+  if ui.button("&Reset") do volume = 5
+  ui.text("Saved as you go.")             # words, wrapped
+  ui.done()
+  ui.hints()
+end
+```
+
 - `undolog`: undo and redo kept on the card, in the app's stash, so they reach back as far as the app
   likes and are there again after another app has run. The app's steps are its own bytes; the library
   keeps them, groups them (one undo takes back a group), checks them as they're read back, and hands

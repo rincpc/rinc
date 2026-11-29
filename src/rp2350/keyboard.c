@@ -49,8 +49,8 @@ static int rinc_editing(uint8_t key, uint8_t mods) {
   else if (key == HID_KEY_TAB && (ctrl || alt)) k = 9;
   else if ((key == HID_KEY_ENTER || key == HID_KEY_KEYPAD_ENTER) && (ctrl || alt)) k = 13;
   else if (key == HID_KEY_BACKSPACE && (ctrl || alt)) k = 8;
-  else if (key >= HID_KEY_A && key <= HID_KEY_Z && ctrl && (shift || alt || key == HID_KEY_H || key == HID_KEY_I || key == HID_KEY_M))
-    k = 'a' + key - HID_KEY_A; /* (and Ctrl+H, I and M alone: a byte would be Backspace, Tab and Enter) */
+  else if (key >= HID_KEY_A && key <= HID_KEY_Z && ((ctrl && (shift || alt || key == HID_KEY_H || key == HID_KEY_I || key == HID_KEY_M)) || (alt && !ctrl)))
+    k = 'a' + key - HID_KEY_A; /* (and Ctrl+H, I and M alone: a byte would be Backspace, Tab and Enter; and Alt with a letter) */
   else if (key == HID_KEY_SPACE && ctrl) k = 32;
   else if (key == HID_KEY_SLASH && ctrl) k = '/';
   if (letter == 'Z') snprintf(seq, sizeof seq, "[Z");

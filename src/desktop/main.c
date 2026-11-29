@@ -460,6 +460,19 @@ static void rinc_sdlKeysHeld(const bool *k) {
    arrows, as keys too; and another player's buttons, p1 to p3 before the name: p1a, p2start): the
    buttons for frame i */
 static const char *rinc_holding;
+/* -click: the mouse's left button pressed for a frame at a place, in screen pixels: "100,50@10, 30,80@20"
+   (moved there in frame 10 and pressed, let go the frame after) */
+static const char *rinc_clicking;
+static void rinc_clicks(int frame) {
+  const char *s = rinc_clicking; int x, y, f, n, down = 0;
+  while (s && *s) {
+    while (*s == ' ' || *s == ',') s++;
+    if (!*s || sscanf(s, "%d,%d@%d%n", &x, &y, &f, &n) != 3) break;
+    s += n;
+    if (frame == f) { rinc_mouseMove((float)x, (float)y); down = 1; }
+  }
+  if (rinc_clicking) rinc_mouseButtons(down);
+}
 static uint16_t rinc_held(int frame) {
   static const char *names[14] = {"left", "right", "up", "down", "a", "b", "x", "y", "lb", "rb", "ls", "rs", "start", "back"};
   static const char *sticks[8] = {"lsleft", "lsright", "lsup", "lsdown", "rsleft", "rsright", "rsup", "rsdown"};
@@ -711,7 +724,7 @@ static uint16_t rinc_readPad(void) {
   return rinc_readOne(rinc_pads[0], rinc_axes);
 }
 
-static int rinc_ctrlText; /* (Ctrl+Space or Ctrl+/ just pressed: the space or / SDL may type with it isn't typed) */
+static int rinc_ctrlText; /* (Ctrl+Space or Ctrl+/, or Alt with a letter, just pressed: the space, / or letter SDL may type with it isn't typed) */
 /* editing keys, Tab, Enter, Backspace, Ctrl+letter and Ctrl+Space, with the modifiers held, for key() (typing
    arrives as text). (Enter and Backspace don't take Shift: it's too easily held while typing) */
 static void rinc_sdlKey(const SDL_KeyboardEvent *k) {
@@ -723,9 +736,9 @@ static void rinc_sdlKey(const SDL_KeyboardEvent *k) {
              c == SDLK_PAGEUP ? rinc_Key_pageUp : c == SDLK_PAGEDOWN ? rinc_Key_pageDown : c == SDLK_TAB ? 9 :
              c >= SDLK_F1 && c <= SDLK_F12 ? rinc_Key_f1 + (int)(c - SDLK_F1) : 0;
   if (c == SDLK_RETURN || c == SDLK_KP_ENTER || c == SDLK_BACKSPACE) { code = c == SDLK_BACKSPACE ? 8 : 13; shift = 0; }
-  if (!code && ctrl && !altGr && c >= SDLK_A && c <= SDLK_Z) code = 'a' + (int)(c - SDLK_A); /* (Ctrl with a letter: the letter, with Ctrl's bit) */
+  if (!code && (ctrl || alt) && !altGr && c >= SDLK_A && c <= SDLK_Z) code = 'a' + (int)(c - SDLK_A); /* (Ctrl or Alt with a letter: the letter, with its bit) */
   if (!code && ctrl && (c == SDLK_SPACE || c == SDLK_SLASH)) code = c == SDLK_SPACE ? 32 : '/'; /* (Ctrl+Space, Ctrl+/: 32 or 47 with Ctrl's bit; their text isn't typed) */
-  rinc_ctrlText = code == 32 || code == '/' ? code : 0;
+  rinc_ctrlText = code == 32 || code == '/' ? code : code >= 'a' && code <= 'z' && alt && !ctrl ? code : 0; /* (and Alt's letter, where SDL types it too) */
   if (code) rinc_textKey(code | rinc_textMods(shift, ctrl, alt));
 }
 
@@ -901,6 +914,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "-downloads") && i + 1 < argc) rinc_downloads = argv[++i]; /* (where the stick's zip goes, downloaded: for tests) */
     else if (!strcmp(argv[i], "-type") && i + 1 < argc) rinc_typing = argv[++i];
     else if (!strcmp(argv[i], "-hold") && i + 1 < argc) rinc_holding = argv[++i];
+    else if (!strcmp(argv[i], "-click") && i + 1 < argc) rinc_clicking = argv[++i];
     else if (!strcmp(argv[i], "-ctrl") && i + 1 < argc) rinc_ctrlFrames = atoi(argv[++i]);
     else if (!strcmp(argv[i], "-shift") && i + 1 < argc) rinc_shiftFrames = atoi(argv[++i]);
     else if (!strcmp(argv[i], "-turbo")) turbo = 1; /* (as fast as this computer goes, not the board) */
@@ -1019,6 +1033,7 @@ int main(int argc, char **argv) {
     for (i = 0; i < frames; i++) { /* a game, without a window: A held for the first frames (to start it) */
       rinc_buttons = i < 3 && !rinc_typing && !rinc_holding && rinc_lettersAsButtons() ? rinc_Button_a : 0; /* (not when typing: the typing is what drives it; nor a pointer app's, where A is Enter) */
       rinc_buttons |= rinc_held(i);
+      rinc_clicks(i);
       rinc_typeMore();
       if (rinc_sysFrames) { /* (-type's \s: the system key with its key, then let go) */
         int held = rinc_sysFrames-- == 2;
