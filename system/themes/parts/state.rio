@@ -12,10 +12,11 @@ messageColor := 0
 prompting := 0        # 0 none; 1 a name for a new one; 2 a new name for one of yours
 input: Blob[..20]
 
-say :: proc(s: String, c: Int)
+say :: proc(s: String, c: Int) # (a toast: c, its color, is the text's)
   message.clear()
   fine = message.pushAll(s)
   messageColor = c
+  ui.toast(message.asString())
 end
 remember :: proc()
   state: Blob[..4]
@@ -49,6 +50,7 @@ use :: proc(t: Int)
     message.clear()
     fine = message.print("Using ", titleName(t), ": apps started from now")
     messageColor = ink(R_OK)
+    ui.toast(message.asString())
   else
     say("Couldn't change the setting", ink(R_ERROR))
   end

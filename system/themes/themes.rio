@@ -3,8 +3,8 @@
 # A theme gives a color to each role the system apps draw with (pc.Role: the background, text, the
 # pick, code's keywords and strings...), so they all look alike, and changing it changes them all, from
 # the next app started. The list shows every theme, from every app and project (owner/themes/*.theme.rio),
-# with what the picked one looks like at the right. Enter uses it, E edits it, N makes a new one from
-# it, R renames one of yours and Delete deletes one. Rinc's own themes (/apps/rinc/themes, named
+# with what the picked one looks like at the right. Enter (or U) uses it, E edits it, N makes a new one
+# from it, A renames one of yours and D deletes one (each a button, on the ui library). Rinc's own themes (/apps/rinc/themes, named
 # rinc/slate and so on) and any installed app's are locked: editing one changes your copy of it, slate+,
 # in the save space (/save/rinc/themes/slate.theme.rio), made the first time; renaming that gives it
 # a name of its own, and deleting it leaves the original. Editing, Enter opens Colors to pick a role's
@@ -54,6 +54,8 @@ picoNames := [32]String{
   "brown black", "night blue", "plum", "teal", "rust", "dusk", "stone", "pale yellow",
   "crimson", "tangerine", "lime", "emerald", "royal blue", "mauve", "coral", "salmon",
 }
+
+import ui           # (its screens: the ui library's lists, buttons and fields)
 
 include "parts/found.rio"
 

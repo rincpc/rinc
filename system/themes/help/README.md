@@ -8,16 +8,18 @@ code is colored the same everywhere. A new theme shows in each app as it starts.
 ## Picking one
 
 The list has every theme, each with a few of its colors and its title, and the one picked shown at
-the right: a little of home, of code and of help's text. The one in use has a mark at its left.
+the right: a little of home, of code and of help's text. The one in use has a mark at its left. The
+buttons below do the rest; each has its letter, which works alone (or with Alt).
 
 | key | |
 |---|---|
 | Up and down | pick a theme |
-| Enter (or a click on the one picked) | use it |
+| Enter (or a click on the one picked), U | use it |
 | E | edit it |
-| N | a new theme, from this one: type its name |
-| R | rename one of yours (a copy gets a name of its own) |
-| Delete | delete one of yours (not the one in use); deleting a copy leaves the original |
+| N | a new theme, from this one: type its name, then Enter |
+| A | rename one of yours (a copy gets a name of its own) |
+| D | delete one of yours (not the one in use), once you've said yes; deleting a copy leaves the original |
+| Tab | from the list to the buttons, and back |
 
 ## Editing one
 
@@ -26,9 +28,9 @@ Each role, with its color and its number, and the theme at the right as it chang
 | key | |
 |---|---|
 | Up and down | pick a role |
-| Enter (or a click on the role picked) | Colors, to pick its color |
+| Enter (or a click on the role picked), C | Colors, to pick its color |
 | Left and right | the color before or after |
-| Esc | back to the list |
+| Esc, B | back to the list |
 
 Each change is saved as it's made. Rinc's own themes, and any installed app's, are locked: editing one
 changes your copy of it instead, made the first time, and shown with a `+` after its title (Slate+)

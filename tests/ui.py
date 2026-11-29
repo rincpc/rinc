@@ -55,8 +55,10 @@ cases = [
   ('a controller: the d-pad and A', ['-hold', 'down 3-3, right 6-6, right 9-9, down 12-12, down 15-15, down 18-18, a 21-21'],
    [' 7 1 true 1']),
   ('a click: the check, then Reset', ['-type', RIGHT + W + RIGHT, '-click', '64,63@10, 240,76@20'], [' 5 1 false 0']),
+  ('typed at once: each key where focus is as it comes (after the Tab, not the field)', ['-type', 'Ann' + B + 'tq'], ['key 113', 'Ann 5 1 true 0']),
+  ('a plain letter, no field focused: its widget, as with Alt', ['-type', B + 't' + W + 's'], [' 5 1 true 1']),
   ('&& an & shown, the letter after it its own', ['-type', alt('e')], ['pepper', ' 5 1 true 0']),
-  ('Esc to the app, and the keys the ui left', ['-type', '\\t' + W + 'q\\e'], ['back', 'key 113', ' 5 1 true 0']),
+  ('Esc to the app, and the keys the ui left', ['-type', '\\t' + W + 'q\\e'], ['key 113', 'back', ' 5 1 true 0']),
 ]
 # step 2's: pages (tabs), a list, a question, a toast, a command
 pages = os.path.join(work, 'pages.rio')
@@ -105,6 +107,12 @@ pageCases = [
   ('LB and RB: the pages', ['-hold', 'rb 3-3'], ['1 0 0 0 -1']),
   ("a page's Alt letter", ['-type', alt('o')], ['1 0 0 0 -1']),
 ]
+dup = os.path.join(work, 'dup.rio') # (two widgets with one letter: said in the log, once)
+with open(dup, 'w', newline='\n') as f:
+  f.write('import ui\ndraw* :: proc()\n  ui.begin()\n  _ = ui.button("&Go")\n  _ = ui.button("&Get")\n  ui.done()\nend\n')
+r = subprocess.run([rinc, dup, '-frames', '5'], capture_output=True, text=True, timeout=60)
+cases.append(('a letter two widgets have: said once', None, ['ui: two widgets with the letter Get (Alt and its letter, or the letter alone, reach the first)'],
+              [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
 for name, args, want in pageCases:
   r = subprocess.run([rinc, pages, '-frames', '41'] + args, capture_output=True, text=True, timeout=60)
   got = [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]

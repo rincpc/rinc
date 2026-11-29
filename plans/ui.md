@@ -176,7 +176,15 @@ toast, command (its key typed anywhere, its keys in the hints). The demo has the
 them. Then (2026-11-28): Alt letters on the pages; || an | in a list of names (as && an &); Left and Right
 reaching a field (its cursor: the editing keys pc.Field has, Shift selecting, Ctrl by words); a list's
 scroll shown, a thin bar at its right; the command list showing an app's labels without their & (&&: &).
-Next: step 3, Themes moved onto it (the user's pick).
+Step 3 (2026-11-29): Themes moved onto it: its list (each theme's swatch drawn in its row: ui.item's
+indent, ui.last), its preview (ui.space), buttons for what were keys (each letter still works alone),
+Delete asking first (ui.ask), names typed in a field (ui.entered), messages as toasts; its colors its own
+theme's (ui.style), so a theme used shows at once. Its code 14 KB to 24 KB (the library's), data +1.3 KB;
+on the board it draws in 3.2 ms a frame. And from it, in the library: a plain letter is its widget's,
+with no field focused (as a Windows dialog has it); keys in order, a focus change at a time (keys after
+one wait a frame, so a paste or quick typing lands where focus is as each comes); keys typed as a screen
+changes kept for the next; a letter two widgets share said in the log, once.
+Next: more apps, as plans/consistency.md ranks them; and the later ideas below.
 
 Later (the user, 2026-11-28; to weigh):
 - A list picking many: Shift for a range, Ctrl (Ctrl+Space, Ctrl+click) toggling one, the app's own Bools
