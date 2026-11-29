@@ -21,7 +21,7 @@ here :: proc() -> String
   return path[0..<path.len()].asString()
 end
 
-say :: proc(s: String, color: Int)
+say :: proc(s: String, color: Int) # (shown as a toast, once the frame's done saying it: draw*)
   message.clear()
   ok := message.pushAll(s)
   messageColor = color

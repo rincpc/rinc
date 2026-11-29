@@ -14,8 +14,7 @@
 # Called with "save", it picks where to save: a name typed, in the folder shown (Enter on a file takes
 # its name), and Enter gives that path back.
 
-ROWS :: 17
-TOP :: 22             # the list's first row, 11 pixels each
+ROWS :: 15            # the list's rows (ui.list's)
 MOST :: 160           # entries in a folder
 
 path: Blob[..96]      # the folder shown
@@ -27,6 +26,7 @@ size: [MOST]Int       # a file's bytes (-1: not known)
 none: Blob[1]         # (pc.fileRead's room, none of it, to have just a file's size)
 count := 0
 shown: [MOST]Int      # what's listed: each one's number
+rowMarks: [MOST]Bool  # (what's selected, by row: the ui list's, kept by entry in marked)
 nshown := 0
 filter: Blob[..24]
 pick := 0

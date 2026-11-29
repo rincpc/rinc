@@ -193,12 +193,17 @@ wrapped, each line's color (ui.view's wrap and colors: its 8 KB of rows gone). I
 ui.placeAt, ui.hint, ui.pending, Tab with nowhere to go the app's, keys after a menu's or question's
 answer kept for the next screen, a frame's keys read only as far as there's room (the rest wait in
 Rinc's queue).
-Next: Help (its own text view, Markdown: step 4), the console, Edit; Files' list onto ui.list once it
-picks many; and the later ideas below.
+Files' list (2026-11-29): ui.list picks many now (marks, the app's, a Bool a row; Shift, Ctrl, Ctrl+Space,
+Ctrl+A, a controller's X), and Files' list is it, with its find (appKeys: Space and Delete always Files'),
+its scroll bar, its hints. In the ui from it: ui.modal, ui.rowAt, the select color; a frame's keys read
+from Rinc's queue only up to the first that may change something (the rest left there, so the command
+list, opened on one, gets what follows), and Rinc's queue asked each frame (so it isn't dropped); a
+menu or a question takes the first of its letters typed, the rest the next screen's; after an answer,
+the widgets under it answer at once. An Alt letter (or a letter alone) presses a button only: a check, a
+choice, a value, focused (the user, 2026-11-29).
+Next: Help (its own text view, Markdown: step 4), the console, Edit; and the later ideas below.
 
 Later (the user, 2026-11-28; to weigh):
-- A list picking many: Shift for a range, Ctrl (Ctrl+Space, Ctrl+click) toggling one, the app's own Bools
-  (or bits) its picks.
 - Little icons on labels, and an app's own drawing beside a widget: maybe ui.last(), the box the last
   widget took, for the app to draw in or beside.
 - A list's colors: its background, a row's own color.

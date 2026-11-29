@@ -161,8 +161,9 @@ if not 0 < len(left) < 61: fail('a long delete, a piece a frame: %d of 61 left a
 run(files, '-data', d, '-stick', stick, '-frames', '400', '-type', DELETE)
 if os.path.exists(os.path.join(stick, 'many')): fail('a long delete, all of it: %s left' % os.listdir(os.path.join(stick, 'many')))
 # a job says so at once: after only a few frames (nothing copied yet, still looking), it's begun, its box
-# up (the log says so as the box does)
-code, out = run(files, '-data', os.path.join(work, 'long-all'), '-stick', stick, '-frames', '3', '-type', COPY, '-board')
+# up (the log says so as the box does). (12: the keys typed first, a frame each that may change what's on
+# the screen, as the ui library takes them)
+code, out = run(files, '-data', os.path.join(work, 'long-all'), '-stick', stick, '-frames', '12', '-type', COPY, '-board')
 if 'files: copying 1 to /stick' not in out: fail('a paste, said at once: ' + out)
 # a plan as long as it needs to be (in Files' cache, not its memory): a folder of 400 files, each copied
 d = os.path.join(work, 'long-400')

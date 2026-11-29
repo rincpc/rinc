@@ -56,6 +56,7 @@ cases = [
    [' 7 1 true 1']),
   ('a click: the check, then Reset', ['-type', RIGHT + W + RIGHT, '-click', '64,63@10, 240,76@20'], [' 5 1 false 0']),
   ('typed at once: each key where focus is as it comes (after the Tab, not the field)', ['-type', 'Ann' + B + 'tq'], ['key 113', 'Ann 5 1 true 0']),
+  ("a check's or a choice's letter: focused, not changed; Space then", ['-type', alt('m') + W + alt('p') + W + RIGHT + W + alt('m') + W + ' '], [' 5 2 false 0']),
   ('a plain letter, no field focused: its widget, as with Alt', ['-type', B + 't' + W + 's'], [' 5 1 true 1']),
   ('&& an & shown, the letter after it its own', ['-type', alt('e')], ['pepper', ' 5 1 true 0']),
   ('Esc to the app, and the keys the ui left', ['-type', '\\t' + W + 'q\\e'], ['key 113', 'back', ' 5 1 true 0']),
@@ -166,6 +167,16 @@ with open(wrapped, 'w', newline='\n') as f:
   f.write('import ui\nlong: Blob[..256]\nfor i in 0..<200 do _ = long.push(\'a\' + i % 26)\ntop := 0\nframe := 0\ndraw* :: proc()\n  frame += 1\n  ui.begin()\n  ui.view("", long.asString(), &top, 2, true)\n  ui.done()\n  if frame == 20 do log("top", top)\nend\n')
 r = subprocess.run([rinc, wrapped, '-frames', '21', '-type', B + 'f' + B + 'x1b[F'], capture_output=True, text=True, timeout=60)
 cases.append(('text wrapped: its rows, End to the last of them', None, ['top 2'], [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
+many = os.path.join(work, 'many.rio') # (a list picking many: a mark a row, the app's)
+with open(many, 'w', newline='\n') as f:
+  f.write('import ui\npick := 0\nmarks: [6]Bool\nframe := 0\ndraw* :: proc()\n  frame += 1\n  ui.begin()\n  r := ui.list("", &pick, 6, 6, marks[0..<6])\n  for i in r.x..<r.y do ui.item("row")\n  ui.done()\n  if frame == 30\n    out: Blob[..16]\n    for i in 0..<6\n      if marks[i] do _ = out.push(\'0\' + i)\n    end\n    log(pick, out.asString())\n  end\nend\n')
+SHIFT_DOWN, CTRL_SPACE, CTRL_A = B + 'x1b[1;2B', B + 'x1b[27;5;32~', B + 'x1b[27;5;97~'
+for name, keys, want in [('many: a move picks one; Shift+Down, a run from the anchor', B + 'x1b[B' + W + SHIFT_DOWN + W + SHIFT_DOWN, ['3 123']),
+                         ('many: Ctrl+Space adds the pick, a plain move picks it alone again', B + 'x1b[B' + W + B + 'x1b[1;5B' + W + B + 'x1b[1;5B' + W + CTRL_SPACE, ['3 13']),
+                         ('many: Ctrl+A, all of them; a move, the pick alone', CTRL_A + W + B + 'x1b[B', ['1 1']),
+                         ('many: Ctrl+A', CTRL_A, ['0 012345'])]:
+  r = subprocess.run([rinc, many, '-frames', '31', '-type', keys], capture_output=True, text=True, timeout=60)
+  cases.append((name, None, want, [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
 for name, args, want in pageCases:
   r = subprocess.run([rinc, pages, '-frames', '41'] + args, capture_output=True, text=True, timeout=60)
   got = [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]

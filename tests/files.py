@@ -123,7 +123,7 @@ check(get('save/edit/song2.jpg') == 'tune', 'F2, End, Backspace: the extension e
 # a controller (Files is a pointer app): X selects the one picked, or not; the left trigger held is Shift,
 # so the d-pad selects a run
 for name in ('p1', 'p2', 'p3'): put('save/pad/' + name, name)
-typing('save\\npad\\n' + DOWN + '\\w' + '\\f' * 6 + CTRL_X + ALT_UP + 'dest\\n' + CTRL_V, extra=['-hold', 'lt 1-12, down 3-4']) # (\f: a frame passes)
+typing('save\\npad\\n' + DOWN + '\\w' + '\\f' * 20 + CTRL_X + ALT_UP + 'dest\\n' + CTRL_V, extra=['-hold', 'lt 1-30, down 14-15']) # (\f: a frame passes; the d-pad held once the folder's open and its first picked)
 check(there('save/dest/p1') and there('save/dest/p2') and not there('save/dest/p3'), 'the left trigger and the d-pad: a run selected')
 # deleting a folder: all of it, folders in folders too, its name typed; and among several selected
 put('save/tree/top', '1'); put('save/tree/a/mid', '2'); put('save/tree/a/b/deep', '3')

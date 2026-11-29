@@ -793,8 +793,15 @@ end
   room before its words (`ui.item(s, indent)`). `ui.placeAt` puts the next widget where the app says,
   `ui.hint` sets the hints' words for a screen, `ui.entered` says Enter was pressed in a field, and
   `ui.pending` gives an app that reads keys itself the ones the ui kept (typed after a question's answer).
-  A letter alone, with no field focused, is its widget's (as in a Windows dialog); keys go in order, a
-  focus change at a time; Tab with nowhere else to go is the app's.
+  A list can pick many (`ui.list(label, &pick, count, rows, marks)`, a Bool a row, the app's), as
+  Windows' Explorer does: a move picks one, Shift a run from the anchor, Ctrl moves alone, Ctrl+Space
+  (Ctrl+click, a controller's X) adds one or takes it away, Ctrl+A all; `ui.item` shows a row picked
+  (`marked`) and in a color of the app's, and `ui.rowAt` says which row is at a point (a right click's).
+  `ui.modal()` says a menu or a question is shown this frame (opened after the last frame's widgets): the
+  widgets before it answer to nothing. A letter alone, with no field focused, is its widget's (as in a
+  Windows dialog), a button pressed, the rest focused; keys go in order, a focus change at a time (the
+  rest wait in Rinc's queue, for whatever's next: the command list, say); Tab with nowhere else to go is
+  the app's.
 
 ```rio fragment
 import ui

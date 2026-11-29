@@ -92,74 +92,48 @@ jobDraw :: proc()
   end
 end
 
+# the folder's entries: a find above them (or, saving, the name), many picked (Shift, Ctrl), each drawn
 drawList :: proc()
-  for row in 0..<min(nshown - top, ROWS)
-    i := top + row
+  if saving
+    _ = ui.find("&Save as", saveName)
+  case ui.find("&Find", filter, true) # (Space: the menu; names have no spaces)
+    narrow()
+  end
+  for i in 0..<nshown do rowMarks[i] = marked[shown[i]]
+  marks := rowMarks[0..<nshown]
+  if picking do marks = rowMarks[0..<0] # (one at a time, picking)
+  r := ui.list("", &pick, nshown, ROWS, marks)
+  for i in 0..<nshown do setMark(shown[i], rowMarks[i])
+  for i in r.x..<r.y
     k := shown[i]
-    y := TOP + row * 11
-    if marked[k] # (selected: the one picked brighter; picked alone, a frame)
-      color := selectColor
-      if i == pick
-        color = pickColor
-      end
-      pc.rect({2, y - 2}, {316, 11}, color)
-    case i == pick
-      pc.rect({2, y - 2}, {316, 1}, pickColor)
-      pc.rect({2, y + 8}, {316, 1}, pickColor)
-      pc.rect({2, y - 2}, {1, 11}, pickColor)
-      pc.rect({317, y - 2}, {1, 11}, pickColor)
-    end
-    if isActive(k) # (the active app: a mark at its left)
-      pc.rect({0, y - 1}, {2, 9}, accentColor)
+    color := softColor
+    if kind[k] == FOLDER and inProjects()
+      color = headingColor
+    case kind[k] == FOLDER
+      color = textColor
     end
     if kind[k] == UP
-      pc.print("..", {6, y}, softColor)
-    case kind[k] == FOLDER
-      color := textColor
-      if inProjects()
-        color = headingColor
-      end
-      pc.print(nameOf(k), {6, y}, color)
-      pc.print("/", {6 + nameLen[k] * 6, y}, dimColor)
+      ui.item("..", 0, false, softColor)
     else
-      pc.print(nameOf(k), {6, y}, softColor)
-      if size[k] >= 0 # (its size, at the right)
-        s := sizeOf(size[k])
-        pc.print(s, {314 - s.len() * 6, y}, dimColor)
-      end
+      ui.item(nameOf(k), 0, marked[k], color)
+    end
+    b := ui.last()
+    if isActive(k) do pc.rect(b.pos + {-1, 2}, {2, 8}, accentColor) # (the active app: a mark at its left)
+    if kind[k] == FOLDER do pc.print("/", b.pos + {5 + nameLen[k] * 6, 2}, dimColor)
+    if kind[k] == FILE and size[k] >= 0 # (its size, at the right)
+      t := sizeOf(size[k])
+      pc.print(t, b.pos + {b.size.x - 4 - t.len() * 6, 2}, dimColor)
     end
   end
   if nshown <= 1 and filter.len() == 0 and (count == 0 or kind[0] == UP)
-    pc.print("(empty)", {6, TOP + 11 * nshown}, dimColor)
+    b := ui.last()
+    pc.print("(empty)", {b.pos.x + 5, b.pos.y + 2 + nshown * 12}, dimColor)
   end
-  if filter.len() > 0
-    pc.print(filter[0..<filter.len()].asString(), {316 - filter.len() * 6, 2}, accentColor)
-  end
-end
-
-drawBottom :: proc()
-  pc.rect({0, 216}, {320, 24}, barColor)
-  if message.len() > 0
-    pc.print(message[0..<message.len()].asString(), {3, 219}, messageColor)
-  end
-  if mode == VIEW
-    pc.print("Esc back  Page Up/Down", {3, 230}, faintColor)
-    if viewAll > viewLen
-      pc.print("(its start)", {3 + 23 * 6, 230}, dimColor)
-    end
-  case saving
-    pc.print("Save as: ", {3, 219}, accentColor)
-    saveField.draw({3 + 9 * 6, 219}, 43, textColor, selectColor, accentColor)
-    pc.print("Type a name, Enter save  Esc no", {3, 230}, faintColor)
-  case picking
-    pc.print("Enter pick  Backspace up  Esc none", {3, 230}, faintColor)
-  else
-    if markCount > 1 # (several selected: how many, and what's done with them)
-      t: Blob[..53]
-      _ = t.print(markCount, " selected  ^X cut  ^C copy  Del delete")
-      pc.print(t[0..<t.len()].asString(), {3, 230}, faintColor)
+  if ui.chosen()
+    if saving and saveName.len() > 0
+      saveDone()
     else
-      pc.print("Enter open  Space more  ^N project  ^Shift+N folder", {3, 230}, faintColor)
+      enter(picked())
     end
   end
 end
@@ -168,10 +142,8 @@ end
 menuText: Blob[..200]
 asked: Blob[..48]
 drawUi :: proc()
-  ui.begin()
   if mode == VIEW
-    _ = ui.space(5)
-    ui.view("", view[0..<viewLen].asString(), &viewTop, 16)
+    ui.view("", view[0..<viewLen].asString(), &viewTop, ROWS + 1)
   case mode == MENU # (what can be done, each with its letter; what can't be here, dim)
     menuText.clear()
     for i in 0..<itemCount
@@ -218,40 +190,77 @@ drawUi :: proc()
     if r == 0 do promptDone()
     if r == 1 do mode = NONE
   end
-  ui.done()
-  if mode == VIEW and ui.back() do mode = NONE
-  for
-    k := ui.key()
-    if k < 0 do break
-    if mode == VIEW and k == pc.BACKSPACE do mode = NONE
-    if mode == OPEN_WITH and k == pc.ENTER | pc.CTRL do openWith(ui.menuItem(), true) # (and always, for its kind)
-  end
-  ui.hints()
 end
 
+# the hints' words: Files' own, for its list
+hintWords: Blob[..64]
+clickedSecond := false
+toasted: Blob[..53]   # (the toast's words, kept while it shows)
 draw* :: proc()
   pc.cls(backColor)
-  pc.rect({0, 0}, {320, 11}, barColor)
   title := "Files"
   if saving
     title = "Save where"
   case picking
     title = "Pick a file"
   end
-  pc.print(title, {3, 2}, accentColor)
+  ui.begin()
+  if mode == MENU or mode == OPEN_WITH or prompting() do ui.modal() # (one's up: the list and find under it answer to nothing)
+  ui.title(title)
   p := here()
-  if mode == VIEW
-    p = pathTo(nameOf(target))
-  end
-  room := 52 - title.len() - 1 - filter.len()
-  if p.len() > room # (its end, if it's long)
-    p = p[p.len() - room..<p.len()]
-  end
-  pc.print(p, {3 + (title.len() + 1) * 6, 2}, softColor)
+  if mode == VIEW do p = pathTo(nameOf(target))
+  room := 50 - title.len()
+  if p.len() > room do p = p[p.len() - room..<p.len()] # (its end, if it's long)
+  b := ui.last()
+  pc.print(p, b.pos + {(title.len() + 1) * 6, 1}, softColor)
   if mode != VIEW do drawList()
-  drawBottom()
   if mode != NONE and not jobOn() do drawUi()
-  if jobOn()
-    jobDraw()
+  ui.done()
+  if ui.back() # (Esc, B: what's open closes; several selected, just the pick; else back)
+    if mode != NONE
+      mode = NONE
+    case markCount > 1
+      selectOnly(pick)
+    else
+      back()
+    end
   end
+  for
+    k := ui.key()
+    if k < 0 do break
+    if mode == VIEW and k == pc.BACKSPACE do mode = NONE
+    if mode == OPEN_WITH and k == pc.ENTER | pc.CTRL do openWith(ui.menuItem(), true) # (and always, for its kind)
+    if mode == NONE and not gone and not jobOn() do listKey(k)
+  end
+  ps := pc.pointerState() # (the secondary button on a row: the menu, on it, or on what's selected if it's among them)
+  if ps.secondary and not clickedSecond and mode == NONE and not picking
+    r := ui.rowAt(ps.at)
+    if r >= 0
+      if not marked[shown[r]] do selectOnly(r)
+      pick = r
+      openMenu()
+    end
+  end
+  clickedSecond = ps.secondary
+  if message.len() > 0 # (what's said, all of it: a toast)
+    toasted.clear()
+    _ = toasted.pushAll(message[0..<message.len()].asString())
+    ui.toast(toasted.asString())
+    message.clear()
+  end
+  hintWords.clear()
+  if mode == NONE
+    if saving
+      _ = hintWords.print("Type a name   Enter save   Esc none")
+    case picking
+      _ = hintWords.print("Enter pick   Backspace up   Esc none")
+    case markCount > 1
+      _ = hintWords.print(markCount, " selected   ^X cut  ^C copy  Del delete")
+    else
+      _ = hintWords.print("Enter open   Space more   ^N project   ^Shift+N folder")
+    end
+    ui.hint(hintWords.asString())
+  end
+  ui.hints()
+  if jobOn() do jobDraw()
 end

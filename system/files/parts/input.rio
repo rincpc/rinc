@@ -85,27 +85,35 @@ saveKey :: proc(c: Int) -> Bool
   return true
 end
 
+# Enter, saving, with a name typed (the find's: the name, or a path): its path back
+saveDone :: proc()
+  named := saveName[0..<saveName.len()].asString()
+  slash := false
+  for ch in named
+    slash = slash or ch == '/'
+  end
+  if slash
+    p := typedPath(named)
+    if p.len() > 0
+      finish(p)
+    end
+  case not validName(named, true)
+    say("A name is letters, digits, _, - and .", errorColor)
+  case not inWritable(here())
+    say("Can't save here: only in Rinc's folders, or on the stick", errorColor)
+  else
+    finish(pathTo(saveName[0..<saveName.len()].asString()))
+  end
+end
+
+# a key the list, its find and the ui left: Files' own
 listKey :: proc(c: Int)
   k := pc.keyBase(c)
-  if saving and saveKey(c)
-    return
-  end
-  switch # (the arrows are buttons too: they're handled as buttons, below)
+  switch
   case c >= ACT and c < ACT + LABELS.len() # (one of the menu's, from the command list)
     actOn(c - ACT)
   case c == 'p' | pc.CTRL | pc.SHIFT # Ctrl+Shift+P: every command, the system's list
     pc.showCommands()
-  case k == pc.ESC
-    if markCount > 1 # (several selected: just the one picked)
-      selectOnly(pick)
-    else
-      back()
-    end
-  case c == ' ' | pc.CTRL and not picking # Ctrl+Space: the one picked, selected or not
-    setMark(picked(), not marked[max(picked(), 0)])
-    anchor = pick
-  case c == 'a' | pc.CTRL and not picking # Ctrl+A
-    selectAll()
   case c == 'x' | pc.CTRL # Ctrl+X, Ctrl+C, Ctrl+V
     take(true)
   case c == 'c' | pc.CTRL
@@ -121,8 +129,6 @@ listKey :: proc(c: Int)
     else
       actOn(DELETE_IT)
     end
-  case c == pc.ENTER
-    enter(picked())
   case c == ' ' and not picking
     openMenu()
   case c == 'n' | pc.CTRL | pc.SHIFT # Ctrl+Shift+N: a new folder, here
@@ -130,69 +136,14 @@ listKey :: proc(c: Int)
   case c == 'n' | pc.CTRL # Ctrl+N
     startPrompt(NEW)
   case k == pc.BACKSPACE
-    if filter.len() > 0
-      _ = filter.pop()
-      narrow()
-    else
-      goUp()
-    end
+    goUp()
   case c == pc.UP | pc.ALT # Alt+Up
     goUp()
-  case k == pc.PAGE_UP
-    moveSel(-(ROWS - 1), c & (pc.SHIFT | pc.CTRL))
-  case k == pc.PAGE_DOWN
-    moveSel(ROWS - 1, c & (pc.SHIFT | pc.CTRL))
-  case k == pc.HOME
-    moveSel(-nshown, c & (pc.SHIFT | pc.CTRL))
-  case k == pc.END
-    moveSel(nshown, c & (pc.SHIFT | pc.CTRL))
-  case c > 32 and c < 127 and filter.len() < 24
-    ok := filter.push(c)
-    narrow()
-    reveal()
   end
 end
 
-# an arrow typed but not held as a button (a terminal's, say): the buttons, below, take the rest
-typedArrow :: proc(c: Int) -> Int
-  if c & ~pc.MODS == pc.UP and c & pc.ALT == 0 and pc.btn(.up) == 0
-    return -1
-  end
-  if c & ~pc.MODS == pc.DOWN and c & pc.ALT == 0 and pc.btn(.down) == 0
-    return 1
-  end
-  return 0
-end
-
-key :: proc(c: Int) # (the list's: the menu, Open with, what's asked and the text viewed are the ui's, in draw)
-  if typedArrow(c) != 0
-    moveSel(typedArrow(c), c & (pc.SHIFT | pc.CTRL))
-    return
-  end
-  listKey(c)
-end
-
-# the row at a point on the screen (-1: none), and the menu's item (-1: none)
-rowAt :: proc(px: Int, py: Int) -> Int
-  row := (py - TOP + 2) / 11
-  if py < TOP - 2 or px < 2 or px >= 318 or row >= min(nshown - top, ROWS)
-    return -1
-  end
-  return top + row
-end
-# the next key: what the ui kept (typed after a question's answer), then what's typed
-nextKey :: proc() -> Int
-  c := ui.pending()
-  if c < 0 do c = pc.key()
-  return c
-end
-
-held := 0
-repeat := 0
-clicked := 0
-wasShown := 0
 pc.pointer(pc.Pointer.ui)
-update* :: proc()
+update* :: proc() # (the list, its keys and the pointer: the ui's, in draw)
   if jobOn() # (a copy, a move or a delete: its box up; Esc stops it, nothing else typed counts meanwhile)
     k := pc.key()
     for k >= 0
@@ -205,79 +156,6 @@ update* :: proc()
     end
     return
   end
-  if mode != NONE # (a menu, Open with, a question or the text viewed: the ui's, in draw)
-    return
-  end
-  c := nextKey()
-  for c >= 0
-    message.clear()
-    key(c)
-    c = -1
-    if not gone and not jobOn() and mode == NONE # (gone back to its caller: the rest typed is its; a job begun: the rest is its box's, Esc to stop it; a menu or a question: the ui's)
-      c = nextKey()
-    end
-  end
-  # up and down: the arrows and the d-pad, as buttons (a step a press, then more while it's held); Y the
-  # menu (a controller's A and B are Enter and Esc, as keys)
-  bits := pc.btn(.up) + pc.btn(.down) * 2 + pc.btn(.y) * 4 + pc.btn(.x) * 8
-  pressed := bits & ~held
-  step := 0
-  if bits & 3 != held & 3
-    repeat = 15
-    step = (bits & 2) / 2 - (bits & 1)
-  case bits & 3 != 0
-    repeat -= 1
-    if repeat == 0
-      repeat = 4
-      step = (bits & 2) / 2 - (bits & 1)
-    end
-  end
-  held = bits
-  if step != 0
-    mods := max(pc.modsHeld(), 0) & (pc.SHIFT | pc.CTRL) # (Shift and Ctrl held: as with the arrows typed)
-    moveSel(step, mods)
-  end
-  if pressed & 4 != 0 and mode == NONE and not picking
-    openMenu()
-  end
-  if pressed & 8 != 0 and mode == NONE and not picking # (X: the one picked, selected or not, as Ctrl+Space)
-    setMark(picked(), not marked[max(picked(), 0)])
-    anchor = pick
-  end
-  # the pointer: a click picks, and a click on the one picked opens it (as Enter does, with the pointer
-  # hidden); the secondary button shows the menu; in the menu, a click does that, outside it closes it
-  ps := pc.pointerState()
-  click := ps.primary.toInt() + ps.secondary.toInt() * 2
-  if click & ~clicked != 0
-    px := ps.at.x
-    py := ps.at.y
-    if mode == NONE
-      r := rowAt(px, py)
-      mods := max(pc.modsHeld(), 0) & (pc.SHIFT | pc.CTRL)
-      if r >= 0
-        if click & 2 != 0 and not picking # (the menu: on what's selected, if it's among them)
-          if not marked[shown[r]]
-            clickRow(r, 0)
-          end
-          pick = r
-          openMenu()
-        case mods != 0 and not picking
-          clickRow(r, mods)
-        case r == pick and markCount <= 1
-          enter(picked())
-        else
-          clickRow(r, 0)
-        end
-      case click & 1 != 0 and wasShown == 0
-        enter(picked())
-      end
-    end
-  end
-  clicked = click
-  wasShown = ps.shown.toInt()
-  s := ps.scrolled.y
-  if s != 0 and mode == NONE
-    move(-s * 2)
-  end
+  if pc.btnp(.y) == 1 and mode == NONE and not picking do openMenu() # (Y: the menu)
   keepView()
 end
