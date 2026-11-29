@@ -121,13 +121,16 @@ int main(void) {
     rinc_textKey(rinc_Key_left);
     rinc_systemKey(0, 1, 0, 0); rinc_systemKey(0, 0, 0, 0); /* (Shift unlocked) */
     rinc_systemKey(0, 2, 0, 0); rinc_systemKey(0, 0, 0, 0); /* (Ctrl unlocked) */
+    rinc_systemKey(0, 4, 0, 0); rinc_systemKey(0, 0, 0, 0); rinc_systemKey(0, 4, 0, 0); rinc_systemKey(0, 0, 0, 0); /* (Alt locked: d, 'd' with Alt) */
+    rinc_textPush('d');
+    rinc_systemKey(0, 4, 0, 0); rinc_systemKey(0, 0, 0, 0); /* (Alt unlocked) */
     rinc_systemKey(0, 1, 1, 0); rinc_systemKey(0, 0, 0, 0); rinc_systemKey(0, 1, 0, 0); rinc_systemKey(0, 0, 0, 0); /* (a capital typed: no lock) */
     rinc_textPush('c');
     for (f = 0; f < 60; f++) rinc_systemKey(0, 0, 0, 0);
     if (rio_run(&vm)) { printf("FAIL: %s\n", rio_error(&vm)); return 1; }
     for (p = out; *p; p++) if (*p == '\r') memmove((char *)p, p + 1, strlen(p));
-    { char lockedWant[64]; /* (Shift locked, a: A; Shift and Ctrl locked, b: 'b' with both, and left with both; then c, as typed) */
-      snprintf(lockedWant, sizeof lockedWant, "65\n%d\n%d\n99\n", 'b' | rinc_Mod_ctrl | rinc_Mod_shift, (int)rinc_Key_left | rinc_Mod_ctrl | rinc_Mod_shift);
+    { char lockedWant[96]; /* (Shift locked, a: A; Shift and Ctrl locked, b: 'b' with both, and left with both; Alt locked, d: 'd' with Alt; then c, as typed) */
+      snprintf(lockedWant, sizeof lockedWant, "65\n%d\n%d\n%d\n99\n", 'b' | rinc_Mod_ctrl | rinc_Mod_shift, (int)rinc_Key_left | rinc_Mod_ctrl | rinc_Mod_shift, 'd' | rinc_Mod_alt);
       if (strcmp(out, lockedWant)) { printf("FAIL: locked keys gave\n%swanted\n%s", out, lockedWant); return 1; } }
     if (rinc_overlayOn) { printf("FAIL: the overlay stays with no locks\n"); return 1; }
   }

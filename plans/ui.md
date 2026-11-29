@@ -165,8 +165,15 @@ Step 1 (2026-11-28): library/ui.rio: begin and done (end is Rio's), title, text,
 order of the calls, the keyboard, Alt letters (Alt with a letter now reaches apps on every Rinc as
 's' | pc.ALT, as Ctrl's does), a controller and the pointer; the focus highlight sliding. apps/uidemo.rio;
 tests/ui.py (and rinc -click, for a test's clicks). Its cost, against an empty app: about 8 KB of code and
-1.3 KB of data (the demo's own values in it); on the board, the demo draws in 1.3 ms a frame. Next:
-step 2 (list, tabs, ask, toast, command).
+1.3 KB of data (the demo's own values in it); on the board, the demo draws in 1.3 ms a frame.
+
+Rinc's font whole by default (the user, 2026-11-28: full height, less between rows): rows 12 high, a pixel
+apart, the same room as before, accents fitting. (pc.Field takes ASCII alone, typed: a text field past it
+is to do.)
+
+Step 2 (2026-11-28): tabs, list and item (chosen), ask (the widgets under it answering to nothing),
+toast, command (its key typed anywhere, its keys in the hints). The demo has them; tests/ui.py drives
+them. Next: step 3, an app moved onto it (Themes or Colors).
 
 ## What was to choose
 

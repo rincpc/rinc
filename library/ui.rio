@@ -21,13 +21,13 @@
 #
 # Keys: Tab and Shift+Tab, or Up and Down (the d-pad's), go from widget to widget, in the order of the calls;
 # Left and Right change a value; Enter (A) presses; Esc (B) is the app's, ui.back(). "&Save": Alt+S presses it
-# (its letter underlined while Alt's held). A click focuses and presses. "Delete##2": shown as "Delete", the
+# (its letter underlined while Alt's held; "Salt && Pepper": && shows an &). A click focuses and presses. "Delete##2": shown as "Delete", the
 # rest telling it from another "Delete". The keys the ui didn't use this frame: ui.key(), as pc.key().
 
 # how it looks: the theme's colors and Rinc's font unless an app sets its own (rarely: a game's menu)
 Style* :: struct
   margin: Int     # around it all (0: 6)
-  gap: Int        # between widgets (0: 2)
+  gap: Int        # between widgets (0: 1)
   own: Bool       # these colors, not the theme's
   text: Int
   dim: Int
@@ -37,7 +37,12 @@ Style* :: struct
 end
 style*: Style
 
-LINE :: 11 # a widget's height: Rinc's font, a pixel above and below
+LINE :: 12 # a widget's height: Rinc's font whole (its top rows room for accents: É, Ñ), its line's 12
+full := pc.Text{font = {line = LINE}} # (how it's printed: whole, not compact)
+
+# s printed, whole (and its size so)
+ink :: proc(s: String, pos: [2]Int, color: Int) do pc.print(s, pos, color, full)
+measure :: proc(s: String) -> Int do return pc.textSize(s, full).x
 
 # ---------------------------------------------------------------- what's kept
 
@@ -59,13 +64,22 @@ shownAt: [2]Float # the focus highlight, where it's drawn (sliding to where it i
 shownSize: [2]Float
 aimAt: [2]Int     # where the focused widget was drawn (this frame's, for the next)
 aimSize: [2]Int
-kind := 0         # the focused widget's kind, for the hints: 1 button, 2 check, 3 choice or number, 4 field
+kind := 0         # the focused widget's kind, for the hints: 1 button, 2 check, 3 choice or number, 4 field, 5 list
+upDown := false   # (the widget being met keeps Up and Down: a list's, to move its pick)
+asked := false    # a question shown last frame: the widgets under it don't answer to anything
+asking := false   # (one shown this frame)
+answer := 0       # its button focused
+hintKeys: Blob[..16] # a command's keys, for the hints (Ctrl+S)
+said := ""           # a toast's words (kept: toast's are static), and its frames left
+saidLeft := 0
+scrollIds: [4]Int    # each list's scroll, by its id (four lists at once at most)
+scrolls: [4]Int
 pad := false      # a controller used last (the hints say its buttons)
 
 # this frame's
-keys: [24]Int
+keys: [16]Int
 keyCount := 0
-used: [24]Bool
+used: [16]Bool
 taken := 0        # (ui.key()'s place in them)
 up := false
 down := false
@@ -110,7 +124,7 @@ begin* :: proc()
   for
     k := pc.key()
     if k < 0 do break
-    if keyCount < 24
+    if keyCount < 16
       keys[keyCount] = k
       used[keyCount] = false
       keyCount += 1
@@ -149,6 +163,7 @@ begin* :: proc()
   last = 0
   labels = 0
   kind = 0
+  hintKeys.clear()
   s := pc.screenSize()
   m := style.margin
   if m == 0 do m = 6
@@ -178,6 +193,18 @@ done* :: proc()
   end
   moving = 0
   column = labels
+  if asked and not asking do answer = 0
+  asked = asking
+  asking = false
+  if saidLeft > 0 # (a toast: in for a few frames, out the same)
+    saidLeft -= 1
+    s := pc.screenSize()
+    w := measure(said) + 12
+    slide := min(min(saidLeft, 150 - saidLeft), 8)
+    y := s.y - LINE * 2 - 6 + (8 - slide) * 3
+    pc.rect({(s.x - w) / 2, y}, {w, LINE + 4}, c(.bar, style.bar))
+    ink(said, {(s.x - w) / 2 + 6, y + 2}, c(.text, style.text))
+  end
 end
 
 # the keys this frame the ui didn't use, one a call, as pc.key() gives them (-1: no more)
@@ -203,7 +230,7 @@ end
 # ---------------------------------------------------------------- inside
 
 gap :: proc() -> Int
-  if style.gap == 0 do return 2
+  if style.gap == 0 do return 1
   return style.gap
 end
 # where a widget goes, h high: its top left; its width in placed
@@ -225,20 +252,32 @@ place :: proc(h: Int) -> [2]Int
 end
 
 # a label's id, its letter after &, and what's shown (& and ## left out)
+# (&& is an & shown, not a letter: "Salt && Pepper")
 shown: Blob[..64]
 letter := 0
+letterAt := 0     # (where in shown it is, to underline it)
 named :: proc(label: String) -> Int
   shown.clear()
   letter = 0
   h := 7
   amp := false
   hidden := false
+  skip := false
   for i in 0..<label.len()
     ch := label[i]
     h = (h * 31 + ch) & 0xFFFFFF
     if hidden do continue
+    if skip
+      skip = false
+      continue
+    end
     if ch == '#' and i + 1 < label.len() and label[i + 1] == '#'
       hidden = true
+      continue
+    end
+    if ch == '&' and i + 1 < label.len() and label[i + 1] == '&'
+      _ = shown.push('&')
+      skip = true
       continue
     end
     if ch == '&' and not amp
@@ -247,6 +286,7 @@ named :: proc(label: String) -> Int
     end
     if amp and letter == 0
       letter = ch
+      letterAt = shown.len()
       if letter >= 'A' and letter <= 'Z' do letter += 32
     end
     _ = shown.push(ch)
@@ -288,6 +328,10 @@ meet :: proc(label: String, box: [2]Int, size: [2]Int, presses: Bool) -> Int
   if not seen do before = id
   last = id
   pressed = false
+  if asked # (a question's over it: nothing reaches it)
+    focused = false
+    return id
+  end
   if letter != 0 and alt == letter
     focus = id
     pressed = presses
@@ -309,41 +353,32 @@ meet :: proc(label: String, box: [2]Int, size: [2]Int, presses: Bool) -> Int
     end
     if act and presses do pressed = true
     t := tabbed()
-    if up or t < 0 do moving = -1
-    if down or t > 0 do moving = 1
+    if (up and not upDown) or t < 0 do moving = -1
+    if (down and not upDown) or t > 0 do moving = 1
   end
   return id
 end
 # the label shown (its & letter underlined while Alt's held)
 say :: proc(pos: [2]Int, color: Int)
-  pc.print(shown.asString(), pos, color)
-  if altHeld and letter != 0
-    for i in 0..<shown.len()
-      ch := shown[i]
-      if ch >= 'A' and ch <= 'Z' do ch += 32
-      if ch == letter
-        pc.rect(pos + {i * 6, 8}, {5, 1}, color)
-        break
-      end
-    end
-  end
+  ink(shown.asString(), pos, color)
+  if altHeld and letter != 0 do pc.rect(pos + {letterAt * 6, 11}, {5, 1}, color)
 end
 
 # a value's place, beside its label: the label drawn, the value's top left given (and its width in placed)
 valueAt :: proc(label: String, p: [2]Int) -> [2]Int
-  w := pc.textSize(shown.asString()).x
+  w := measure(shown.asString())
   labels = max(labels, w)
   col := max(column, w) + 12 # (room in the gap for a value's < while focused)
   if placed < 120 do col = w + 6 # (in a narrow row: right after it)
-  say(p + {0, 1}, c(.text, style.text))
+  say(p, c(.text, style.text))
   placed -= col
   return p + {col, 0}
 end
 
 # a value's arrows, while it's focused: < in the gap before it, > after its chars
 arrows :: proc(v: [2]Int, chars: Int)
-  pc.print("<", v + {-8, 1}, c(.dim, style.dim))
-  pc.print(">", v + {chars * 6 + 2, 1}, c(.dim, style.dim))
+  ink("<", v + {-8, 0}, c(.dim, style.dim))
+  ink(">", v + {chars * 6 + 2, 0}, c(.dim, style.dim))
 end
 
 # ---------------------------------------------------------------- the widgets
@@ -351,22 +386,23 @@ end
 # a heading
 title* :: proc(s: String)
   p := place(LINE + 2)
-  pc.print(s, p + {0, 1}, c(.accent, style.accent))
+  ink(s, p + {0, 1}, c(.accent, style.accent))
 end
 
 # words, wrapped to the width
 text* :: proc(s: String)
   w := width
   if rowLeft > 0 do w = (rowWidth - gap() * (rowCount - 1)) / rowCount
-  h := pc.textSize(s, {width = w}).y
-  p := place(h + 1)
-  pc.print(s, p, c(.dim, style.dim), {width = w})
+  how := pc.Text{width = w, font = {line = LINE}}
+  h := pc.textSize(s, how).y
+  p := place(h)
+  pc.print(s, p, c(.dim, style.dim), how)
 end
 
 # a button: true the frame it's pressed (Enter, A, a click, its Alt letter)
 button* :: proc(label: String) -> Bool
   _ = named(label)
-  w := pc.textSize(shown.asString()).x + 8
+  w := measure(shown.asString()) + 8
   p := place(LINE)
   size := {w, LINE}
   if rowLeft > 0 or rowCount > 0 do size.x = max(w, placed)
@@ -377,7 +413,7 @@ button* :: proc(label: String) -> Bool
   else
     pc.rect(p, size, c(.bar, style.bar))
   end
-  say(p + {(size.x - pc.textSize(shown.asString()).x) / 2, 1}, c(.text, style.text))
+  say(p + {(size.x - measure(shown.asString())) / 2, 0}, c(.text, style.text))
   return pressed
 end
 
@@ -397,9 +433,9 @@ check* :: proc(label: String, on: &Bool) -> Bool
     end
   end
   v := valueAt(label, p)
-  pc.rect(v + {0, 2}, {7, 7}, c(.dim, style.dim), {outline = true})
+  pc.rect(v + {0, 3}, {7, 7}, c(.dim, style.dim), {outline = true})
   if pressed do on = not on
-  if on do pc.rect(v + {2, 4}, {3, 3}, c(.accent, style.accent))
+  if on do pc.rect(v + {2, 5}, {3, 3}, c(.accent, style.accent))
   return pressed
 end
 
@@ -428,7 +464,7 @@ choice* :: proc(label: String, i: &Int, names: String) -> Bool
     if j == names.len() or names[j] == '|'
       if k == i
         name := names[from..<j]
-        pc.print(name, v + {0, 1}, c(.text, style.text))
+        ink(name, v, c(.text, style.text))
         if focused do arrows(v, name.len())
       end
       k += 1
@@ -476,7 +512,7 @@ number* :: proc(label: String, n: &Int, lo: Int, hi: Int) -> Bool
   v := valueAt(label, p)
   digits: Blob[..12]
   _ = digits.print(n)
-  pc.print(digits.asString(), v + {0, 1}, c(.text, style.text))
+  ink(digits.asString(), v, c(.text, style.text))
   if focused do arrows(v, digits.len())
   return n != was
 end
@@ -515,16 +551,268 @@ field* :: proc(label: String, text: Blob[..]) -> Bool
         if pc.isText(k) or b == pc.BACKSPACE or b == pc.DELETE or text.len() != n do changed = true
       end
     end
-    edit.draw(v + {2, 2}, (placed - 4) / 6, c(.text, style.text), c(.pick, style.pick), c(.accent, style.accent))
+    chars := (placed - 4) / 6
+    if edit.cursor < edit.scroll do edit.scroll = edit.cursor
+    if edit.cursor > edit.scroll + chars - 1 do edit.scroll = edit.cursor - chars + 1
+    edit.scroll = max(0, min(edit.scroll, text.len()))
+    upTo := min(text.len(), edit.scroll + chars)
+    lo := max(min(edit.anchor, edit.cursor), edit.scroll)
+    hi := min(max(edit.anchor, edit.cursor), upTo)
+    if hi > lo do pc.rect(v + {2 + (lo - edit.scroll) * 6 - 1, 2}, {(hi - lo) * 6 + 1, LINE - 3}, c(.pick, style.pick))
+    ink(text[edit.scroll..<upTo].asString(), v + {2, 0}, c(.text, style.text))
+    pc.rect(v + {2 + (edit.cursor - edit.scroll) * 6 - 1, 2}, {1, LINE - 3}, c(.accent, style.accent))
     editCursor = edit.cursor
     editAnchor = edit.anchor
     editScroll = edit.scroll
   else
     shownText := text.asString()
     if shownText.len() > (placed - 4) / 6 do shownText = shownText[0..<max((placed - 4) / 6, 0)]
-    pc.print(shownText, v + {2, 2}, c(.text, style.text))
+    ink(shownText, v + {2, 0}, c(.text, style.text))
   end
   return changed
+end
+
+# rows to pick from, count of them, rows high: pick, the app's, moved by Up and Down (Page Up and Down, Home,
+# End, the wheel), a click. Its rows shown: [from, to), each drawn by a call of ui.item, in order:
+#   r := ui.list("&Files", &pick, count, 8)
+#   for i in r.x..<r.y do ui.item(names[i])
+#   if ui.chosen() do open(pick)    (Enter, A, or a click on the row picked)
+listAt: [2]Int    # (the list being drawn: where, how wide; its rows' from and the one next; its pick)
+listWidth := 0
+listFrom := 0
+listRow := 0
+listPick := 0
+listFocused := false
+choseNow := false
+list* :: proc(label: String, pick: &Int, count: Int, rows: Int) -> [2]Int
+  _ = named(label)
+  if shown.len() > 0 # (its label, a line above it)
+    q := place(LINE)
+    say(q, c(.text, style.text))
+  end
+  p := place(rows * LINE + 2)
+  upDown = true
+  id := meet(label, p, {placed, rows * LINE + 2}, false)
+  upDown = false
+  choseNow = false
+  k := 0 # (its scroll's place, kept)
+  for j in 0..<4
+    if scrollIds[j] == id do k = j
+  end
+  if scrollIds[k] != id
+    for j in 0..<4
+      if scrollIds[j] == 0 and scrollIds[k] != id
+        k = j
+        scrollIds[j] = id
+      end
+    end
+    if scrollIds[k] != id
+      k = 0
+      scrollIds[0] = id
+    end
+  end
+  if focused
+    kind = 5
+    if up do pick -= 1
+    if down do pick += 1
+    for i in 0..<keyCount
+      if used[i] do continue
+      b := keys[i] & ~pc.MODS
+      switch b
+      case pc.PAGE_UP
+        pick -= rows - 1
+      case pc.PAGE_DOWN
+        pick += rows - 1
+      case pc.HOME
+        pick = 0
+      case pc.END
+        pick = count - 1
+      case pc.ENTER
+        choseNow = true
+      else
+        continue
+      end
+      used[i] = true
+    end
+    if act do choseNow = true
+    pick -= pc.pointerState().scrolled.y
+  end
+  if click and not asked and clickAt.x >= p.x and clickAt.x < p.x + placed and clickAt.y >= p.y + 1 and clickAt.y < p.y + 1 + rows * LINE
+    r := scrolls[k] + (clickAt.y - p.y - 1) / LINE
+    if r < count
+      if r == pick do choseNow = true
+      pick = r
+    end
+  end
+  pick = max(0, min(pick, count - 1))
+  if pick < scrolls[k] do scrolls[k] = pick
+  if pick >= scrolls[k] + rows do scrolls[k] = pick - rows + 1
+  scrolls[k] = max(0, min(scrolls[k], count - rows))
+  pc.rect(p, {placed, rows * LINE + 2}, c(.bar, style.bar))
+  listAt = p + {0, 1}
+  listWidth = placed
+  listFrom = scrolls[k]
+  listRow = listFrom
+  listPick = pick
+  listFocused = focused
+  return {listFrom, min(count, listFrom + rows)}
+end
+# a list's row, the next one shown (ui.list says which), its words
+item* :: proc(s: String)
+  y := listAt.y + (listRow - listFrom) * LINE
+  ink_ := c(.text, style.text)
+  if listRow == listPick
+    if listFocused
+      pc.rect({listAt.x + 1, y}, {listWidth - 2, LINE}, c(.pick, style.pick))
+    else # (not focused: just a mark at its left)
+      pc.rect({listAt.x + 1, y}, {2, LINE}, c(.accent, style.accent))
+    end
+  end
+  ink(s, {listAt.x + 6, y}, ink_)
+  listRow += 1
+end
+# the list just drawn: its pick chosen this frame (Enter, A, a click on the row picked)
+chosen* :: proc() -> Bool do return choseNow
+
+# pages along the top, their names apart by |: LB and RB (a controller's), Ctrl+Page Up and Down, a click
+tabs* :: proc(names: String, i: &Int) -> Bool
+  p := place(LINE + 3)
+  n := 1
+  for k in 0..<names.len()
+    if names[k] == '|' do n += 1
+  end
+  was := i
+  if not asked
+    if pc.btnp(.lb) == 1 do i -= 1
+    if pc.btnp(.rb) == 1 do i += 1
+    for k in 0..<keyCount
+      if used[k] do continue
+      if keys[k] == pc.PAGE_UP | pc.CTRL
+        i -= 1
+        used[k] = true
+      end
+      if keys[k] == pc.PAGE_DOWN | pc.CTRL
+        i += 1
+        used[k] = true
+      end
+    end
+  end
+  x := p.x
+  from := 0
+  k := 0
+  for j in 0..<names.len() + 1
+    if j == names.len() or names[j] == '|'
+      name := names[from..<j]
+      w := name.len() * 6
+      if click and not asked and clickAt.y >= p.y and clickAt.y < p.y + LINE + 2 and clickAt.x >= x - 4 and clickAt.x < x + w + 4 do i = k
+      k += 1
+      from = j + 1
+      x += w + 14
+    end
+  end
+  i = (i % n + n) % n
+  x = p.x
+  from = 0
+  k = 0
+  for j in 0..<names.len() + 1 # (each name: the page's in its accent, a line under it)
+    if j == names.len() or names[j] == '|'
+      name := names[from..<j]
+      if k == i
+        ink(name, {x, p.y}, c(.accent, style.accent))
+        pc.rect({x, p.y + LINE}, {name.len() * 6 - 1, 1}, c(.accent, style.accent))
+      else
+        ink(name, {x, p.y}, c(.dim, style.dim))
+      end
+      x += name.len() * 6 + 14
+      k += 1
+      from = j + 1
+    end
+  end
+  return i != was
+end
+
+# a question over the screen, its answers apart by | ("Save changes?", "&Save|&Don't save|Cancel"): -1 till
+# one's picked, then its number. Called each frame while it's asked, after the rest (it's drawn over them,
+# and they answer to nothing meanwhile). Left and Right (Tab) move, Enter (A) picks, an answer's letter
+# picks it, and Esc (B) the last
+ask* :: proc(question: String, answers: String) -> Int
+  asking = true
+  n := 1
+  for k in 0..<answers.len()
+    if answers[k] == '|' do n += 1
+  end
+  got := -1
+  if left do answer -= 1
+  if right do answer += 1
+  t := tabbed()
+  answer = ((answer + t) % n + n) % n
+  if act do got = answer
+  if escaped do got = n - 1
+  s := pc.screenSize()
+  w := min(s.x - 24, max(measure(question) + 16, 160))
+  how := pc.Text{width = w - 16, font = {line = LINE}}
+  qh := pc.textSize(question, how).y
+  h := qh + LINE + 20
+  at := {(s.x - w) / 2, (s.y - h) / 2}
+  pc.rect(at - {1, 1}, {w + 2, h + 2}, c(.dim, style.dim))
+  pc.rect(at, {w, h}, c(.bg, style.bar))
+  pc.print(question, at + {8, 6}, c(.text, style.text), how)
+  bw := (w - 16 - (n - 1) * 4) / n
+  from := 0
+  k := 0
+  for j in 0..<answers.len() + 1
+    if j == answers.len() or answers[j] == '|'
+      _ = named(answers[from..<j])
+      b := at + {8 + k * (bw + 4), h - LINE - 6}
+      box := c(.bar, style.bar)
+      if k == answer do box = c(.pick, style.pick)
+      pc.rect(b, {bw, LINE}, box)
+      say(b + {(bw - measure(shown.asString())) / 2, 0}, c(.text, style.text))
+      for i in 0..<keyCount # (its letter, with Alt or alone)
+        b2 := keys[i] & ~pc.MODS
+        if b2 >= 'A' and b2 <= 'Z' do b2 += 32
+        if not used[i] and letter != 0 and b2 == letter and keys[i] & pc.CTRL == 0
+          used[i] = true
+          got = k
+        end
+      end
+      if click and clickAt.x >= b.x and clickAt.x < b.x + bw and clickAt.y >= b.y and clickAt.y < b.y + LINE do got = k
+      k += 1
+      from = j + 1
+    end
+  end
+  for i in 0..<keyCount
+    if keys[i] & ~pc.MODS == pc.ENTER and not used[i]
+      used[i] = true
+      got = answer
+    end
+  end
+  if got >= 0 do answer = 0
+  return got
+end
+
+# a few words at the bottom, for a few seconds (a literal, or words that last: kept as they are)
+toast* :: proc(s: static String)
+  said = s
+  saidLeft = 150
+end
+
+# a command, as the command list has it (pc.Command: its label, its keys, what it types): a button, pressed
+# as any is, and by its key typed anywhere (or picked from the command list, which types it); its keys in
+# the hints while it's focused. So the button, the list and its key can't disagree
+command* :: proc(cmd: pc.Command) -> Bool
+  hit := false
+  if not asked and cmd.key != 0
+    for i in 0..<keyCount
+      if not used[i] and keys[i] == cmd.key
+        used[i] = true
+        hit = true
+      end
+    end
+  end
+  if button(cmd.label) do hit = true
+  if focused do _ = hintKeys.print(cmd.keys)
+  return hit
 end
 
 # one line at the bottom: what the keys do on the focused widget, in plain words (a controller's buttons, if
@@ -545,11 +833,18 @@ hints* :: proc()
   case 4
     keys = "Type   Enter done   Tab next"
     pads = "Up Down move"
-  else
-    return
+  case 5
+    keys = "Up Down pick   Enter open   Tab next"
+    pads = "Up Down pick   A open"
+  end
+  if asked # (a question's up: its keys)
+    keys = "Left Right pick   Enter answer   Esc cancel"
+    pads = "Left Right pick   A answer   B cancel"
   end
   if pad do keys = pads
+  if keys.len() == 0 do return
   s := pc.screenSize()
   pc.rect({0, s.y - LINE}, {s.x, LINE}, c(.bar, style.bar))
-  pc.print(keys, {6, s.y - LINE + 1}, c(.dim, style.dim))
+  ink(keys, {6, s.y - LINE}, c(.dim, style.dim))
+  if hintKeys.len() > 0 and not pad do ink(hintKeys.asString(), {s.x - 6 - hintKeys.len() * 6, s.y - LINE}, c(.dim, style.dim))
 end

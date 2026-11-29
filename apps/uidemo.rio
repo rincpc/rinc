@@ -5,29 +5,44 @@ name: Blob[..24]
 volume := 5
 speed := 1
 music := true
-saved := 0
+page := 0
+pick := 0
+resetting := false
+fruits := [8]String{"Apple", "Banana", "Cherry", "Date", "Elderberry", "Fig", "Grape", "Honeydew"}
+commands := [1]pc.Command{{label = "&Save", keys = "Ctrl+S", key = 's' | pc.CTRL}}
+commandList* :: proc() -> []pc.Command do return commands[0..<1]
 
 draw* :: proc()
   pc.cls(pc.theme(.bg))
   ui.begin()
-  ui.title("Options")
-  ui.text("Tab or the arrows move, Enter presses, Left and Right change.")
-  _ = ui.field("&Name", name)
-  _ = ui.number("&Volume", &volume, 0, 10)
-  _ = ui.choice("&Speed", &speed, "Slow|Normal|Fast")
-  _ = ui.check("&Music", &music)
-  ui.row(2)
-  if ui.button("&Save") do saved += 1
-  if ui.button("&Reset")
-    volume = 5
-    speed = 1
-    music = true
-    name.clear()
+  _ = ui.tabs("Options|Fruit|About", &page)
+  switch page
+  case 0
+    _ = ui.field("&Name", name)
+    _ = ui.number("&Volume", &volume, 0, 10)
+    _ = ui.choice("S&peed", &speed, "Slow|Normal|Fast")
+    _ = ui.check("&Music", &music)
+    ui.row(2)
+    if ui.command(commands[0]) do ui.toast("Saved")
+    if ui.button("&Reset") do resetting = true
+  case 1
+    r := ui.list("&Fruit", &pick, 8, 6)
+    for i in r.x..<r.y do ui.item(fruits[i])
+    if ui.chosen() do ui.toast("Chosen")
+  else
+    ui.title("About")
+    ui.text("The ui library's widgets, each once. Tab or the arrows move, Enter presses, Left and Right change; LB and RB, or Ctrl+Page Up and Down, change the page.")
   end
-  if saved > 0
-    said: Blob[..40]
-    _ = said.print("Saved ", saved, " times")
-    ui.text(said.asString())
+  if resetting
+    a := ui.ask("Reset everything to how it was?", "&Reset|Cancel")
+    if a == 0
+      volume = 5
+      speed = 1
+      music = true
+      name.clear()
+      ui.toast("Reset")
+    end
+    if a >= 0 do resetting = false
   end
   ui.done()
   ui.hints()

@@ -776,10 +776,15 @@ end
   focused and where the text being edited is. Top to bottom, a label beside each value, lined up. The keys
   are the same everywhere: Tab and Shift+Tab, or Up and Down (a controller's d-pad), go from widget to
   widget in the order of the calls; Left and Right change a value; Enter (A) presses; a click focuses and
-  presses; `"&Save"` makes Alt+S press it (its letter underlined while Alt's held). Esc (B) is the app's,
+  presses; `"&Save"` makes Alt+S press it (its letter underlined while Alt's held; `&&` shows an `&`). Esc (B) is the app's,
   `ui.back()`, and the keys the ui didn't use are `ui.key()`'s. `ui.hints()` is a line at the bottom saying
   what the keys do on the focused widget, for the keyboard or the controller, whichever was used last.
-  Its looks are the theme's; `ui.style` sets an app's own (rarely: a game's menu).
+  Its looks are the theme's, its letters Rinc's font whole (room above for accents); `ui.style` sets an
+  app's own (rarely: a game's menu). And pages (`ui.tabs`: LB and RB, Ctrl+Page Up and Down, a click), a
+  list (`ui.list`, its rows each drawn by `ui.item`; Up and Down move its pick, Enter chooses), a question
+  over the rest (`ui.ask`, called each frame while it's asked: -1 till it's answered), a few words for a
+  few seconds (`ui.toast`), and a button that's a command (`ui.command`: pressed by its key typed anywhere,
+  or picked from the command list, its keys shown in the hints).
 
 ```rio fragment
 import ui
@@ -802,6 +807,20 @@ draw* :: proc()
   ui.done()
   ui.hints()
 end
+```
+
+```rio fragment
+_ = ui.tabs("Options|Files", &page)       # pages along the top
+r := ui.list("&Files", &pick, count, 8)   # 8 rows shown: r.x to r.y, each drawn
+for i in r.x..<r.y do ui.item(names[i])
+if ui.chosen() do open(pick)              # Enter, A, or a click on the row picked
+if ui.command(commands[0]) do save()      # {label = "&Save", keys = "Ctrl+S", key = 's' | pc.CTRL}
+if deleting
+  a := ui.ask("Delete it?", "&Delete|Cancel") # last of all: over the rest
+  if a == 0 do remove()
+  if a >= 0 do deleting = false
+end
+ui.toast("Saved")                         # a literal, or words that last
 ```
 
 - `undolog`: undo and redo kept on the card, in the app's stash, so they reach back as far as the app

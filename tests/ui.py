@@ -28,6 +28,7 @@ draw* :: proc()
   ui.row(2)
   if ui.button("&Save") do saved += 1
   if ui.button("&Reset") do volume = 5
+  if ui.button("Salt && P&epper") do log("pepper")
   ui.done()
   if ui.back() do log("back")
   for
@@ -43,6 +44,7 @@ def run(*more):
   r = subprocess.run([rinc, app, '-frames', '41'] + list(more), capture_output=True, text=True, timeout=60)
   return [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]
 
+B = '\\'
 W, RIGHT, LEFT = '\\w', '\\x1b[C', '\\x1b[D'
 def alt(letter): return '\\x1b[27;3;%d~' % ord(letter)
 cases = [
@@ -52,11 +54,63 @@ cases = [
   ('a controller: the d-pad and A', ['-hold', 'down 3-3, right 6-6, right 9-9, down 12-12, down 15-15, down 18-18, a 21-21'],
    [' 7 1 true 1']),
   ('a click: the check, then Reset', ['-type', RIGHT + W + RIGHT, '-click', '64,63@10, 240,76@20'], [' 5 1 false 0']),
+  ('&& an & shown, the letter after it its own', ['-type', alt('e')], ['pepper', ' 5 1 true 0']),
   ('Esc to the app, and the keys the ui left', ['-type', '\\t' + W + 'q\\e'], ['back', 'key 113', ' 5 1 true 0']),
 ]
+# step 2's: pages (tabs), a list, a question, a toast, a command
+pages = os.path.join(work, 'pages.rio')
+with open(pages, 'w', newline='\n') as f:
+  f.write('''import ui
+page := 0
+pick := 0
+chose := 0
+saved := 0
+asking := false
+answered := -1
+frame := 0
+names := [10]String{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"}
+commands := [1]pc.Command{{label = "&Save", keys = "Ctrl+S", key = 's' | pc.CTRL}}
+draw* :: proc()
+  frame += 1
+  ui.begin()
+  _ = ui.tabs("List|More", &page)
+  if page == 0
+    r := ui.list("", &pick, 10, 4)
+    for i in r.x..<r.y do ui.item(names[i])
+    if ui.chosen() do chose += 1
+  else
+    if ui.command(commands[0]) do saved += 1
+    if ui.button("&Delete") do asking = true
+  end
+  if asking
+    a := ui.ask("Sure?", "&Yes|&No")
+    if a >= 0
+      answered = a
+      asking = false
+    end
+  end
+  ui.done()
+  if frame == 40 do log(page, pick, chose, saved, answered)
+end
+''')
+DOWN, CTRL_PGDN, CTRL_S = B + 'x1b[B', B + 'x1b[6;5~', B + 'x1b[27;5;115~'
+pageCases = [
+  ('a list: Down, Down, Enter', ['-type', DOWN + W + DOWN + W + B + 'n'], ['0 2 1 0 -1']),
+  ('past its end: scrolled, kept to its last', ['-type', (DOWN + W) * 12], ['0 9 0 0 -1']),
+  ('a click on a row, then again: chosen', ['-click', '30,38@5, 30,38@10', '-hold', 'y 99-99'], ['0 1 1 0 -1']), # (-hold: no A at the start)
+  ("the next page (Ctrl+Page Down), a command's key", ['-type', CTRL_PGDN + W + CTRL_S], ['1 0 0 1 -1']),
+  ("a question: an answer's letter", ['-type', CTRL_PGDN + W + alt('d') + W + 'y'], ['1 0 0 0 0']),
+  ('a question: Esc, the last', ['-type', CTRL_PGDN + W + alt('d') + W + B + 'e'], ['1 0 0 0 1']),
+  ('LB and RB: the pages', ['-hold', 'rb 3-3'], ['1 0 0 0 -1']),
+]
+for name, args, want in pageCases:
+  r = subprocess.run([rinc, pages, '-frames', '41'] + args, capture_output=True, text=True, timeout=60)
+  got = [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]
+  cases.append((name, None, want, got))
 failed = 0
-for name, args, want in cases:
-  got = run(*args)
+for case in cases:
+  name, args, want = case[0], case[1], case[2]
+  got = case[3] if len(case) > 3 else run(*args)
   if got != want:
     failed += 1
     print('FAIL %s: wanted %s, got %s' % (name, want, got))

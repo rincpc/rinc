@@ -885,7 +885,7 @@ static int rinc_locked(int c) {
   int lowered = c >= 'A' && c <= 'Z' ? c + 32 : c;
   if (!rinc_locks || c == 27) return c;
   if (lowered >= 'a' && lowered <= 'z' && c < 128) {
-    if (rinc_locks & rinc_Mod_ctrl) return lowered | rinc_locks; /* (Ctrl locked: the letter with Ctrl, as Ctrl held gives it) */
+    if (rinc_locks & (rinc_Mod_ctrl | rinc_Mod_alt)) return lowered | rinc_locks; /* (Ctrl or Alt locked: the letter with it, as Ctrl or Alt held gives it) */
     return rinc_locks & rinc_Mod_shift ? lowered - 32 : c;
   }
   if (c >= 32 && c < rinc_Key_base) return c; /* (other characters: as typed) */
