@@ -256,6 +256,17 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
   // triggers; each a player's (0 to 3), in the order they came, keeping its slot while it's there (a new
   // one takes the lowest free). Player 0's buttons are given back, to go with the keyboard's
   const padBits = [16, 32, 64, 128, 256, 512, 0, 0, 8192, 4096, 1024, 2048, 4, 8, 1, 2];
+  // each face button as its letter says, as the board and the desktop have them: the standard layout's
+  // are by place (0 the bottom, Xbox's A), so a pad with Nintendo's letters (A on the right, B at the
+  // bottom, X on top, Y on the left: a SNES pad's, a Switch's) has A and B, and X and Y, the other way
+  // round. Known by its id: Nintendo's vendor (057e), USB SNES pads', or a name that says so
+  const nintendoBits = [32, 16, 128, 64, 256, 512, 0, 0, 8192, 4096, 1024, 2048, 4, 8, 1, 2];
+  const nintendoIds = ["057e", "0079-0011", "0079:0011", "081f-e401", "081f:e401", "0583-2060", "0583:2060"];
+  const bitsFor = id => {
+    const at = (id || "").toLowerCase(), v = at.match(/vendor: ?([0-9a-f]{4}) product: ?([0-9a-f]{4})/);
+    const vp = v ? v[1] + ":" + v[2] : at.slice(0, 9);
+    return /nintendo|switch|snes|super famicom|joy-con/.test(at) || nintendoIds.some(k => vp.startsWith(k)) ? nintendoBits : padBits;
+  };
   const pad = { back: false, guide: false }, slots = [null, null, null, null];
   const gamepad = () => {
     const all = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.mapping === "standard");
@@ -267,7 +278,8 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
     slots.forEach((at, k) => {
       const p = all.find(g => g.index === at);
       let b = 0;
-      if (p) p.buttons.forEach((x, i) => { if (x.pressed && padBits[i]) b |= padBits[i]; });
+      const bits = p ? bitsFor(p.id) : padBits;
+      if (p) p.buttons.forEach((x, i) => { if (x.pressed && bits[i]) b |= bits[i]; });
       const a = p ? [s(p.axes[0]), s(p.axes[1]), s(p.axes[2]), s(p.axes[3]), s(p.buttons[6] && p.buttons[6].value), s(p.buttons[7] && p.buttons[7].value)] : [0, 0, 0, 0, 0, 0];
       if (p) on |= 1 << k;
       if (k === 0) {

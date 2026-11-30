@@ -1,5 +1,22 @@
 # ui: an area the app draws in itself (part of ui.rio, included there, in order: the names it uses are declared before it)
 
+# (an area met: focused, its keys and its frame, as ui.area and ui.areaAt have it)
+areaMet :: proc(label: String, box: pc.Rect, typing: Bool) -> pc.Rect
+  upDown = true
+  k := 8
+  if typing do k = 9
+  _ = meet(label, box.pos, box.size, false, k)
+  upDown = false
+  lastBox = box
+  areaOn = focused and not asked
+  if focused
+    kind = k
+    aimSize = {0, 0} # (no highlight behind it: the app draws all of it; the frame shows it's focused)
+    areaFrame = box
+    areaFramed = true
+  end
+  return box
+end
 # an area h high that the app draws (a chart, a lane of notes), its label at the left as a value's is (a
 # flex down the page, ui.next({flex}): its label a line above it, as a list's, and it all the width and its
 # share of the height): focused as any widget is (Tab, its letter, a click). While it's focused its keys are
@@ -20,27 +37,21 @@ area* :: proc(label: String, h: Int, typing?: Bool) -> pc.Rect
   end
   tall := flexHeight(h)
   p := place(tall)
-  upDown = true
-  k := 8
-  if typing do k = 9
-  _ = meet(label, p, {placed, tall}, false, k)
-  upDown = false
   v := p
   w := placed
   if shown.len() > 0 and not above
     v = valueAt(label, p)
     w = placed
   end
-  box := pc.Rect.of(v, {w, tall})
-  lastBox = box
-  areaOn = focused and not asked
-  if focused
-    kind = k
-    aimSize = {0, 0} # (no highlight behind it: the app draws all of it; the frame shows it's focused)
-    areaFrame = box
-    areaFramed = true
-  end
-  return box
+  return areaMet(label, pc.Rect.of(v, {w, tall}), typing)
+end
+# an area at a box the app lays out itself (a paint program's sprite, its sheet, its colors, side by side):
+# as ui.area is, but not placed down the page, and its label not drawn (the app shows what it is; its
+# letter, Alt and it, still goes to it). Its box, as given
+areaAt* :: proc(label: String, box: pc.Rect, typing?: Bool) -> pc.Rect
+  widgetStart()
+  _ = named(label)
+  return areaMet(label, box, typing)
 end
 
 

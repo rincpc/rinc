@@ -719,7 +719,15 @@ static uint16_t rinc_readOne(SDL_Gamepad *pad, int16_t *out) {
   uint16_t b = 0; size_t i;
   memset(out, 0, 6 * sizeof out[0]);
   if (!pad) return 0;
-  for (i = 0; i < sizeof map / sizeof map[0]; i++) if (SDL_GetGamepadButton(pad, (SDL_GamepadButton)map[i].sdl)) b |= map[i].rinc;
+  for (i = 0; i < sizeof map / sizeof map[0]; i++) {
+    uint16_t r = map[i].rinc;
+    if (r & (rinc_Button_a | rinc_Button_b | rinc_Button_x | rinc_Button_y)) { /* (a face button: as its letter says, as the board and the web have it: a Nintendo pad's A on the right; a shape's, or none known, by its place) */
+      SDL_GamepadButtonLabel l = SDL_GetGamepadButtonLabel(pad, (SDL_GamepadButton)map[i].sdl);
+      r = l == SDL_GAMEPAD_BUTTON_LABEL_A ? rinc_Button_a : l == SDL_GAMEPAD_BUTTON_LABEL_B ? rinc_Button_b : l == SDL_GAMEPAD_BUTTON_LABEL_X ? rinc_Button_x :
+          l == SDL_GAMEPAD_BUTTON_LABEL_Y ? rinc_Button_y : r;
+    }
+    if (SDL_GetGamepadButton(pad, (SDL_GamepadButton)map[i].sdl)) b |= r;
+  }
   for (i = 0; i < 6; i++) { int v = SDL_GetGamepadAxis(pad, (SDL_GamepadAxis)axes[i]); out[i] = (int16_t)(v < -32767 ? -32767 : v); }
   return b;
 }
