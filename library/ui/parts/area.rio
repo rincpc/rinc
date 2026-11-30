@@ -1,0 +1,81 @@
+# ui: an area the app draws in itself (part of ui.rio, included there, in order: the names it uses are declared before it)
+
+# an area h high that the app draws (a chart, a lane of notes), its label at the left as a value's is:
+# focused as any widget is (Tab, its letter, a click). While it's focused its keys are the app's: the arrows
+# (Up and Down too, not moving focus), as ui.areaMove has them, and the rest, ui.areaKey's; with typing,
+# plain letters too (as a field keeps them: Alt and a letter still go to its widget). Its box, beside its
+# label, for the app to draw in; focused, a frame of the pick's color around it (drawn as the frame ends,
+# over what the app drew). ui.hasFocus: whether it's the one focused
+area* :: proc(label: String, h: Int, typing?: Bool) -> pc.Rect
+  widgetStart()
+  _ = named(label)
+  p := place(h)
+  upDown = true
+  k := 8
+  if typing do k = 9
+  _ = meet(label, p, {placed, h}, false, k)
+  upDown = false
+  v := p
+  w := placed
+  if shown.len() > 0
+    v = valueAt(label, p)
+    w = placed
+  end
+  box := pc.Rect.of(v, {w, h})
+  lastBox = box
+  areaOn = focused and not asked
+  if focused
+    kind = k
+    aimSize = {0, 0} # (no highlight behind it: the app draws all of it; the frame shows it's focused)
+    areaFrame = box
+    areaFramed = true
+  end
+  return box
+end
+
+
+# the arrows for the area just met, if it's focused: {across, down, the modifiers held} (Left -1, Right +1;
+# Up -1, Down +1); held, a step a press and then more (as pc.btnp has them), typed over serial with Shift or
+# Ctrl, a step each. Called once, after ui.area
+areaMove* :: proc() -> [3]Int
+  if not areaOn do return {0, 0, 0}
+  dx := 0
+  dy := 0
+  if left do dx -= 1
+  if right do dx += 1
+  if up do dy -= 1
+  if down do dy += 1
+  mods := max(pc.modsHeld(), 0) & (pc.SHIFT | pc.CTRL | pc.ALT)
+  for i in 0..<keyCount
+    if used[i] do continue
+    b := keys[i] & ~pc.MODS
+    if b != pc.UP and b != pc.DOWN and b != pc.LEFT and b != pc.RIGHT do continue
+    used[i] = true
+    m := keys[i] & pc.MODS
+    if m == 0 or pc.btn(pc.keyButton(keys[i])) != 0 do continue # (plain, or held: counted above)
+    if b == pc.LEFT do dx -= 1 # (typed with a modifier, as over serial: a step)
+    if b == pc.RIGHT do dx += 1
+    if b == pc.UP do dy -= 1
+    if b == pc.DOWN do dy += 1
+    mods = m
+  end
+  return {dx, dy, mods}
+end
+
+# the next key for the area just met, if it's focused (-1: none): not the arrows (ui.areaMove's), Tab and
+# Esc (focus, and the app's back), nor a letter that's a widget's (Alt and it, or one alone, an area that
+# isn't typing)
+areaKey* :: proc() -> Int
+  if not areaOn do return -1
+  for i in 0..<keyCount
+    if used[i] do continue
+    k := keys[i]
+    b := k & ~pc.MODS
+    if b == pc.UP or b == pc.DOWN or b == pc.LEFT or b == pc.RIGHT or b == pc.TAB or k == pc.ESC do continue
+    if alt != 0 and i == altKey do continue
+    if k & pc.ALT != 0 and b >= 'a' and b <= 'z' do continue
+    used[i] = true
+    return k
+  end
+  return -1
+end

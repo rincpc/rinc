@@ -1432,9 +1432,11 @@ static void rinc_hostLaunch(rio_Vm *v, rio_Val *a) {
 void rinc_textEsc(void) { rinc_typed.esc = 0; rinc_queue(&rinc_typed, 27); }
 static rio_Vm rinc_nest; static int rinc_nestOn, rinc_nestTried; /* (below: Rio inside an app) */
 static char rinc_nestApp[rinc_REF]; /* (the app the session's own paths start in: "" for none) */
-/* key(): the app reads what's typed. A frame it doesn't ask in, what's typed isn't kept for it (rinc_frame):
-   so a game reading no keys collects none, and one that starts to reads only what came since */
-static int rinc_keyAsked;
+/* key(): the app reads what's typed. Two frames in a row it doesn't ask in, what's typed isn't kept for it
+   (rinc_frame): so a game reading no keys collects none, and one that starts to reads only what came since;
+   one frame's not enough (a library reading what it kept from the last frame first, the ui's, needn't
+   read ahead to keep the rest) */
+static int rinc_keyAsked, rinc_keyIdle;
 static void rinc_hostKey(rio_Vm *v, rio_Val *a) {
   if (v != &rinc_nest) rinc_keyAsked = 1;
   a[0].i = v == &rinc_nest ? rinc_dequeue(&rinc_nestTyped) : rinc_cmdWanted ? -1 : rinc_dequeue(&rinc_typed); /* (the command list asked for: the rest is its) */
@@ -3763,7 +3765,8 @@ int rinc_frame(rio_Vm *vm) {
   if (d >= 0 && rio_call(vm, d)) return -1;
   t2 = rinc_clock();
   if (vm != &rinc_nest) { /* (a frame without key(): what's typed isn't the app's, not kept) */
-    if (!rinc_keyAsked && !rinc_cmdWanted) rinc_typed.tail = rinc_typed.head;
+    rinc_keyIdle = rinc_keyAsked || rinc_cmdWanted ? 0 : rinc_keyIdle + 1;
+    if (rinc_keyIdle >= 2) rinc_typed.tail = rinc_typed.head;
     rinc_keyAsked = 0;
   }
   if (vm != &rinc_nest) {

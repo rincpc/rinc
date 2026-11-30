@@ -8,6 +8,7 @@ in a reader on this computer, say). The firmware carries none of them (docs/spec
                                           docs (as help texts), over COM3
   uv run tools/install.py COM5            another port
   uv run tools/install.py home chord      just these apps, by name (system apps and demos)
+  uv run tools/install.py ../studio/sound an app's folder, by its path (studio's apps), under its folder's name
   uv run tools/install.py --system        the system apps, the library and the docs (rinc-system-apps.zip in a release)
   uv run tools/install.py --demos         the demos (rinc-demo-apps.zip in a release)
   uv run tools/install.py --apps          all the apps, no docs
@@ -31,8 +32,11 @@ def appFiles(name):
   """an app's files, as (path under /rinc, file here): a system app's, or a demo's (a folder, else a
   .rio file); None if there's no app of that name. A folder's: all of it, but its dev folder (its
   maker's: its tests, notes, a project's own saves)"""
-  for top in ('system', 'apps'):
-    folder = os.path.join(ROOT, top, name)
+  places = [os.path.join(ROOT, top, name) for top in ('system', 'apps')]
+  if os.path.isdir(name): # (a path to an app's folder: studio's, say, ../studio/sound, under its folder's name)
+    places = [os.path.abspath(name)]
+    name = os.path.basename(os.path.abspath(name))
+  for folder in places:
     if os.path.isdir(folder):
       files = sorted(rel(p, folder) for p in glob.glob(os.path.join(folder, '**', '*'), recursive=True) if os.path.isfile(p))
       files = [f for f in files if not f.startswith('dev/')]

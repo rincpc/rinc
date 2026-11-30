@@ -198,7 +198,6 @@ end
 # the hints' words: Files' own, for its list
 hintWords: Blob[..64]
 clickedSecond := false
-toasted: Blob[..53]   # (the toast's words, kept while it shows)
 draw* :: proc()
   pc.cls(backColor)
   title := "Files"
@@ -246,9 +245,7 @@ draw* :: proc()
   end
   clickedSecond = ps.secondary
   if message.len() > 0 # (what's said, all of it: a toast)
-    toasted.clear()
-    _ = toasted.pushAll(message[0..<message.len()].asString())
-    ui.toast(toasted.asString())
+    ui.toast(message.asString())
     message.clear()
   end
   hintWords.clear()

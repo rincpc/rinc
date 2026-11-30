@@ -1,5 +1,13 @@
 # ui: the app's own drawing among the widgets, and the hints (part of ui.rio, included there, in order: the names it uses are declared before it)
 
+# the widget just met is the one focused (nothing over it): for the app's own hints and keys
+hasFocus* :: proc() -> Bool do return focused and not asked
+# the focused widget, as a number for the app to keep (its label's: the same each run), and focus put
+# there again (as the app starts, where it was left; a widget not met then: the first)
+focusId* :: proc() -> Int do return focus
+focusAt* :: proc(id: Int) do focus = id
+focusOn* :: proc(label: String) do focus = named(label) # (the widget with this label focused: one to start at, say)
+
 # the box the last widget took (a list's row, the last ui.item's): for drawing in it or beside it
 last* :: proc() -> pc.Rect do return lastBox
 
@@ -57,6 +65,9 @@ hints* :: proc()
   case 7
     keys = "Arrows move   Enter pick   Tab next"
     pads = "D-pad move   A pick"
+  case 8, 9
+    keys = "Arrows move   Tab next"
+    pads = "D-pad move"
   end
   if asked # (a question's up: its keys, as it's laid out)
     keys = "Left Right pick   Enter answer   Esc cancel"

@@ -230,11 +230,15 @@ shownAt: [2]Float # the focus highlight, where it's drawn (sliding to where it i
 shownSize: [2]Float
 aimAt: [2]Int     # where the focused widget was drawn (this frame's, for the next)
 aimSize: [2]Int
-kind := 0         # the focused widget's kind, for the hints: 1 button, 2 check, 3 choice or number, 4 field, 5 list
+kind := 0         # the focused widget's kind, for the hints: 1 button, 2 check, 3 choice or number, 4 field, 5 list, 6 view, 7 grid, 8 area, 9 a typing area
 upDown := false   # (the widget being met keeps Up and Down: a list's, to move its pick)
 steer := false    # (a find focused: the list after it answers to its keys)
 steerShown := false # (and its hints)
 findNoSpace := false # (a find's: Space and Delete the app's)
+areaOn := false   # (an area just met is focused, nothing over it: ui.areaKey's keys are its)
+areaFrame: pc.Rect # (the focused area's box, framed as the frame ends)
+areaFramed := false
+started := false  # (a frame done: the widget to start at, ui.next's start, taken in the first)
 findTyped := false # (a find with something typed in it: the list after it, if it's empty, says nothing matches)
 asked := false    # a question shown last frame: the widgets under it don't answer to anything
 asking := false   # (one shown this frame)
@@ -244,7 +248,7 @@ hintKeys: Blob[..16] # a command's keys, for the hints (Ctrl+S)
 choiceLetters: [32]Int # (a menu's or a question's answers' letters, -1 one that can't be picked)
 tabAt := -1      # (the Tab taken this frame: given back to the app if there's nowhere else to go)
 hintText: Blob[..64] # the app's own hints, this frame (ui.hint)
-said := ""           # a toast's words (kept: toast's are static), and its frames left
+said: Blob[..64]     # a toast's words (a copy: what the app passed may change), and its frames left
 saidLeft := 0
 scrollIds: [4]Int    # each list's scroll, by its id (four lists at once at most)
 scrolls: [4]Int
@@ -312,5 +316,6 @@ include "parts/fields.rio"
 include "parts/lists.rio"
 include "parts/dialogs.rio"
 include "parts/view.rio"
+include "parts/area.rio"
 include "parts/grid.rio"
 include "parts/hints.rio"

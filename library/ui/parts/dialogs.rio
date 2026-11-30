@@ -64,9 +64,10 @@ ask* :: proc(question: String, answers: String) -> Int
   return got
 end
 
-# a few words at the bottom, for a few seconds (a literal, or words that last: kept as they are)
-toast* :: proc(s: static String)
-  said = s
+# a few words at the bottom, for a few seconds (copied: the app's words may change, or be its own message's)
+toast* :: proc(s: String)
+  said.clear()
+  _ = said.pushAll(s[0..<min(s.len(), 64)])
   saidLeft = 150
 end
 

@@ -12,6 +12,29 @@ ends :: proc(k: Int) -> Bool
   return k & pc.ALT != 0 or k & pc.CTRL != 0 or b == pc.UP or b == pc.DOWN or b == pc.LEFT or b == pc.RIGHT or b == pc.TAB or b == pc.ENTER or b == pc.ESC or pc.isText(k)
 end
 
+# the keys this frame didn't use, kept for the next (before what's waiting already): typed as a screen
+# changes, or after a menu's or a question's answer, they're the next screen's
+keepUnused :: proc()
+  n := 0
+  for i in 0..<keyCount
+    if not used[i] do n += 1
+  end
+  n = min(n, 16 - carried)
+  j := carried - 1
+  for j >= 0 # (what's waiting, moved on past them)
+    carry[j + n] = carry[j]
+    j -= 1
+  end
+  k := 0
+  for i in 0..<keyCount
+    if not used[i] and k < n
+      carry[k] = keys[i]
+      k += 1
+      used[i] = true
+    end
+  end
+  carried += n
+end
 # a frame's UI starts: the keys and the pointer read (pc.key()'s all taken: ui.key() gives what it doesn't use)
 begin* :: proc()
   keyCount = 0
@@ -31,7 +54,7 @@ begin* :: proc()
       carried += 1
     end
     keyCount = cut
-    if carried < 16 # (and Rinc's queue asked, so it's kept: a frame that doesn't ask drops what's waiting; what it gives, after the rest)
+    if carried > 0 and carried < 16 # (more kept still, for frames to come: Rinc's queue asked, so it's kept, two frames that don't ask dropping what's waiting; what it gives, after the rest. Not otherwise: keys read ahead of the app would be lost to the command list, opened on one)
       k := pc.key()
       if k >= 0
         carry[carried] = k
@@ -76,7 +99,7 @@ begin* :: proc()
       alt = b
       altKey = i
     end
-    if alt == 0 and focusKind != 4 and k >= 'a' and k <= 'z' # (a plain letter, no field focused: its widget's, as Alt's, as a Windows dialog has it)
+    if alt == 0 and focusKind != 4 and focusKind != 9 and k >= 'a' and k <= 'z' # (a plain letter, no field (or typing area) focused: its widget's, as Alt's, as a Windows dialog has it)
       alt = k
       altKey = i
     end
@@ -99,6 +122,8 @@ begin* :: proc()
   hintKeys.clear()
   hintText.clear()
   unlabeled = 0
+  areaFramed = false
+  areaOn = false
   nextSet = false
   now = Next{}
   nowLive = false
@@ -115,6 +140,18 @@ begin* :: proc()
   colNatNow = 0
   colFlexNow = 0
   unsettled = false
+  if not started # (the first frame: it lays the screen out and settles its focus (ui.focusOn's, say); what's typed in it waits a frame, for the widget it's then for: all of it, Esc too)
+    for i in 0..<keyCount do used[i] = false
+    keepUnused()
+    up = false
+    down = false
+    left = false
+    right = false
+    act = false
+    escaped = false
+    alt = 0
+    click = false
+  end
   if focus != 0 and aimSize.x > 0 # (the focus highlight, sliding to where the focused widget was)
     shownAt += ({aimAt.x.toFloat(), aimAt.y.toFloat()} - shownAt) * 0.45
     shownSize += ({aimSize.x.toFloat(), aimSize.y.toFloat()} - shownSize) * 0.45
@@ -122,33 +159,12 @@ begin* :: proc()
   end
 end
 
-# the keys this frame didn't use, kept for the next (before what's waiting already): typed as a screen
-# changes, or after a menu's or a question's answer, they're the next screen's
-keepUnused :: proc()
-  n := 0
-  for i in 0..<keyCount
-    if not used[i] do n += 1
-  end
-  n = min(n, 16 - carried)
-  j := carried - 1
-  for j >= 0 # (what's waiting, moved on past them)
-    carry[j + n] = carry[j]
-    j -= 1
-  end
-  k := 0
-  for i in 0..<keyCount
-    if not used[i] and k < n
-      carry[k] = keys[i]
-      k += 1
-      used[i] = true
-    end
-  end
-  carried += n
-end
 
 # the frame's UI done: a step to the next widget or the one before, as asked; a focus gone, the first's
 done* :: proc()
   widgetStart() # (the last widget's own way gone: the hints and a toast in the style's)
+  started = true # (the first frame done: ui.next's start taken, or not)
+  if areaFramed do pc.rect(areaFrame.pos - {1, 1}, areaFrame.size + {2, 2}, c(.pick, style.pick), {outline = true}) # (a focused area: framed over what the app drew)
   inFrame = false
   if rowLeft > 0 # (a row not filled: ended as it is)
     rowLeft = 0
@@ -210,7 +226,7 @@ done* :: proc()
     slide := min(min(saidLeft, 150 - saidLeft), 6)
     y := s.y - lineH + (6 - slide) * 2
     pc.rect({0, y}, {s.x, lineH}, c(.bar, style.bar))
-    ink(fitted(said, s.x - 12), {6, y}, c(.text, style.text))
+    ink(fitted(said.asString(), s.x - 12), {6, y}, c(.text, style.text))
   end
 end
 

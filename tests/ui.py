@@ -262,6 +262,94 @@ with open(twoApp, 'w', newline='\n') as f:
   f.write('import ui\na: Blob[..8]\nb: Blob[..8]\nframe := 0\ndraw* :: proc()\n  frame += 1\n  ui.begin()\n  _ = ui.field("", a)\n  _ = ui.field("", b)\n  ui.done()\n  if frame == 20 do log("[" , a.asString(), "|", b.asString(), "]")\nend\n')
 r = subprocess.run([rinc, twoApp, '-frames', '21', '-type', 'a\\t\\wb'], capture_output=True, text=True, timeout=60)
 cases.append(("two fields with no label: each its own", None, ['[ a | b ]'], [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
+areaApp = os.path.join(work, 'area.rio') # (ui.area: its keys the app's while focused; typing, plain letters too; Alt still jumps)
+with open(areaApp, 'w', newline='\n') as f:
+  f.write('''import ui
+n := 0
+x := 0
+y := 0
+typed: Blob[..16]
+frame := 0
+draw* :: proc()
+  frame += 1
+  ui.begin()
+  _ = ui.number("&Number", &n, 0, 9)
+  _ = ui.area("&Chart", 40, true)
+  if ui.hasFocus()
+    m := ui.areaMove()
+    x += m.x
+    y += m.y
+    for
+      k := ui.areaKey()
+      if k < 0 do break
+      _ = typed.push(k & 255)
+    end
+  end
+  ui.done()
+  if frame == 30 do log("n", n, "x", x, "y", y, "typed", typed.asString())
+end
+''')
+for name, keys, want in (
+    ("an area: Tab to it, its arrows and letters the app's (Up and Down too, not moving focus)", '\\t' + B + 'x1b[C' + B + 'x1b[C' + B + 'x1b[B' + 'nab', ['n 0 x 2 y 1 typed nab']),
+    ("an area: Alt and a letter still jumps (to the number, which then changes)", '\\tq' + B + 'x1b[27;3;110~' + B + 'x1b[C', ['n 1 x 0 y 0 typed q'])):
+  r = subprocess.run([rinc, areaApp, '-frames', '31', '-type', keys], capture_output=True, text=True, timeout=60)
+  cases.append((name, None, want, [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
+focusApp = os.path.join(work, 'focusat.rio') # (focusOn: a widget by its label, to start at; focusId and focusAt: one kept and put back; keys from the first frame for it)
+with open(focusApp, 'w', newline='\n') as f:
+  f.write('import ui\na := 0\nb := 0\nc := 0\nframe := 0\nkept := 0\nui.focusOn("&Beta")\ndraw* :: proc()\n  frame += 1\n  if frame == 10 do ui.focusAt(kept)\n  ui.begin()\n  _ = ui.number("&Alpha", &a, 0, 9)\n  _ = ui.number("&Beta", &b, 0, 9)\n  _ = ui.number("&Gamma", &c, 0, 9)\n  ui.done()\n  if frame == 3\n    kept = ui.focusId()\n    ui.focusOn("&Gamma")\n  end\n  if frame == 20 do log(a, b, c)\nend\n')
+r = subprocess.run([rinc, focusApp, '-frames', '21', '-type', B + 'x1b[C' + W + B + 'f' + B + 'f' + B + 'f' + B + 'f' + B + 'f' + B + 'f' + B + 'f' + B + 'f' + B + 'f' + B + 'f' + B + 'x1b[C'], capture_output=True, text=True, timeout=60)
+cases.append(("focusOn, from the first frame (its keys waiting for it); focusId kept, focusAt back to it", None, ['0 2 0'], [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
+shots = {} # (a number's words: its lowest values shown as them, the rest as digits)
+for name, value, words in (('w0', 0, ', "off"'), ('d0', 0, ''), ('w1', 1, ', "off"'), ('d1', 1, '')):
+  wordApp = os.path.join(work, 'words%s.rio' % name)
+  with open(wordApp, 'w', newline='\n') as f:
+    f.write('import ui\nn := %d\nb := false\ndraw* :: proc()\n  pc.cls(1)\n  ui.begin()\n  _ = ui.check("&Box", &b)\n  _ = ui.number("&Loop", &n, 0, 9%s)\n  ui.done()\nend\n' % (value, words))
+  shot = os.path.join(work, 'words%s.ppm' % name)
+  subprocess.run([rinc, wordApp, '-frames', '3', '-o', shot], capture_output=True, text=True, timeout=60)
+  shots[name] = open(shot, 'rb').read()
+cases.append(("a number's words: its lowest value as a word, the rest as digits", None, ['the word differs', 'digits alike'],
+  ['the word differs' if shots['w0'] != shots['d0'] else 'the same as its digit', 'digits alike' if shots['w1'] == shots['d1'] else 'digits differ']))
+toastShots = {} # (a toast's words copied: the app's message written over after, it shows them still, as the same words given outright do)
+for name, call in (('copy', '    _ = message.print("Saved the tune")\n    ui.toast(message.asString())\n    message.clear()\n    _ = message.print("XXXXXXXXXXXXXXXX")\n'), ('same', '    ui.toast("Saved the tune")\n'), ('none', '    ui.toast("")\n')):
+  toastApp = os.path.join(work, 'toast%s.rio' % name)
+  with open(toastApp, 'w', newline='\n') as f:
+    f.write('import ui\nframe := 0\nmessage: Blob[..32]\ndraw* :: proc()\n  frame += 1\n  pc.cls(8)\n  ui.begin()\n  ui.done()\n  if frame == 2\n' + call + '  end\n  ui.hints()\nend\n')
+  shot = os.path.join(work, 'toast%s.ppm' % name)
+  subprocess.run([rinc, toastApp, '-frames', '30', '-o', shot], capture_output=True, text=True, timeout=60)
+  toastShots[name] = open(shot, 'rb').read()
+cases.append(("a toast's words copied: shown though the app's message was written over", None, ['as given outright', 'not empty'],
+  ['as given outright' if toastShots['copy'] == toastShots['same'] else 'not as given', 'not empty' if toastShots['copy'] != toastShots['none'] else 'empty']))
+escApp = os.path.join(work, 'firstesc.rio') # (Esc typed in the first frame: the app's back, a frame later)
+with open(escApp, 'w', newline='\n') as f:
+  f.write('import ui\nframe := 0\ndraw* :: proc()\n  frame += 1\n  ui.begin()\n  _ = ui.button("&Go")\n  ui.done()\n  if ui.back() do log("back")\nend\n')
+r = subprocess.run([rinc, escApp, '-frames', '5', '-type', B + 'e'], capture_output=True, text=True, timeout=60)
+cases.append(("Esc in the first frame: the app's back", None, ['back'], [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
+listApp = os.path.join(work, 'listing.rio') # (the command list, opened by the app on a key from a typing area: every key typed after, the list's; none read ahead, the first frame's keys waiting a frame though)
+with open(listApp, 'w', newline='\n') as f:
+  f.write('''import ui
+cmds := [2]pc.Command{{label = "lum", keys = "", key = 4001}, {label = "plum", keys = "", key = 4002}}
+commandList* :: proc() -> []pc.Command do return cmds[0..<2]
+ui.focusOn("&Keys")
+draw* :: proc()
+  ui.begin()
+  _ = ui.area("&Keys", 20, true)
+  for
+    k := ui.areaKey()
+    if k < 0 do break
+    if k == 'l' | pc.CTRL do pc.showCommands()
+    if k >= 4000 and k < 5000 do log("picked", k)
+    if k == 'q' do log("q, typed in the first frame: the area's")
+  end
+  ui.done()
+  for
+    k := ui.key()
+    if k < 0 do break
+    if k >= 4000 and k < 5000 do log("picked", k)
+  end
+end
+''')
+r = subprocess.run([rinc, listApp, '-frames', '30', '-type', 'q' + B + 'x0c' + W + 'plum' + B + 'n'], capture_output=True, text=True, timeout=60)
+cases.append(("a typing area from the first frame; the command list opened on its key: every key typed after it the list's", None, ["q, typed in the first frame: the area's", 'picked 4002'], [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
 plainColors = {} # (ui.next plain: a list on the screen's own background, focused or not; else on a panel)
 for name, plainCall in (('plain', '  ui.next({plain = true})\n'), ('panel', '')):
   plainApp = os.path.join(work, '%s.rio' % name)

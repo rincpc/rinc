@@ -99,8 +99,9 @@ choice* :: proc(label: String, i: &Int, names: String) -> Bool
   return i != was
 end
 
-# a number, lo to hi: Left and Right a step, + and -, its digits typed (Backspace takes one back)
-number* :: proc(label: String, n: &Int, lo: Int, hi: Int) -> Bool
+# a number, lo to hi: Left and Right a step, + and -, its digits typed (Backspace takes one back); words,
+# apart by |, shown for the lowest values instead of their digits ("off": lo shown as off)
+number* :: proc(label: String, n: &Int, lo: Int, hi: Int, words?: String) -> Bool
   widgetStart()
   _ = named(label)
   most: Blob[..12]
@@ -142,8 +143,13 @@ number* :: proc(label: String, n: &Int, lo: Int, hi: Int) -> Bool
   v := valueAt(label, p)
   digits: Blob[..12]
   _ = digits.print(n)
-  ink(digits.asString(), v, c(.text, style.text))
-  if focused do arrows(v, measure(digits.asString()))
+  shownValue := digits.asString()
+  if words.len() > 0 and n - lo < partCount(words)
+    r := partAt(words, n - lo)
+    shownValue = words[r.x..<r.y]
+  end
+  ink(shownValue, v, c(.text, style.text))
+  if focused do arrows(v, measure(shownValue))
   return n != was
 end
 
