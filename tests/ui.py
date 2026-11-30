@@ -257,6 +257,11 @@ w, h, px = screen(shot)
 edge = [px(x, by) for x in range(bx + 2, bx + bw - 2)] + [px(bx, y) for y in range(by + 2, by + bh - 2)]
 inside = px(bx + bw // 2, by + bh - 4)
 cases.append(("a view focused: a frame around it", None, ['framed'], ['framed' if len(set(edge)) == 1 and edge[0] != inside else 'no frame']))
+twoApp = os.path.join(work, 'unlabeled.rio') # (two widgets with no label: each its own, focus going from one to the other)
+with open(twoApp, 'w', newline='\n') as f:
+  f.write('import ui\na: Blob[..8]\nb: Blob[..8]\nframe := 0\ndraw* :: proc()\n  frame += 1\n  ui.begin()\n  _ = ui.field("", a)\n  _ = ui.field("", b)\n  ui.done()\n  if frame == 20 do log("[" , a.asString(), "|", b.asString(), "]")\nend\n')
+r = subprocess.run([rinc, twoApp, '-frames', '21', '-type', 'a\\t\\wb'], capture_output=True, text=True, timeout=60)
+cases.append(("two fields with no label: each its own", None, ['[ a | b ]'], [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
 plainColors = {} # (ui.next plain: a list on the screen's own background, focused or not; else on a panel)
 for name, plainCall in (('plain', '  ui.next({plain = true})\n'), ('panel', '')):
   plainApp = os.path.join(work, '%s.rio' % name)
@@ -265,11 +270,11 @@ for name, plainCall in (('plain', '  ui.next({plain = true})\n'), ('panel', ''))
   shot = os.path.join(work, '%s.ppm' % name)
   subprocess.run([rinc, plainApp, '-frames', '20', '-type', '\\t\\w', '-o', shot], capture_output=True, text=True, timeout=60)
   w, h, px = screen(shot)
-  plainColors[name] = (px(w // 2, 6 + 12 * 4), px(w // 2, 6 + 12 * 6 + 3 + 12 * 3), px(1, 1)) # (inside the list, below its row; inside the view, below its words; the screen)
-inList, inView, back = plainColors['plain']
-pList, pView, _ = plainColors['panel']
-cases.append(("ui.next plain: the list and the view (focused) on the screen's background; else on a panel", None, ['plain', 'panels'],
-  ['plain' if inList == back and inView == back else 'not plain', 'panels' if pList != back and pView != back else 'no panels']))
+  plainColors[name] = (px(w // 2, 6 + 12 * 4), px(w // 2, 6 + 12 * 6 + 3 + 12 * 3), px(1, 1), px(6, 6 + 12 * 3)) # (inside the list, below its row; inside the view, below its words; the screen; the list's left edge, it not focused)
+inList, inView, back, listEdge = plainColors['plain']
+pList, pView, _, _ = plainColors['panel']
+cases.append(("ui.next plain: the list and the view (focused) on the screen's background, the list not focused unframed; else on a panel", None, ['plain', 'unframed', 'panels'],
+  ['plain' if inList == back and inView == back else 'not plain', 'unframed' if listEdge == back else 'framed', 'panels' if pList != back and pView != back else 'no panels']))
 bars = {} # (a dialog's hints, as it's laid out: a menu's Up Down, a question's Left Right, text's Type)
 for kind, call in (('menu', 'ui.menu("Things", "&One|&Two")'), ('ask', 'ui.ask("Sure?", "&Yes|&No")'), ('text', 'ui.askText("Say:", said)')):
   hintApp = os.path.join(work, 'hint%s.rio' % kind)

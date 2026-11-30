@@ -111,7 +111,7 @@ if(RINC_PLATFORM STREQUAL rp2350)
   target_include_directories(rinc BEFORE PRIVATE src/rp2350 lib/fatfs) # (sd.c: the SD card, through FatFs)
   target_compile_definitions(rinc PRIVATE PICO_STACK_SIZE=0x1000 PICO_CORE1_STACK_SIZE=0x800 PICO_HEAP_SIZE=0x100) # (no malloc: see main.c)
   pico_generate_pio_header(rinc ${CMAKE_CURRENT_LIST_DIR}/src/rp2350/i2s.pio) # audio.c: sound out of the 3.5 mm jack
-  target_link_libraries(rinc PRIVATE rinccore pico_stdlib pico_multicore hardware_dma hardware_irq hardware_clocks hardware_pio hardware_i2c hardware_spi
+  target_link_libraries(rinc PRIVATE rinccore pico_stdlib pico_multicore hardware_dma hardware_irq hardware_clocks hardware_pio hardware_i2c hardware_spi hardware_watchdog
     tinyusb_pico_pio_usb)
   pico_enable_stdio_usb(rinc 1)  # the REPL talks over USB serial
   pico_enable_stdio_uart(rinc 0)

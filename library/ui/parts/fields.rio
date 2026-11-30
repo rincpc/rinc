@@ -102,13 +102,14 @@ end
 # a number, lo to hi: Left and Right a step, + and -, its digits typed (Backspace takes one back)
 number* :: proc(label: String, n: &Int, lo: Int, hi: Int) -> Bool
   widgetStart()
-  id := named(label)
+  _ = named(label)
   most: Blob[..12]
   _ = most.print(hi)
   wantW = measure(shown.asString()) + 6 + measure(most.asString()) + 20
   p := place(lineH)
-  if focus != id do typedNumber = false
-  _ = meet(label, p, {placed, lineH}, false, 3)
+  wasFocus := focus
+  id := meet(label, p, {placed, lineH}, false, 3)
+  if wasFocus != id do typedNumber = false # (focused just now: its digits typed from fresh)
   was := n
   if focused
     kind = 3
@@ -197,10 +198,10 @@ end
 
 typed :: proc(label: String, text: Blob[..], finding: Bool) -> Bool
   widgetStart()
-  id := named(label)
+  _ = named(label)
   p := place(lineH)
   upDown = finding
-  _ = meet(label, p, {placed, lineH}, false, 4)
+  id := meet(label, p, {placed, lineH}, false, 4)
   upDown = false
   v := p
   if not finding do v = valueAt(label, p)

@@ -14,6 +14,7 @@
 #include <string.h>
 #include "pico/stdlib.h"
 #include "hardware/clocks.h"
+#include "hardware/watchdog.h"
 #include "rinc.h"
 void rinc_stickIdle(void); /* the thumb drive: its cache flushed once it's quiet (sd.c) */
 #include "video.h"
@@ -176,8 +177,11 @@ static double rinc_now(void) { return (double)time_us_64() / 1e6; }
    an app's call), as the 4 KB main stack, in scratch Y, isn't enough from there; and with MSPLIM moved to its bottom,
    since the core faults on a stack pointer below MSPLIM. Interrupts that come meanwhile use it too */
 static _Alignas(8) uint8_t rinc_bigStack[6 << 10]; /* (a check of the editor itself takes ~2.2 KB) */
+extern int rinc_bigStackMost, rinc_bigStackSize;
 static void rinc_onStack(void (*fn)(void *), void *arg) {
   uint32_t top = (uint32_t)(uintptr_t)(rinc_bigStack + sizeof rinc_bigStack), bottom = (uint32_t)(uintptr_t)rinc_bigStack;
+  size_t i;
+  memset(rinc_bigStack, 0xA5, sizeof rinc_bigStack); /* (to see how much of it's used: the most, kept) */
   __asm volatile(
     "mrs r4, msplim\n"
     "mov r5, sp\n"
@@ -190,6 +194,39 @@ static void rinc_onStack(void (*fn)(void *), void *arg) {
     :
     : [fn] "r"(fn), [arg] "r"(arg), [top] "r"(top), [bottom] "r"(bottom)
     : "r0", "r1", "r2", "r3", "r4", "r5", "r12", "lr", "memory", "cc");
+  for (i = 0; i < sizeof rinc_bigStack && rinc_bigStack[i] == 0xA5; i++) {}
+  if ((int)(sizeof rinc_bigStack - i) > rinc_bigStackMost) rinc_bigStackMost = (int)(sizeof rinc_bigStack - i);
+  rinc_bigStackSize = (int)sizeof rinc_bigStack;
+}
+
+/* a crash (a fault: a bad address, an instruction that can't be, an unaligned access): where, kept in RAM a
+   reboot leaves as it is, then the board started again (the watchdog's reboot: no one need reset it), and
+   at the start, said (on the screen, over serial), once. tools: arm-none-eabi-addr2line -e build-rio/rinc.elf
+   <pc> says which line */
+typedef struct { uint32_t magic, pc, lr, cfsr, hfsr, mmfar, bfar, sp; } rinc_Crash;
+static rinc_Crash __uninitialized_ram(rinc_crash);
+#define rinc_CRASHED 0x52494e43u
+void rinc_crashSave(uint32_t *frame) {
+  rinc_crash.pc = frame[6]; rinc_crash.lr = frame[5]; rinc_crash.sp = (uint32_t)(uintptr_t)frame;
+  rinc_crash.cfsr = *(volatile uint32_t *)0xE000ED28; rinc_crash.hfsr = *(volatile uint32_t *)0xE000ED2C;
+  rinc_crash.mmfar = *(volatile uint32_t *)0xE000ED34; rinc_crash.bfar = *(volatile uint32_t *)0xE000ED38;
+  rinc_crash.magic = rinc_CRASHED;
+  watchdog_reboot(0, 0, 0);
+  for (;;) {}
+}
+void __attribute__((naked)) isr_hardfault(void) { /* (the frame the fault pushed: on the stack it was on) */
+  __asm volatile("tst lr, #4\n ite eq\n mrseq r0, msp\n mrsne r0, psp\n b rinc_crashSave\n");
+}
+extern char rinc_crashText[200];
+static void rinc_crashSay(void) {
+  char *said = rinc_crashText; /* (kept: the firmware console's frame says it again) */
+  if (rinc_crash.magic != rinc_CRASHED) return;
+  rinc_crash.magic = 0;
+  snprintf(said, sizeof rinc_crashText, "Rinc stopped last time: a fault at %08lx (from %08lx; cfsr %08lx, hfsr %08lx, address %08lx %08lx, stack %08lx), and started again\r\n\r\n",
+           (unsigned long)rinc_crash.pc, (unsigned long)rinc_crash.lr, (unsigned long)rinc_crash.cfsr, (unsigned long)rinc_crash.hfsr,
+           (unsigned long)rinc_crash.mmfar, (unsigned long)rinc_crash.bfar, (unsigned long)rinc_crash.sp);
+  rinc_consolePut(said, (int)strlen(said));
+  printf("%s", said);
 }
 
 int main(void) {
@@ -201,6 +238,7 @@ int main(void) {
   rinc_onBigStack = rinc_onStack;
   rinc_consoleClear(rinc_themeColor(0)); /* (the theme's defaults: the card isn't read yet) */
   rinc_consolePut("Rinc\r\n\r\n", 8);
+  rinc_crashSay();
   rinc_audioSetup();
   rinc_videoStart(); /* (core 1: video, then sound) */
   rinc_keyboardStart();

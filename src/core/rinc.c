@@ -2531,7 +2531,27 @@ static void rinc_staleLib(void) {
 }
 /* an app's source compiled (as rinc.h says): in memory (src), or read a part at a time from path (as are
    its other files) */
+/* a stack of the board's own for what's deep (its main stack is 4 KB): compiling an app, a check
+   (rinc_runCheck); 0 on a desktop, whose stack is big. And the most of it used yet (the board's, for the
+   firmware console's frame) */
+void (*rinc_onBigStack)(void (*fn)(void *), void *arg);
+int rinc_bigStackMost, rinc_bigStackSize;
+char rinc_crashText[200]; /* (the board's last crash: said by the firmware console's frame too, as the words at its start go before a terminal's there) */
+static int rinc_compileSourceHere(rio_Vm *vm, const char *src, uint32_t len, const char *path, int host);
+static struct { rio_Vm *vm; const char *src, *path; uint32_t len; int host, res; } rinc_compiling;
+static void rinc_compileOnStack(void *arg) {
+  (void)arg;
+  rinc_compiling.res = rinc_compileSourceHere(rinc_compiling.vm, rinc_compiling.src, rinc_compiling.len, rinc_compiling.path, rinc_compiling.host);
+}
+/* an app compiled: on the board's stack for it, if there's one (an app's compile goes deep: the compiler,
+   and under it the loader, the card's reader and its file system; Music's passed the 4 KB) */
 static int rinc_compileSource(rio_Vm *vm, const char *src, uint32_t len, const char *path, int host) {
+  if (!rinc_onBigStack) return rinc_compileSourceHere(vm, src, len, path, host);
+  rinc_compiling.vm = vm; rinc_compiling.src = src; rinc_compiling.len = len; rinc_compiling.path = path; rinc_compiling.host = host;
+  rinc_onBigStack(rinc_compileOnStack, 0);
+  return rinc_compiling.res;
+}
+static int rinc_compileSourceHere(rio_Vm *vm, const char *src, uint32_t len, const char *path, int host) {
   int res = -1;
 #ifdef rio_NO_COMPILER
   (void)vm; (void)src; (void)len; (void)path; (void)host;
@@ -2604,7 +2624,6 @@ static int rinc_checkLoader(void *ud, const char *path, int kind, rio_Source *ou
 /* the check itself: main compiled, from storage, unless it's the file being edited (the editor's text). Deep:
    the compiler, and under it the loader, the SD card's reader and its file system, from inside an app's
    call, so the board runs it on a stack of its own (rinc_onBigStack) */
-void (*rinc_onBigStack)(void (*fn)(void *), void *arg);
 static struct { const char *main; uint8_t *room; uint32_t size; int result; } rinc_checking;
 static struct { char path[128], message[rio_ERROR_BUF_SIZE]; int line, col, len; } rinc_checkError; /* (the last check's) */
 static void rinc_runCheck(void *arg) {
@@ -4071,9 +4090,11 @@ static int rinc_command(rinc_Repl *r) {
     return 1;
   }
   if (w == 5 && n == 5 && !memcmp(s, "frame", 5)) { /* how long the app's frames take, since last asked (a frame is 16.7 ms at 60 a second) */
-    char said[200];
+    char said[320];
     rinc_frameSummary(said, sizeof said);
+    if (rinc_bigStackSize) { int n = (int)strlen(said); while (n && (said[n - 1] == '\r' || said[n - 1] == '\n')) n--; snprintf(said + n, sizeof said - (size_t)n, "; big stack (compiling, checks) at most %d of %d bytes\r\n", rinc_bigStackMost, rinc_bigStackSize); }
     rinc_replSay(r, said);
+    if (rinc_crashText[0]) rinc_replSay(r, rinc_crashText);
     return 1;
   }
   if (w == 3 && (n == 6 || n == 7) && !memcmp(s, "jit", 3)) { /* jit off, jit on: apps started from now on without native code, or with (tools/boardspeed.py times both) */

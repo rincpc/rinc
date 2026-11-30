@@ -807,7 +807,7 @@ end
   the app's. A list after a find with words in it, and nothing in it, says nothing matches; `ui.rowAt`
   is -1 below its last row.
   `ui.next({...})` sets the next widget's own way, the rest as the style has it: `plain`, a list or a view
-  on the screen's own background in a thin frame (one that's most of the screen: Home's, Files'); `font`,
+  on the screen's own background (one that's most of the screen: Home's, Files'), framed while it's focused; `font`,
   one of the app's in `ui.fonts` (1 to 3: `ui.fonts[0] = big`, then `{font = 1}`); and `flex`, its share of the room left
   along the way the widgets go. In a row (`ui.row`), the widgets without a flex are as wide as they need
   (a button its words, a check its label and box) and those with one share the rest by it; down the page,

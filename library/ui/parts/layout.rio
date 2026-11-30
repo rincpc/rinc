@@ -86,10 +86,6 @@ flexHeight :: proc(h: Int) -> Int
   return max(h, flexShare(now.flex))
 end
 
-# its box drawn: plain, a frame; else filled (the bar's color, as a field's)
-boxAt :: proc(p: [2]Int, size: [2]Int, plain: Bool)
-  pc.rect(p, size, c(.bar, style.bar), {outline = plain})
-end
 
 # a list's parts, apart by | ("Slow|Normal|Fast"; || is an | in a part): how many, and part k's place in it
 partCount :: proc(names: String) -> Int
@@ -195,8 +191,13 @@ end
 # if it's focused (an Alt letter or a click there too: pressed is true then)
 focused := false
 pressed := false
+unlabeled := 0    # (widgets with no label met this frame: each its own id, by its place among them)
 meet :: proc(label: String, box: [2]Int, size: [2]Int, presses: Bool, k: Int) -> Int
   id := named(label)
+  if label.len() == 0 # (no label: two of them aren't one widget)
+    unlabeled += 1
+    id = (id * 31 + unlabeled) & 0xFFFFFF | 1
+  end
   if first == 0
     first = id
     firstKind = k
@@ -277,4 +278,10 @@ end
 arrows :: proc(v: [2]Int, w: Int)
   ink("<", v + {-widths('<') - 3, 0}, c(.dim, style.dim))
   ink(">", v + {w + 2, 0}, c(.dim, style.dim))
+end
+# its box drawn: filled (the bar's color, as a field's); plain, nothing (the screen's own background), and
+# focused, a frame of the pick's color
+boxAt :: proc(p: [2]Int, size: [2]Int, plain: Bool)
+  if not plain do pc.rect(p, size, c(.bar, style.bar))
+  if plain and focused do pc.rect(p, size, c(.pick, style.pick), {outline = true})
 end

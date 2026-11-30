@@ -103,8 +103,8 @@ end
 
 # the next widget's own way (ui.next): what's left out, as the style has it
 Next* :: struct
-  plain: Bool     # a list or a view on the screen's own background, in a thin frame, not on a panel of its
-                  # own (one that's most of the screen: Home's, Files')
+  plain: Bool     # a list or a view on the screen's own background, not on a panel of its own (one that's
+                  # most of the screen: Home's, Files'); focused, a frame of the pick's color
   font: Int       # its words' font: one of ui.fonts (0, or left out: the style's)
   flex: Int       # its share of the room left, along the way the widgets go (in a row, across; else down,
                   # to the hints' line): the widgets without one as big as they need, those with one sharing
