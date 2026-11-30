@@ -99,9 +99,10 @@ choice* :: proc(label: String, i: &Int, names: String) -> Bool
   return i != was
 end
 
-# a number, lo to hi: Left and Right a step, + and -, its digits typed (Backspace takes one back); words,
-# apart by |, shown for the lowest values instead of their digits ("off": lo shown as off)
-number* :: proc(label: String, n: &Int, lo: Int, hi: Int, words?: String) -> Bool
+# a number, lo to hi: Left and Right a step (step: 1, or more: a percent's 10, say), + and -, its digits typed
+# (Backspace takes one back); words, apart by |, shown for the lowest values instead of their digits ("off":
+# lo shown as off)
+number* :: proc(label: String, n: &Int, lo: Int, hi: Int, words?: String, step?: Int) -> Bool
   widgetStart()
   _ = named(label)
   most: Blob[..12]
@@ -110,12 +111,13 @@ number* :: proc(label: String, n: &Int, lo: Int, hi: Int, words?: String) -> Boo
   p := place(lineH)
   wasFocus := focus
   id := meet(label, p, {placed, lineH}, false, 3)
-  if wasFocus != id do typedNumber = false # (focused just now: its digits typed from fresh)
+  if focused and wasFocus != id do typedNumber = false # (focused just now: its digits typed from fresh; not by the others on the page)
   was := n
   if focused
     kind = 3
-    if left do n -= 1
-    if right do n += 1
+    by := max(step, 1)
+    if left do n -= by
+    if right do n += by
     for i in 0..<keyCount
       k := keys[i]
       if used[i] do continue
@@ -127,10 +129,10 @@ number* :: proc(label: String, n: &Int, lo: Int, hi: Int, words?: String) -> Boo
         if n > hi do n = k - '0'
         used[i] = true
       case k == '+' or k == '='
-        n += 1
+        n += by
         used[i] = true
       case k == '-'
-        n -= 1
+        n -= by
         used[i] = true
       case k == pc.BACKSPACE
         n = n / 10

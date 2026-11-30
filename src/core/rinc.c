@@ -2417,18 +2417,23 @@ static int rinc_readAt(void *ud, char *buf, uint32_t at, uint32_t n) {
 }
 /* a reader, set going on path (from storage, else host's): whether the file's there */
 static int rinc_readerStart(rinc_Reader *r, const char *path, int host) {
-  char probe; int n = (int)strlen(path); uint16_t at = r->path;
+  char probe; int n = (int)strlen(path), added = 0; uint16_t at = r->path;
   if (!at || at >= rinc_srcPathsUsed || strcmp(rinc_srcPaths + at, path)) { /* (its path in the pool: again, the same place, if it's still the pool's) */
     if (rinc_srcPathsUsed + n + 1 > (int)sizeof rinc_srcPaths) return 0;
     at = (uint16_t)rinc_srcPathsUsed;
     memcpy(rinc_srcPaths + at, path, (size_t)n + 1);
     rinc_srcPathsUsed += n + 1;
+    added = 1;
   }
   memset(r, 0, sizeof *r);
   r->path = at;
   r->host = (uint8_t)host;
   r->x = 0xcbf29ce484222325ull;
-  if (rinc_readAt(r, &probe, 0, 0) < 0) return 0; /* (there: open, to be read) */
+  if (rinc_readAt(r, &probe, 0, 0) < 0) { /* (not there: its path's room given back, as a library's part looked for on the card first is, each of the compiler's passes) */
+    if (added) rinc_srcPathsUsed = at;
+    r->path = 0;
+    return 0;
+  }
   return 1;
 }
 /* a file from storage (or, host, the host's), read a part at a time: 0, or 1 if it isn't there, or 2 if

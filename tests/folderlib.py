@@ -28,4 +28,15 @@ r = subprocess.run([rinc, '-data', work, '-app', 'big', '-frames', '2'], capture
 out = (r.stdout + r.stderr).replace('\r', '')
 print(out.strip())
 ok = ok and 'sum 405' in out.split('\n')
+# and a big app with long paths, importing the ui (its parts looked for on the card first, not there, then
+# built in): each look that finds nothing gives its path's room back (once, they filled the paths' room
+# over the compiler's passes, and a part read as missing)
+deep = os.path.join(work, 'a_rather_long_folder_name_for_an_app', 'and_another_inside_it', 'bigapp')
+for i in range(12):
+  put(os.path.relpath(os.path.join(deep, 'parts', 'a_long_part_name_number_%02d.rio' % i), work).replace('\\', '/'), 'part%d :: proc() -> Int do return %d\n' % (i, i))
+put(os.path.relpath(os.path.join(deep, 'bigapp.rio'), work).replace('\\', '/'), 'import ui\nimport song\nimport clip\nimport recent\nimport undolog\n' + ''.join('include "parts/a_long_part_name_number_%02d.rio"\n' % i for i in range(12)) + 'log("big", ' + ' + '.join('part%d()' % i for i in range(12)) + ')\ndraw* :: proc()\n  ui.begin()\n  ui.done()\nend\n')
+r = subprocess.run([rinc, '-data', work, os.path.join(deep, 'bigapp.rio'), '-frames', '2'], capture_output=True, text=True, timeout=60)
+out = (r.stdout + r.stderr).replace('\r', '')
+print(out.strip())
+ok = ok and 'big 66' in out.split('\n')
 print('a folder library came through' if ok else 'FAIL: a library in a folder, or many files, from the card')

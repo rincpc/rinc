@@ -294,6 +294,16 @@ for name, keys, want in (
     ("an area: Alt and a letter still jumps (to the number, which then changes)", '\\tq' + B + 'x1b[27;3;110~' + B + 'x1b[C', ['n 1 x 0 y 0 typed q'])):
   r = subprocess.run([rinc, areaApp, '-frames', '31', '-type', keys], capture_output=True, text=True, timeout=60)
   cases.append((name, None, want, [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
+flexAreaApp = os.path.join(work, 'flexarea.rio') # (an area as a flex down the page: its label a line above, as a list's; its box all the width and its share of the height; a fixed one's label beside it)
+with open(flexAreaApp, 'w', newline='\n') as f:
+  f.write('import ui\nframe := 0\ndraw* :: proc()\n  frame += 1\n  ui.begin()\n  a := ui.area("&Lane", 20)\n  ui.next({flex = 1})\n  b := ui.area("&Roll", 20)\n  ui.done()\n  ui.hints()\n  if frame == 5\n    log("lane", a.pos.x > 20, a.size.y)\n    log("roll", b.pos.x < 10, b.pos.y - (a.pos.y + a.size.y) > 10, b.size.x > 300, b.size.y > 100)\n  end\nend\n')
+r = subprocess.run([rinc, flexAreaApp, '-frames', '6'], capture_output=True, text=True, timeout=60)
+cases.append(("an area as a flex: its label above, its box the width and its share of the height (a fixed one's label beside it)", None, ['lane true 20', 'roll true true true true'], [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
+digitsApp = os.path.join(work, 'digits.rio') # (a number's digits typed, frame after frame, with another number on the page: they add up, the other not starting them afresh)
+with open(digitsApp, 'w', newline='\n') as f:
+  f.write('import ui\na := 0\nn := 32\nframe := 0\ndraw* :: proc()\n  frame += 1\n  ui.begin()\n  _ = ui.number("&Alpha", &a, 0, 9)\n  _ = ui.number("Ste&ps", &n, 1, 64)\n  ui.done()\n  if frame == 30 do log(a, n)\nend\n')
+r = subprocess.run([rinc, digitsApp, '-frames', '31', '-type', '\\t' + W + '3' + W + '3'], capture_output=True, text=True, timeout=60)
+cases.append(("a number's digits typed a frame apart, another number on the page: 33", None, ['0 33'], [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
 focusApp = os.path.join(work, 'focusat.rio') # (focusOn: a widget by its label, to start at; focusId and focusAt: one kept and put back; keys from the first frame for it)
 with open(focusApp, 'w', newline='\n') as f:
   f.write('import ui\na := 0\nb := 0\nc := 0\nframe := 0\nkept := 0\nui.focusOn("&Beta")\ndraw* :: proc()\n  frame += 1\n  if frame == 10 do ui.focusAt(kept)\n  ui.begin()\n  _ = ui.number("&Alpha", &a, 0, 9)\n  _ = ui.number("&Beta", &b, 0, 9)\n  _ = ui.number("&Gamma", &c, 0, 9)\n  ui.done()\n  if frame == 3\n    kept = ui.focusId()\n    ui.focusOn("&Gamma")\n  end\n  if frame == 20 do log(a, b, c)\nend\n')

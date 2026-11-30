@@ -1,27 +1,37 @@
 # ui: an area the app draws in itself (part of ui.rio, included there, in order: the names it uses are declared before it)
 
-# an area h high that the app draws (a chart, a lane of notes), its label at the left as a value's is:
-# focused as any widget is (Tab, its letter, a click). While it's focused its keys are the app's: the arrows
-# (Up and Down too, not moving focus), as ui.areaMove has them, and the rest, ui.areaKey's; with typing,
-# plain letters too (as a field keeps them: Alt and a letter still go to its widget). Its box, beside its
-# label, for the app to draw in; focused, a frame of the pick's color around it (drawn as the frame ends,
-# over what the app drew). ui.hasFocus: whether it's the one focused
+# an area h high that the app draws (a chart, a lane of notes), its label at the left as a value's is (a
+# flex down the page, ui.next({flex}): its label a line above it, as a list's, and it all the width and its
+# share of the height): focused as any widget is (Tab, its letter, a click). While it's focused its keys are
+# the app's: the arrows (Up and Down too, not moving focus), as ui.areaMove has them, and the rest,
+# ui.areaKey's; with typing, plain letters too (as a field keeps them: Alt and a letter still go to its
+# widget). Its box, for the app to draw in; focused, a frame of the pick's color around it (drawn as the
+# frame ends, over what the app drew). ui.hasFocus: whether it's the one focused
 area* :: proc(label: String, h: Int, typing?: Bool) -> pc.Rect
   widgetStart()
   _ = named(label)
-  p := place(h)
+  above := now.flex > 0 and rowLeft == 0 and shown.len() > 0
+  if above # (its label, a line above it: its own height, not the flex's)
+    f := now.flex
+    now.flex = 0
+    q := place(lineH)
+    now.flex = f
+    say(q, c(.text, style.text))
+  end
+  tall := flexHeight(h)
+  p := place(tall)
   upDown = true
   k := 8
   if typing do k = 9
-  _ = meet(label, p, {placed, h}, false, k)
+  _ = meet(label, p, {placed, tall}, false, k)
   upDown = false
   v := p
   w := placed
-  if shown.len() > 0
+  if shown.len() > 0 and not above
     v = valueAt(label, p)
     w = placed
   end
-  box := pc.Rect.of(v, {w, h})
+  box := pc.Rect.of(v, {w, tall})
   lastBox = box
   areaOn = focused and not asked
   if focused

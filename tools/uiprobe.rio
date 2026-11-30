@@ -37,10 +37,10 @@ choice* :: proc(label: String, i: &Int, names: String) -> Bool
   if i < 0 or i >= partCount(names) do probeSay("a choice past its names")
   return r
 end
-number* :: proc(label: String, n: &Int, lo: Int, hi: Int, words?: String) -> Bool
+number* :: proc(label: String, n: &Int, lo: Int, hi: Int, words?: String, step?: Int) -> Bool
   was := n
   under := asked
-  r := numberReal(label, &n, lo, hi, words)
+  r := numberReal(label, &n, lo, hi, words, step)
   if under and n != was do probeSay("a number changed under a dialog")
   if was >= lo and was <= hi and (n < lo or n > hi) do probeSay("a number past its bounds")
   return r
