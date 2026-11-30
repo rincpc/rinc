@@ -229,6 +229,11 @@ meet :: proc(label: String, box: [2]Int, size: [2]Int, presses: Bool, k: Int) ->
       log("ui: two widgets with the letter", shown.asString(), "(Alt and its letter, or the letter alone, reach the first)")
     end
     lettersUsed |= bit
+    if tipCount < TIPS # (its key tip, at its corner)
+      tipLetter[tipCount] = letter
+      tipAt[tipCount] = box
+      tipCount += 1
+    end
   end
   if letter != 0 and alt == letter # (its letter: a button pressed; a check, a choice, a value focused, for its own keys)
     focus = id
@@ -284,4 +289,16 @@ end
 boxAt :: proc(p: [2]Int, size: [2]Int, plain: Bool)
   if not plain do pc.rect(p, size, c(.bar, style.bar))
   if plain and focused do pc.rect(p, size, c(.pick, style.pick), {outline = true})
+end
+
+# key tips (Office's KeyTips): while Alt is held, each widget with a letter shows it in a badge at its
+# corner, as the frame ends (ui.done), labeled or not; ui.tip draws one for the app's own things (a tool's
+# icon: "Pencil P"), where it says, while tipsShown. Alt and the letter goes to the widget, as ever
+tipsShown* :: proc() -> Bool do return max(pc.modsHeld(), 0) & pc.ALT != 0
+tip* :: proc(text: String, at: [2]Int)
+  w := measure(text) + 4
+  z := pc.screenSize()
+  p := {min(max(at.x, 0), z.x - w), min(max(at.y, 0), z.y - lineH)}
+  pc.rect(p, {w, lineH}, c(.accent, style.pick))
+  ink(text, p + {2, 0}, c(.bg, style.bg))
 end

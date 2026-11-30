@@ -394,7 +394,7 @@ static int rinc_saveWav(const char *path, uint32_t frames) {
 static const char *rinc_typing;
 static FILE *rinc_meterFile; /* (-meter's) */
 static void rinc_meterLine(const char *line) { fputs(line, rinc_meterFile); fputc('\n', rinc_meterFile); }
-static int rinc_ctrlFrames, rinc_shiftFrames, rinc_frameNow; /* (-ctrl n, -shift n: Ctrl or Shift held for the first n frames, as pc.modsHeld says) */
+static int rinc_ctrlFrames, rinc_shiftFrames, rinc_altFrames, rinc_frameNow; /* (-ctrl n, -shift n, -alt n: Ctrl, Shift or Alt held for the first n frames, as pc.modsHeld says) */
 /* the time in a run of -frames: the frames' (60 a second), as its sound is (-wav), however fast they run */
 static double rinc_now(void) { return (double)rinc_frameNow / 60.0; }
 static int rinc_typedSys, rinc_sysFrames; /* (\s: its keys, and the frames left of it: 2 held, 1 let go) */
@@ -932,6 +932,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "-click") && i + 1 < argc) rinc_clicking = argv[++i];
     else if (!strcmp(argv[i], "-ctrl") && i + 1 < argc) rinc_ctrlFrames = atoi(argv[++i]);
     else if (!strcmp(argv[i], "-shift") && i + 1 < argc) rinc_shiftFrames = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "-alt") && i + 1 < argc) rinc_altFrames = atoi(argv[++i]);
     else if (!strcmp(argv[i], "-turbo")) turbo = 1; /* (as fast as this computer goes, not the board) */
     else if (!strcmp(argv[i], "-play")) play = 1; /* (board speed with an exported game's slack: rinc_boardSlack) */
     else if (!strcmp(argv[i], "-board")) board = 1; /* (-frames: as the board would run them, frames skipped while it's busy) */
@@ -1056,7 +1057,7 @@ int main(int argc, char **argv) {
         rinc_modsHeld = -1; /* (-type's modifiers come with its keys: whether one's held, it can't tell) */
       }
       rinc_frameNow = i;
-      if (rinc_ctrlFrames || rinc_shiftFrames) rinc_modsHeld = (i < rinc_ctrlFrames ? 2 : 0) | (i < rinc_shiftFrames ? 1 : 0);
+      if (rinc_ctrlFrames || rinc_shiftFrames || rinc_altFrames) rinc_modsHeld = (i < rinc_ctrlFrames ? 2 : 0) | (i < rinc_shiftFrames ? 1 : 0) | (i < rinc_altFrames ? 4 : 0);
       if (rinc_gameFrame(&rinc_vm) < 0) return 1; /* (it said why) */
       if (out) rinc_keepShown();
       if (rinc_launch) rinc_switch();

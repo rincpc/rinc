@@ -215,6 +215,10 @@ fieldEntered := false # (Enter in the field just drawn)
 carry: [16]Int    # keys a frame left for the next: typed as focus moved, or a screen changed
 carried := 0
 lettersUsed := 0  # (this frame's letters, a bit each: two widgets with one said in the log, once)
+TIPS :: 24        # key tips: this frame's widgets with a letter, where each was (shown while Alt's held)
+tipLetter: [TIPS]Int
+tipAt: [TIPS][2]Int
+tipCount := 0
 doubled := false
 focusKind := 0    # the focused widget's kind, as this frame begins (4: a field, letters typing)
 afterKind := 0    # (the kinds of the widgets focus may move to as the frame ends)

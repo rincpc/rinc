@@ -119,6 +119,7 @@ begin* :: proc()
   labels = 0
   kind = 0
   lettersUsed = 0
+  tipCount = 0
   hintKeys.clear()
   hintText.clear()
   unlabeled = 0
@@ -165,6 +166,14 @@ done* :: proc()
   widgetStart() # (the last widget's own way gone: the hints and a toast in the style's)
   started = true # (the first frame done: ui.next's start taken, or not)
   if areaFramed do pc.rect(areaFrame.pos - {1, 1}, areaFrame.size + {2, 2}, c(.pick, style.pick), {outline = true}) # (a focused area: framed over what the app drew)
+  if tipsShown() # (Alt held: each widget's letter, a badge at its corner, over it all)
+    one: Blob[..1]
+    for i in 0..<tipCount
+      one.clear()
+      _ = one.push(tipLetter[i] - 32)
+      tip(one.asString(), tipAt[i])
+    end
+  end
   inFrame = false
   if rowLeft > 0 # (a row not filled: ended as it is)
     rowLeft = 0

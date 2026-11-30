@@ -44,6 +44,11 @@ app is a Rio program.
 
 ## Next
 
+- **Friday 2026-12-04, in order (the user, 2026-11-30):** explicit JIT (an app asks for a proc to be
+  native); the RP2350's interpolators for transformed blits (scaled, rotated: its hardware interp); faster
+  drawing generally; Paint's further tools, gradients and dithering; more apps on the ui library (Help,
+  console, Edit, Maps, the rest). Paint's own redesign (layout A: icon toolbox, Alt key tips, expand to full
+  screen, drawing across sprites on the sheet) goes on before then as it can.
 - **Next, in order (the user, 2026-11-24, from Friday 2026-11-27):** 1. the API cleaned up
   (plans/host-procs.md; storage done 2026-11-28: save:, stash:, cache:, settings: through the file calls; the pointer
   too: pc.pointerState(); and apps' files, by the library appfiles; the app list,
