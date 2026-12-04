@@ -1,0 +1,119 @@
+# tilemap: things (part of tilemap.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- things
+
+Map.things* :: proc(layer: Int) -> Int
+  if self.layers[layer].kind != THINGS
+    return 0
+  end
+  return self.layers[layer].count
+end
+# a things layer's thing j, unpacked
+Map.thing* :: proc(layer: Int, j: Int) -> Thing
+  k := self.thingAt(layer, j)
+  s := self.room[k + 6]
+  t := Thing{at = {self.room.getInt(k, -16), self.room.getInt(k + 2, -16)}, sprite = unpacked(self.room.getInt(k + 4, 16)), span = {s / 16 + 1, s % 16 + 1}}
+  fine := t.name.pushAll(self.nameAt(self.room.getInt(k + 8, 16)))
+  return t
+end
+thingFits :: proc(t: Thing) -> Bool
+  return t.at.x >= -32768 and t.at.x <= 32767 and t.at.y >= -32768 and t.at.y <= 32767 and (t.sprite == {-1, -1} or packed(t.sprite) != NO_TILE) and
+    t.span.x >= 1 and t.span.y >= 1 and t.span.x <= SPAN_MOST and t.span.y <= SPAN_MOST and (t.name.len() == 0 or nameOk(t.name.asString()))
+end
+# thing j's bytes, as t (its name: ref)
+Map.pack :: proc(k: Int, t: Thing, ref: Int)
+  self.room.setInt(k, 16, t.at.x)
+  self.room.setInt(k + 2, 16, t.at.y)
+  self.room.setInt(k + 4, 16, packed(t.sprite))
+  self.room[k + 6] = (t.span.x - 1) * 16 + t.span.y - 1
+  self.room[k + 7] = 0
+  self.room.setInt(k + 8, 16, ref)
+end
+# t placed in a things layer as its thing j, drawn after those before it (the ones from j on, one later):
+# false if there's no room (or it's no thing, or j's past its last)
+Map.placeAt* :: proc(layer: Int, j: Int, t: Thing) -> Bool
+  l := &self.layers[layer]
+  if l.kind != THINGS or j < 0 or j > l.count or not thingFits(t) or self.used() + THING + t.name.len() + (t.name.len() > 0).toInt() > self.room.len()
+    return false
+  end
+  ref := self.addName(t.name.asString())
+  at := self.thingAt(layer, j)
+  self.slide(at, THING)
+  e := l.start + l.count
+  for i in 0..<self.count
+    if i != layer and self.layers[i].kind == THINGS and self.layers[i].start >= e
+      self.layers[i].start += 1
+    end
+  end
+  self.thingCount += 1
+  l.count += 1
+  self.pack(at, t, ref)
+  return true
+end
+# t placed in a things layer, after its others (drawn over them): false if there's no room (or it's no thing)
+Map.place* :: proc(layer: Int, t: Thing) -> Bool do return self.placeAt(layer, self.things(layer), t)
+# a things layer's thing j, made t: false if there's no room for its name (or it's no thing)
+Map.change* :: proc(layer: Int, j: Int, t: Thing) -> Bool
+  if not thingFits(t)
+    return false
+  end
+  k := self.thingAt(layer, j)
+  ref := self.room.getInt(k + 8, 16)
+  if self.nameAt(ref) != t.name.asString()
+    gone := 0
+    if ref > 0
+      gone = self.room[self.room.len() - ref] + 1
+    end
+    if self.used() - gone + t.name.len() + (t.name.len() > 0).toInt() > self.room.len()
+      return false
+    end
+    self.dropName(ref)
+    ref = self.addName(t.name.asString())
+    if t.name.len() > 0 and ref == 0
+      return false
+    end
+  end
+  self.pack(k, t, ref)
+  return true
+end
+# a things layer's thing j, taken out
+Map.takeOut* :: proc(layer: Int, j: Int)
+  l := &self.layers[layer]
+  self.dropName(self.room.getInt(self.thingAt(layer, j) + 8, 16))
+  at := self.thingAt(layer, j)
+  self.slide(at + THING, -THING)
+  e := l.start + j
+  for i in 0..<self.count
+    if i != layer and self.layers[i].kind == THINGS and self.layers[i].start > e
+      self.layers[i].start -= 1
+    end
+  end
+  self.thingCount -= 1
+  l.count -= 1
+end
+# the thing of a things layer over the map's pixel p, the last drawn of those that are (-1: none)
+Map.thingOver* :: proc(layer: Int, p: [2]Int) -> Int
+  ts := self.tile(layer)
+  j := self.things(layer)
+  for j > 0
+    j -= 1
+    t := self.thing(layer, j)
+    a := self.layers[layer].at + t.at
+    b := a + t.span * ts
+    if p.x >= a.x and p.y >= a.y and p.x < b.x and p.y < b.y
+      return j
+    end
+  end
+  return -1
+end
+# the first thing named so: its layer and its number ({-1, -1}: none)
+Map.find* :: proc(name: String) -> [2]Int
+  for i in 0..<self.count
+    for j in 0..<self.things(i)
+      if self.nameAt(self.room.getInt(self.thingAt(i, j) + 8, 16)) == name
+        return {i, j}
+      end
+    end
+  end
+  return {-1, -1}
+end

@@ -1,0 +1,58 @@
+# tilemap: sheets (part of tilemap.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- sheets
+
+# where a things layer's thing j is, in the room's bytes
+Map.thingAt :: proc(layer: Int, j: Int) -> Int do return self.cells * 2 + (self.layers[layer].start + j) * THING
+# the sheet at path, its sprites sprite big: its number in the map's list, added if it isn't there, or -1
+# if there's no room for another
+Map.sheetFor* :: proc(path: String, sprite: [2]Int) -> Int
+  for i in 0..<self.sheetCount
+    if self.sheets[i].sprite == sprite and self.sheets[i].path.asString() == path
+      return i
+    end
+  end
+  if self.sheetCount >= self.sheets.len() or path.len() > 96
+    return -1
+  end
+  s := &self.sheets[self.sheetCount]
+  s.path.clear()
+  fine := s.path.pushAll(path)
+  s.sprite = sprite
+  self.sheetCount += 1
+  return self.sheetCount - 1
+end
+# the sheets no layer has, taken out of the list (the layers' numbers for theirs, kept right)
+Map.tidySheets :: proc()
+  i := 0
+  for i < self.sheetCount
+    used := false
+    for j in 0..<self.count
+      used = used or self.layers[j].sheet == i
+    end
+    if used
+      i += 1
+      continue
+    end
+    for k in i + 1..<self.sheetCount
+      self.sheets[k - 1] = self.sheets[k]
+    end
+    self.sheetCount -= 1
+    for j in 0..<self.count
+      if self.layers[j].sheet > i
+        self.layers[j].sheet -= 1
+      end
+    end
+  end
+end
+# a layer's sheet, made path, its sprites sprite big: its tiles kept as they are ({column, row} in it).
+# False if there's no room for another sheet (and it's as it was)
+Map.setSheet* :: proc(layer: Int, path: String, sprite: [2]Int) -> Bool
+  k := self.sheetFor(path, sprite)
+  if k < 0
+    return false
+  end
+  self.layers[layer].sheet = k
+  self.tidySheets()
+  return true
+end

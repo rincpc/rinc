@@ -1,0 +1,513 @@
+# tilemap: paths: each map an island (part of tilemap.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- paths: each map an island
+# A map's file names its sheets by paths from its own folder (written so; read so, and from there made
+# whole for the app: sheetPath's); an older map's whole paths are read as they are.
+pathText: Blob[..200]
+folderOf :: proc(p: String) -> String
+  k := p.len()
+  for k > 0 and p[k - 1] != '/'
+    k -= 1
+  end
+  return p[0..<k]
+end
+# path p from folder (to its last /), as one path: its . and .. followed
+within :: proc(folder: String, p: String) -> String
+  pathText.clear()
+  fine := pathText.pushAll(folder)
+  at := 0
+  for at <= p.len()
+    e := at
+    for e < p.len() and p[e] != '/'
+      e += 1
+    end
+    part := p[at..<e]
+    if part == ".." # (up one: the folder before the last /)
+      k := pathText.len() - 1
+      for k > 0 and pathText[k - 1] != '/'
+        k -= 1
+      end
+      for pathText.len() > max(k, 0)
+        _ = pathText.pop()
+      end
+    case part.len() > 0 and part != "."
+      fine = pathText.pushAll(part)
+      if e < p.len()
+        fine = pathText.push('/')
+      end
+    end
+    at = e + 1
+  end
+  return pathText.asString()
+end
+# target, a path from folder: up (..) as far as they part, then down (a whole path, from no folder)
+relativeTo :: proc(folder: String, target: String) -> String
+  if folder.len() == 0 or target.len() == 0 or target[0] != '/'
+    return target
+  end
+  same := 0
+  for k in 0..<min(folder.len(), target.len())
+    if folder[k] != target[k]
+      break
+    end
+    if folder[k] == '/'
+      same = k + 1
+    end
+  end
+  pathText.clear()
+  fine := true
+  for k in same..<folder.len()
+    if folder[k] == '/'
+      fine = pathText.pushAll("../")
+    end
+  end
+  fine = pathText.pushAll(target[same..<target.len()])
+  return pathText.asString()
+end
+mapFolder: Blob[..200]    # the folder of the map file being read (none: a stash's), and being written
+writeFolder: Blob[..200]
+# a sheet's path as the file has it, made whole from the map's folder (a whole one, as it is)
+fromFile :: proc(p: String) -> String
+  if mapFolder.len() == 0 or p.len() == 0 or p[0] == '/'
+    return p
+  end
+  return within(mapFolder.asString(), p)
+end
+
+# a map's text read, keep false: whether it is one, and what it needs (room); keep: into the map
+need := Room{}
+Map.readAs :: proc(keep: Bool) -> Bool
+  need = Room{bytes = 0, sheets = 0, layers = 0}
+  if not nextLine()
+    return fails("no first line")
+  end
+  version := 0
+  if lineText() == "rinc map 4"
+    version = 4
+  case lineText() == "rinc map 3"
+    version = 3
+  case lineText() == "rinc map 2"
+    version = 2
+  else
+    return fails("not a map (its first line isn't rinc map 4)")
+  end
+  cellChars := 4 # (a cell's characters in a row)
+  if version < 4
+    cellChars = 3
+  end
+  kind := -1      # the layer read last's (-1: none yet)
+  w := 0
+  h := 0
+  rows := 0
+  if keep
+    self.sheetCount = 0
+    self.count = 0
+    self.cells = 0
+    self.thingCount = 0
+    self.names = 0
+  end
+  for nextLine()
+    s := lineText()
+    if s.len() == 0
+      continue
+    end
+    if startsWith(s, "sheet ") and version >= 3
+      # sheet N path SIZE (rinc map 3: then across A; its path may have spaces: its size from its end)
+      a := s.len()
+      for a > 0 and s[a - 1] != ' '
+        a -= 1
+      end
+      e := s.len()
+      if version == 3
+        e = a - 8 # (" across " before it)
+        if e < 7 or s[e..<a] != " across "
+          return fails("a sheet's line without across")
+        end
+      end
+      z := e
+      for z > 0 and s[z - 1] != ' '
+        z -= 1
+      end
+      sprite := sizeIn(s[z..<e])
+      p := wordStart(s, 1) + wordAt(s, wordStart(s, 1)).len() + 1 # (its path, after one space: none, for a map with no sheet yet)
+      if numberIn(s, 0) != need.sheets + 1 or sprite.x == 0 or z - 1 < p
+        return fails("a sheet's line, not as it should be")
+      end
+      need.sheets += 1
+      if keep
+        if self.sheetFor(fromFile(s[p..<z - 1]), sprite) != self.sheetCount - 1
+          return fails("a sheet listed twice")
+        end
+        if version == 3 and self.sheetCount <= 64
+          acrossRead[self.sheetCount - 1] = numberIn(s[a..<s.len()], 0)
+        end
+      end
+    case startsWith(s, "layer ")
+      if kind == TILES and rows < h
+        return fails("a layer with too few rows")
+      end
+      need.layers += 1
+      w = 0
+      h = 0
+      rows = 0
+      kind = TILES
+      if version >= 3
+        k := wordAt(s, wordStart(s, 3))
+        if k == "things"
+          kind = THINGS
+        case k != "tiles"
+          return fails("a layer neither tiles nor things")
+        end
+        if not nameOk(wordAt(s, wordStart(s, 2))) or numberIn(wordAt(s, wordStart(s, 4)), 0) < 1 or numberIn(wordAt(s, wordStart(s, 4)), 0) > need.sheets
+          return fails("a layer's line, not as it should be")
+        end
+      else
+        need.sheets += 1 # (each layer of before has a sheet of its own)
+      end
+      if keep
+        if self.count >= self.layers.len()
+          return fails("more layers than the app has room for")
+        end
+        l := &self.layers[self.count]
+        l.kind = kind
+        l.sheet = -1
+        l.at = {0, 0}
+        l.size = {0, 0}
+        l.start = self.cells
+        l.count = 0
+        l.name.clear()
+        if version >= 3
+          fine := l.name.pushAll(wordAt(s, wordStart(s, 2)))
+          l.sheet = numberIn(wordAt(s, wordStart(s, 4)), 0) - 1
+        else
+          layerName(TILES, self.count + 1, l.name)
+        end
+        if kind == THINGS
+          l.start = self.thingCount
+        end
+        self.count += 1
+      end
+    case kind < 0
+      return fails("a line before its first layer")
+    case startsWith(s, "tiles ") and version == 2
+      a := s.len() # (its path, then its tiles' size, after the last space)
+      for a > 6 and s[a - 1] != ' '
+        a -= 1
+      end
+      if keep
+        sprite := sizeIn(s[a..<s.len()])
+        if sprite.x == 0
+          sprite = {8, 8}
+        end
+        sh := self.sheetFor(fromFile(s[6..<max(a - 1, 6)]), sprite)
+        self.layers[self.count - 1].sheet = sh
+        if sh >= 0 and sh < 64 and sh == self.sheetCount - 1
+          acrossRead[sh] = -1
+        end
+      end
+    case startsWith(s, "across ") and version == 2
+      if keep
+        sh := self.layers[self.count - 1].sheet
+        if sh >= 0 and sh < 64 and acrossRead[sh] < 0
+          acrossRead[sh] = numberIn(s, 0)
+        end
+      end
+    case startsWith(s, "size ") and kind == TILES
+      w = numberIn(s, 0)
+      h = numberIn(s, 1)
+      if w < 1 or h < 1 or w > MOST_SIDE or h > MOST_SIDE or rows > 0
+        return fails("a layer's size, not as it should be")
+      end
+      need.bytes += w * h * 2
+      if keep
+        if need.bytes > self.room.len()
+          return fails("more than the room has room for")
+        end
+        self.layers[self.count - 1].size = {w, h}
+        self.layers[self.count - 1].start = self.cells
+        self.slide(self.cells * 2, w * h * 2) # (the things read so far, moved on)
+        self.cells += w * h
+      end
+    case startsWith(s, "offset ")
+      if keep
+        self.layers[self.count - 1].at = {numberIn(s, 0), numberIn(s, 1)}
+      end
+    case startsWith(s, "thing ") and kind == THINGS
+      # thing CCRR at X Y [span W H] [name NAME]: words 0 to 4, then each that's there (CCRR: its sprite's
+      # column and row, 2 hex digits each, or ----; rinc map 3's, 3 digits across its sheet's rows)
+      t := Thing{sprite = {-1, -1}, span = {1, 1}}
+      sp := wordAt(s, wordStart(s, 1))
+      if sp.len() != cellChars or wordAt(s, wordStart(s, 2)) != "at" or wordStart(s, 4) >= s.len()
+        return fails("a thing's line, not as it should be")
+      end
+      spOk := true
+      none := true
+      v := 0
+      for c in sp
+        none = none and c == '-'
+        spOk = spOk and digit(c) >= 0
+        v = v * 16 + max(0, digit(c))
+      end
+      if not none and spOk
+        if version == 4
+          t.sprite = unpacked(v % 256 * 256 + v / 256) # (CCRR: the column first)
+        case keep
+          sh := self.layers[self.count - 1].sheet
+          a := -1
+          if sh >= 0 and sh < 64
+            a = acrossRead[sh]
+          end
+          t.sprite = unpacked(oldTile(v, a))
+        else
+          t.sprite = {0, 0} # (as it's checked: some sprite)
+        end
+      end
+      t.at = {numberIn(wordAt(s, wordStart(s, 3)), 0), numberIn(wordAt(s, wordStart(s, 4)), 0)}
+      k := 5
+      if wordAt(s, wordStart(s, k)) == "span"
+        t.span = {numberIn(wordAt(s, wordStart(s, 6)), 0), numberIn(wordAt(s, wordStart(s, 7)), 0)}
+        k = 8
+      end
+      if wordAt(s, wordStart(s, k)) == "name"
+        fine := t.name.pushAll(wordAt(s, wordStart(s, k + 1)))
+        k += 2
+      end
+      if wordStart(s, k) < s.len() or not (none or spOk) or not thingFits(t)
+        return fails("a thing's line, not as it should be")
+      end
+      need.bytes += THING + t.name.len() + (t.name.len() > 0).toInt()
+      if keep and not self.place(self.count - 1, t)
+        return fails("more than the room has room for")
+      end
+    case kind == TILES and h > 0 # (a row: four hex digits a cell, column then row, or ----; rinc map 3's, three across its sheet's rows, or ---)
+      if rows >= h or s.len() != w * cellChars
+        return fails("a row too short or long, or too many")
+      end
+      if not keep
+        for k in 0..<w
+          dashes := 0
+          digits := 0
+          for j in 0..<cellChars
+            d := hexOf[s[k * cellChars + j]]
+            dashes += (d == 16).toInt()
+            digits += (d < 16).toInt()
+          end
+          if dashes != cellChars and digits != cellChars
+            return fails("a row with a cell that isn't one")
+          end
+        end
+      end
+      if keep and version == 4
+        c := (self.layers[self.count - 1].start + rows * w) * 2
+        for x in 0..<w # (---- : past 255 each way, so NO_TILE)
+          q := x * 4
+          col := hexOf[s[q]] * 16 + hexOf[s[q + 1]]
+          row := hexOf[s[q + 2]] * 16 + hexOf[s[q + 3]]
+          v := NO_TILE
+          if col < 256 and row < 256
+            v = col + row * 256
+          end
+          self.room.setInt(c + x * 2, 16, v)
+        end
+      case keep
+        c := (self.layers[self.count - 1].start + rows * w) * 2
+        sh := self.layers[self.count - 1].sheet
+        a := -1
+        if sh >= 0 and sh < 64
+          a = acrossRead[sh]
+        end
+        for x in 0..<w # (--- is 16 * 273: past 4095, so none)
+          self.room.setInt(c + x * 2, 16, oldTile(hexOf[s[x * 3]] * 256 + hexOf[s[x * 3 + 1]] * 16 + hexOf[s[x * 3 + 2]], a))
+        end
+      end
+      rows += 1
+    else
+      return fails("a line it doesn't know")
+    end
+  end
+  if ioBad
+    return fails("couldn't read it all")
+  end
+  if kind < 0 or (kind == TILES and rows < h)
+    return fails("no layer, or a layer with too few rows")
+  end
+  if keep
+    for i in 0..<self.count
+      if self.layers[i].sheet < 0
+        return fails("a layer without its sheet")
+      end
+    end
+  end
+  return true
+end
+# what a map's file needs of an app: its room's bytes, and its sheets and layers (-1s: not a map)
+roomIn* :: proc(path: String) -> Room
+  scratch := Map{}
+  openIo(FROM_FILE, path, false)
+  if not scratch.readAs(false)
+    return Room{bytes = -1, sheets = -1, layers = -1}
+  end
+  return need
+end
+# a map's file, or what's under a key of the app's stash, read into it: false if it can't be, and the
+# log says why (the room it needs, say), and the map's as it was
+Map.loadFrom :: proc(kind: Int, name: String) -> Bool
+  self.own()
+  mapFolder.clear()
+  if kind == FROM_FILE
+    fine := mapFolder.pushAll(folderOf(name))
+  end
+  openIo(kind, name, false)
+  ok := self.readAs(false)
+  if ok and (need.bytes > self.room.len() or need.sheets > self.sheets.len() or need.layers > self.layers.len())
+    why.clear()
+    _ = why.print("needs Blob[", need.bytes, "], ", need.sheets, " sheets, ", need.layers, " layers (has ", self.room.len(), ", ", self.sheets.len(), ", ",
+                  self.layers.len(), ")")
+    ok = false
+  end
+  if ok
+    openIo(kind, name, true)
+    ok = self.readAs(true)
+  end
+  if not ok
+    said: Blob[..300]
+    if kind == FROM_STASH
+      _ = said.print("stash ")
+    end
+    if ioAt == 0 and ioLen == 0 and ioBad
+      _ = said.print(name, ": no such file")
+    else
+      _ = said.print(name, ": ", why.asString())
+    end
+    log(said.asString())
+  end
+  return ok
+end
+Map.load* :: proc(path: String) -> Bool # (and its sheets, given pixels: readSheets)
+  return self.loadFrom(FROM_FILE, path) and (self.pixels.cap() == 0 or self.readSheets())
+end
+Map.loadStash* :: proc(key: String) -> Bool do return self.loadFrom(FROM_STASH, key)
+numText: Blob[..12]
+num :: proc(n: Int) -> String
+  numText.clear()
+  _ = numText.print(n)
+  return numText.asString()
+end
+# a tile, packed, as 4 hex digits: its column, then its row (---- for none)
+hex4 :: proc(t: Int)
+  if t == NO_TILE
+    put("----")
+  else
+    c := t % 256
+    r := t / 256
+    put(hexDigits[c / 16..<c / 16 + 1])
+    put(hexDigits[c % 16..<c % 16 + 1])
+    put(hexDigits[r / 16..<r / 16 + 1])
+    put(hexDigits[r % 16..<r % 16 + 1])
+  end
+end
+# its text (rinc map 4), written a piece at a time
+Map.writeOut :: proc()
+  put("rinc map 4\n")
+  for i in 0..<self.sheetCount
+    s := &self.sheets[i]
+    put("sheet ")
+    put(num(i + 1))
+    put(" ")
+    put(relativeTo(writeFolder.asString(), s.path.asString())) # (from the map's folder, to a file)
+    put(" ")
+    put(num(s.sprite.x))
+    if s.sprite.y != s.sprite.x
+      put("x")
+      put(num(s.sprite.y))
+    end
+    put("\n")
+  end
+  for i in 0..<self.count
+    l := &self.layers[i]
+    put("layer ")
+    put(num(i + 1))
+    put(" ")
+    put(l.name.asString())
+    if l.kind == TILES
+      put(" tiles ")
+    else
+      put(" things ")
+    end
+    put(num(l.sheet + 1))
+    if l.kind == TILES
+      put("\nsize ")
+      put(num(l.size.x))
+      put(" ")
+      put(num(l.size.y))
+    end
+    put("\noffset ")
+    put(num(l.at.x))
+    put(" ")
+    put(num(l.at.y))
+    put("\n")
+    if l.kind == TILES
+      for y in 0..<l.size.y
+        c := (l.start + y * l.size.x) * 2
+        for x in 0..<l.size.x # (straight into work, a cell at a time: the most of a map's text)
+          if ioLen + 4 > WORK
+            flushIo()
+          end
+          t := self.room.getInt(c + x * 2, 16)
+          if t == NO_TILE
+            work[ioLen] = '-'
+            work[ioLen + 1] = '-'
+            work[ioLen + 2] = '-'
+            work[ioLen + 3] = '-'
+          else
+            col := t % 256
+            row := t / 256
+            work[ioLen] = hexDigits[col / 16]
+            work[ioLen + 1] = hexDigits[col % 16]
+            work[ioLen + 2] = hexDigits[row / 16]
+            work[ioLen + 3] = hexDigits[row % 16]
+          end
+          ioLen += 4
+        end
+        put("\n")
+      end
+    else
+      for j in 0..<l.count
+        t := self.thing(i, j)
+        put("thing ")
+        hex4(packed(t.sprite))
+        put(" at ")
+        put(num(t.at.x))
+        put(" ")
+        put(num(t.at.y))
+        if t.span != {1, 1}
+          put(" span ")
+          put(num(t.span.x))
+          put(" ")
+          put(num(t.span.y))
+        end
+        if t.name.len() > 0
+          put(" name ")
+          put(t.name.asString())
+        end
+        put("\n")
+      end
+    end
+  end
+  flushIo()
+end
+# its file written (made, or written over): false if it couldn't be
+Map.save* :: proc(path: String) -> Bool
+  writeFolder.clear()
+  fine := writeFolder.pushAll(folderOf(path))
+  openIo(FROM_FILE, path, false)
+  self.writeOut()
+  return not ioBad
+end
+# kept under a key of the app's stash: false if it couldn't be
+Map.saveStash* :: proc(key: String) -> Bool
+  writeFolder.clear() # (whole paths, in a stash)
+  openIo(FROM_STASH, key, false)
+  self.writeOut()
+  return not ioBad
+end

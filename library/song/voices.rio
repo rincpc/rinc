@@ -1,0 +1,12 @@
+# song: playing (Rinc's: pc.songPlay) (part of song.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- playing (Rinc's: pc.songPlay)
+
+# the song stopped, its voices fading out
+Song.stop* :: proc()
+  if self.playing and current == self.id # (another's playing now: not this one's to stop)
+    pc.songStop()
+  end
+  self.playing = false
+  self.looping = false
+end

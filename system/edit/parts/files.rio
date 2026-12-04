@@ -43,9 +43,9 @@ appOf :: proc(p: String) -> String
 end
 
 # read only: an installed app's files (saving makes its project)
-readOnly :: proc() -> Bool # (an installed app's file, or the system's library: every app's, changed at once)
+readOnly :: proc() -> Bool # (an installed app's file, the system's library (every app's, changed at once), or the system's own: pc's parts)
   p := here()
-  return p.len() > 0 and (startsWith(p, "/apps/") or startsWith(p, "/lib/"))
+  return p.len() > 0 and (startsWith(p, "/apps/") or startsWith(p, "/lib/") or startsWith(p, "/sys/"))
 end
 
 # a line of recent's (or last): its path, what's before the numbers at its end (up to 4: older lines have

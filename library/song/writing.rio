@@ -1,0 +1,64 @@
+# song: writing (part of song.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- writing
+
+# the song as text (Music saves it): false if out hasn't room. A version 2 file's, with one track (so older
+# Rincs read it); version 3's with more: each track's uses after its line, "track N" (the first's, "song")
+Song.write* :: proc(out: Blob[..]) -> Bool
+  out.clear()
+  most := 1
+  for u in 0..<self.uses
+    most = max(most, self.useTrack(u) + 1)
+  end
+  pans := false # (pans written only when there are any: a song without stays as it was)
+  for u in 0..<self.uses
+    pans = pans or self.usePan(u) != 0 or self.usePanEnd(u) != 0
+  end
+  for i in 0..<self.places
+    pans = pans or self.placePan(i) != 0
+  end
+  ok := out.print("rinc music ", 2 + (most > 1).toInt(), "\nsounds ", self.soundsPath.asString(), "\nlevers ", self.shift, " ", self.volume, " ", self.speed, "\n")
+  for p in 0..<self.patterns
+    ok = ok and out.print("pattern ", self.patternSteps(p), " ", self.patternSpeed(p), "\n")
+    if self.patternBank(p) > 0
+      ok = ok and out.print("sounds ", self.bankPath(self.patternBank(p)), "\n")
+    end
+    for i in self.patternFirst(p)..<self.patternFirst(p) + self.patternCount(p)
+      ok = ok and out.print(self.placeStep(i), " ", self.placeChannel(i), " ", self.placeOwnSound(i), " ", self.placeShift(i), " ", self.placeVolume(i), " ", self.placeSpeed(i), " ", self.placeHold(i))
+      if pans
+        ok = ok and out.print(" ", self.placePan(i))
+      end
+      ok = ok and out.pushAll("\n")
+    end
+  end
+  ok = ok and out.pushAll("song\n")
+  for k in 0..<most * self.uses
+    t := k / max(1, self.uses)
+    u := k % max(1, self.uses)
+    if u == 0 and t > 0
+      ok = ok and out.print("track ", t + 1, "\n")
+    end
+    if self.useTrack(u) != t
+      continue
+    end
+    ok = ok and out.print(self.usePattern(u), " ", self.useShift(u), " ", self.useShiftEnd(u), " ", self.useVolume(u), " ", self.useVolumeEnd(u), " ", self.useSpeed(u), " ", self.useTimes(u), " ")
+    if pans
+      ok = ok and out.print(self.usePan(u), " ", self.usePanEnd(u), " ")
+    end
+    f := self.useFlags(u)
+    if f == 0
+      ok = ok and out.pushAll("-")
+    end
+    if f & LOOP_BEGINS != 0
+      ok = ok and out.pushAll("b")
+    end
+    if f & LOOP_ENDS != 0
+      ok = ok and out.pushAll("e")
+    end
+    if f & STOPS != 0
+      ok = ok and out.pushAll("s")
+    end
+    ok = ok and out.pushAll("\n")
+  end
+  return ok
+end

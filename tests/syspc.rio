@@ -1,0 +1,25 @@
+# /sys/pc/<part>.rio: pc.rio as the firmware has it, in parts the editor can open (each under its 32 KB),
+# read only: each part read whole, the parts listed, writing refused
+fails := 0
+check :: proc(ok: Bool, what: String)
+  if not ok
+    log("FAIL:", what)
+    fails += 1
+  end
+end
+part: Blob[..32768]
+n := pc.fileRead("/sys/pc/screen.rio", part)
+check(n > 1000 and n == part.len() and part[0..<9].asString() == "# pc.rio:", "the first part: pc.rio's start")
+check(part.asString().len() > 0 and n < 32768, "under the editor's 32 KB")
+part.clear()
+check(pc.fileRead("/sys/pc/field.rio", part) > 0 and part[0..<6].asString() == "# ----", "the last part: from its heading")
+part.clear()
+check(pc.fileRead("/sys/pc/none.rio", part) == -1, "no such part")
+ls: Blob[..400]
+_ = pc.dir("/sys/pc", ls)
+check(ls.asString() == "f apps.rio\nf data.rio\nf field.rio\nf files.rio\nf input.rio\nf rio.rio\nf screen.rio\nf sound.rio\n", "listed")
+check(pc.fileWrite("/sys/pc/screen.rio", "x") == -1 and pc.fileWrite("/sys/new.rio", "x") == -1, "read only")
+part.clear()
+_ = pc.fileRead("/sys/pc/screen.rio", part)
+check(part[0..<9].asString() == "# pc.rio:", "as it was")
+if fails == 0 do log("sys pc: all ok")

@@ -1,0 +1,201 @@
+# tilemap: layers: their shape, added, taken out, moved (part of tilemap.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- layers: their shape, added, taken out, moved
+
+# a tiles layer's cells (w across, from cell base), the rows' cells moved d (right and down; left and up,
+# negative): those moved in from past its edges, empty
+Map.shiftCells :: proc(base: Int, w: Int, h: Int, d: [2]Int)
+  if d.x == 0 and d.y == 0
+    return
+  end
+  for r in 0..<h
+    y := r
+    if d.y > 0 # (moving down: the bottom row first, so none's written over before it's moved)
+      y = h - 1 - r
+    end
+    row := (base + y * w) * 2
+    sy := y - d.y
+    if sy < 0 or sy >= h
+      self.empty(row, w)
+      continue
+    end
+    x0 := max(0, d.x)
+    x1 := min(w, w + d.x)
+    if x1 > x0
+      self.room.pack(row + x0 * 2, self.room[(base + sy * w + x0 - d.x) * 2..<(base + sy * w + x1 - d.x) * 2])
+    end
+    self.empty(row, max(0, min(w, x0)))
+    self.empty(row + max(0, x1) * 2, w - max(0, x1))
+  end
+end
+# a tiles layer made size, its cells moved shift (right and down; left and up, negative), what's past its
+# new edges gone, its offset moved back as far (so the rest stay where they were on the map). False if
+# it doesn't fit (and it's as it was)
+Map.reshape* :: proc(layer: Int, size: [2]Int, shift: [2]Int) -> Bool
+  l := &self.layers[layer]
+  old := l.size
+  more := size.x * size.y - old.x * old.y
+  if l.kind != TILES or size.x < 1 or size.y < 1 or size.x > MOST_SIDE or size.y > MOST_SIDE or self.used() + more * 2 > self.room.len()
+    return false
+  end
+  base := l.start
+  big := max(old.x * old.y, size.x * size.y)
+  if more > 0 # (its room, made: those after it moved on)
+    self.slide((base + old.x * old.y) * 2, more * 2)
+    for i in 0..<self.count
+      if i != layer and self.layers[i].kind == TILES and self.layers[i].start > base
+        self.layers[i].start += more
+      end
+    end
+    self.cells += more
+  end
+  # moved back first (in its old shape), then its new shape (rows from the top left), then moved on
+  self.shiftCells(base, old.x, old.y, min({0, 0}, shift))
+  w := min(old.x, size.x)
+  if size.x > old.x # (rows wider: the last first)
+    y := min(old.y, size.y)
+    for y > 0
+      y -= 1
+      self.room.pack((base + y * size.x) * 2, self.room[(base + y * old.x) * 2..<(base + y * old.x + w) * 2])
+      self.empty((base + y * size.x + w) * 2, size.x - w)
+    end
+  case size.x < old.x
+    for y in 0..<min(old.y, size.y)
+      self.room.pack((base + y * size.x) * 2, self.room[(base + y * old.x) * 2..<(base + y * old.x + w) * 2])
+    end
+  end
+  if size.y > old.y
+    self.empty((base + old.y * size.x) * 2, (size.y - old.y) * size.x)
+  end
+  self.shiftCells(base, size.x, size.y, max({0, 0}, shift))
+  if more < 0 # (its room, given back)
+    self.slide((base + big) * 2, more * 2)
+    for i in 0..<self.count
+      if i != layer and self.layers[i].kind == TILES and self.layers[i].start > base
+        self.layers[i].start += more
+      end
+    end
+    self.cells += more
+  end
+  l.size = size
+  l.at -= shift * self.tile(layer)
+  return true
+end
+layerName :: proc(kind: Int, n: Int, out: Blob[..])
+  out.clear()
+  if kind == TILES
+    _ = out.print("tiles", n)
+  else
+    _ = out.print("things", n)
+  end
+end
+# a new layer of kind after one (-1: first), with its sheet: a tiles layer as big as the nearest tiles
+# layer (after's, or before or after it) and where it is, empty (or size, if it's given); a things
+# layer, with none. False if there's no room
+Map.addLayer* :: proc(after: Int, kind: Int, size?: [2]Int) -> Bool
+  if self.count == 0 or self.count >= self.layers.len()
+    return false
+  end
+  like := max(after, 0)
+  n := Layer{kind = kind, sheet = self.layers[like].sheet, at = self.layers[like].at, start = self.thingCount}
+  if kind == TILES
+    t := -1
+    for i in 0..<self.count # (the nearest tiles layer: its size, and where it is)
+      if self.layers[i].kind == TILES and (t < 0 or abs(i - like) < abs(t - like))
+        t = i
+      end
+    end
+    n.size = {32, 16}
+    if t >= 0
+      n.size = self.layers[t].size
+      n.at = self.layers[t].at
+    end
+    if size.x > 0 and size.y > 0
+      n.size = min(size, {MOST_SIDE, MOST_SIDE})
+    end
+    if self.used() + n.size.x * n.size.y * 2 > self.room.len()
+      return false
+    end
+    n.start = self.cells # (its cells after all the others: the things moved on)
+    self.slide(self.cells * 2, n.size.x * n.size.y * 2)
+    self.empty(self.cells * 2, n.size.x * n.size.y)
+    self.cells += n.size.x * n.size.y
+  end
+  layerName(kind, self.count + 1, n.name)
+  j := self.count
+  for j > after + 1
+    self.layers[j] = self.layers[j - 1]
+    j -= 1
+  end
+  self.layers[after + 1] = n
+  self.count += 1
+  return true
+end
+# a layer taken out (the last one left, never): false if it wasn't
+Map.removeLayer* :: proc(layer: Int) -> Bool
+  if self.count < 2 or layer < 0 or layer >= self.count
+    return false
+  end
+  l := self.layers[layer]
+  if l.kind == TILES
+    n := l.size.x * l.size.y
+    self.slide((l.start + n) * 2, -n * 2)
+    self.cells -= n
+    for i in 0..<self.count
+      if self.layers[i].kind == TILES and self.layers[i].start > l.start
+        self.layers[i].start -= n
+      end
+    end
+  else
+    for j in 0..<l.count
+      self.dropName(self.room.getInt(self.thingAt(layer, j) + 8, 16))
+    end
+    self.slide(self.thingAt(layer, l.count), -l.count * THING)
+    self.thingCount -= l.count
+    for i in 0..<self.count
+      if self.layers[i].kind == THINGS and self.layers[i].start > l.start
+        self.layers[i].start -= l.count
+      end
+    end
+  end
+  for j in layer + 1..<self.count
+    self.layers[j - 1] = self.layers[j]
+  end
+  self.count -= 1
+  self.tidySheets()
+  return true
+end
+# a layer moved to be number to (drawn over those before it)
+Map.moveLayer* :: proc(layer: Int, to: Int)
+  if layer < 0 or layer >= self.count or to < 0 or to >= self.count
+    return
+  end
+  l := self.layers[layer]
+  j := layer
+  for j < to
+    self.layers[j] = self.layers[j + 1]
+    j += 1
+  end
+  for j > to
+    self.layers[j] = self.layers[j - 1]
+    j -= 1
+  end
+  self.layers[to] = l
+end
+# a new map: one tiles layer of size, all empty, from the sheet at path (its sprites sprite big). False if
+# there's no room
+Map.start* :: proc(size: [2]Int, path: String, sprite: [2]Int) -> Bool
+  self.own()
+  if size.x * size.y * 2 > self.room.len() or self.layers.len() < 1 or self.sheets.len() < 1
+    return false
+  end
+  self.sheetCount = 0
+  self.cells = size.x * size.y
+  self.thingCount = 0
+  self.names = 0
+  self.count = 1
+  self.layers[0] = Layer{kind = TILES, sheet = self.sheetFor(path, sprite), size = size}
+  layerName(TILES, 1, self.layers[0].name)
+  self.empty(0, self.cells)
+  return true
+end

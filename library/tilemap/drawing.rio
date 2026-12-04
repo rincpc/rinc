@@ -1,0 +1,120 @@
+# tilemap: drawing (part of tilemap.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- drawing
+
+# a divided by b, rounded down (not toward 0)
+fdiv :: proc(a: Int, b: Int) -> Int
+  q := a / b
+  if a % b != 0 and (a < 0) != (b < 0)
+    q -= 1
+  end
+  return q
+end
+# the thing of a things layer whose top left is in cell p (in its tiles, from its offset): nil for none
+Map.thingIn* :: proc(layer: Int, p: [2]Int) -> ?Thing
+  ts := self.tile(layer)
+  for j in 0..<self.things(layer)
+    t := self.thing(layer, j)
+    if {fdiv(t.at.x, ts.x), fdiv(t.at.y, ts.y)} == p
+      return t
+    end
+  end
+  return nil
+end
+# how a layer's drawn (each left out: as it says)
+Drawing* :: struct
+  sheet: pc.Image # the sheet to draw from (left out: the map's own, as readSheets read it)
+  at: [2]Int      # the screen's box it's drawn in: its top left
+  size: [2]Int    # and its size (0: to the screen's edge)
+  shrink: Int     # 2, 4: a pixel of every so many (an editor's view of big tiles; 0: 1)
+  missing: Int    # a tile past the sheet's sprites: a box of this color (0: none)
+end
+# a rectangle of a sheet's pixels (from, size) at p, a pixel of every k, those past the sheet left out
+shrunk :: proc(sheet: pc.Image, from: [2]Int, size: [2]Int, p: [2]Int, k: Int)
+  for v in 0..<size.y / k
+    if from.y + v * k < sheet.size.y
+      for u in 0..<size.x / k
+        if from.x + u * k < sheet.size.x
+          c := sheet.pixels[(from.y + v * k) * sheet.size.x + from.x + u * k]
+          if c != 0
+            pc.pset(p + {u, v}, c)
+          end
+        end
+      end
+    end
+  end
+end
+# a layer from its sheet, the map's pixel camera at the top left of the box it's drawn in: a tiles
+# layer's tiles; a things layer's things, in order (one with no sprite isn't drawn)
+Map.drawWith :: proc(layer: Int, sheet: pc.Image, camera: [2]Int, how: &Drawing)
+  l := &self.layers[layer]
+  at := how.at
+  box := how.size
+  if box.x == 0
+    box = pc.screenSize() - at
+  end
+  missing := how.missing
+  k := max(1, how.shrink)
+  ts := self.tile(layer)
+  a := sheet.size.x / max(1, ts.x) # (its sprites across and down: one past them, missing)
+  d := sheet.size.y / max(1, ts.y)
+  corner := at + {fdiv(l.at.x - camera.x, k), fdiv(l.at.y - camera.y, k)}
+  if l.kind == THINGS
+    for j in 0..<l.count
+      q := self.thingAt(layer, j)
+      t := self.room.getInt(q + 4, 16)
+      s := self.room[q + 6]
+      size := {s / 16 + 1, s % 16 + 1} * ts
+      p := corner + {fdiv(self.room.getInt(q, -16), k), fdiv(self.room.getInt(q + 2, -16), k)}
+      if t == NO_TILE or p.x >= at.x + box.x or p.y >= at.y + box.y or p.x + size.x / k <= at.x or p.y + size.y / k <= at.y
+        continue
+      end
+      if t % 256 >= a or t / 256 >= d
+        if missing != 0
+          pc.rect(p, max(size / k - 1, {1, 1}), missing)
+        end
+      case k == 1
+        from := {t % 256, t / 256} * ts
+        pc.blit(sheet, p, {from = from, size = min(size, sheet.size - from)})
+      else
+        shrunk(sheet, {t % 256, t / 256} * ts, size, p, k)
+      end
+    end
+    return
+  end
+  cell := max(ts / k, {1, 1}) # (a cell as shown)
+  lo := max({0, 0}, {fdiv(camera.x - l.at.x, ts.x), fdiv(camera.y - l.at.y, ts.y)})
+  far := camera + box * k - l.at
+  hi := min(l.size, {fdiv(far.x, ts.x), fdiv(far.y, ts.y)} + 1)
+  for y in lo.y..<hi.y
+    k2 := (l.start + y * l.size.x + lo.x) * 2
+    for x in lo.x..<hi.x
+      t := self.room.getInt(k2, 16)
+      k2 += 2
+      if t != NO_TILE
+        p := corner + {x, y} * cell
+        if t % 256 >= a or t / 256 >= d
+          if missing != 0
+            pc.rect(p, max(cell - 1, {1, 1}), missing)
+          end
+        case k == 1
+          pc.blit(sheet, p, {from = {t % 256, t / 256} * ts, size = ts})
+        else
+          shrunk(sheet, {t % 256, t / 256} * ts, ts, p, k)
+        end
+      end
+    end
+  end
+end
+Map.draw* :: proc(layer: Int, camera: [2]Int, how?: Drawing)
+  if how.sheet.size.x > 0
+    self.drawWith(layer, how.sheet, camera, &how)
+    return
+  end
+  s := self.layers[layer].sheet
+  if s < 0 or s >= self.sheetCount or self.sheets[s].size.x == 0
+    return
+  end
+  sh := &self.sheets[s]
+  self.drawWith(layer, pc.Image{pixels = self.pixels[sh.at..<sh.at + sh.size.x * sh.size.y], size = sh.size}, camera, &how)
+end

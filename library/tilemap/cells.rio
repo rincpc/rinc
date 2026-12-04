@@ -1,0 +1,137 @@
+# tilemap: cells (part of tilemap.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- cells
+
+# the room's bytes it uses: what a Blob for it needs to be, at least (with its sheets and layers: needs)
+Map.used* :: proc() -> Int do return self.cells * 2 + self.thingCount * THING + self.names
+Map.needs* :: proc() -> Room do return Room{bytes = self.used(), sheets = self.sheetCount, layers = self.count}
+Map.inside* :: proc(layer: Int, p: [2]Int) -> Bool
+  l := &self.layers[layer]
+  return l.kind == TILES and p.x >= 0 and p.y >= 0 and p.x < l.size.x and p.y < l.size.y
+end
+# a tile, {column, row}, packed as a cell keeps it (NO_TILE: none, or past 255 either way)
+packed* :: proc(t: [2]Int) -> Int
+  if t.x < 0 or t.y < 0 or t.x > 255 or t.y > 255
+    return NO_TILE
+  end
+  return t.x + t.y * 256
+end
+# a cell's packed tile, as {column, row} ({-1, -1}: none)
+unpacked* :: proc(c: Int) -> [2]Int
+  if c < 0 or c >= NO_TILE
+    return {-1, -1}
+  end
+  return {c % 256, c / 256}
+end
+# for editors: a cell's tile packed (column + row * 256; NO_TILE past its edges), and set so
+Map.cell* :: proc(layer: Int, p: [2]Int) -> Int
+  if not self.inside(layer, p)
+    return NO_TILE
+  end
+  l := &self.layers[layer]
+  return self.room.getInt((l.start + p.y * l.size.x + p.x) * 2, 16)
+end
+Map.setCell* :: proc(layer: Int, p: [2]Int, c: Int)
+  if self.inside(layer, p)
+    l := &self.layers[layer]
+    self.room.setInt((l.start + p.y * l.size.x + p.x) * 2, 16, c)
+  end
+end
+# the tile at cell p of a tiles layer, {column, row} in its sheet ({-1, -1}: empty, or past its edges)
+Map.at* :: proc(layer: Int, p: [2]Int) -> [2]Int do return unpacked(self.cell(layer, p))
+# whether cell p of a tiles layer has a tile (not past its edges)
+Map.filled* :: proc(layer: Int, p: [2]Int) -> Bool do return self.cell(layer, p) != NO_TILE
+# tile t, {column, row}, at cell p of a tiles layer (nothing, past its edges; {-1, -1}: empty)
+Map.set* :: proc(layer: Int, p: [2]Int, t: [2]Int) do self.setCell(layer, p, packed(t))
+# cell p of a tiles layer, emptied
+Map.clear* :: proc(layer: Int, p: [2]Int) do self.setCell(layer, p, NO_TILE)
+# n cells from byte at on, empty (doubling: a cell, then two, four...)
+Map.empty :: proc(at: Int, n: Int)
+  if n < 1
+    return
+  end
+  self.room.setInt(at, 16, NO_TILE)
+  done := 1
+  for done < n
+    k := min(done, n - done)
+    self.room.pack(at + done * 2, self.room[at..<at + k * 2])
+    done += k
+  end
+end
+# the room's bytes from at on (to the things' end) moved by d (on: room made; back: those before, gone)
+Map.slide :: proc(at: Int, d: Int)
+  e := self.cells * 2 + self.thingCount * THING
+  if at < e
+    self.room.pack(at + d, self.room[at..<e])
+  end
+end
+# its sheet's sprites' size (8 by 8, with none)
+Map.tile* :: proc(layer: Int) -> [2]Int
+  s := self.layers[layer].sheet
+  if s < 0 or s >= self.sheetCount
+    return {8, 8}
+  end
+  return self.sheets[s].sprite
+end
+Map.sheetPath* :: proc(layer: Int) -> String
+  s := self.layers[layer].sheet
+  if s < 0 or s >= self.sheetCount
+    return ""
+  end
+  return self.sheets[s].path.asString()
+end
+# each sheet's picture and its sprites' flags, read into pixels, one after another (load does it, for a map
+# given pixels): false if one couldn't be read, or there's no room (the log says how much it needs)
+Map.readSheets* :: proc() -> Bool
+  self.pixels.clear()
+  ok := true
+  for s in 0..<self.sheetCount
+    sh := &self.sheets[s]
+    sh.at = self.pixels.len()
+    image := pc.imageRead(sh.path.asString(), self.pixels, {bytes = true}) # (a byte a pixel: its tiles read as they're drawn)
+    sh.size = image.size
+    sh.flagsAt = self.pixels.len()
+    sh.flagCount = 0
+    if image.pixels.len() == 0 # (not a picture, or no room for it)
+      sh.size = {0, 0}
+      ok = false
+    case pc.imageSpriteFlags(sh.path.asString(), sh.sprite.x, sh.sprite.y, self.pixels) >= 0
+      sh.flagCount = self.pixels.len() - sh.flagsAt
+    else
+      ok = false # (no room for its flags)
+    end
+  end
+  return ok
+end
+# a flag's bit, by its name in the layer's sheet (as Paint names them): 0 if it has none of that name
+Map.flag* :: proc(layer: Int, name: String) -> Int do return pc.imageFlag(self.sheetPath(layer), name)
+# the flags of the tile at cell p of a tiles layer (from its sheet, as readSheets read it): 0 for an empty
+# cell, or one past the edges
+Map.flagsAt* :: proc(layer: Int, p: [2]Int) -> Int
+  t := self.at(layer, p)
+  s := self.layers[layer].sheet
+  if t.x < 0 or s < 0 or s >= self.sheetCount
+    return 0
+  end
+  sh := &self.sheets[s]
+  a := sh.size.x / max(1, sh.sprite.x) # (its flags: a byte a sprite, across its rows as it is now)
+  n := t.y * a + t.x
+  if t.x >= a or n >= sh.flagCount
+    return 0
+  end
+  return self.pixels[sh.flagsAt + n]
+end
+# sprite t's top left in a layer's sheet, in pixels
+Map.spriteAt* :: proc(layer: Int, t: [2]Int) -> [2]Int do return t * self.tile(layer)
+# sprite t, {column, row}, of a layer's sheet (the map's own, as readSheets read it), drawn with its top left at p
+Map.sprite* :: proc(layer: Int, t: [2]Int, p: [2]Int)
+  s := self.layers[layer].sheet
+  if s < 0 or s >= self.sheetCount or self.sheets[s].size.x == 0
+    return
+  end
+  sh := &self.sheets[s]
+  if t.x < 0
+    return
+  end
+  pc.blit(pc.Image{pixels = self.pixels[sh.at..<sh.at + sh.size.x * sh.size.y], size = sh.size}, p, {from = self.spriteAt(layer, t), size = self.tile(layer)})
+end

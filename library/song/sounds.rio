@@ -1,0 +1,119 @@
+# song: sounds (part of song.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- sounds
+
+# a file of Sound's, read a line at a time: as many of its sounds as notes has room for; false if it
+# isn't one (hasSounds false)
+line: Blob[..LINE + 8]
+lineEnd := 0
+# the line of file p that starts at byte at, into line (to lineEnd, its break left off): where the next
+# starts, or -1 (none: the file's end, or no such file)
+lineAt :: proc(p: String, at: Int) -> Int
+  line.clear()
+  n := pc.fileReadAt(p, at, line)
+  if n < 0 or at >= n
+    return -1
+  end
+  for i in 0..<line.len()
+    if line[i] == '\n'
+      lineEnd = i
+      if i > 0 and line[i - 1] == '\r'
+        lineEnd = i - 1
+      end
+      return at + i + 1
+    end
+  end
+  lineEnd = line.len() # (the last, with no break)
+  return at + line.len()
+end
+why: Blob[..160]          # why the last load failed (it logs it)
+# file p's first count sounds, into the row of them from at (notes, speeds and loops): false if it isn't one
+Song.readInto :: proc(p: String, from: Int, count: Int) -> Bool
+  at := lineAt(p, 0)
+  why.clear()
+  if at < 0
+    _ = why.print("sounds ", p, ": no such file")
+    return false
+  case line[0..<lineEnd].asString() != "rinc sound 1"
+    _ = why.print("sounds ", p, ": not a file of Sound's")
+    return false
+  end
+  for q in 0..<min(count, min(SOUNDS, EVERY - from))
+    s := from + q
+    at = lineAt(p, at)
+    if at < 0 or lineEnd < LINE or (s + 1) * SOUND_BYTES > self.notes.len()
+      if at < 0 or lineEnd < LINE
+        _ = why.print("sounds ", p, ": not a file of Sound's")
+        return false
+      end
+      return true # (no room for more: as many as there is)
+    end
+    d := line[0..<LINE].asString()
+    self.speeds[s] = max(1, hexAt(d, 0))
+    self.loopAs[s] = min(NOTES - 1, hexAt(d, 2))
+    self.loopBs[s] = min(NOTES, hexAt(d, 4))
+    for n in 0..<NOTES
+      j := 6 + n * 5
+      k := s * SOUND_BYTES + n * 4
+      self.notes[k] = min(63, hexAt(d, j))
+      self.notes[k + 1] = max(hexDigit(d[j + 2]), 0) % 8
+      self.notes[k + 2] = max(hexDigit(d[j + 3]), 0) % 8
+      self.notes[k + 3] = max(hexDigit(d[j + 4]), 0) % 8
+    end
+  end
+  return true
+end
+Song.loadSounds* :: proc(p: String) -> Bool
+  self.hasSounds = false
+  self.sounds = 0
+  room := min(SOUNDS, self.notes.len() / SOUND_BYTES)
+  if not self.readInto(p, 0, room)
+    return false
+  end
+  self.sounds = room
+  self.hasSounds = true
+  if p != self.soundsPath.asString()
+    self.soundsPath.clear()
+    fine = self.soundsPath.pushAll(p)
+  end
+  return true
+end
+# how many notes sound s plays: to its loop's end, or its last note heard (0: not read)
+Song.notesOf* :: proc(s: Int) -> Int
+  if s < 0 or s >= self.sounds
+    return 0
+  end
+  if self.loopBs[s] > 0
+    return self.loopBs[s]
+  end
+  last := 0
+  for n in 0..<NOTES
+    if self.notes[s * SOUND_BYTES + n * 4 + 2] > 0
+      last = n + 1
+    end
+  end
+  return last
+end
+# the room a song's sounds need in notes: SOUND_BYTES for each, to the last one it places
+Song.needs* :: proc() -> Int
+  most := 0
+  for i in 0..<self.places
+    most = max(most, self.placeSound(i) + 1)
+  end
+  return most * SOUND_BYTES
+end
+# sound s on voice v (once, or round its loop until stopped): a game's sound effects. v -1: the first voice
+# that's free (not playing, and not the song's: pc.freeVoice), none if none is
+Song.sound* :: proc(v: Int, s: Int)
+  n := self.notesOf(s)
+  if v < 0
+    v = pc.freeVoice()
+  end
+  if n == 0 or v < 0
+    return
+  end
+  pc.synth(v, self.notes[s * SOUND_BYTES..<s * SOUND_BYTES + n * 4], self.speeds[s])
+  if self.loopBs[s] > 0
+    pc.soundLoop(v, self.loopAs[s], self.loopBs[s])
+  end
+end

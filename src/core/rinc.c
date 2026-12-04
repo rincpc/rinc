@@ -1100,8 +1100,41 @@ void rinc_setAppName(const char *name) {
   memcpy(rinc_appNow, name, n); rinc_appNow[n] = 0;
 }
 static const char *rinc_entryPath(int i) { return (const char *)rinc_bundle + rinc_BUNDLE_HEAD + i * rinc_BUNDLE_ENTRY; }
+/* pc.rio, as the firmware has it (pc_SOURCE: the source apps compile against), read only, at
+   /sys/pc/<part>.rio: a part a section of it (from each "# ----" heading), so the editor, which holds
+   32 KB, opens each, and help can show them. Nothing kept but where each starts */
+#define rinc_PC_PARTS 8
+static const char *const rinc_pcNames[rinc_PC_PARTS] = {"screen", "input", "data", "sound", "apps", "files", "rio", "field"};
+#ifndef rio_NO_COMPILER
+static const char rinc_pcText[] = pc_SOURCE;
+static uint32_t rinc_pcAt[rinc_PC_PARTS + 1]; /* (each part's start, then the end; all 0: not found yet) */
+static int rinc_pcParts(void) { /* (how many: rinc_PC_PARTS, or 0 if the headings aren't as many) */
+  uint32_t i, n = (uint32_t)sizeof rinc_pcText - 1; int k = 0;
+  if (rinc_pcAt[rinc_PC_PARTS]) return rinc_PC_PARTS;
+  for (i = 0; i + 20 < n; i++)
+    if ((i == 0 || rinc_pcText[i - 1] == '\n') && !memcmp(rinc_pcText + i, "# ----------", 12)) {
+      if (k == rinc_PC_PARTS) return 0;
+      rinc_pcAt[k] = k == 0 ? 0 : i; /* (the first part from the start: its opening words too) */
+      k++;
+    }
+  if (k != rinc_PC_PARTS) return 0;
+  rinc_pcAt[rinc_PC_PARTS] = n;
+  return rinc_PC_PARTS;
+}
+#else
+static int rinc_pcParts(void) { return 0; }
+#endif
+static const char *rinc_pcPath(int k) { static char path[32]; snprintf(path, sizeof path, "sys/pc/%s.rio", rinc_pcNames[k]); return path; }
 const rinc_File *rinc_bundleFile(const char *path) {
   static rinc_File f; int i;
+#ifndef rio_NO_COMPILER
+  if (!strncmp(path, "sys/pc/", 7) && rinc_pcParts())
+    for (i = 0; i < rinc_PC_PARTS; i++)
+      if (!strcmp(path, rinc_pcPath(i))) {
+        f.path = rinc_pcPath(i); f.data = rinc_pcText + rinc_pcAt[i]; f.len = rinc_pcAt[i + 1] - rinc_pcAt[i];
+        return &f;
+      }
+#endif
   for (i = 0; i < rinc_bundleCount; i++)
     if (!strncmp(rinc_entryPath(i), path, 96)) {
       const uint8_t *e = (const uint8_t *)rinc_entryPath(i);
@@ -1697,6 +1730,7 @@ static int rinc_argPath(rio_Vm *v, rio_Val *a, char *out, int change) {
     return 1;
   }
   if (n == 1) { if (change) return 0; out[0] = '/'; out[1] = 0; return 1; } /* (/: looked in, not changed) */
+  if (change && !strncmp(s, "/sys", 4) && (n == 4 || s[4] == '/')) return 0; /* (/sys: the system's, read only: pc's parts) */
   memcpy(out, "/rinc", 5); memcpy(out + 5, s, (size_t)n); out[n + 5] = 0; /* (Rinc's own: under /rinc in storage) */
   return 1;
 }
@@ -1739,8 +1773,8 @@ static int rinc_dirBundled(const char *path) {
   size_t n; int i, any = 0;
   if (!rel) return 0;
   for (n = strlen(rel); n && rel[n - 1] == '/'; n--) {}
-  for (i = 0; i < rinc_bundleCount; i++) {
-    const char *e = rinc_entryPath(i), *rest, *slash; char name[64]; size_t k, len = strnlen(e, 96);
+  for (i = 0; i < rinc_bundleCount + rinc_pcParts(); i++) { /* (and pc's parts, after: sys/pc/...) */
+    const char *e = i < rinc_bundleCount ? rinc_entryPath(i) : rinc_pcPath(i - rinc_bundleCount), *rest, *slash; char name[64]; size_t k, len = strnlen(e, 96);
     if (n && (len <= n || strncmp(e, rel, n) || e[n] != '/')) continue;
     rest = e + (n ? n + 1 : 0);
     slash = memchr(rest, '/', len - (size_t)(rest - e));

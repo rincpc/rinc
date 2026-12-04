@@ -50,7 +50,7 @@ end
 ''')
 data = os.path.join(work, 'data')
 code, out = run(app, '-stick', z, '-data', data, '-frames', '2')
-for want in ('dir / 2 d stash\nd stick\n', 'dir /stick 2 d notes\nd rinc\n', 'dir /stick/notes 3 d deeper\nf long.txt\nf short.txt\n',
+for want in ('dir / 3 d stash\nd stick\nd sys\n','dir /stick 2 d notes\nd rinc\n', 'dir /stick/notes 3 d deeper\nf long.txt\nf short.txt\n',
              'dir /stick/nothing -1', 'long 7200 7200', 'short 5 short', 'write 0', 'copy 0', 'app 0', 'copied 1 x', 'old way -1'):
   if want not in out: fail('no %r in:\n%s' % (want, out))
 code, out = run('-data', data, '-app', 'hi', '-frames', '2')
@@ -129,7 +129,7 @@ end
 fdown = os.path.join(work, 'fdownloads')
 os.makedirs(fdown)
 code, out = run(fapp, '-stick', folder, '-data', os.path.join(work, 'fsdata'), '-downloads', fdown, '-frames', '30', '-type', '\\f\\f\\f\\fdownload\\n')
-for want in ('fr 15 from the folder', 'fw 0', 'fmv 0', 'froot 2 d stash\nd stick\n', 'the stick, downloaded:'):
+for want in ('fr 15 from the folder', 'fw 0', 'fmv 0', 'froot 3 d stash\nd stick\nd sys\n', 'the stick, downloaded:'):
   if want not in out: fail('a folder as the stick: no %r in:\n%s' % (want, out))
 if open(os.path.join(folder, 'made', 'b.txt')).read() != 'made on the folder' or not os.path.exists(os.path.join(folder, 'inner', 'c.txt')):
   fail('a folder as the stick: not changed on disk')

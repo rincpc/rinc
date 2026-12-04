@@ -213,10 +213,14 @@ else()
   add_test(NAME app_console_keys COMMAND rinc -data ${data} -app console -frames 60
     -type "+20\\x0110\\x05\\n99\\x03")
   set_tests_properties(app_console_keys PROPERTIES DEPENDS install PASS_REGULAR_EXPRESSION "(^|[\r\n])30[\r\n]")
-  # the editor: a new app (Ctrl+N), typed, an undo (Ctrl+Z), then saved as t1 and run (Ctrl+R)
+  # the editor: a new app (Ctrl+N), typed, an undo (Ctrl+Z), then saved as t1 and run (Ctrl+E); t1 from a run
+  # before taken away first (with its compiled image and hint: kept, they changed how quickly it started, and
+  # so where the typed keys landed)
+  add_test(NAME app_edit_clean COMMAND ${CMAKE_COMMAND} -E rm -rf ${data}/projects/t1 ${data}/cache/rinc/projects/t1.rioi ${data}/cache/rinc/projects/t1.hint)
+  set_tests_properties(app_edit_clean PROPERTIES DEPENDS install)
   add_test(NAME app_edit COMMAND rinc -data ${data} -app edit -frames 200
     -type "\\e\\x0elog(1)\\x1alog(6 * 7 + 1000)\\x05t1\\n") # (\x05: Ctrl+E, Edit's run)
-  set_tests_properties(app_edit PROPERTIES DEPENDS install PASS_REGULAR_EXPRESSION "(^|[\r\n])1042[\r\n]")
+  set_tests_properties(app_edit PROPERTIES DEPENDS "install;app_edit_clean" PASS_REGULAR_EXPRESSION "(^|[\r\n])1042[\r\n]")
   # the editor's parts on their own, without the app: its dev/test.rio includes them, run in its dev
   # folder as edit/dev/test, as on the board (run edit/dev/test in the console)
   add_test(NAME edit_parts_setup COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_LIST_DIR}/system/edit/dev/test.rio ${data}/apps/edit/dev/test.rio)
@@ -408,6 +412,8 @@ else()
     add_test(NAME board_loop_nojit COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/boardloop.rio -board -nojit -frames 60)
     set_tests_properties(board_loop_nojit PROPERTIES PASS_REGULAR_EXPRESSION "board loop: updates by 0.9 s: (18|19|20)[^0-9]")
     # a sprite sheet's flags in its PNG: written, and read back as records, by sprite and by name
+    add_test(NAME sys_pc COMMAND rinc -data ${CMAKE_CURRENT_BINARY_DIR}/sys-pc-work ${CMAKE_CURRENT_LIST_DIR}/tests/syspc.rio -frames 1)
+    set_tests_properties(sys_pc PROPERTIES FAIL_REGULAR_EXPRESSION "FAIL" PASS_REGULAR_EXPRESSION "sys pc: all ok")
     add_test(NAME sticks COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/sticks.rio -frames 6 -hold "lsright 0-9, rsup 0-9") # (pc.sticks: both sticks and the triggers at once)
     set_tests_properties(sticks PROPERTIES PASS_REGULAR_EXPRESSION "sticks: true true true")
     add_test(NAME image_flags COMMAND rinc -data ${CMAKE_CURRENT_BINARY_DIR}/image-flags-work ${CMAKE_CURRENT_LIST_DIR}/tests/imageflags.rio -frames 1)

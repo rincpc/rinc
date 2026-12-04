@@ -1,0 +1,50 @@
+# song: the tables, in room (part of song.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- the tables, in room
+
+Song.pat :: proc(p: Int, k: Int) -> Int do return self.room[p * PATTERN_BYTES + k]
+Song.use :: proc(u: Int, k: Int) -> Int do return self.room[self.usesAt + u * USE_BYTES + k]
+Song.place :: proc(i: Int, k: Int) -> Int do return self.room[self.placesAt + i * PLACE_BYTES + k]
+Song.patternSteps* :: proc(p: Int) -> Int do return self.pat(p, 0)
+Song.patternSpeed* :: proc(p: Int) -> Int do return self.pat(p, 1)
+Song.patternFirst* :: proc(p: Int) -> Int do return self.pat(p, 2) + self.pat(p, 3) * 256 # (its first placement)
+Song.patternCount* :: proc(p: Int) -> Int do return self.pat(p, 4)                     # (its placements)
+Song.usePattern* :: proc(u: Int) -> Int do return self.use(u, 0)
+Song.useShift* :: proc(u: Int) -> Int do return self.use(u, 1) - 64
+Song.useShiftEnd* :: proc(u: Int) -> Int do return self.use(u, 2) - 64
+Song.useVolume* :: proc(u: Int) -> Int do return self.use(u, 3)
+Song.useVolumeEnd* :: proc(u: Int) -> Int do return self.use(u, 4)
+Song.useSpeed* :: proc(u: Int) -> Int do return self.use(u, 5) + self.use(u, 6) * 256
+Song.useFlags* :: proc(u: Int) -> Int do return self.use(u, 7) % 16 # (its marks: LOOP_BEGINS, LOOP_ENDS, STOPS)
+Song.useTrack* :: proc(u: Int) -> Int do return self.use(u, 7) / 16 % TRACKS
+Song.useTimes* :: proc(u: Int) -> Int do return max(1, self.use(u, 8)) # (played that many times over, its ramps across them all)
+signed :: proc(b: Int) -> Int do return b - 256 * (b >= 128).toInt()
+Song.usePan* :: proc(u: Int) -> Int do return signed(self.use(u, 9))      # (eighths: -8 left, 8 right)
+Song.usePanEnd* :: proc(u: Int) -> Int do return signed(self.use(u, 10))  # (at its end: different, a ramp)
+Song.placeStep* :: proc(i: Int) -> Int do return self.place(i, 0)
+Song.placeChannel* :: proc(i: Int) -> Int do return self.place(i, 1)
+Song.placeSound* :: proc(i: Int) -> Int do return self.place(i, 2)
+Song.placeShift* :: proc(i: Int) -> Int do return self.place(i, 3) - 64
+Song.placeVolume* :: proc(i: Int) -> Int do return self.place(i, 4)
+Song.placeSpeed* :: proc(i: Int) -> Int do return self.place(i, 5)  # (0: the sound's own)
+Song.placeHold* :: proc(i: Int) -> Int do return self.place(i, 6)   # (0: as long as it plays)
+Song.placePan* :: proc(i: Int) -> Int do return signed(self.place(i, 7)) # (eighths: -8 left, 8 right)
+Song.placeBank* :: proc(i: Int) -> Int do return min(self.place(i, 8), BANKS - 1) # (its file of sounds: 0 the song's own)
+# its sound as its file numbers it (placeSound: in the row of all the song's sounds)
+Song.placeOwnSound* :: proc(i: Int) -> Int do return self.placeSound(i) - self.bankBase[self.placeBank(i)]
+Song.patternBank* :: proc(p: Int) -> Int do return min(self.patBanks[p], BANKS - 1)
+Song.bankPath* :: proc(b: Int) -> String
+  if b == 0
+    return self.soundsPath.asString()
+  end
+  return self.bankPaths[b * 96..<b * 96 + self.bankLens[b]].asString()
+end
+# its file whole, as it was found (beside the song, or from its folder)
+Song.bankFile* :: proc(b: Int) -> String
+  if b == 0
+    return self.soundsPath.asString()
+  end
+  return self.bankFulls[b * 200..<b * 200 + self.bankFullLens[b]].asString()
+end
+Song.setUseFlags* :: proc(u: Int, f: Int) do self.room[self.usesAt + u * USE_BYTES + 7] = self.useTrack(u) * 16 + f % 16
+Song.setUseTrack* :: proc(u: Int, t: Int) do self.room[self.usesAt + u * USE_BYTES + 7] = max(0, min(t, TRACKS - 1)) * 16 + self.useFlags(u)

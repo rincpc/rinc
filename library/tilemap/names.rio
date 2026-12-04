@@ -1,0 +1,68 @@
+# tilemap: names (part of tilemap.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- names
+
+# whether s is a name: 1 to 15 letters, digits, _, - and .
+nameOk* :: proc(s: String) -> Bool
+  if s.len() < 1 or s.len() > NAME_MOST
+    return false
+  end
+  for c in s
+    if not ((c >= 'a' and c <= 'z') or (c >= 'A' and c <= 'Z') or (c >= '0' and c <= '9') or c == '_' or c == '-' or c == '.')
+      return false
+    end
+  end
+  return true
+end
+# a name kept at the names' bottom: how far it is from the room's end (0: "", or no room)
+Map.addName :: proc(s: String) -> Int
+  if s.len() == 0 or self.used() + s.len() + 1 > self.room.len()
+    return 0
+  end
+  p := self.room.len() - self.names - s.len() - 1
+  self.room[p] = s.len()
+  self.room.pack(p + 1, s)
+  self.names += s.len() + 1
+  return self.room.len() - p
+end
+# the name ref is, gone: those under it moved up, and the things with them told
+Map.dropName :: proc(ref: Int)
+  if ref == 0
+    return
+  end
+  p := self.room.len() - ref
+  n := self.room[p] + 1
+  base := self.room.len() - self.names
+  self.room.pack(base + n, self.room[base..<p])
+  self.names -= n
+  for j in 0..<self.thingCount
+    k := self.cells * 2 + j * THING + 8
+    r := self.room.getInt(k, 16)
+    if r > ref
+      self.room.setInt(k, 16, r - n)
+    end
+  end
+end
+Map.nameAt :: proc(ref: Int) -> String
+  if ref == 0
+    return ""
+  end
+  p := self.room.len() - ref
+  return self.room[p + 1..<p + 1 + self.room[p]].asString()
+end
+# a layer named so (-1: none)
+Map.layerNamed* :: proc(name: String) -> Int
+  for i in 0..<self.count
+    if self.layers[i].name.asString() == name
+      return i
+    end
+  end
+  return -1
+end
+Map.nameLayer* :: proc(layer: Int, name: String) -> Bool
+  if not nameOk(name)
+    return false
+  end
+  self.layers[layer].name.clear()
+  return self.layers[layer].name.pushAll(name)
+end

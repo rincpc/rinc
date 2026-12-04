@@ -1,0 +1,72 @@
+# song: playing (part of song.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- playing
+
+# use u's length, in seconds: its pattern's steps at its speed, its use's and the song's
+Song.lengthOf* :: proc(u: Int) -> Float
+  p := self.usePattern(u)
+  pct := self.useSpeed(u) * self.speed / 100
+  return (self.patternSteps(p) * self.patternSpeed(p)).toFloat() * 100.0 / max(pct, 1).toFloat() / 120.0
+end
+# the song from use from on, played by Rinc (pc.songPlay), how it says (1 just that use, 2 round again at
+# its end): false with nothing to play
+Song.start :: proc(from: Int, how: Int) -> Bool
+  if not self.hasSounds or from < 0 or from >= self.uses
+    return false
+  end
+  self.writeInfo()
+  if self.id == 0
+    lastId += 1
+    self.id = lastId
+  end
+  current = self.id
+  pc.songLevers(self.shift, self.volume, self.speed)
+  pc.songPlay(self.voice, self.room, self.notes, self.patterns, self.uses, from, how + max(0, min(self.voices, 255)) * 256)
+  self.playing = true
+  self.playAlone = how & 1 != 0
+  self.looping = how & 2 != 0
+  self.playUse = from
+  self.playRep = 0
+  self.playPart = 0.0
+  return true
+end
+# the song from use from on (alone: just that one): false with nothing to play
+Song.play* :: proc(from: Int, alone: Bool) -> Bool do return self.start(from, alone.toInt())
+# the song, round and round: from its start again when it ends (until stop, or a use that stops it); given
+# a path, read first (load: tune.loop("tune.mus"))
+Song.loop* :: proc(path?: String) -> Bool
+  if path.len() > 0 and not self.load(path)
+    return false
+  end
+  return self.start(0, 2)
+end
+# where it's playing, into playing, playUse, playRep and playPart (Music's playhead): only for showing
+# it, since Rinc plays the song on its own
+Song.tick* :: proc()
+  at := pc.songAt()
+  self.playing = at[0] >= 0 and current == self.id # (another started since: this one's stopped)
+  if self.playing
+    self.playUse = at[0]
+    self.playRep = at[1]
+    self.playPart = at[2].toFloat() / 1000.0
+  else
+    self.looping = false
+  end
+end
+# held where it is (its voices silent), or on again
+Song.pause* :: proc(on: Bool)
+  if current == self.id do pc.songPause(on.toInt())
+end
+# the levers, as it plays: shift and volume at once, speed from its next placements
+Song.setShift* :: proc(semitones: Int)
+  self.shift = max(-SHIFTS, min(semitones, SHIFTS))
+  if current == self.id do pc.songLevers(self.shift, self.volume, self.speed)
+end
+Song.setVolume* :: proc(eighths: Int)
+  self.volume = max(0, min(eighths, 8))
+  if current == self.id do pc.songLevers(self.shift, self.volume, self.speed)
+end
+Song.setSpeed* :: proc(percent: Int)
+  self.speed = max(1, min(percent, 400))
+  if current == self.id do pc.songLevers(self.shift, self.volume, self.speed)
+end

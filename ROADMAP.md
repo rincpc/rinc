@@ -75,13 +75,39 @@ app is a Rio program.
     sees the colour already there, even for a sprite of 1, 2 or 4 bits (a 1-bit sprite whose map darkens
     what's under it: a shadow; tables chosen per source colour, 256 bytes each), the big tables only for
     the low depths, where the room's small.
-  - Libraries split into parts, as apps are, so Edit can open each (its text holds 32 KB): tilemap.rio
+  - Done (2026-12-05): tilemap.rio and song.rio in parts (library/tilemap/*.rio, library/song/*.rio, each
+    under 30 KB), their main files the same names, including them, so an import finds them as before and
+    installing writes over a card's older whole one; pc.rio as /sys/pc/<part>.rio (screen, input, data,
+    sound, apps, files, rio, field), read only, cut from the firmware's own copy (no room of its own),
+    listed in / as sys, in Edit read only too (tests/syspc.rio). Left: Edit going from a pc proc's use to
+    its declaration there; Help linking to it. Before:
+    Libraries split into parts, as apps are, so Edit can open each (its text holds 32 KB): tilemap.rio
     (52 KB), song.rio (37 KB), and pc.rio (42 KB: its parts included from pc.rio, which rinc -H reads
     as Rio does).
   - pc.rio readable on the board (the user, 2026-12-05): the firmware's own copy (pc_host.h is made from
     it) shown read only at a path of the system's, /sys/pc.rio and its parts, not /lib (a copy there
     could be edited, and changing it wouldn't change pc); Edit and Help open it, and Edit goes from a
     pc proc's use to it.
+  - Edit called to open a file while it has unsaved changes (Files, say) shows the draft, with only a
+    brief line: easy to miss, and looks like "it opened the file before" (the user, 2026-12-06, opening
+    /sys/pc's parts from Files). Say it plainly and stay on it (a question: keep the draft, or open the
+    file and drop it), never quietly. And /sys/pc.rio itself: a short file of its own, its opening words
+    and its parts listed, so pc.rio is where it's expected.
+  - Mouse and controllers kept (the user, 2026-12-06): the mouse isn't a Rinc's own, but on the desktop
+    and the web it's accessibility, and some will make mouse-driven apps and games; Xbox controllers too,
+    rumble (haptics) later. The system key with the arrows to scroll (across and down), and with Ctrl or
+    Shift and the arrows to move a pretend pointer, its buttons on keys alike in every app (as the ones
+    there are now: to look up and line up).
+  - Prompts for the input in use (the user, 2026-12-06): breakout says "press V", which is A on a
+    controller. Rinc knows which was used last (the keyboard, a controller): pc says so, and the UI
+    library's hints and an app's prompts show that one's ("V" or "A"), as consoles' games do, rather than
+    a neutral "button 1".
+  - Libraries of one's own (the user, 2026-12-06): today only by Files copying into /lib (Edit won't
+    save there). Make a library as a project (mylib+, its file mylib.rio) and install it into /lib, as an
+    app is installed from its project; Edit and the check find it there as any library.
+  - Apps moved by a stick to a desktop Rinc and exported there: a Rinc runs apps made for itself or an
+    older one (the point of freezing pc and Rio's 1.0), so the desktop's should be the same version or
+    newer; an export could say which it needs, and a Rinc that's too old say so.
   - Keys that move as a text editor's do, everywhere it fits (the user, 2026-12-05): Home and End, Page
     Up and Down, Ctrl with the arrows (a word's step: a bigger step, or to the next thing), Ctrl+Home and
     Ctrl+End, in the UI library's lists, grids and areas, and in the apps' own views: Paint's sprite (a
