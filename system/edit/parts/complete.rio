@@ -207,7 +207,7 @@ checkErrors :: proc()
   if r < 0
     errPathIn: Blob[..] = errPath
     errTextIn: Blob[..] = errText
-    e := pc.checkError(errPathIn, errTextIn)
+    e := pc.appError(errPathIn, errTextIn, true)
     errTextLen = errTextIn.len()
     if e.line >= 1 and e.line <= lineCount and errPathIn.asString() == here()
       errLine = e.line - 1

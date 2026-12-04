@@ -70,6 +70,12 @@ synthBend, synthEnvelope and synthSmooth as one call, `pc.soundSet(v, .volume, 0
 stay: positions, Ints (a Float would want .toFloat() at their callers). 85 host procs left (84 in pc, and
 imageLoad).
 
+Merges done (2026-12-05, the user choosing): transformBy into transform(m, by?); stick and trigger as
+sticks(player?), a pc.Sticks; appTimeReset into appTime(reset?); checkError into appError(path, message,
+check?). 85 host procs, RINC_MAX_FFI 86. Tried and kept apart: screen and screenSize (one call giving
+the size made every screen(.half) need `_ =`), the image flag calls (Paint needs the records, games the
+bytes). Not done, by choice: triangle into polygon, curve into paths.
+
 ## Reasonable merges (about 9)
 
 - `transformBy` into `transform(m, by?)`: 1.

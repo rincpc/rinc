@@ -1,0 +1,9 @@
+# pc.sticks: a controller's sticks and triggers at once (rinc -hold 'lsright 0-9, rsup 0-9': the left stick right, the right one up)
+frames := 0
+update* :: proc()
+  frames += 1
+  if frames == 5
+    s := pc.sticks()
+    log("sticks:", s.left.x > 0.9 and abs(s.left.y) < 0.01, s.right.y < -0.9 and abs(s.right.x) < 0.01, s.triggers[0] == 0.0 and s.triggers[1] == 0.0)
+  end
+end

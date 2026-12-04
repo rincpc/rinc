@@ -29,15 +29,18 @@ draw* :: proc()
       pc.rect({x, y + 12}, {20, 12}, box)
       pc.print(names[b], {x + 2, y + 13}, ink)
     end
+    st := pc.sticks(p)
     for s in 0..<2
       x := 8 + s * 40
       pc.rect({x, y + 27}, {21, 21}, 5)
-      sx := pc.stick(s * 2, p)
-      sy := pc.stick(s * 2 + 1, p)
+      stick := st.left
+      if s == 1 do stick = st.right
+      sx := stick.x
+      sy := stick.y
       pc.rect({x + 9 + (sx * 9.0).toInt(), y + 36 + (sy * 9.0).toInt()}, {3, 3}, 8)
     end
     for t in 0..<2
-      h := (pc.trigger(t, p) * 20.0).toInt()
+      h := (st.triggers[t] * 20.0).toInt()
       pc.rect({96 + t * 8, y + 27}, {5, 21}, 5)
       pc.rect({96 + t * 8, y + 48 - h}, {5, h}, 9)
     end

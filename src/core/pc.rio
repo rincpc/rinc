@@ -37,11 +37,10 @@ path* :: host proc(points: [][2]Float, kinds: String, c: Int, how?: Shape) # a p
 # the transform all drawing goes through (pset, line, rect, ellipse, triangle, curve, polygon, path, blit,
 # print): a, b, c, d, e, f, the plane the pixels tile (pixel x, y: the square from x, y to x + 1, y + 1)
 # taken to a x + c y + e, b x + d y + f; an image's or a rect's area turned, scaled, as a whole. Back to
-# plain at each frame's start (and each app's). transform sets it; transformBy puts m under it (m first,
-# then the one there: a part turned inside its whole, moved); each gives back the one it replaced, to put
-# back with transform
-transform* :: host proc(m: [6]Float) -> [6]Float
-transformBy* :: host proc(m: [6]Float) -> [6]Float
+# plain at each frame's start (and each app's). transform sets it; with by, puts m under it (m first, then
+# the one there: a part turned inside its whole, moved); it gives back the one it replaced, to put back
+# with transform
+transform* :: host proc(m: [6]Float, by?: Bool) -> [6]Float
 plain* :: proc() -> [6]Float # (none: each point where it is)
   return {1.0, 0.0, 0.0, 1.0, 0.0, 0.0}
 end
@@ -267,12 +266,15 @@ modsHeld* :: host proc() -> Int
 # ENTER, BACKSPACE, DELETE, the arrows...; ASCII's characters, not those past it), else 0; -1 where it can't tell (in
 # a terminal): for what goes on while a key's held, as drawing with Space held while the arrows move
 keyHeld* :: host proc(k: Int) -> Int
-# a controller's sticks: 0 left x, 1 left y, 2 right x, 3 right y; -1 to 1, + right and down
-stick* :: host proc(i: Int, player?: Int) -> Float
-trigger* :: host proc(i: Int, player?: Int) -> Float # 0 left, 1 right; 0 to 1
+# a controller's sticks and triggers, all at once (a player's: player 0, the first, left out)
+Sticks* :: struct
+  left: [2]Float      # the left stick: x, y, -1 to 1, + right and down
+  right: [2]Float     # the right stick
+  triggers: [2]Float  # left, right: 0 to 1
+end
+sticks* :: host proc(player?: Int) -> Sticks
 controllers* :: host proc() -> Int # the players with a controller: bit k player k's (0: none)
-appTime* :: host proc() -> Float                    # seconds since the app started (or since appTimeReset)
-appTimeReset* :: host proc()                        # appTime from 0 again
+appTime* :: host proc(reset?: Bool) -> Float        # seconds since the app started (or the last reset; with reset, from 0 again after)
 # a command, in the list the system key with P shows (or showCommands): an app's own come from its
 # commandList* :: proc() -> []pc.Command, asked each time the list opens (up to 240 of them), and
 # Rinc's are after them. Picking one types its key, as key() gives it next; while the list is up, the
@@ -400,11 +402,9 @@ AppError* :: struct
   len: Int              # how wide what's wrong is (0: not known)
   runtime: Bool         # a runtime error (else it didn't compile)
 end
-appError* :: host proc(path: Blob[..], message: Blob[..]) -> AppError
-
-# the last checkRio's error, as appError has an app's (line 0: none), its file the main file or one it
-# includes or imports (/rinc/...): for an editor's underline. Checking the whole file finds its first
-checkError* :: host proc(path: Blob[..], message: Blob[..]) -> AppError
+# with check, the last checkRio's error instead (line 0: none), its file the main file or one it includes
+# or imports (/rinc/...): for an editor's underline (checking the whole file finds its first); not taken
+appError* :: host proc(path: Blob[..], message: Blob[..], check?: Bool) -> AppError
 appInstall* :: host proc(name: String) -> Int              # project name* installed as app name: 0, or -1
 # the installed apps that open files ending .ext (as each one's opens.txt says: a line each, the
 # extension, then what such a file is), into out a line each, "name what": how many. The one picked for
@@ -622,7 +622,8 @@ imageWrite* :: host proc(path: String, image: Image, o?: ImageWrite) -> Int # 0,
 # in out for each, 3 Ints each, as many as fit; imageSpriteFlags adds a byte for each sprite to out, its
 # flags (counted across the rows, its sprites w by h; 0 for none): how many the picture has, or -1 (no
 # picture, or no room for a byte a sprite). imageFlag is a flag's bit, by the name its notes give it
-# ("flag 0 solid": 1), or 0
+# ("flag 0 solid": 1), or 0. (Not one call: Paint edits from the records, a stranded flag's too; a game
+# reads a byte a sprite, after its pixels)
 imageFlags* :: host proc(path: String, out: []Int) -> Int
 imageSpriteFlags* :: host proc(path: String, w, h: Int, out: Blob[..]) -> Int
 imageFlag* :: host proc(path: String, name: String) -> Int

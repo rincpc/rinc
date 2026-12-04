@@ -40,7 +40,7 @@ endif()
 include(${RIO_DIR}/library.cmake)
 # the most host procs a vm holds, on every Rinc (rio_MAX_FFI, below; tools/web.py's too):
 # the pc test fails if rinc registers more
-set(RINC_MAX_FFI 90)
+set(RINC_MAX_FFI 86)
 # rio's fixed caps, the same on every Rinc (the Fruit Jam's, MCU-sized, but room for Rinc's host procs),
 # so an app behaves the same everywhere: its log lines and error texts as long, say
 target_compile_definitions(riocore PUBLIC rio_SMALL rio_MAX_FFI=${RINC_MAX_FFI})
@@ -408,6 +408,8 @@ else()
     add_test(NAME board_loop_nojit COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/boardloop.rio -board -nojit -frames 60)
     set_tests_properties(board_loop_nojit PROPERTIES PASS_REGULAR_EXPRESSION "board loop: updates by 0.9 s: (18|19|20)[^0-9]")
     # a sprite sheet's flags in its PNG: written, and read back as records, by sprite and by name
+    add_test(NAME sticks COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/sticks.rio -frames 6 -hold "lsright 0-9, rsup 0-9") # (pc.sticks: both sticks and the triggers at once)
+    set_tests_properties(sticks PROPERTIES PASS_REGULAR_EXPRESSION "sticks: true true true")
     add_test(NAME image_flags COMMAND rinc -data ${CMAKE_CURRENT_BINARY_DIR}/image-flags-work ${CMAKE_CURRENT_LIST_DIR}/tests/imageflags.rio -frames 1)
     set_tests_properties(image_flags PROPERTIES PASS_REGULAR_EXPRESSION "image flags: all ok")
     # the command list: Print Screen while it's up; an app started then starts without it

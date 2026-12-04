@@ -25,19 +25,19 @@ em: Blob[..200]
 game := "/apps/game/game.rio"
 code :: "import tilemap as tm\\n\\nlevel: tm.Map\\ncount := 3\\n"
 r := pc.checkRio(game, game, code, room[])
-e := pc.checkError(ep, em)
+e := pc.appError(ep, em, true)
 log("CUT", r, e.line, em.asString())
 n := pc.completeRio("_ = level.", out)
 _ = pc.fileWrite("/save/items.txt", out.asString())
 bad :: "import tilemap as tm\\n\\nlevel: tm.Map\\ncount: Int = \\"three\\"\\n"
 r = pc.checkRio(game, game, bad, room[])
-e = pc.checkError(ep, em)
+e = pc.appError(ep, em, true)
 log("BAD", r, e.line, em.asString())
 part := "/apps/game/parts/late.rio"
 r = pc.checkRio(game, part, "early :: 1\\n", room[])
 ep.clear()
 em.clear()
-e = pc.checkError(ep, em)
+e = pc.appError(ep, em, true)
 log("PART", r, e.line, em.asString())
 '''
 

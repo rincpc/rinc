@@ -54,14 +54,15 @@ update* :: proc()
   for b, i in pc.Button
     bits |= pc.btn(b) << i
   end
-  up := pc.stick(1) # (whichever stick is pushed further up or down)
-  if abs(pc.stick(3)) > abs(up)
-    up = pc.stick(3)
+  st := pc.sticks()
+  up := st.left.y # (whichever stick is pushed further up or down)
+  if abs(st.right.y) > abs(up)
+    up = st.right.y
   end
   bend := pow(2.0, -up) # (up is -: up bends up, an octave at most)
-  side := pc.stick(0) # (and further left or right, for panning)
-  if abs(pc.stick(2)) > abs(side)
-    side = pc.stick(2)
+  side := st.left.x # (and further left or right, for panning)
+  if abs(st.right.x) > abs(side)
+    side = st.right.x
   end
   for i in 0..<4
     if (bits >> (4 + i)) & 1 == 1 and (held >> (4 + i)) & 1 == 0
@@ -76,7 +77,7 @@ update* :: proc()
     end
   end
   for i in 0..<2 # the triggers: 7 the hum (right), 6 the buzz (left)
-    pull := pc.trigger(1 - i)
+    pull := st.triggers[1 - i]
     v := 7 - i
     if pull > 0.02
       if pc.soundPlaying(v) == 0
@@ -142,10 +143,11 @@ draw* :: proc()
     pc.rect({x, y}, {40, 12}, c)
     pc.print(names[i * 5..<i * 5 + 5], {x + 3, y + 2}, 7)
   end
-  dot(8, 58, pc.stick(0), pc.stick(1), 8)
-  dot(76, 58, pc.stick(2), pc.stick(3), 12)
-  bar(146, 58, pc.trigger(0), 9)
-  bar(162, 58, pc.trigger(1), 9)
+  st := pc.sticks()
+  dot(8, 58, st.left.x, st.left.y, 8)
+  dot(76, 58, st.right.x, st.right.y, 12)
+  bar(146, 58, st.triggers[0], 9)
+  bar(162, 58, st.triggers[1], 9)
   pc.print("VOICES", {190, 58}, 6)
   for k in 0..<8
     c := 5

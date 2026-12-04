@@ -51,6 +51,14 @@ typedef char pc_Text_size[sizeof(pc_Text) == 64 ? 1 : -1]; /* (Rio's size) */
 #define pc_Text_LAYOUT "{width:Int,font:{image:{pixels:Blob,size:[2]Int,depth:Int},cell:[2]Int,across:Int,first:Int,last:Int,line:Int,gap:Int,colors:Int,glyphs:Blob}}"
 
 typedef struct {
+  float left[2];
+  float right[2];
+  float triggers[2];
+} pc_Sticks;
+typedef char pc_Sticks_size[sizeof(pc_Sticks) == 24 ? 1 : -1]; /* (Rio's size) */
+#define pc_Sticks_LAYOUT "{left:[2]Float,right:[2]Float,triggers:[2]Float}"
+
+typedef struct {
   int32_t at[2];
   int32_t primary;
   int32_t secondary;
@@ -108,8 +116,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_curve_SIG "ffffffffi"
 #define pc_polygon_SIG "[ff]i" pc_Shape_LAYOUT
 #define pc_path_SIG "[ff]si" pc_Shape_LAYOUT
-#define pc_transform_SIG "ffffff>ffffff"
-#define pc_transformBy_SIG "ffffff>ffffff"
+#define pc_transform_SIG "ffffffi>ffffff"
 #define pc_rgb_SIG "i>i"
 #define pc_blit_SIG pc_Image_LAYOUT "ii" pc_Blit_LAYOUT
 #define pc_print_SIG "siii" pc_Text_LAYOUT
@@ -119,11 +126,9 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_key_SIG ">i"
 #define pc_modsHeld_SIG ">i"
 #define pc_keyHeld_SIG "i>i"
-#define pc_stick_SIG "ii>f"
-#define pc_trigger_SIG "ii>f"
+#define pc_sticks_SIG "i>" pc_Sticks_LAYOUT
 #define pc_controllers_SIG ">i"
-#define pc_appTime_SIG ">f"
-#define pc_appTimeReset_SIG ""
+#define pc_appTime_SIG "i>f"
 #define pc_showCommands_SIG ""
 #define pc_pointer_SIG "Enum{game,ui,none}"
 #define pc_pointerState_SIG ">" pc_PointerState_LAYOUT
@@ -154,8 +159,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_args_SIG "B>i"
 #define pc_done_SIG "s"
 #define pc_result_SIG "B>i"
-#define pc_appError_SIG "BB>" pc_AppError_LAYOUT
-#define pc_checkError_SIG "BB>" pc_AppError_LAYOUT
+#define pc_appError_SIG "BBi>" pc_AppError_LAYOUT
 #define pc_appInstall_SIG "s>i"
 #define pc_appsFor_SIG "sB>i"
 #define pc_dir_SIG "sB>i"
@@ -198,7 +202,6 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(polygon, pc_polygon_SIG) \
   X(path, pc_path_SIG) \
   X(transform, pc_transform_SIG) \
-  X(transformBy, pc_transformBy_SIG) \
   X(rgb, pc_rgb_SIG) \
   X(blit, pc_blit_SIG) \
   X(print, pc_print_SIG) \
@@ -208,11 +211,9 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(key, pc_key_SIG) \
   X(modsHeld, pc_modsHeld_SIG) \
   X(keyHeld, pc_keyHeld_SIG) \
-  X(stick, pc_stick_SIG) \
-  X(trigger, pc_trigger_SIG) \
+  X(sticks, pc_sticks_SIG) \
   X(controllers, pc_controllers_SIG) \
   X(appTime, pc_appTime_SIG) \
-  X(appTimeReset, pc_appTimeReset_SIG) \
   X(showCommands, pc_showCommands_SIG) \
   X(pointer, pc_pointer_SIG) \
   X(pointerState, pc_pointerState_SIG) \
@@ -244,7 +245,6 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(done, pc_done_SIG) \
   X(result, pc_result_SIG) \
   X(appError, pc_appError_SIG) \
-  X(checkError, pc_checkError_SIG) \
   X(appInstall, pc_appInstall_SIG) \
   X(appsFor, pc_appsFor_SIG) \
   X(dir, pc_dir_SIG) \
@@ -272,7 +272,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x28dad551u /* (rio_hashText of the source) */
+#define pc_HASH 0x12799404u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -313,11 +313,10 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "# the transform all drawing goes through (pset, line, rect, ellipse, triangle, curve, polygon, path, blit,\n" \
   "# print): a, b, c, d, e, f, the plane the pixels tile (pixel x, y: the square from x, y to x + 1, y + 1)\n" \
   "# taken to a x + c y + e, b x + d y + f; an image's or a rect's area turned, scaled, as a whole. Back to\n" \
-  "# plain at each frame's start (and each app's). transform sets it; transformBy puts m under it (m first,\n" \
-  "# then the one there: a part turned inside its whole, moved); each gives back the one it replaced, to put\n" \
-  "# back with transform\n" \
-  "transform* :: host proc(m: [6]Float) -> [6]Float\n" \
-  "transformBy* :: host proc(m: [6]Float) -> [6]Float\n" \
+  "# plain at each frame's start (and each app's). transform sets it; with by, puts m under it (m first, then\n" \
+  "# the one there: a part turned inside its whole, moved); it gives back the one it replaced, to put back\n" \
+  "# with transform\n" \
+  "transform* :: host proc(m: [6]Float, by?: Bool) -> [6]Float\n" \
   "plain* :: proc() -> [6]Float # (none: each point where it is)\n" \
   "  return {1.0, 0.0, 0.0, 1.0, 0.0, 0.0}\n" \
   "end\n" \
@@ -543,12 +542,15 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "# ENTER, BACKSPACE, DELETE, the arrows...; ASCII's characters, not those past it), else 0; -1 where it can't tell (in\n" \
   "# a terminal): for what goes on while a key's held, as drawing with Space held while the arrows move\n" \
   "keyHeld* :: host proc(k: Int) -> Int\n" \
-  "# a controller's sticks: 0 left x, 1 left y, 2 right x, 3 right y; -1 to 1, + right and down\n" \
-  "stick* :: host proc(i: Int, player?: Int) -> Float\n" \
-  "trigger* :: host proc(i: Int, player?: Int) -> Float # 0 left, 1 right; 0 to 1\n" \
+  "# a controller's sticks and triggers, all at once (a player's: player 0, the first, left out)\n" \
+  "Sticks* :: struct\n" \
+  "  left: [2]Float      # the left stick: x, y, -1 to 1, + right and down\n" \
+  "  right: [2]Float     # the right stick\n" \
+  "  triggers: [2]Float  # left, right: 0 to 1\n" \
+  "end\n" \
+  "sticks* :: host proc(player?: Int) -> Sticks\n" \
   "controllers* :: host proc() -> Int # the players with a controller: bit k player k's (0: none)\n" \
-  "appTime* :: host proc() -> Float                    # seconds since the app started (or since appTimeReset)\n" \
-  "appTimeReset* :: host proc()                        # appTime from 0 again\n" \
+  "appTime* :: host proc(reset?: Bool) -> Float        # seconds since the app started (or the last reset; with reset, from 0 again after)\n" \
   "# a command, in the list the system key with P shows (or showCommands): an app's own come from its\n" \
   "# commandList* :: proc() -> []pc.Command, asked each time the list opens (up to 240 of them), and\n" \
   "# Rinc's are after them. Picking one types its key, as key() gives it next; while the list is up, the\n" \
@@ -676,11 +678,9 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "  len: Int              # how wide what's wrong is (0: not known)\n" \
   "  runtime: Bool         # a runtime error (else it didn't compile)\n" \
   "end\n" \
-  "appError* :: host proc(path: Blob[..], message: Blob[..]) -> AppError\n" \
-  "\n" \
-  "# the last checkRio's error, as appError has an app's (line 0: none), its file the main file or one it\n" \
-  "# includes or imports (/rinc/...): for an editor's underline. Checking the whole file finds its first\n" \
-  "checkError* :: host proc(path: Blob[..], message: Blob[..]) -> AppError\n" \
+  "# with check, the last checkRio's error instead (line 0: none), its file the main file or one it includes\n" \
+  "# or imports (/rinc/...): for an editor's underline (checking the whole file finds its first); not taken\n" \
+  "appError* :: host proc(path: Blob[..], message: Blob[..], check?: Bool) -> AppError\n" \
   "appInstall* :: host proc(name: String) -> Int              # project name* installed as app name: 0, or -1\n" \
   "# the installed apps that open files ending .ext (as each one's opens.txt says: a line each, the\n" \
   "# extension, then what such a file is), into out a line each, \"name what\": how many. The one picked for\n" \
@@ -898,7 +898,8 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "# in out for each, 3 Ints each, as many as fit; imageSpriteFlags adds a byte for each sprite to out, its\n" \
   "# flags (counted across the rows, its sprites w by h; 0 for none): how many the picture has, or -1 (no\n" \
   "# picture, or no room for a byte a sprite). imageFlag is a flag's bit, by the name its notes give it\n" \
-  "# (\"flag 0 solid\": 1), or 0\n" \
+  "# (\"flag 0 solid\": 1), or 0. (Not one call: Paint edits from the records, a stranded flag's too; a game\n" \
+  "# reads a byte a sprite, after its pixels)\n" \
   "imageFlags* :: host proc(path: String, out: []Int) -> Int\n" \
   "imageSpriteFlags* :: host proc(path: String, w, h: Int, out: Blob[..]) -> Int\n" \
   "imageFlag* :: host proc(path: String, name: String) -> Int\n" \

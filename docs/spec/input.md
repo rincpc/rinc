@@ -32,8 +32,7 @@ letter.
 
 ## Players
 
-Each of these takes a player last, 0 to 3: `pc.btn(.a, 1)`, `pc.btnp(.start, 2)`, `pc.stick(0, 3)`,
-`pc.trigger(1, 1)`. Left out, it's player 0: the keyboard and the first controller, a button held if
+Each of these takes a player last, 0 to 3: `pc.btn(.a, 1)`, `pc.btnp(.start, 2)`, `pc.sticks(3)`. Left out, it's player 0: the keyboard and the first controller, a button held if
 either holds it. Each controller is a player's as it's plugged in, the lowest number free, and keeps it
 while it's there, so unplugging one doesn't renumber the rest. `pc.controllers()` says which players have
 one: bit k is player k's (`pc.controllers() & 2`: player 1 has one), for a game to show who's there, or
@@ -52,10 +51,10 @@ another app starts is let go. So a test can play a game on a board.
 
 ## Sticks and triggers
 
-`pc.stick(i)` is a stick's position from -1 to 1: `i` 0 is the left stick's x (+ right), 1 its y
-(+ down), and 2 and 3 the right stick's. Within 0.15 of the middle it's 0, and beyond that it's rescaled
-to reach 1 at the edge, so a resting stick reads 0. `pc.trigger(i)` is a trigger from 0 to 1, `i` 0 the
-left one and 1 the right. Without a controller, or for another `i`, they're 0. Each takes a player too
+`pc.sticks()` gives a `pc.Sticks`, a controller's sticks and triggers at once: `left` and `right`, each
+a stick's position, x (+ right) and y (+ down), from -1 to 1, and `triggers`, left and right, from 0 to 1.
+Within 0.15 of the middle a stick reads 0, and beyond that it's rescaled to reach 1 at the edge, so a
+resting stick reads 0. Without a controller they're 0. Each takes a player too
 (above). A controller with no sticks (a SNES pad, whose d-pad its maker gives as one) has none here:
 its d-pad is the arrows.
 
@@ -229,6 +228,6 @@ end
 ## Time
 
 `pc.appTime()` is the seconds since the app started (each start: an app called back to starts again),
-as a `Float`, and `pc.appTimeReset()` starts it from 0 again, so the microseconds a `Float` keeps are
+as a `Float`, and `pc.appTime(true)` starts it from 0 again (after giving the time), so the microseconds a `Float` keeps are
 there for as long as an app runs, not lost as a board stays on for days. On the desktop and the web, it's
 the board's clock (board speed: what the app's work would have taken on the Fruit Jam), unless `-turbo`.

@@ -317,9 +317,10 @@ static void rinc_tmSet(const float *m) {
 }
 static void rinc_tmReset(void) { static const float plain[6] = {1, 0, 0, 1, 0, 0}; rinc_tmSet(plain); }
 static void rinc_tmPoint(float *x, float *y) { float px = *x, py = *y; *x = rinc_tm[0] * px + rinc_tm[2] * py + rinc_tm[4]; *y = rinc_tm[1] * px + rinc_tm[3] * py + rinc_tm[5]; }
-static void rinc_hostTransform(rio_Vm *v, rio_Val *a) {
+static void rinc_hostTransformBy(rio_Vm *v, rio_Val *a);
+static void rinc_hostTransform(rio_Vm *v, rio_Val *a) { /* (m; by: m put under the one there) */
   float m[6]; int i;
-  (void)v;
+  if (a[6].i) { rinc_hostTransformBy(v, a); return; }
   for (i = 0; i < 6; i++) m[i] = a[i].f;
   for (i = 0; i < 6; i++) a[i].f = rinc_tmApp[i];
   rinc_tmSet(m);
@@ -2239,14 +2240,23 @@ static float rinc_stickOf(const int16_t *axes, int i) {
   return v < 0 ? -(m > 1 ? 1 : m) : (m > 1 ? 1 : m);
 }
 static float rinc_stickAt(int i) { return rinc_stickOf(rinc_axes, i); }
-static void rinc_hostStick(rio_Vm *v, rio_Val *a) { int p = rinc_playerAt(a[1].i); (void)v; a[0].f = a[0].u < 4 && p >= 0 ? rinc_stickOf(rinc_playerSticks(p), a[0].i) : 0; }
+static void rinc_hostSticks(rio_Vm *v, rio_Val *a) { /* (-> pc.Sticks: where it goes in a[0], a[1]; the player after) */
+  pc_Sticks s; int p = rinc_playerAt(a[2].i), i;
+  memset(&s, 0, sizeof s);
+  if (p >= 0) {
+    for (i = 0; i < 2; i++) { s.left[i] = rinc_stickOf(rinc_playerSticks(p), i); s.right[i] = rinc_stickOf(rinc_playerSticks(p), 2 + i); }
+    for (i = 0; i < 2; i++) s.triggers[i] = (float)rinc_playerSticks(p)[4 + i] / 32767.0f;
+  }
+  rio_putStruct(v, a, &s, sizeof s);
+}
 static void rinc_hostControllers(rio_Vm *v, rio_Val *a) { (void)v; a[0].i = rinc_padsOn; }
-static void rinc_hostTrigger(rio_Vm *v, rio_Val *a) { int p = rinc_playerAt(a[1].i); (void)v; a[0].f = a[0].u < 2 && p >= 0 ? (float)rinc_playerSticks(p)[4 + a[0].i] / 32767.0f : 0; }
-static double rinc_appEpoch; /* (pc.appTime's 0: the app's start, or its appTimeReset) */
-static void rinc_hostAppTimeReset(rio_Vm *v, rio_Val *a) { (void)v; (void)a; rinc_appEpoch = rinc_clock(); }
-static void rinc_hostAppTime(rio_Vm *v, rio_Val *a) {
+static double rinc_appEpoch; /* (pc.appTime's 0: the app's start, or its last reset) */
+static void rinc_hostAppTime(rio_Vm *v, rio_Val *a) { /* (reset: from 0 again, after) */
+  double now = rinc_clock();
+  int reset = a[0].i;
   (void)v;
-  a[0].f = (float)(rinc_clock() - rinc_appEpoch);
+  a[0].f = (float)(now - rinc_appEpoch);
+  if (reset) rinc_appEpoch = now;
 #ifdef rio_METER
   if (rinc_meterOut) rinc_meterWrite("time");
 #endif
@@ -2559,6 +2569,7 @@ static int rinc_compileSource(rio_Vm *vm, const char *src, uint32_t len, const c
   return rinc_compiling.res;
 }
 static int rinc_hintPath(const char *name, char *path, size_t cap);
+#ifndef rio_NO_COMPILER
 /* an app's compile (one with a path: its source in storage, rinc_loadApp's name): its hint read into hint
    (the compile's own buffer, on its stack), given to Rio, which makes the next one there */
 static void rinc_hintLoad(rio_Vm *vm, const char *path, uint8_t *hint) {
@@ -2579,12 +2590,13 @@ static void rinc_hintSave(rio_Vm *vm, const char *path, const uint8_t *hint) {
   (void)rinc_fs->write((const char *)hint, (int)n);
   rinc_fs->close();
 }
+#endif
 static int rinc_compileSourceHere(rio_Vm *vm, const char *src, uint32_t len, const char *path, int host) {
   int res = -1;
-  uint8_t hint[rio_HINT_BYTES]; /* (its compile hint, read and made: on this stack, the big one's on the board) */
 #ifdef rio_NO_COMPILER
   (void)vm; (void)src; (void)len; (void)path; (void)host;
 #else
+  uint8_t hint[rio_HINT_BYTES]; /* (its compile hint, read and made: on this stack, the big one's on the board) */
   rinc_Reader *top = &rinc_srcFiles[rinc_SRC_FILES]; /* (the main file) */
   rinc_srcCount = rinc_srcLost = 0;
   rinc_srcReset();
@@ -2711,7 +2723,7 @@ static void rinc_hostCheckrio(rio_Vm *v, rio_Val *a) {
   if (rinc_onBigStack) rinc_onBigStack(rinc_runCheck, 0); /* (the board's: a stack of its own) */
   else rinc_runCheck(0);
   a[0].i = rinc_checking.result;
-  { /* (its error, kept for pc.checkError: in which file, /rinc/... or main's own) */
+  { /* (its error, kept for pc.appError's check: in which file, /rinc/... or main's own) */
     rio_Error e = rio_errorInfo(&rinc_nest);
     rinc_checkError.line = a[0].i < 0 && e.kind == rio_ErrorKind_compile ? e.line : 0;
     rinc_checkError.col = e.col; rinc_checkError.len = e.len;
@@ -2727,7 +2739,7 @@ static void rinc_hostCheckrio(rio_Vm *v, rio_Val *a) {
   rinc_cplOn = 1; rinc_checkRoom = room; rinc_checkSize = size; rinc_checkHash = rinc_roomHash(room, size);
 #endif
 }
-/* checkError(path, message) -> pc.AppError: the last check's error (line 0: none), its file and what it
+/* appError(path, message, check) -> pc.AppError: the last check's error (line 0: none), its file and what it
    says, added to path and message */
 static void rinc_hostCheckerror(rio_Vm *v, rio_Val *a) {
   pc_AppError r;
@@ -2785,8 +2797,10 @@ static void rinc_keepError(rio_Vm *vm, const char *name) {
   rinc_lastError.line = e.line; rinc_lastError.col = e.col; rinc_lastError.len = e.len;
   rinc_lastError.runtime = e.kind == rio_ErrorKind_runtime;
 }
-static void rinc_hostAppError(rio_Vm *v, rio_Val *a) { /* (-> pc.AppError: where it goes in a[0], a[1]; path, message after, added to) */
+static void rinc_hostCheckerror(rio_Vm *v, rio_Val *a);
+static void rinc_hostAppError(rio_Vm *v, rio_Val *a) { /* (-> pc.AppError: where it goes in a[0], a[1]; path, message after, added to; check: the last checkRio's) */
   pc_AppError r;
+  if (a[8].i) { rinc_hostCheckerror(v, a); return; }
   memset(&r, 0, sizeof r);
   if (rinc_lastError.line > 0) {
     r.line = rinc_lastError.line; r.col = rinc_lastError.col; r.len = rinc_lastError.len; r.runtime = rinc_lastError.runtime;
@@ -3185,8 +3199,8 @@ static int rinc_pcSource(rio_Vm *vm) {
 }
 int rinc_hostProcs(rio_Vm *vm) {
   return rio_addFfi(vm, "pc.cls", pc_cls_SIG, rinc_hostCls) || rio_addFfi(vm, "pc.pset", pc_pset_SIG, rinc_hostPset) || rio_addFfi(vm, "pc.pget", pc_pget_SIG, rinc_hostPget) || rio_addFfi(vm, "pc.appsFor", pc_appsFor_SIG, rinc_hostAppsFor) || rio_addFfi(vm, "pc.showCommands", pc_showCommands_SIG, rinc_hostShowCommands) || rio_addFfi(vm, "pc.rgb", pc_rgb_SIG, rinc_hostRgb) ||
-         rio_addFfi(vm, "pc.rect", pc_rect_SIG, rinc_hostRect) || rio_addFfi(vm, "pc.line", pc_line_SIG, rinc_hostLine) || rio_addFfi(vm, "pc.ellipse", pc_ellipse_SIG, rinc_hostEllipse) || rio_addFfi(vm, "pc.triangle", pc_triangle_SIG, rinc_hostTriangle) || rio_addFfi(vm, "pc.curve", pc_curve_SIG, rinc_hostCurve) || rio_addFfi(vm, "pc.polygon", pc_polygon_SIG, rinc_hostPolygon) || rio_addFfi(vm, "pc.path", pc_path_SIG, rinc_hostPath) || rio_addFfi(vm, "pc.transform", pc_transform_SIG, rinc_hostTransform) || rio_addFfi(vm, "pc.transformBy", pc_transformBy_SIG, rinc_hostTransformBy) || rio_addFfi(vm, "pc.blit", pc_blit_SIG, rinc_hostBlit) || rio_addFfi(vm, "pc.print", pc_print_SIG, rinc_hostPrint) || rio_addFfi(vm, "pc.textSize", pc_textSize_SIG, rinc_hostTextSize) || rio_addFfi(vm, "pc.btn", pc_btn_SIG, rinc_hostBtn) || rio_addFfi(vm, "pc.btnp", pc_btnp_SIG, rinc_hostBtnp) || rio_addFfi(vm, "pc.screen", pc_screen_SIG, rinc_hostScreen) || rio_addFfi(vm, "pc.screenSize", pc_screenSize_SIG, rinc_hostScreenSize) || rio_addFfi(vm, "pc.holdFrame", pc_holdFrame_SIG, rinc_hostHoldFrame) || rinc_audioProcs(vm) || rio_addFfi(vm, "pc.appTime", pc_appTime_SIG, rinc_hostAppTime) || rio_addFfi(vm, "pc.appTimeReset", pc_appTimeReset_SIG, rinc_hostAppTimeReset) ||
-         rio_addFfi(vm, "pc.fromHex", pc_fromHex_SIG, rinc_hostFromhex) || rio_addFfi(vm, "pc.formatRio", pc_formatRio_SIG, rinc_hostFormatrio) || rio_addFfi(vm, "pc.moduleSource", pc_moduleSource_SIG, rinc_hostModulesource) || rio_addFfi(vm, "pc.stick", pc_stick_SIG, rinc_hostStick) || rio_addFfi(vm, "pc.trigger", pc_trigger_SIG, rinc_hostTrigger) || rio_addFfi(vm, "pc.controllers", pc_controllers_SIG, rinc_hostControllers) ||
+         rio_addFfi(vm, "pc.rect", pc_rect_SIG, rinc_hostRect) || rio_addFfi(vm, "pc.line", pc_line_SIG, rinc_hostLine) || rio_addFfi(vm, "pc.ellipse", pc_ellipse_SIG, rinc_hostEllipse) || rio_addFfi(vm, "pc.triangle", pc_triangle_SIG, rinc_hostTriangle) || rio_addFfi(vm, "pc.curve", pc_curve_SIG, rinc_hostCurve) || rio_addFfi(vm, "pc.polygon", pc_polygon_SIG, rinc_hostPolygon) || rio_addFfi(vm, "pc.path", pc_path_SIG, rinc_hostPath) || rio_addFfi(vm, "pc.transform", pc_transform_SIG, rinc_hostTransform) || rio_addFfi(vm, "pc.blit", pc_blit_SIG, rinc_hostBlit) || rio_addFfi(vm, "pc.print", pc_print_SIG, rinc_hostPrint) || rio_addFfi(vm, "pc.textSize", pc_textSize_SIG, rinc_hostTextSize) || rio_addFfi(vm, "pc.btn", pc_btn_SIG, rinc_hostBtn) || rio_addFfi(vm, "pc.btnp", pc_btnp_SIG, rinc_hostBtnp) || rio_addFfi(vm, "pc.screen", pc_screen_SIG, rinc_hostScreen) || rio_addFfi(vm, "pc.screenSize", pc_screenSize_SIG, rinc_hostScreenSize) || rio_addFfi(vm, "pc.holdFrame", pc_holdFrame_SIG, rinc_hostHoldFrame) || rinc_audioProcs(vm) || rio_addFfi(vm, "pc.appTime", pc_appTime_SIG, rinc_hostAppTime) || 
+         rio_addFfi(vm, "pc.fromHex", pc_fromHex_SIG, rinc_hostFromhex) || rio_addFfi(vm, "pc.formatRio", pc_formatRio_SIG, rinc_hostFormatrio) || rio_addFfi(vm, "pc.moduleSource", pc_moduleSource_SIG, rinc_hostModulesource) || rio_addFfi(vm, "pc.sticks", pc_sticks_SIG, rinc_hostSticks) || rio_addFfi(vm, "pc.controllers", pc_controllers_SIG, rinc_hostControllers) ||
          rio_addFfi(vm, "pc.key", pc_key_SIG, rinc_hostKey) || rio_addFfi(vm, "pc.modsHeld", pc_modsHeld_SIG, rinc_hostModsHeld) || rio_addFfi(vm, "pc.keyHeld", pc_keyHeld_SIG, rinc_hostKeyHeld) || rio_addFfi(vm, "pc.launch", pc_launch_SIG, rinc_hostLaunch) ||
          rio_addFfi(vm, "pc.boot", pc_boot_SIG, rinc_hostBoot) ||
          rio_addFfi(vm, "pc.theme", pc_theme_SIG, rinc_hostTheme) ||
@@ -3201,7 +3215,7 @@ int rinc_hostProcs(rio_Vm *vm) {
          rio_addFfi(vm, "pc.rioStart", pc_rioStart_SIG, rinc_hostRioStart) ||
          rio_addFfi(vm, "pc.rioEval", pc_rioEval_SIG, rinc_hostRioEval) || rio_addFfi(vm, "pc.rioFrame", pc_rioFrame_SIG, rinc_hostRioFrame) ||
          rio_addFfi(vm, "pc.rioType", pc_rioType_SIG, rinc_hostRioType) || rio_addFfi(vm, "pc.rioError", pc_rioError_SIG, rinc_hostRioError) ||
-         rio_addFfi(vm, "pc.rioLog", pc_rioLog_SIG, rinc_hostRioLog) || rio_addFfi(vm, "pc.rioIndent", pc_rioIndent_SIG, rinc_hostRioIndent) || rio_addFfi(vm, "pc.checkRio", pc_checkRio_SIG, rinc_hostCheckrio) || rio_addFfi(vm, "pc.completeRio", pc_completeRio_SIG, rinc_hostCompleterio) || rio_addFfi(vm, "pc.checkError", pc_checkError_SIG, rinc_hostCheckerror) ||
+         rio_addFfi(vm, "pc.rioLog", pc_rioLog_SIG, rinc_hostRioLog) || rio_addFfi(vm, "pc.rioIndent", pc_rioIndent_SIG, rinc_hostRioIndent) || rio_addFfi(vm, "pc.checkRio", pc_checkRio_SIG, rinc_hostCheckrio) || rio_addFfi(vm, "pc.completeRio", pc_completeRio_SIG, rinc_hostCompleterio) ||
          rinc_pcSource(vm);
 }
 

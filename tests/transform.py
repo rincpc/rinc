@@ -1,4 +1,4 @@
-"""python transform.py path/to/rinc work-folder: pc's transform (transform, transformBy, and the helpers),
+"""python transform.py path/to/rinc work-folder: pc's transform (transform, by too, and the helpers),
 the screen read back (-o): plain, as without one; moved, as drawn there; a quarter turn, a rect's width
 and height swapped; nested (moved, then turned) the same as turned around that point; the one replaced
 given back, put back, the shapes after as without one; and plain again at each frame's start (one left
@@ -42,7 +42,7 @@ update* :: proc()
   _ = pc.transform(pc.turnedAround(1.5707964, {64.5, 5.5}))
   pc.rect({60, 4}, {10, 4}, 8)
   _ = pc.transform(pc.moved({100.0, 30.0}))
-  _ = pc.transformBy(pc.turned(0.6))
+  _ = pc.transform(pc.turned(0.6), true)
   pc.triangle({0, 0}, {20, 0}, {0, 12}, 8)
   _ = pc.transform(pc.turnedAround(0.6, {100.0, 70.0}))
   pc.triangle({100, 70}, {120, 70}, {100, 82}, 8)

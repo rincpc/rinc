@@ -30,9 +30,8 @@ end
 
 ## Sticks and triggers
 
-`pc.stick(i)` reads a controller's sticks, from -1 to 1 (`i`: 0 left stick x, 1 its y, 2 and 3 the right
-stick's; down is +), and `pc.trigger(i)` its triggers, from 0 to 1 (0 left, 1 right). Without a
-controller they're 0. The left stick pushed well over also presses the arrow buttons.
+`pc.sticks()` reads a controller's sticks and triggers at once: `left` and `right`, each an x and y from
+-1 to 1 (down is +), and `triggers`, left and right, from 0 to 1. Without a controller they're 0. The left stick pushed well over also presses the arrow buttons.
 
 ## Typing
 
@@ -63,8 +62,8 @@ end
 
 ## Time
 
-`pc.appTime()` is seconds since the app started, as a `Float`; `pc.appTimeReset()` starts it from 0
-again (at a level's start, say). Frames come 60 times a second, so counting
+`pc.appTime()` is seconds since the app started, as a `Float`; `pc.appTime(true)` starts it from 0
+again after (at a level's start, say). Frames come 60 times a second, so counting
 frames also measures time.
 
 Next: [sound](sound.md).

@@ -7,12 +7,28 @@ app is a Rio program.
 
 ## Decide first: changes that would break apps
 
+- **Decided (the user, 2026-12-04, the review page "Rinc Decide First"):** Rio's big values by value
+  (done: Rio's ROADMAP, threshold 16 words, tested on the board's JIT too). Explicit JIT as `name ::
+  native proc(...)`, a context word after `::` as `callback` and `static` are (no word taken from
+  names), its error saying why a body can't go native, `-m` reporting what went native. `pc.soundSet`
+  kept, but only discoverable once Edit completes the fields and enum values of a value whose type is
+  inferred, on the board too (`pc.soundSet(v, .` listing the settings). pc's merges: transformBy into
+  transform(m, by?), stick and trigger as one struct, screenSize from screen, appTimeReset into
+  appTime(reset?), the three image flag calls as one, appError and checkError as one (7 procs); not
+  triangle into polygon, nor curve into paths. Done (2026-12-05): transform(m, by?), sticks(player?) (a
+  pc.Sticks: left, right, triggers), appTime(reset?), appError(path, message, check?): 85 host procs,
+  RINC_MAX_FFI 86. Kept after all: screen and screenSize (screen(size) giving its size made every
+  pc.screen(.half) need `_ =`, as Rio wants a value used), and the three image flag calls (Paint edits
+  from the records, a stranded flag's too; a game reads a byte a sprite: both needed). Room for what's coming: pc.clip(r?), pc.target(img?), and
+  colour tables as a map field on Shape, Blit and Text (no new procs). Edit: a new project rather than
+  saving over one; /lib read only, Ctrl+Shift+S a copy into the project.
 - Adjust apps and `pc` to each breaking Rio 1.0 change as it's decided.
 - Freeze `pc`: names and arguments (images bind host procs by name, and a struct or a proc may grow at
   its end), once its long calls are settled: `blit` takes a `pc.Blit` now, and the rest are weighed in
   notes/pc-long-calls.md. Added since (2026-11-09): `pc.keyHeld(k)`, a key held down (for drawing
   with Space held as the arrows move, in Maps and Paint), on the desktop, the web and the board.
-- `pc.print` reads UTF-8, for fonts beyond ASCII; and text measured (a `pc.textWidth`, say) rather
+- Done (settled 2026-12-04: `pc.print` reads UTF-8, `pc.textSize` measures, the UI library measures
+  all its text; the 6-pixel grid leaning below is superseded). `pc.print` reads UTF-8, for fonts beyond ASCII; and text measured (a `pc.textWidth`, say) rather
   than counted at 6 pixels a character, which the apps' layouts (and the command list's "38
   characters") assume today; and whether a font is the app's or the system's. Decide these before
   `pc` is frozen. Later, and not breaking: the fonts themselves (glyphs past ASCII, a second size)
@@ -20,24 +36,8 @@ app is a Rio program.
   6-pixel columns (cursors, columns and cutting text to fit stay simple), and apps ask `pc` for the cell
   (`pc.textCell()`, say: 6x9 now) instead of assuming 6 and 9, so a taller cell (6x12) changes only
   rows. Wide characters (CJK) take two columns, so measuring is counting columns, not pixels.
-- Text past ASCII, typed and shown: key() gives any character now (2026-11-28), and Rinc's own font has
-  Latin-1 too (33 to 255), its accents over capitals whole in its full mode (a line of 12), cut in the
-  compact one apps use (9). But the editor and pc.Field take ASCII only, and draw compact; with the UI
-  library's text field: Latin-1 typed and kept as UTF-8, a cursor that steps by characters, columns as
-  characters, and the full mode where accents matter (the user, 2026-11-28).
-- Apps in other languages (i18n; the user, 2026-11-28: sometime, to think about now). To weigh before
-  1.0, as some of it shapes pc and the libraries:
-  - an app's text by key, from a file of its own a language (apps/<app>/lang/de.txt, say: key, tab,
-    text), the language a setting (settings:language), with a library to look them up (falling back to
-    the app's own words), so the system and studio apps' words, help texts (help/<lang>/...) and command
-    lists (pc.Command's label and keys) can be given in another;
-  - fonts past Latin-1 (a font of the app's, or one the system has: wide characters, as CJK's, two
-    columns, as leaned above), and text measured, so layouts don't assume 6-pixel characters;
-  - keyboard layouts: the board's keyboard (US only now) by tables, chosen as a setting; the desktop and
-    the web already take the platform's; and keys by place (pc.keyAt) for games, maybe;
-  - numbers, dates and lists as a language writes them, only as far as apps need (a small library);
-  - right-to-left text: probably not, but say so.
-- Points and rects, to discuss: a `pc.Point` (a struct of x and y, or `[2]Float`) and a `pc.Rect` (two
+- Done (settled 2026-12-04: `[2]Int` points and `pc.Rect` (pos, size) are used across pc and the apps).
+  Points and rects, to discuss: a `pc.Point` (a struct of x and y, or `[2]Float`) and a `pc.Rect` (two
   points, or a point and a size) used across `pc` (rect, blit's source, clipping, hit tests) and kept by
   apps as values, if they're not much slower, since they could make drawing code easier to write and
   read. `blit` would take them too (notes/pc-long-calls.md).
@@ -75,8 +75,19 @@ app is a Rio program.
     sees the colour already there, even for a sprite of 1, 2 or 4 bits (a 1-bit sprite whose map darkens
     what's under it: a shadow; tables chosen per source colour, 256 bytes each), the big tables only for
     the low depths, where the room's small.
-  - Libraries split into parts, as apps are, so Edit can open each: tilemap's 1,555 lines first (song's
-    982 next).
+  - Libraries split into parts, as apps are, so Edit can open each (its text holds 32 KB): tilemap.rio
+    (52 KB), song.rio (37 KB), and pc.rio (42 KB: its parts included from pc.rio, which rinc -H reads
+    as Rio does).
+  - pc.rio readable on the board (the user, 2026-12-05): the firmware's own copy (pc_host.h is made from
+    it) shown read only at a path of the system's, /sys/pc.rio and its parts, not /lib (a copy there
+    could be edited, and changing it wouldn't change pc); Edit and Help open it, and Edit goes from a
+    pc proc's use to it.
+  - Keys that move as a text editor's do, everywhere it fits (the user, 2026-12-05): Home and End, Page
+    Up and Down, Ctrl with the arrows (a word's step: a bigger step, or to the next thing), Ctrl+Home and
+    Ctrl+End, in the UI library's lists, grids and areas, and in the apps' own views: Paint's sprite (a
+    row's ends, the sprite's corners), its sheet (a row of sprites, a page of them), its colors, Maps'
+    map, Music's roll and song, Sound's lanes. One set of meanings, in the UI library (an area asks for
+    them as it does the arrows), so every app's alike.
   - Saving over a project: Edit saves an installed app's file into its project, made from the app if
     there's none; but if the project's there already, the file's saved into it as it is, over the
     project's own version, which may have moved on. Never save over (the user, 2026-12-04): a new
@@ -938,6 +949,25 @@ app is a Rio program.
     titles and dialogue, with a way to measure text, maybe.
 
 ## Later
+
+- Moved from "Decide first" (2026-12-04: they add, not change, so they don't block freezing pc):
+  - Text past ASCII, typed and shown: key() gives any character now (2026-11-28), and Rinc's own font has
+    Latin-1 too (33 to 255), its accents over capitals whole in its full mode (a line of 12), cut in the
+    compact one apps use (9). But the editor and pc.Field take ASCII only, and draw compact; with the UI
+    library's text field: Latin-1 typed and kept as UTF-8, a cursor that steps by characters, columns as
+    characters, and the full mode where accents matter (the user, 2026-11-28).
+  - Apps in other languages (i18n; the user, 2026-11-28: sometime, to think about now). To weigh before
+    1.0, as some of it shapes pc and the libraries:
+    - an app's text by key, from a file of its own a language (apps/<app>/lang/de.txt, say: key, tab,
+      text), the language a setting (settings:language), with a library to look them up (falling back to
+      the app's own words), so the system and studio apps' words, help texts (help/<lang>/...) and command
+      lists (pc.Command's label and keys) can be given in another;
+    - fonts past Latin-1 (a font of the app's, or one the system has: wide characters, as CJK's, two
+      columns, as leaned above), and text measured, so layouts don't assume 6-pixel characters;
+    - keyboard layouts: the board's keyboard (US only now) by tables, chosen as a setting; the desktop and
+      the web already take the platform's; and keys by place (pc.keyAt) for games, maybe;
+    - numbers, dates and lists as a language writes them, only as far as apps need (a small library);
+    - right-to-left text: probably not, but say so.
 
 - Other RP2350 boards (the user, 2026-11-23: cheaper Rincs, and none with a radio). Rinc needs only the
   RP2350's 520 KB (no PSRAM), DVI on HSTX, an SD card, a USB host and sound (HDMI's own works with no
