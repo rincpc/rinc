@@ -43,9 +43,9 @@ appOf :: proc(p: String) -> String
 end
 
 # read only: an installed app's files (saving makes its project)
-readOnly :: proc() -> Bool
+readOnly :: proc() -> Bool # (an installed app's file, or the system's library: every app's, changed at once)
   p := here()
-  return p.len() > 0 and startsWith(p, "/apps/")
+  return p.len() > 0 and (startsWith(p, "/apps/") or startsWith(p, "/lib/"))
 end
 
 # a line of recent's (or last): its path, what's before the numbers at its end (up to 4: older lines have
@@ -355,11 +355,35 @@ end
 
 # /apps/chord/a.rio, in its project: /projects/chord/a.rio
 inProject: Blob[..96]
-projectPath :: proc(p: String) -> String
+# installed app a's file p in project name (no +): the same place in it, its main file renamed as
+# appfiles.copy renames it (/apps/chord/chord.rio in chord2: /projects/chord2/chord2.rio)
+projectPath :: proc(p: String, a: String, name: String) -> String
+  rest := p[7 + a.len()..<p.len()] # (after /apps/chord/)
   inProject.clear()
-  ok := inProject.pushAll("/projects/")
-  ok = inProject.pushAll(p[6..<p.len()]) # (after /apps/)
+  ok := inProject.print("/projects/", name, "/")
+  if rest.len() == a.len() + 4 and rest[0..<a.len()] == a and rest[a.len()..<rest.len()] == ".rio"
+    ok = inProject.print(name, ".rio")
+  else
+    ok = inProject.pushAll(rest)
+  end
   return inProject[0..<inProject.len()].asString()
+end
+# files a and b the same, a piece at a time (neither there: not the same)
+pieceB: Blob[..256]
+freshName: Blob[..40] # (the new project the last save made, its own beside one that had moved on)
+said: Blob[..120]
+sameFile :: proc(a: String, b: String) -> Bool
+  at := 0
+  for
+    piece.clear()
+    pieceB.clear()
+    na := pc.fileReadAt(a, at, piece)
+    nb := pc.fileReadAt(b, at, pieceB)
+    if na < 0 or nb < 0 or na != nb or piece[] != pieceB[] do return false
+    at += piece.len()
+    if at >= na do return true
+  end
+  return true
 end
 
 # Files, called to pick a file to open, or a place to save as: what it has kept in its stash meanwhile
@@ -429,15 +453,37 @@ save :: proc() -> Bool
       say("Read only here: ^Shift+S saves a copy", warnColor)
       return false
     end
-    # an installed app's file: saved in its project, the app copied as one first if it hasn't one
-    refBuf.clear()
-    ok := refBuf.pushAll(a)
-    ok = refBuf.push('+')
-    if sourceLen(refBuf[0..<refBuf.len()].asString()) < 0 and appfiles.copy(a, refBuf[0..<refBuf.len()].asString()) != 0
-      say("Couldn't make its project", errorColor)
+    # an installed app's file: saved in its project, the app copied as one first if it hasn't one. Never
+    # over the project's own file where it's moved on from the app's (its work): a new project then,
+    # chord2+ (the user, 2026-12-04)
+    freshName.clear()
+    k := 1
+    for k < 100
+      refBuf.clear()
+      ok := refBuf.pushAll(a)
+      if k > 1 do ok = refBuf.print(k)
+      name := refBuf[0..<refBuf.len()].asString()
+      ok = refBuf.push('+')
+      if sourceLen(refBuf[0..<refBuf.len()].asString()) < 0 # (none of that name: made)
+        if appfiles.copy(a, refBuf[0..<refBuf.len()].asString()) != 0
+          say("Couldn't make its project", errorColor)
+          return false
+        end
+        if k > 1 do ok = freshName.pushAll(refBuf[0..<refBuf.len()].asString())
+        setPath(projectPath(here(), a, name))
+        break
+      end
+      pieceB.clear()
+      if pc.fileReadAt(projectPath(here(), a, name), 0, pieceB) < 0 or sameFile(here(), projectPath(here(), a, name)) # (its file not there, or there as the app's: nothing of its own lost)
+        setPath(projectPath(here(), a, name))
+        break
+      end
+      k += 1
+    end
+    if readOnly()
+      say("Too many projects of this app", errorColor)
       return false
     end
-    setPath(projectPath(here()))
   end
   tidy()
   if pc.fileWrite(here(), text[0..<textLen].asString()) < 0
@@ -452,11 +498,16 @@ save :: proc() -> Bool
   u.flush()
   keepSaved()
   sayName("Saved ", "", okColor)
+  if freshName.len() > 0 # (its project had moved on: this one new, beside it)
+    said.clear()
+    ok := said.print("Saved in a new project, ", freshName[0..<freshName.len()].asString(), ": the other has changes of its own")
+    say(said[0..<said.len()].asString(), okColor)
+  end
   remember()
   return true
 end
 
-# Ctrl+R: saved, then its app or project run (an installed app, unchanged, as it is; a new file, as a
+# Ctrl+E (or F5): saved, then its app or project run (an installed app, unchanged, as it is; a new file, as a
 # new project's main file, its name asked for)
 run :: proc()
   if path.len() == 0
