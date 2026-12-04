@@ -351,7 +351,7 @@ and Rinc keeps where it was for an editor: `pc.appError(path, message) -> pc.App
 (0 when there's none), column and width (0 when they're not known, as for a runtime error's), and
 whether it was a runtime error, with the file's path (the app's main file, or the part it was in) and
 what was wrong added to the builders `path` and `message`, as much as fits. It's taken: a second call gives none. The editor
-takes it as it starts, so coming back to it after Ctrl+R puts the cursor on the error.
+takes it as it starts, so coming back to it after Ctrl+E (Edit's run) puts the cursor on the error.
 
 ```rio fragment
 path: Blob[..128]
@@ -547,6 +547,12 @@ start can load it instead of compiling again:
 
 Help, on the Fruit Jam, starts in about 30 ms this way, instead of about 140; breakout in about 12,
 instead of 23.
+
+Beside the image, its compile's hint (`/cache/rinc/apps/help.hint`: Rio's `rio_compileHint`, the
+tables' sizes the compile needed and the procs it never called, under 200 bytes). It's kept when the
+image isn't (a new build, a library changed), so compiling again is one pass, not the three a big app
+otherwise takes (a table filling, a check measuring, the sized try): Music, on the Fruit Jam, 1.8 s
+instead of 4.2. A stale hint (the app changed) costs a pass, and is found out. Sys+R drops both.
 
 **When an image is used.** The header says which source it's from and which Rinc made it:
 
@@ -905,6 +911,6 @@ The editor (`system/edit/edit.rio`) is an ordinary app too: a file at a time, by
 with the keys of most editors. Ctrl+O opens a file, through Files (called to pick one), and
 Ctrl+Shift+S saves as another (Files, called to pick where: what's unsaved waits in the editor's
 stash meanwhile). An installed app's files are read only: saving one of
-an app's saves it in its project, made from the app first (see projects). Ctrl+R saves and runs the
+an app's saves it in its project, made from the app first (see projects). Ctrl+E (or F5) saves and runs the
 app or project the file is in, and Ctrl+Shift+P lists every command. Its help text, `edit/README`,
 lists the keys.

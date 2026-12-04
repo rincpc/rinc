@@ -215,7 +215,7 @@ else()
   set_tests_properties(app_console_keys PROPERTIES DEPENDS install PASS_REGULAR_EXPRESSION "(^|[\r\n])30[\r\n]")
   # the editor: a new app (Ctrl+N), typed, an undo (Ctrl+Z), then saved as t1 and run (Ctrl+R)
   add_test(NAME app_edit COMMAND rinc -data ${data} -app edit -frames 200
-    -type "\\e\\x0elog(1)\\x1alog(6 * 7 + 1000)\\x12t1\\n")
+    -type "\\e\\x0elog(1)\\x1alog(6 * 7 + 1000)\\x05t1\\n") # (\x05: Ctrl+E, Edit's run)
   set_tests_properties(app_edit PROPERTIES DEPENDS install PASS_REGULAR_EXPRESSION "(^|[\r\n])1042[\r\n]")
   # the editor's parts on their own, without the app: its dev/test.rio includes them, run in its dev
   # folder as edit/dev/test, as on the board (run edit/dev/test in the console)

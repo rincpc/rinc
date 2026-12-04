@@ -151,7 +151,7 @@ key :: proc(k: Int)
     saveAs()
   case base == 's' | pc.CTRL
     ok := save()
-  case base == 'r' | pc.CTRL # Ctrl+R: save, then run its app
+  case base == 'e' | pc.CTRL or base == pc.F1 + 4 # Ctrl+E (or F5): save, then run its app (not Ctrl+R: the system key with R, so near it, starts an app afresh, its stash dropped: the editor's unsaved work)
     run()
   case base == 'o' | pc.CTRL # Ctrl+O
     if modified() and confirm != 'o' | pc.CTRL

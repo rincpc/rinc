@@ -44,11 +44,39 @@ app is a Rio program.
 
 ## Next
 
-- **Friday 2026-12-04, in order (the user, 2026-11-30):** explicit JIT (an app asks for a proc to be
-  native); the RP2350's interpolators for transformed blits (scaled, rotated: its hardware interp); faster
-  drawing generally; Paint's further tools, gradients and dithering; more apps on the ui library (Help,
-  console, Edit, Maps, the rest). Paint's own redesign (layout A: icon toolbox, Alt key tips, expand to full
-  screen, drawing across sprites on the sheet) goes on before then as it can.
+- **Friday 2026-12-04, in order (the user, 2026-11-30; colour tables and Rio's fixes moved up 2026-12-02):**
+  first Rio's (its ROADMAP): a table filling no longer hiding the real error (the measuring check reports
+  its own error at once, no retries), and big apps starting faster (each step timed on the board, then
+  fewer tries); explicit JIT
+  (an app asks for a proc to be native); colour-mapped drawing (the colour tables below: a remap for every
+  drawing call, then shade tables), in before the drawing's optimized, so the fast paths are written once
+  with it (draw targets, below, likewise: the span writers given a base and a stride); the RP2350's
+  interpolators for transformed blits (scaled, rotated: its hardware interp); faster drawing generally;
+  Paint's further tools, gradients and dithering (on draw targets); more apps on the ui library (Help,
+  console, Edit, Maps, the rest). Paint's redesign: done 2026-11-30 (layout A, key tips, expand,
+  drawing across sprites).
+- **From the user, 2026-12-02 to 12-04 (to place in the list):**
+  - pc.rio readable in Rinc, for reference: the firmware's own copy (pc_host.h's source) as a read-only
+    file Edit and Help can open (say /sys/pc.rio), and Edit going to a pc proc's or type's declaration
+    from its use. Help's docs alone aren't enough to find out what's there.
+  - Edit's completion of a struct's fields inside its literal's braces, from nothing typed: every field
+    it has, so the options show (pc.RectOpts' outline, ui.Next's plain, font, flex).
+  - Code snippets for where you are: Paint showing the code that blits the picked sprite (its sheet's
+    Blob, its place and size), as Music shows a song's; Maps a map's layer; the snippet app taking them.
+  - Colour tables (below), with the pixel under it: a sprite's colours mapped through a table that also
+    sees the colour already there, even for a sprite of 1, 2 or 4 bits (a 1-bit sprite whose map darkens
+    what's under it: a shadow; tables chosen per source colour, 256 bytes each), the big tables only for
+    the low depths, where the room's small.
+  - Libraries split into parts, as apps are, so Edit can open each: tilemap's 1,555 lines first (song's
+    982 next).
+  - Saving over a project: Edit saves an installed app's file into its project, made from the app if
+    there's none; but if the project's there already, the file's saved into it as it is, over the
+    project's own version, which may have moved on. Never save over (the user, 2026-12-04): a new
+    project instead (chord2+, say), or ask whether to make one. Paint, Sound, Music and Maps save through Files: check it asks before
+    writing over a file too.
+  - The system's libraries guarded: /lib isn't read only in Edit (an installed app's files are), so a
+    change there changes every app at once (and the card's copy shadows the built-in one). Read only as
+    apps are, Ctrl+Shift+S saving a copy into the active project, where its import finds it first.
 - **Next, in order (the user, 2026-11-24, from Friday 2026-11-27):** 1. the API cleaned up
   (plans/host-procs.md; storage done 2026-11-28: save:, stash:, cache:, settings: through the file calls; the pointer
   too: pc.pointerState(); and apps' files, by the library appfiles; the app list,
@@ -143,6 +171,15 @@ app is a Rio program.
      (a bit a pixel: 9.6 KB for the screen), drawn into with the shapes themselves.
   The user (2026-11-24): paths filled with a picture (an image's pixels, placed and maybe transformed),
      and with gradients (linear, radial; dithering modes), the same fills for every shape, Paint using them.
+  Draw targets (the user, 2026-11-30, for Paint's further tools): pc's drawing into an image in the app's
+     memory (a Blob of w*h colors, as pc.blit takes) instead of the screen, then back: every primitive
+     (shapes, paths, fills, gradients, text, blits) the same, cut to the image's size. So Paint's tools draw
+     into the sheet with Rinc's own shapes rather than each its own code (ellipses, gradients and text for
+     free), and apps get layers, cached backgrounds and composed sprites; the clip mask above is the
+     same thing at a bit a pixel. To decide: a call to set the target (pc.target(img), pc.target() back) or
+     a target argument; whether the transform and clip apply (likely yes: the same state); see-through
+     (0) kept; the cost: the core's span writers given a base and a stride instead of the screen's, which
+     costs a frame nothing when drawing to the screen.
   The user (2026-11-24): a vector drawing and animation tool, its animations playing with sound and
      music (linked to Music's songs and Sound's sounds), with text and text styling and animation; maybe
      one with the 3D app, or at least taking 3D models. Paths can get costly: what to speed up first, to

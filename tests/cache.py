@@ -29,4 +29,14 @@ image(lambda b: b.replace(b'two', b'dos')[:8] + b'another build'.ljust(32, b'\0'
 run('two', "another build's image, compiled again")
 image(lambda b: b[:len(b) // 2])
 run('two', 'a cut-short image, compiled again')
+# its compile's hint beside the image (its tables' sizes, the procs it never called), kept when the image
+# isn't: with the image gone (a new build, say), the app compiles from the hint, as it should run; and a
+# stale hint (the source changed: a callback where the hint had a proc never called, draw now) is found out
+hint = img[:-5] + '.hint'
+if not os.path.exists(hint): sys.exit('FAIL: no hint kept')
+os.remove(img)
+run('two', 'compiled with its hint, no image')
+source('f :: callback proc(x: Int) -> Int do return x + 1\ng: proc(x: Int) -> Int = f\nlog("three", g(1))\ndraw* :: proc() do pc.cls(0)\n')
+os.remove(img)
+run('three 2', 'a stale hint: the program as it is')
 print('the cache came through')

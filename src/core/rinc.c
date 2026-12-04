@@ -2558,8 +2558,30 @@ static int rinc_compileSource(rio_Vm *vm, const char *src, uint32_t len, const c
   rinc_onBigStack(rinc_compileOnStack, 0);
   return rinc_compiling.res;
 }
+static int rinc_hintPath(const char *name, char *path, size_t cap);
+/* an app's compile (one with a path: its source in storage, rinc_loadApp's name): its hint read into hint
+   (the compile's own buffer, on its stack), given to Rio, which makes the next one there */
+static void rinc_hintLoad(rio_Vm *vm, const char *path, uint8_t *hint) {
+  char at[96]; int n = 0;
+  rio_setCompileHint(vm, 0, 0, 0);
+  if (!path || !rinc_fs || !rinc_loadApp[0] || !rinc_hintPath(rinc_loadApp, at, sizeof at)) return;
+  if (!rinc_fs->open(at, 0)) {
+    n = rinc_fs->read((char *)hint, rio_HINT_BYTES);
+    rinc_fs->close();
+  }
+  rio_setCompileHint(vm, hint, n > 0 ? (uint32_t)n : 0, rio_HINT_BYTES);
+}
+/* and after it compiled: its hint, for the next (as the image is, but kept past a new build) */
+static void rinc_hintSave(rio_Vm *vm, const char *path, const uint8_t *hint) {
+  char at[96]; uint32_t n = rio_compileHint(vm);
+  rio_setCompileHint(vm, 0, 0, 0);
+  if (!path || !rinc_fs || !rinc_loadApp[0] || !n || !rinc_hintPath(rinc_loadApp, at, sizeof at) || rinc_fs->open(at, 1)) return;
+  (void)rinc_fs->write((const char *)hint, (int)n);
+  rinc_fs->close();
+}
 static int rinc_compileSourceHere(rio_Vm *vm, const char *src, uint32_t len, const char *path, int host) {
   int res = -1;
+  uint8_t hint[rio_HINT_BYTES]; /* (its compile hint, read and made: on this stack, the big one's on the board) */
 #ifdef rio_NO_COMPILER
   (void)vm; (void)src; (void)len; (void)path; (void)host;
 #else
@@ -2568,6 +2590,7 @@ static int rinc_compileSourceHere(rio_Vm *vm, const char *src, uint32_t len, con
   rinc_srcReset();
   rinc_srcOn = 1;
   rio_setSourceWindow(vm, 2048); /* (every app's compile alike: the window, whether its main file's read so or not) */
+  rinc_hintLoad(vm, path, hint);
   if (!path) res = rio_compile(vm, src, len) ? -1 : 0;
   else {
     if (!rinc_readerStart(top, path, host)) top->path = 0, top->host = 0; /* (not there: Rio says it can't read it) */
@@ -2575,6 +2598,8 @@ static int rinc_compileSourceHere(rio_Vm *vm, const char *src, uint32_t len, con
   }
   rinc_srcOn = 0;
   if (rinc_readerOpen) { rinc_fs->close(); rinc_readerOpen = 0; }
+  if (!res) rinc_hintSave(vm, path, hint); /* (its sources closed: a file at a time) */
+  else rio_setCompileHint(vm, 0, 0, 0);
   rinc_staleLib();
 #endif
   return res;
@@ -3302,10 +3327,19 @@ static int rinc_cachePath(const char *name, char *path, size_t cap) { /* (a proj
   int n = (int)strlen(name), project = n > 1 && name[n - 1] == rinc_PROJECT;
   return snprintf(path, cap, "/rinc/cache/rinc/%s/%.*s.rioi", project ? "projects" : "apps", project ? n - 1 : n, name) < (int)cap;
 }
+/* its compile's hint (rio_compileHint: its tables' sizes, the procs it never called), beside its image's:
+   kept when the image isn't (a new build, a library changed), so compiling it again is one try, not three */
+static int rinc_hintPath(const char *name, char *path, size_t cap) {
+  size_t n;
+  if (!rinc_cachePath(name, path, cap) || (n = strlen(path)) < 5 || n + 1 > cap) return 0;
+  memcpy(path + n - 5, ".hint", 6); /* (.rioi made .hint) */
+  return 1;
+}
 void rinc_cacheDrop(const char *name) {
   char path[96]; int i;
   for (i = 0; i < rinc_checkedCount && i < (int)(sizeof rinc_checked / sizeof *rinc_checked); i++) if (!strcmp(rinc_checked[i].name, name)) rinc_checked[i].name[0] = 0;
   if (rinc_fs && rinc_cachePath(name, path, sizeof path)) rinc_fs->remove(path);
+  if (rinc_fs && rinc_hintPath(name, path, sizeof path)) rinc_fs->remove(path); /* (afresh: its hint too) */
 }
 static int rinc_readAll(void *ud, void *bytes, uint32_t n) {
   char *p = (char *)bytes; int got;
