@@ -3067,10 +3067,10 @@ static int rinc_sysDo(int pressed, int mods, int held) {
       rinc_recentKeep();
       snprintf(rinc_launchName, sizeof rinc_launchName, "%s", rinc_recentCount ? rinc_recent[0] : "home");
       go = 1;
-    } else if (pressed & rinc_SysKey_r) { /* this app again, fresh: its stash dropped, and its compiled image */
+    } else if (pressed & rinc_SysKey_r) { /* this app again, fresh: its stash dropped (its compiled image kept: it's
+                                             used only while it's its source's and this build's, so it's as fresh) */
       rinc_stashDrop(rinc_appNow);
       rinc_forgetting = 1;
-      rinc_cacheDrop(rinc_appRef);
       snprintf(rinc_launchName, sizeof rinc_launchName, "%s", rinc_appRef);
       go = 1;
     } else if (pressed & rinc_SysKey_o) { /* this app's log, in the log app, which comes back here */

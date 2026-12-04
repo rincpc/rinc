@@ -44,6 +44,14 @@ app is a Rio program.
 
 ## Next
 
+- **Toward sharing more publicly (the user, 2026-12-04: by Christmas or the New Year):** backward
+  compatibility (apps written now still run after), usability, a clean look, and good features. So,
+  before then: the breaking changes decided and made (Rio's 1.0 list, its big values convention under
+  way; `pc` frozen: the "Decide first" list above gone through, each item settled, done or dropped, and
+  plans/host-procs.md's cuts made or not); nothing that loses work (Edit never saving over a project,
+  /lib read only); and what looks unfinished fixed (the UI library's text bleeding past its boxes: a clip
+  rect). Additions to `pc` after (draw targets, colour tables, more shapes) don't break apps, so they
+  can come later, though their shape is best known before the freeze.
 - **Friday 2026-12-04, in order (the user, 2026-11-30; colour tables and Rio's fixes moved up 2026-12-02):**
   first Rio's (its ROADMAP): a table filling no longer hiding the real error (the measuring check reports
   its own error at once, no retries), and big apps starting faster (each step timed on the board, then
@@ -165,6 +173,8 @@ app is a Rio program.
      pixels, a few percent more) is an option later, not a new call. For 3D later: the app
      (or a library) projects its points and draws screen triangles textured by their corners' image points
      (the same machinery as the transformed blit; affine, as early consoles').
+     Clipping: the UI library to use it, every box its contents cut to it (the user, 2026-12-04: a label
+     scrolling in from the right showed its text past its box's edge).
      Clipping (the user, 2026-11-24): a clip rect (every span cut to it: nearly free; scrolled panes, the
      UI library, split screens); then convex clips (any transformed rect, triangle or convex polygon: one
      span a row, so each span's cut cheaply); and any shape at all through a mask in the app's memory

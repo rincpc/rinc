@@ -39,4 +39,10 @@ run('two', 'compiled with its hint, no image')
 source('f :: callback proc(x: Int) -> Int do return x + 1\ng: proc(x: Int) -> Int = f\nlog("three", g(1))\ndraw* :: proc() do pc.cls(0)\n')
 os.remove(img)
 run('three 2', 'a stale hint: the program as it is')
+# Sys+R, this app afresh: its stash dropped, its image kept (used only while it's its source's and this
+# build's, it's as fresh as compiling again, and quicker): the image as it was, untouched
+when = os.path.getmtime(img)
+r = subprocess.run([rinc, '-data', data, '-app', 'cached', '-frames', '20', '-type', '\\w\\sr'], capture_output=True, text=True, timeout=30)
+if r.stdout.count('three 2') < 2: sys.exit('FAIL: Sys+R: the app not started again: %r' % r.stdout)
+if os.path.getmtime(img) != when: sys.exit('FAIL: Sys+R: its image made again, not kept')
 print('the cache came through')
