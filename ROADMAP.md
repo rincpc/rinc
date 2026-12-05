@@ -148,8 +148,14 @@ app is a Rio program.
   - Comparisons, for game complexity (code size) and speed (the user, 2026-12-05): besides Pico-8,
     CircuitPython and MicroPython on the RP2350, PicoGame's games (picogame.makerclass.cz), and Lua games
     on the RP2350 if there are any; the same game, or games of the same kind, measured on each.
-  - A demo of the interpolator's effects (the user, 2026-12-05): Mode 7 floors and 3D-ish scenes, once a
-    transform a row is in; in the standard demos.
+  - Done (2026-12-05): pc.blitRows(image, top, rows, wrap?), each row of the screen its own u, v and steps
+    (tests/blitrows.rio: every pixel as worked out, wrapped or not, both kinds of picture, clipped; on the
+    board, tests/boardblits.rio by tools/boardmatch.py), and apps/floor.rio, a ground in perspective to
+    drive around (2.6 ms a frame on the board). Polygons (and so turned rects and ellipses) filled a band
+    of rows a walk, as paths are: the shapes demo shaded and turning 4.2 to 3.4 ms. Tried and not kept:
+    scaled blits written a row at a time (no gain on the board: Paint's time is elsewhere, to profile).
+    Next for effects: billboards (sprites scaled by distance over a floor), fog by distance (colour tables
+    a band of rows), a Mode 7 helper in the library (rows from a camera), 3D-ish scenes.
   - Pico-8-sized games on a Rinc (the user, 2026-12-05): a cart's logic (8,192 tokens at most) is well
     within an app's room (Maps, Rinc's biggest, is about 16,000 instructions), and its 128x128 screen fits
     centered at full resolution (half resolution's 160x120 is too short). A repo of games of that size

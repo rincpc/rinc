@@ -144,6 +144,12 @@ Blit* :: struct
 end
 # a picture, or part of it, as b says, its top left at at; color 0 is see-through: blit(image, {10, 20})
 blit* :: host proc(image: Image, at: [2]Int, b?: Blit)
+# a picture drawn a row at a time, each row its own: screen row top + i from rows[i] = {u, v, du, dv}, the
+# picture's point (between pixels too) at the screen's left edge and its step a pixel to the right. A
+# floor in perspective (Mode 7: each row further, smaller steps), wavy rows (u moved a row), a tilted
+# plane. wrap: the picture tiled, on and on; else nothing outside it. Color 0 see-through; through the
+# clip, the target and the colour table (the transform doesn't apply: the rows say it all)
+blitRows* :: host proc(image: Image, top: Int, rows: [][4]Float, wrap?: Bool)
 # drawing into image from now on, instead of the screen: every kind of drawing (cls, pset and pget too),
 # the clip its whole; image a byte a pixel (depth 0 or 8), its pixels a Blob of the app's own, kept while
 # it's drawn into. Nothing given: the screen again (as at each frame's start, and each app's)

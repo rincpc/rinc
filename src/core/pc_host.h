@@ -127,6 +127,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_rgb_SIG "i>i"
 #define pc_clip_SIG pc_Rect_LAYOUT ">" pc_Rect_LAYOUT
 #define pc_blit_SIG pc_Image_LAYOUT "ii" pc_Blit_LAYOUT
+#define pc_blitRows_SIG pc_Image_LAYOUT "i[ffff]i"
 #define pc_target_SIG pc_Image_LAYOUT
 #define pc_shade_SIG "bi"
 #define pc_print_SIG "siii" pc_Text_LAYOUT
@@ -216,6 +217,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rgb, pc_rgb_SIG) \
   X(clip, pc_clip_SIG) \
   X(blit, pc_blit_SIG) \
+  X(blitRows, pc_blitRows_SIG) \
   X(target, pc_target_SIG) \
   X(shade, pc_shade_SIG) \
   X(print, pc_print_SIG) \
@@ -287,7 +289,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0xe13d2df0u /* (rio_hashText of the source) */
+#define pc_HASH 0xe7cace42u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -444,6 +446,12 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "end\n" \
   "# a picture, or part of it, as b says, its top left at at; color 0 is see-through: blit(image, {10, 20})\n" \
   "blit* :: host proc(image: Image, at: [2]Int, b?: Blit)\n" \
+  "# a picture drawn a row at a time, each row its own: screen row top + i from rows[i] = {u, v, du, dv}, the\n" \
+  "# picture's point (between pixels too) at the screen's left edge and its step a pixel to the right. A\n" \
+  "# floor in perspective (Mode 7: each row further, smaller steps), wavy rows (u moved a row), a tilted\n" \
+  "# plane. wrap: the picture tiled, on and on; else nothing outside it. Color 0 see-through; through the\n" \
+  "# clip, the target and the colour table (the transform doesn't apply: the rows say it all)\n" \
+  "blitRows* :: host proc(image: Image, top: Int, rows: [][4]Float, wrap?: Bool)\n" \
   "# drawing into image from now on, instead of the screen: every kind of drawing (cls, pset and pget too),\n" \
   "# the clip its whole; image a byte a pixel (depth 0 or 8), its pixels a Blob of the app's own, kept while\n" \
   "# it's drawn into. Nothing given: the screen again (as at each frame's start, and each app's)\n" \

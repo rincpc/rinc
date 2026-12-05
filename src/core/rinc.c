@@ -353,6 +353,73 @@ static void rinc_blitTm(const rinc_Pic *q, int plain, int sx, int sy, int w, int
    says, and its width and height), or b.size of it from b.from (a 0 in size: the rest of it that way),
    drawn at at, each pixel b.scale wide and high (0: 1; negative: mirrored that way); color 0 is
    see-through. b left out: all zeros */
+/* blitRows(image, top, rows, wrap?): screen row top + i drawn from rows[i] = {u, v, du, dv}: the picture's
+   point at the screen's left edge, and its step a pixel right (a floor in perspective, wavy rows, a tilted
+   plane, each row its own). Wrapped: the picture tiled; else, outside it, nothing. Color 0 see-through;
+   through the clip, the target and the colour table. In 16.16 steps, as a transformed blit's; on the board,
+   a picture of a byte a pixel whose rows are a power of two wide, a row at a time through interp0 (wrapped:
+   its height a power of two too, the lanes' masks the wrapping; else the row's ends inside it) */
+static void rinc_hostBlitRows(rio_Vm *v, rio_Val *a) {
+  pc_Image im; rinc_Pic q; const float *rows = (const float *)rio_sliceBytes(v, a + 3);
+  int n = (int)a[4].u, top = a[2].i, wrap = a[5].i != 0, i, cx0 = rinc_clipX0, cx1 = rinc_clipX1, plain, pw, ph;
+  uint8_t *base = rinc_tgt; size_t stride = (size_t)rinc_tgtStride; uint32_t drawn = 0;
+  memset(&im, 0, sizeof im);
+  rio_getStruct(v, a, &im, sizeof im);
+  if (!rows || n <= 0 || cx0 >= cx1 || !rinc_picOf(v, &im, 0, &q)) return;
+  plain = q.depth == 8 && !q.map; pw = q.w; ph = q.h;
+#ifdef rinc_INTERP
+  int fast = plain && q.row >= 2 && q.row <= 1024 && !(q.row & (q.row - 1)) && (!wrap || (q.row == pw && !(ph & (ph - 1)))), wb = 0, hb = 0;
+  if (fast) {
+    interp_config cfg;
+    while ((1 << wb) < q.row) wb++;
+    while ((1 << hb) < ph) hb++;
+    if (hb < 1) hb = 1;
+    cfg = interp_default_config();
+    interp_config_set_add_raw(&cfg, true);
+    interp_config_set_shift(&cfg, 16);
+    interp_config_set_mask(&cfg, 0, (uint)wb - 1);
+    interp_set_config(interp0, 0, &cfg);
+    interp_config_set_shift(&cfg, 16 - (uint)wb);
+    interp_config_set_mask(&cfg, (uint)wb, (uint)(wb + hb) - 1);
+    interp_set_config(interp0, 1, &cfg);
+    interp0->base[2] = (uintptr_t)q.px;
+  }
+#endif
+  for (i = 0; i < n; i++) {
+    int y = top + i, x;
+    const float *r = rows + i * 4;
+    int32_t fu, fv, fdu, fdv;
+    uint8_t *out;
+    if (y < rinc_clipY0 || y >= rinc_clipY1) continue;
+    fdu = (int32_t)(r[2] * 65536.0f); fdv = (int32_t)(r[3] * 65536.0f);
+    fu = (int32_t)(r[0] * 65536.0f) + fdu * cx0; fv = (int32_t)(r[1] * 65536.0f) + fdv * cx0; /* (from the clip's left edge) */
+    out = base + (size_t)y * stride;
+    drawn += (uint32_t)(cx1 - cx0);
+#ifdef rinc_INTERP
+    if (fast) {
+      int64_t ue = (int64_t)fu + (int64_t)fdu * (cx1 - 1 - cx0), ve = (int64_t)fv + (int64_t)fdv * (cx1 - 1 - cx0);
+      if (wrap || (fu >= 0 && fv >= 0 && ue >= 0 && ve >= 0 && (fu >> 16) < pw && (fv >> 16) < ph && (ue >> 16) < pw && (ve >> 16) < ph)) {
+        int shade = rinc_shade != 0;
+        interp0->accum[0] = (uint32_t)fu; interp0->base[0] = (uint32_t)fdu;
+        interp0->accum[1] = (uint32_t)fv; interp0->base[1] = (uint32_t)fdv;
+        for (x = cx0; x < cx1; x++) {
+          uint8_t c = *(const uint8_t *)interp0->pop[2];
+          if (c) out[x] = shade ? rinc_shaded(c, out[x]) : c;
+        }
+        continue;
+      }
+    }
+#endif
+    for (x = cx0; x < cx1; x++, fu += fdu, fv += fdv) {
+      int iu = fu >> 16, iv = fv >> 16, c; /* (>> of a negative: floor, as the interpolator's mask takes it) */
+      if (wrap) { iu %= pw; if (iu < 0) iu += pw; iv %= ph; if (iv < 0) iv += ph; }
+      else if (iu < 0 || iv < 0 || iu >= pw || iv >= ph) continue;
+      c = plain ? q.px[iv * q.row + iu] : rinc_picAt(&q, iu, iv);
+      if (c) out[x] = rinc_shaded(c, out[x]);
+    }
+  }
+  rinc_charge(plain ? rinc_Cost_blit : rinc_Cost_blitPacked, drawn);
+}
 static void rinc_hostBlit(rio_Vm *v, rio_Val *a) {
   pc_Image im; pc_Blit b; const uint8_t *p; rinc_Pic q;
   int pw, ph, sx, sy, w, h, x0, y0, kx, ky, flipX, flipY, i, j, plain;
@@ -658,14 +725,32 @@ static void rinc_polyStroke(const float *pt, int n, int closed, int tm, uint8_t 
     rinc_line(rinc_px(x0), rinc_px(y0), rinc_px(x1), rinc_px(y1), c);
   }
 }
-static void rinc_polyFill(const float *pt, int n, int tm, int corners, uint8_t c) {
-  float xs[rinc_CROSSINGS], lo, hi, px, py; int8_t dirs[rinc_CROSSINGS]; int i, y, top, bottom;
-  if (n < 3) { rinc_polyStroke(pt, n, 1, tm, c); return; }
-  rinc_ptAt(pt, 0, tm, &px, &py);
-  lo = hi = py;
-  for (i = 1; i < n; i++) { rinc_ptAt(pt, i, tm, &px, &py); if (py < lo) lo = py; if (py > hi) hi = py; }
-  top = lo < (float)rinc_clipY0 ? rinc_clipY0 : (int)ceilf(lo); bottom = hi >= (float)rinc_clipY1 ? rinc_clipY1 - 1 : (int)floorf(hi);
-  for (y = top; y <= bottom; y++) {
+/* a band of rinc_BAND rows' crossings, from one walk of a path's or polygon's edges (a walk a row made a
+   ring's arcs, or a turned ellipse's points, again for each row): rinc_BANDX a row (the stack's small); a row with more, over, and the band walked a row at a
+   time instead */
+#define rinc_BAND 8
+#define rinc_BANDX 12
+typedef struct { int y, n, over; uint8_t c; uint8_t k[rinc_BAND]; float xs[rinc_BAND][rinc_BANDX]; int8_t dirs[rinc_BAND][rinc_BANDX]; } rinc_PathBand;
+static void rinc_bandCross(float x0, float y0, float x1, float y1, void *ud) {
+  rinc_PathBand *b = (rinc_PathBand *)ud; int r, r0, r1, j;
+  if (y0 == y1) { /* (flat: its span, on its row, as a row at a time draws it) */
+    if (y0 == floorf(y0) && y0 >= (float)b->y && y0 < (float)(b->y + b->n)) rinc_span((int)y0, (int)ceilf(fminf(x0, x1) - 0.0001f), (int)floorf(fmaxf(x0, x1) + 0.0001f), b->c);
+    return;
+  }
+  r0 = (int)ceilf(fminf(y0, y1)) - b->y; r1 = (int)ceilf(fmaxf(y0, y1)) - b->y; /* (the rows yy with min <= yy < max) */
+  if (r0 < 0) r0 = 0;
+  if (r1 > b->n) r1 = b->n;
+  for (r = r0; r < r1; r++) {
+    float yy = (float)(b->y + r), x = x0 + (yy - y0) * (x1 - x0) / (y1 - y0);
+    if (b->k[r] >= rinc_BANDX) { b->over = 1; continue; }
+    for (j = b->k[r]; j > 0 && b->xs[r][j - 1] > x; j--) { b->xs[r][j] = b->xs[r][j - 1]; b->dirs[r][j] = b->dirs[r][j - 1]; }
+    b->xs[r][j] = x; b->dirs[r][j] = (int8_t)(y1 > y0 ? 1 : -1); b->k[r]++;
+  }
+}
+/* a polygon's row y: its edges' crossings, filled between where they wind around */
+static void rinc_polyRow(const float *pt, int n, int tm, int y, uint8_t c) {
+  float xs[rinc_CROSSINGS]; int8_t dirs[rinc_CROSSINGS]; int i;
+  {
     int k = 0, j, w = 0;
     float x0, y0, x1, y1, yy = (float)y;
     rinc_ptAt(pt, n - 1, tm, &x1, &y1);
@@ -683,6 +768,33 @@ static void rinc_polyFill(const float *pt, int n, int tm, int corners, uint8_t c
     for (j = 0; j + 1 < k; j++) {
       w += dirs[j];
       if (w) rinc_span(y, (int)ceilf(xs[j] - 0.0001f), (int)floorf(xs[j + 1] + 0.0001f), c);
+    }
+  }
+}
+static void rinc_polyFill(const float *pt, int n, int tm, int corners, uint8_t c) {
+  float lo, hi, px, py; int i, y, top, bottom;
+  if (n < 3) { rinc_polyStroke(pt, n, 1, tm, c); return; }
+  rinc_ptAt(pt, 0, tm, &px, &py);
+  lo = hi = py;
+  for (i = 1; i < n; i++) { rinc_ptAt(pt, i, tm, &px, &py); if (py < lo) lo = py; if (py > hi) hi = py; }
+  top = lo < (float)rinc_clipY0 ? rinc_clipY0 : (int)ceilf(lo); bottom = hi >= (float)rinc_clipY1 ? rinc_clipY1 - 1 : (int)floorf(hi);
+  for (y = top; y <= bottom; y += rinc_BAND) { /* (a band of rows a walk of its edges; a row with too many crossings: a row a walk) */
+    rinc_PathBand band; int r, last = y + rinc_BAND - 1 > bottom ? bottom : y + rinc_BAND - 1;
+    float x0, y0, x1, y1;
+    band.y = y; band.n = last - y + 1; band.over = 0; band.c = c; memset(band.k, 0, sizeof band.k);
+    rinc_ptAt(pt, n - 1, tm, &x1, &y1);
+    for (i = 0; i < n; i++) {
+      x0 = x1; y0 = y1;
+      rinc_ptAt(pt, i, tm, &x1, &y1);
+      if (fmaxf(y0, y1) >= (float)y && fminf(y0, y1) <= (float)last) rinc_bandCross(x0, y0, x1, y1, &band);
+    }
+    for (r = 0; r < band.n; r++) {
+      int j, w = 0;
+      if (band.over) { rinc_polyRow(pt, n, tm, y + r, c); continue; } /* (as before: flat edges drawn again, the same) */
+      for (j = 0; j + 1 < band.k[r]; j++) {
+        w += band.dirs[r][j];
+        if (w) rinc_span(y + r, (int)ceilf(band.xs[r][j] - 0.0001f), (int)floorf(band.xs[r][j + 1] + 0.0001f), c);
+      }
     }
   }
   for (i = 0; i < n && corners; i++) { /* (its corners, pixels: each in, as a triangle's) */
@@ -783,28 +895,6 @@ static void rinc_pathCross(float x0, float y0, float x1, float y1, void *ud) { /
   x = x0 + (yy - y0) * (x1 - x0) / (y1 - y0);
   for (j = r->k; j > 0 && r->xs[j - 1] > x; j--) { r->xs[j] = r->xs[j - 1]; r->dirs[j] = r->dirs[j - 1]; }
   r->xs[j] = x; r->dirs[j] = (int8_t)(y1 > y0 ? 1 : -1); r->k++;
-}
-/* a band of rinc_BAND rows' crossings, from one walk of the path (a walk a row made a ring's arcs again for
-   each row): rinc_BANDX a row (the stack's small); a row with more, over, and the band walked a row at a
-   time instead */
-#define rinc_BAND 8
-#define rinc_BANDX 12
-typedef struct { int y, n, over; uint8_t c; uint8_t k[rinc_BAND]; float xs[rinc_BAND][rinc_BANDX]; int8_t dirs[rinc_BAND][rinc_BANDX]; } rinc_PathBand;
-static void rinc_bandCross(float x0, float y0, float x1, float y1, void *ud) {
-  rinc_PathBand *b = (rinc_PathBand *)ud; int r, r0, r1, j;
-  if (y0 == y1) { /* (flat: its span, on its row, as a row at a time draws it) */
-    if (y0 == floorf(y0) && y0 >= (float)b->y && y0 < (float)(b->y + b->n)) rinc_span((int)y0, (int)ceilf(fminf(x0, x1) - 0.0001f), (int)floorf(fmaxf(x0, x1) + 0.0001f), b->c);
-    return;
-  }
-  r0 = (int)ceilf(fminf(y0, y1)) - b->y; r1 = (int)ceilf(fmaxf(y0, y1)) - b->y; /* (the rows yy with min <= yy < max) */
-  if (r0 < 0) r0 = 0;
-  if (r1 > b->n) r1 = b->n;
-  for (r = r0; r < r1; r++) {
-    float yy = (float)(b->y + r), x = x0 + (yy - y0) * (x1 - x0) / (y1 - y0);
-    if (b->k[r] >= rinc_BANDX) { b->over = 1; continue; }
-    for (j = b->k[r]; j > 0 && b->xs[r][j - 1] > x; j--) { b->xs[r][j] = b->xs[r][j - 1]; b->dirs[r][j] = b->dirs[r][j - 1]; }
-    b->xs[r][j] = x; b->dirs[r][j] = (int8_t)(y1 > y0 ? 1 : -1); b->k[r]++;
-  }
 }
 static void rinc_pathLine(float x0, float y0, float x1, float y1, void *ud) { rinc_line(rinc_px(x0), rinc_px(y0), rinc_px(x1), rinc_px(y1), *(uint8_t *)ud); }
 typedef struct { rinc_Seg seg; void *ud; } rinc_TmSeg; /* (a piece, transformed, then handed on) */
@@ -3438,7 +3528,7 @@ static int rinc_pcSource(rio_Vm *vm) {
 #endif
 }
 int rinc_hostProcs(rio_Vm *vm) {
-  return rio_addFfi(vm, "pc.cls", pc_cls_SIG, rinc_hostCls) || rio_addFfi(vm, "pc.clip", pc_clip_SIG, rinc_hostClip) || rio_addFfi(vm, "pc.target", pc_target_SIG, rinc_hostTarget) || rio_addFfi(vm, "pc.shade", pc_shade_SIG, rinc_hostShade) || rio_addFfi(vm, "pc.pset", pc_pset_SIG, rinc_hostPset) || rio_addFfi(vm, "pc.pget", pc_pget_SIG, rinc_hostPget) || rio_addFfi(vm, "pc.appsFor", pc_appsFor_SIG, rinc_hostAppsFor) || rio_addFfi(vm, "pc.showCommands", pc_showCommands_SIG, rinc_hostShowCommands) || rio_addFfi(vm, "pc.rgb", pc_rgb_SIG, rinc_hostRgb) ||
+  return rio_addFfi(vm, "pc.cls", pc_cls_SIG, rinc_hostCls) || rio_addFfi(vm, "pc.clip", pc_clip_SIG, rinc_hostClip) || rio_addFfi(vm, "pc.blitRows", pc_blitRows_SIG, rinc_hostBlitRows) || rio_addFfi(vm, "pc.target", pc_target_SIG, rinc_hostTarget) || rio_addFfi(vm, "pc.shade", pc_shade_SIG, rinc_hostShade) || rio_addFfi(vm, "pc.pset", pc_pset_SIG, rinc_hostPset) || rio_addFfi(vm, "pc.pget", pc_pget_SIG, rinc_hostPget) || rio_addFfi(vm, "pc.appsFor", pc_appsFor_SIG, rinc_hostAppsFor) || rio_addFfi(vm, "pc.showCommands", pc_showCommands_SIG, rinc_hostShowCommands) || rio_addFfi(vm, "pc.rgb", pc_rgb_SIG, rinc_hostRgb) ||
          rio_addFfi(vm, "pc.rect", pc_rect_SIG, rinc_hostRect) || rio_addFfi(vm, "pc.line", pc_line_SIG, rinc_hostLine) || rio_addFfi(vm, "pc.ellipse", pc_ellipse_SIG, rinc_hostEllipse) || rio_addFfi(vm, "pc.triangle", pc_triangle_SIG, rinc_hostTriangle) || rio_addFfi(vm, "pc.curve", pc_curve_SIG, rinc_hostCurve) || rio_addFfi(vm, "pc.polygon", pc_polygon_SIG, rinc_hostPolygon) || rio_addFfi(vm, "pc.path", pc_path_SIG, rinc_hostPath) || rio_addFfi(vm, "pc.transform", pc_transform_SIG, rinc_hostTransform) || rio_addFfi(vm, "pc.blit", pc_blit_SIG, rinc_hostBlit) || rio_addFfi(vm, "pc.print", pc_print_SIG, rinc_hostPrint) || rio_addFfi(vm, "pc.textSize", pc_textSize_SIG, rinc_hostTextSize) || rio_addFfi(vm, "pc.btn", pc_btn_SIG, rinc_hostBtn) || rio_addFfi(vm, "pc.btnp", pc_btnp_SIG, rinc_hostBtnp) || rio_addFfi(vm, "pc.screen", pc_screen_SIG, rinc_hostScreen) || rio_addFfi(vm, "pc.screenSize", pc_screenSize_SIG, rinc_hostScreenSize) || rio_addFfi(vm, "pc.holdFrame", pc_holdFrame_SIG, rinc_hostHoldFrame) || rinc_audioProcs(vm) || rio_addFfi(vm, "pc.appTime", pc_appTime_SIG, rinc_hostAppTime) || 
          rio_addFfi(vm, "pc.fromHex", pc_fromHex_SIG, rinc_hostFromhex) || rio_addFfi(vm, "pc.formatRio", pc_formatRio_SIG, rinc_hostFormatrio) || rio_addFfi(vm, "pc.moduleSource", pc_moduleSource_SIG, rinc_hostModulesource) || rio_addFfi(vm, "pc.sticks", pc_sticks_SIG, rinc_hostSticks) || rio_addFfi(vm, "pc.controllers", pc_controllers_SIG, rinc_hostControllers) ||
          rio_addFfi(vm, "pc.key", pc_key_SIG, rinc_hostKey) || rio_addFfi(vm, "pc.modsHeld", pc_modsHeld_SIG, rinc_hostModsHeld) || rio_addFfi(vm, "pc.keyHeld", pc_keyHeld_SIG, rinc_hostKeyHeld) || rio_addFfi(vm, "pc.launch", pc_launch_SIG, rinc_hostLaunch) ||

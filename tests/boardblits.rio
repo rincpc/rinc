@@ -1,6 +1,7 @@
 # transformed blits, a fixed scene, for tools/boardmatch.py: the board's (its interpolators, rows a power of
 # two wide) and the desktop's (C) to match: turned, scaled, part of a sheet, off the screen's edge, see-through,
-# mirrored each way, through a colour table; plain blits and text cut at the edges and a clip
+# mirrored each way, through a colour table; plain blits and text cut at the edges and a clip; blitRows: a
+# floor wrapped, wavy rows not
 pixels: Blob[16384]
 for y in 0..<128
   for x in 0..<128
@@ -15,6 +16,13 @@ for k in 0..<4
   for u in 0..<256 do table[k * 256 + u] = (u + 3 * k + 1) % 16
 end
 odd := pc.Image{pixels = pixels[0..<120 * 100], size = {120, 100}} # (rows not a power of two: as before)
+floor: [60][4]Float
+waves: [40][4]Float
+for i in 0..<60 # (a floor in perspective, wrapped: each row further, its steps smaller)
+  z := 200.0 / (i + 4).toFloat()
+  floor[i] = {64.0 - 160.0 * z / 40.0 + i.toFloat() * 0.37, z * 3.0, z / 40.0, z / 160.0}
+end
+for i in 0..<40 do waves[i] = {-20.0 + sin(i.toFloat() * 0.4) * 9.0, i.toFloat() * 0.75, 0.5, 0.0625} # (wavy rows, not wrapped)
 draw* :: proc()
   pc.cls(5)
   _ = pc.transform(pc.turnedAround(0.5, {64.0, 64.0}))
@@ -45,4 +53,7 @@ draw* :: proc()
   pc.print("clipped words here", {95, 196}, 7)
   pc.blit(sheet, {98, 195}, {size = {20, 20}})
   _ = pc.clip()
+  pc.blitRows(sheet, 140, floor[], true)
+  pc.blitRows(sheet, 40, waves[])
+  pc.blitRows(odd, 100, waves[], true) # (rows not a power of two: C, as on the desktop)
 end

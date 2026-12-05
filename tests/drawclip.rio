@@ -28,8 +28,8 @@ end
 pixels: Blob[..64]
 for i in 0..<64 do _ = pixels.push(9)
 dot := pc.Image{pixels = pixels[], size = {8, 8}}
-kinds := [8]String{"pset", "rect", "rect outline", "line", "ellipse", "triangle", "blit", "print"}
-for k in 0..<8
+kinds := [10]String{"pset", "rect", "rect outline", "line", "ellipse", "triangle", "blit", "print", "blit scaled", "blit scaled, mirrored"}
+for k in 0..<10
   pc.cls(0)
   was := pc.clip(box)
   check(was.size == {320, 240}, "the clip before: the whole screen")
@@ -52,6 +52,10 @@ for k in 0..<8
     for x in 0..<320 by 8 do pc.blit(dot, {x, 50})
   case 7
     pc.print("Hello, a line of text longer than its box", {10, 40}, 9)
+  case 8
+    for x in 0..<320 by 24 do pc.blit(dot, {x, 22}, {scale = {3, 3}}) # (across the box's edges, each way)
+  case 9
+    for x in 0..<320 by 24 do pc.blit(dot, {x, 22}, {scale = {-3, -3}})
   end
   n := counts(9)
   check(n.x > 0 and n.y == 0, kinds[k])

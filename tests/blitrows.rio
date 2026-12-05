@@ -1,0 +1,77 @@
+# pc.blitRows: each row of the screen its own {u, v, du, dv}: every pixel as worked out here, in sixteenths
+# of a pixel (each u, v and step a multiple of 1/16, so exact): not wrapped (outside the picture, nothing),
+# wrapped (tiled) on a picture whose sides are powers of two and on one whose aren't, mirrored (du < 0),
+# and kept inside a clip
+fails := 0
+check :: proc(ok: Bool, what: String)
+  if not ok
+    log("FAIL:", what)
+    fails += 1
+  end
+end
+# floor(a / 16), for negatives too
+down :: proc(a: Int) -> Int
+  if a >= 0 do return a / 16
+  return -((-a + 15) / 16)
+end
+pixels: Blob[..128]
+picAt :: proc(x: Int, y: Int) -> Int
+  if (x + y) % 5 == 0 do return 0 # (see-through, here and there)
+  return (x * 7 + y * 3) % 15 + 1
+end
+rows: [40][4]Float
+# rows for a case: row i's u, v, du, dv in sixteenths, from u0, v0, du, dv and how much each row moves them
+fill :: proc(u0: Int, v0: Int, du: Int, dv: Int, per: Int)
+  for i in 0..<40 do rows[i] = {(u0 + per * i).toFloat() / 16.0, (v0 + i * 3).toFloat() / 16.0, (du + i).toFloat() / 16.0, dv.toFloat() / 16.0}
+end
+# the screen's rows top on, each pixel as rows say (w by h, wrapped or not); boxed: only inside box
+same :: proc(top: Int, w: Int, h: Int, wrap: Bool, u0: Int, v0: Int, du: Int, dv: Int, per: Int, boxed: Bool, box: pc.Rect) -> Int
+  off := 0
+  for i in 0..<40
+    for x in 0..<320
+      u := down(u0 + per * i + (du + i) * x)
+      v := down(v0 + i * 3 + dv * x)
+      want := 0
+      if wrap
+        u = (u % w + w) % w
+        v = (v % h + h) % h
+        want = picAt(u, v)
+      case u >= 0 and v >= 0 and u < w and v < h
+        want = picAt(u, v)
+      end
+      if boxed and not box.has({x, top + i}) do want = 0
+      if pc.pget({x, top + i}) != want do off += 1
+    end
+  end
+  return off
+end
+cases :: proc(w: Int, h: Int, name: String)
+  pixels.clear()
+  for y in 0..<h
+    for x in 0..<w do _ = pixels.push(picAt(x, y))
+  end
+  pic := pc.Image{pixels = pixels[], size = {w, h}}
+  box := pc.Rect{}
+  pc.cls(0)
+  fill(-56, 20, 12, 2, 5)
+  pc.blitRows(pic, 10, rows[])
+  check(same(10, w, h, false, -56, 20, 12, 2, 5, false, box) == 0, name)
+  pc.cls(0)
+  fill(-324, 48, 8, -4, 9)
+  pc.blitRows(pic, 100, rows[], true)
+  check(same(100, w, h, true, -324, 48, 8, -4, 9, false, box) == 0, name)
+  pc.cls(0)
+  fill(3000, -40, -20, 3, -7)
+  pc.blitRows(pic, 150, rows[], true)
+  check(same(150, w, h, true, 3000, -40, -20, 3, -7, false, box) == 0, name)
+  pc.cls(0)
+  box = pc.Rect.of({50, 205}, {100, 20})
+  _ = pc.clip(box)
+  fill(-324, 48, 8, -4, 9)
+  pc.blitRows(pic, 200, rows[], true)
+  _ = pc.clip()
+  check(same(200, w, h, true, -324, 48, 8, -4, 9, true, box) == 0, name)
+end
+cases(16, 8, "16 by 8 (powers of two)")
+cases(12, 6, "12 by 6")
+if fails == 0 do log("blitRows: all ok")

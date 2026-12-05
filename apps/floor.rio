@@ -1,0 +1,54 @@
+# Floor: a ground in perspective to drive around, each row of the screen drawn from its own place on the
+# ground (pc.blitRows: on the board, the RP2350's interpolators). Left and Right turn, Up and Down go,
+# A and B rise and sink
+SIZE :: 128
+HORIZON :: 80
+FOCUS :: 160.0
+ground: Blob[16384]
+groundImage := pc.Image{pixels = ground[], size = {SIZE, SIZE}}
+# the ground, a tile of it (it repeats, wrapped): grass in two greens, a road across each way, a pond
+for y in 0..<SIZE
+  for x in 0..<SIZE
+    c := 11
+    if (x / 16 + y / 16) % 2 == 0 do c = 3
+    dx := x - 92
+    dy := y - 36
+    if dx * dx + dy * dy < 220 do c = 12
+    if (x >= 56 and x < 72) or (y >= 56 and y < 72) do c = 5
+    if (x == 63 or x == 64) and y % 12 < 6 do c = 10
+    if (y == 63 or y == 64) and x % 12 < 6 do c = 10
+    ground[y * SIZE + x] = c
+  end
+end
+rows: [240][4]Float
+camX := 64.0
+camY := 120.0
+angle := -1.5708
+height := 12.0
+# each row below the horizon: how far it looks (nearer, lower), the ground's point at the screen's left
+# edge, and its step a pixel right (native: 160 rows a frame)
+lookRows :: native proc(cx: Float, cy: Float, c: Float, s: Float, h: Float)
+  for i in 0..<240 - HORIZON
+    z := h * FOCUS / (i + 1).toFloat()
+    side := z / FOCUS
+    rows[i][0] = cx + c * z + s * 160.0 * side
+    rows[i][1] = cy + s * z - c * 160.0 * side
+    rows[i][2] = -s * side
+    rows[i][3] = c * side
+  end
+end
+update* :: proc()
+  angle += (pc.btn(.right) - pc.btn(.left)).toFloat() * 0.03
+  go := (pc.btn(.up) - pc.btn(.down)).toFloat() * 1.2
+  camX += cos(angle) * go
+  camY += sin(angle) * go
+  height = max(3.0, min(60.0, height + (pc.btn(.a) - pc.btn(.b)).toFloat() * 0.5))
+end
+draw* :: proc()
+  pc.rect({0, 0}, {320, 30}, 28) # (the sky, lighter down to the horizon)
+  pc.rect({0, 30}, {320, 30}, 12)
+  pc.rect({0, 60}, {320, HORIZON - 60}, 7)
+  lookRows(camX, camY, cos(angle), sin(angle), height)
+  pc.blitRows(groundImage, HORIZON, rows[0..<240 - HORIZON], true)
+  pc.print("Floor  L/R turn  U/D go  A/B height", {4, 4}, 7)
+end

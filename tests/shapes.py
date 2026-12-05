@@ -194,6 +194,8 @@ check(on(165, 190) and on(150, 175) and not on(150, 190) and not on(155, 190), '
 arc = drawn(200, 186, 240, 210)
 check(on(235, 190) and on(205, 190) and on(220, 205) and not on(220, 190) and all(y >= 190 for x, y in arc) and connected(arc), 'a path, an arc outlined: half a circle, right round through the bottom to the left, no gaps, not closed')
 comb = drawn(150, 75, 300, 105)
-check(len(comb) > 1000 and comb == {(x, y - 135) for x, y in drawn(150, 212, 300, 237)}, 'a path, a comb of 16 teeth (32 crossings a row): as the polygon of its points')
+teeth = {(x, y) for y in range(80, 95) for t in range(16) for x in range(160 + 8 * t, 165 + 8 * t)} | {(x, y) for y in range(95, 101) for x in range(160, 285)}
+check(comb == teeth, 'a path, a comb of 16 teeth (32 crossings a row): its teeth, 5 pixels wide, and its base')
+check({(x, y - 135) for x, y in drawn(150, 212, 300, 237)} == teeth, 'a polygon, the same comb: the same')
 print('%d failed' % failed if failed else 'the shapes came through')
 sys.exit(1 if failed else 0)
