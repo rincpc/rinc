@@ -75,6 +75,8 @@ if(RINC_PLATFORM STREQUAL rp2350)
   endif()
   target_compile_definitions(rinccore PRIVATE rinc_HOT_SECTION=".time_critical.rinc") # the sound mixer, in RAM
   target_compile_definitions(rinccore PRIVATE rinc_HOST_FOLDER=1) # (no app run from a host's files there)
+  target_compile_definitions(rinccore PRIVATE rinc_INTERP) # (transformed blits' rows through the interpolators)
+  target_link_libraries(rinccore PRIVATE hardware_interp_headers)
   # video.c: HDMI out through the HSTX, on core 1. keyboard.c: TinyUSB's host stack over PIO-USB, its
   # sources compiled here (tinyusb_host would turn the native port into a host too: it stays a device,
   # for the serial port); tusb_config.h in src/rp2350 configures both

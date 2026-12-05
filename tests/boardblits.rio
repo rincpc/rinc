@@ -1,0 +1,26 @@
+# transformed blits, a fixed scene, for tools/boardmatch.py: the board's (its interpolators, rows a power of
+# two wide) and the desktop's (C) to match: turned, scaled, part of a sheet, off the screen's edge, see-through
+pixels: Blob[16384]
+for y in 0..<128
+  for x in 0..<128
+    c := 1 + (x / 8 + y / 8) % 15
+    if (x + y) % 11 == 0 do c = 0 # (see-through, here and there)
+    pixels[y * 128 + x] = c
+  end
+end
+sheet := pc.Image{pixels = pixels[], size = {128, 128}}
+odd := pc.Image{pixels = pixels[0..<120 * 100], size = {120, 100}} # (rows not a power of two: as before)
+draw* :: proc()
+  pc.cls(5)
+  _ = pc.transform(pc.turnedAround(0.5, {64.0, 64.0}))
+  pc.blit(sheet, {0, 0})
+  _ = pc.transform(pc.turnedAround(-1.1, {250.0, 60.0}))
+  pc.blit(sheet, {200, 20}, {from = {16, 24}, size = {40, 50}, scale = {2, 2}})
+  _ = pc.transform(pc.scaled({1.37, 0.81}))
+  pc.blit(sheet, {150, 180})
+  _ = pc.transform(pc.turnedAround(2.3, {40.0, 200.0}))
+  pc.blit(odd, {-20, 150})
+  _ = pc.transform(pc.turnedAround(0.03, {300.0, 230.0}))
+  pc.blit(sheet, {260, 190})
+  _ = pc.transform(pc.plain())
+end

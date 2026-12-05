@@ -6,6 +6,9 @@
 #include "rinc.h"
 #include "pc_host.h" /* (pc.rio as C, its source, structs and sigs: rinc -H src/core/pc_host.h src/core/pc.rio) */
 #include "core_host.h" /* (Rio's core.rio, its source, for pc.moduleSource: rinc -H src/core/core_host.h lib/rio/src/core.rio) */
+#ifdef rinc_INTERP
+#include "hardware/interp.h" /* (the RP2350's interpolators: a transformed blit's rows, rinc_blitTm) */
+#endif
 
 _Alignas(4) uint8_t rinc_screen[rinc_H][rinc_W]; /* (aligned for DMA) */
 int rinc_zoom, rinc_appW = rinc_W, rinc_appH = rinc_H;
@@ -262,6 +265,28 @@ static void rinc_blitTm(const rinc_Pic *q, int plain, int sx, int sy, int w, int
   float *m = rinc_tm, det = m[0] * m[3] - m[1] * m[2], ia, ib, ic, id, ie, iff, lo = 1e30f, hi = -1e30f;
   float bx = (float)x0 - 0.5f, by = (float)y0 - 0.5f, fw = (float)(w * kx), fh = (float)(h * ky); /* (its rect, untransformed: from its first pixel's edge) */
   int k, y, top, bottom; uint32_t drawn = 0;
+#ifdef rinc_INTERP
+  /* the board: a row whose first and last pixels are both inside the picture (so all between them are)
+     stepped by interp0, each pixel one read of its result, the pixel's address (base + v * row + u: lane 0
+     u, lane 1 v times the row, from 16.16 steps); for a picture of a byte a pixel, its rows a power of two
+     bytes (a sheet: 64, 128, 256 wide), not mirrored, no colour table. Else as below, a pixel at a time */
+  int fast = plain && !flipX && !flipY && !rinc_shade && q && q->row >= 2 && q->row <= 1024 && !(q->row & (q->row - 1)), wb = 0, hb = 0;
+  if (fast) {
+    interp_config cfg;
+    while ((1 << wb) < q->row) wb++;
+    while ((1 << hb) < q->h) hb++;
+    if (hb < 1) hb = 1;
+    cfg = interp_default_config();
+    interp_config_set_add_raw(&cfg, true);
+    interp_config_set_shift(&cfg, 16);
+    interp_config_set_mask(&cfg, 0, (uint)wb - 1);
+    interp_set_config(interp0, 0, &cfg);
+    interp_config_set_shift(&cfg, 16 - (uint)wb);
+    interp_config_set_mask(&cfg, (uint)wb, (uint)(wb + hb) - 1);
+    interp_set_config(interp0, 1, &cfg);
+    interp0->base[2] = (uintptr_t)(q->px + sy * q->row + sx);
+  }
+#endif
   if (w <= 0 || h <= 0 || det == 0) return;
   ia = m[3] / det; ib = -m[1] / det; ic = -m[2] / det; id = m[0] / det; /* (the inverse: screen to untransformed) */
   ie = -(ia * m[4] + ic * m[5]); iff = -(ib * m[4] + id * m[5]);
@@ -290,6 +315,17 @@ static void rinc_blitTm(const rinc_Pic *q, int plain, int sx, int sy, int w, int
     out = rinc_ROW(y); /* (and the table's there or not: read once a row, as a byte written could be any global) */
     shade = rinc_shade != 0;
     drawn += (uint32_t)(xe - x);
+#ifdef rinc_INTERP
+    if (fast) {
+      int64_t ue = (int64_t)fu + (int64_t)fdu * (xe - 1 - x), ve = (int64_t)fv + (int64_t)fdv * (xe - 1 - x);
+      if (fu >= 0 && fv >= 0 && ue >= 0 && ve >= 0 && (fu >> 16) < w && (fv >> 16) < h && (ue >> 16) < w && (ve >> 16) < h) {
+        interp0->accum[0] = (uint32_t)fu; interp0->base[0] = (uint32_t)fdu;
+        interp0->accum[1] = (uint32_t)fv; interp0->base[1] = (uint32_t)fdv;
+        for (; x < xe; x++) { uint8_t c = *(const uint8_t *)interp0->pop[2]; if (c) out[x] = c; }
+        continue;
+      }
+    }
+#endif
     for (; x < xe; x++, fu += fdu, fv += fdv) {
       int iu = fu >> 16, iv = fv >> 16, c;
       if (iu < 0) iu = 0; else if (iu >= w) iu = w - 1; /* (its edges, as rounding leaves them) */

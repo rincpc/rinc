@@ -114,7 +114,27 @@ app is a Rio program.
     flash. The firmware's about 0.9 MB now; a glyph of 12x12 at a bit a pixel is 18 bytes, so about
     16,000 glyphs (the common hanzi/kanji of GB2312, Big5's common ones and JIS, kana, KS X 1001's 2,350
     hangul) is about 290 KB, less compressed. All 11,172 hangul could be made from their jamo instead.
-  - Pico-8-sized games on a Rinc (the user, 2026-12-12): a cart's logic (8,192 tokens at most) is well
+  - Done (2026-12-05): interpolator blits. On the board, a transformed blit's row is stepped by interp0
+    (each pixel one read: its address), for a picture of a byte a pixel whose rows are a power of two
+    wide (sheets), not mirrored, no colour table, the row's ends inside it; else C, as before. Four
+    turned 128x128 blits a frame: 12.8 ms to 3.6 ms. tools/boardmatch.py draws an app on the desktop and
+    the board and compares them pixel by pixel (tests/boardblits.rio: they match; an interpolator set
+    wrong, 31,508 pixels off). Next for effects (the user hoping for many): a transform a row (Mode 7
+    floors, wavy rows, a tilted plane: each row its own start and steps, through the same path); packed
+    sheets (1, 2, 4 bits) and colour tables through the interpolator too (lane 1's second result a
+    table's index); scaled blits (not turned) through it as well.
+  - Drawing speed's pass (next): Maps' 3% from colour tables, Files drawing 2.2 ms where it was 1.8 (its
+    cause not found: not the clipped rows), the shapes demo shaded dropping frames.
+  - Rio's compiler redone in two passes, Friday 2026-12-11: Rio's ROADMAP. For Rinc: apps with more room,
+    starting faster.
+  - A landscape generator (the user, 2026-12-05): terrain from noise, plants and details drawn by rules
+    (branching trees, grass, rocks), haze and light through colour tables; simple display modes (a quick
+    height map, flat colours) as well as the fancy drawing. Its noise and plant loops native procs.
+  - Host procs in pc for the libraries' heavy lifting, to consider (the user, 2026-12-05): would a few for
+    tilemaps (a layer's cells drawn in one call) or the ui library (laying out a row, measuring and
+    fitting text) take code out of every app that uses them, and make them faster? Weighed against pc's
+    host proc count (RINC_MAX_FFI) and keeping the libraries readable Rio.
+  - Pico-8-sized games on a Rinc (the user, 2026-12-05): a cart's logic (8,192 tokens at most) is well
     within an app's room (Maps, Rinc's biggest, is about 16,000 instructions), and its 128x128 screen fits
     centered at full resolution (half resolution's 160x120 is too short). A repo of games of that size
     showing it: originals written for Rinc, or ports of carts whose licenses allow it (the user: large
@@ -126,7 +146,7 @@ app is a Rio program.
     held arrows, Alt and plain letters, the pointer) the most; the & in a label is named's 77 (a letter
     given, as an argument, instead: a little less, and labels no longer parsed). Measure each change by
     what Paint and Maps save, keeping what they do.
-    Tried (2026-12-12), and not done: the hint line's texts as one constant picked by kind, in place of
+    Tried (2026-12-05), and not done: the hint line's texts as one constant picked by kind, in place of
     its switch: one instruction more, and Maps (its compile at its room's edge) no longer fitting; top-level
     code's slots named from a base after the constants (its globals in short forms' reach): code 1 KB
     bigger, its short forms reaching the constants before. Of Paint's wide instructions, those naming a
