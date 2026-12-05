@@ -1,12 +1,47 @@
-# Floor: a ground in perspective to drive around, each row of the screen drawn from its own place on the
-# ground (pc.blitRows: on the board, the RP2350's interpolators). Left and Right turn, Up and Down go,
-# A and B rise and sink
+# Floor: a ship flying over a ground in perspective, as Mode 7 drew one (library/ground.rio, pc.blitRows;
+# on the board, the RP2350's interpolators). Trees stand on it (sprites, scaled by how far off they are);
+# far off, a haze and the ground smaller (mip levels: its colours blended, so less shimmer);
+# the ship a model of a few triangles, lit, banking as it turns, its shadow under it. Left and Right
+# turn, Up and Down faster and slower, A and B climb and dive; M the smaller grounds off and on, F the haze
+import ground
 SIZE :: 128
-HORIZON :: 80
-FOCUS :: 160.0
-ground: Blob[16384]
-groundImage := pc.Image{pixels = ground[], size = {SIZE, SIZE}}
-# the ground, a tile of it (it repeats, wrapped): grass in two greens, a road across each way, a pond
+HORIZON :: 72
+TREES :: 14
+
+# ---- colours: the palette's nearest to r, g, b (native: 256 tries each, at the start)
+reds: [256]Int
+greens: [256]Int
+blues: [256]Int
+for c in 0..<256
+  v := pc.rgb(c)
+  reds[c] = v >> 16
+  greens[c] = v >> 8 & 255
+  blues[c] = v & 255
+end
+nearest :: native proc(r: Int, g: Int, b: Int) -> Int
+  best := 0
+  far := 1 << 30
+  for c in 1..<256
+    dr := reds[c] - r
+    dg := greens[c] - g
+    db := blues[c] - b
+    d := dr * dr * 3 + dg * dg * 4 + db * db * 2
+    if d < far
+      far = d
+      best = c
+    end
+  end
+  return best
+end
+# c's colour toward r, g, b by t (0 to 1)
+toward :: proc(c: Int, r: Int, g: Int, b: Int, t: Float) -> Int
+  k := 1.0 - t
+  return nearest((reds[c].toFloat() * k + r.toFloat() * t).toInt(), (greens[c].toFloat() * k + g.toFloat() * t).toInt(), (blues[c].toFloat() * k + b.toFloat() * t).toInt())
+end
+
+# ---- the ground: a tile of it (wrapped, it goes on and on): grass in two greens, roads across each
+# way, a pond; then half and a quarter as big, for far off
+tile: Blob[16384]
 for y in 0..<SIZE
   for x in 0..<SIZE
     c := 11
@@ -17,38 +52,298 @@ for y in 0..<SIZE
     if (x >= 56 and x < 72) or (y >= 56 and y < 72) do c = 5
     if (x == 63 or x == 64) and y % 12 < 6 do c = 10
     if (y == 63 or y == 64) and x % 12 < 6 do c = 10
-    ground[y * SIZE + x] = c
+    tile[y * SIZE + x] = c
   end
 end
-rows: [240][4]Float
-camX := 64.0
-camY := 120.0
+# the smaller ones, each after the one before in one Blob: 64, 32, 16, 8, 4, 2 and 1 across
+smaller: Blob[5461]
+# each pixel of the smaller the palette's nearest to its four's (in the larger) colours, averaged: far
+# off, the ground's colours blend, as they would seen from there
+shrink :: proc(from: Blob, w: Int, to: Blob)
+  for y in 0..<w / 2
+    for x in 0..<w / 2
+      a := from[y * 2 * w + x * 2]
+      b := from[y * 2 * w + x * 2 + 1]
+      c := from[(y * 2 + 1) * w + x * 2]
+      d := from[(y * 2 + 1) * w + x * 2 + 1]
+      to[y * (w / 2) + x] = nearest((reds[a] + reds[b] + reds[c] + reds[d]) / 4, (greens[a] + greens[b] + greens[c] + greens[d]) / 4, (blues[a] + blues[b] + blues[c] + blues[d]) / 4)
+    end
+  end
+end
+LEVELS :: 8
+grounds: [LEVELS]pc.Image
+grounds[0] = {pixels = tile[], size = {SIZE, SIZE}}
+at := 0
+for level in 1..<LEVELS
+  w := SIZE >> level
+  grounds[level] = {pixels = smaller[at..<at + w * w], size = {w, w}}
+  shrink(grounds[level - 1].pixels, w * 2, grounds[level].pixels)
+  at += w * w
+end
+# ---- the haze: the smaller grounds again, three times, each colour toward the sky's at the horizon,
+# more each time (a colour table for each would need every colour the blending made: 64 KB each)
+skyTop := nearest(40, 70, 160)
+skyMid := nearest(90, 140, 220)
+skyLow := nearest(200, 220, 240)
+hazed: Blob[16383]
+hazy3: [3 * LEVELS]pc.Image # (haze f's level l: hazy3[(f - 1) * LEVELS + l]; level 0 none, its level 1's instead)
+memo: [256]Int
+at = 0
+for f in 0..<3
+  t := 0.3 + f.toFloat() * 0.25
+  for c in 0..<256 do memo[c] = -1
+  for level in 1..<LEVELS
+    w := SIZE >> level
+    from := grounds[level].pixels
+    for i in 0..<w * w
+      c := from[i]
+      if memo[c] < 0 do memo[c] = toward(c, reds[skyLow], greens[skyLow], blues[skyLow], t)
+      hazed[at + i] = memo[c]
+    end
+    hazy3[f * LEVELS + level] = {pixels = hazed[at..<at + w * w], size = {w, w}}
+    at += w * w
+  end
+  hazy3[f * LEVELS] = hazy3[f * LEVELS + 1]
+end
+
+# ---- the ship's shadow: drawn in colour 2, each pixel under it darker
+SHADOW :: 2
+shade: Blob[256]
+for u in 0..<256 do shade[u] = toward(u, 0, 0, 0, 0.45)
+
+# ---- a tree: a trunk and a crown, 16 by 24 (0 see-through)
+treePixels: Blob[384]
+trunk := nearest(110, 70, 35)
+crown := nearest(25, 95, 40)
+light := nearest(60, 150, 60)
+for y in 0..<24
+  for x in 0..<16
+    c := 0
+    dx := x * 2 - 15
+    dy := y * 2 - 15
+    if dx * dx + dy * dy < 200 do c = crown
+    if (dx + 5) * (dx + 5) + (dy + 5) * (dy + 5) < 40 do c = light
+    if y >= 16 and x >= 6 and x < 10 do c = trunk
+    treePixels[y * 16 + x] = c
+  end
+end
+tree := pc.Image{pixels = treePixels[], size = {16, 24}}
+treeAt: [TREES][2]Float
+seed := 7
+for i in 0..<TREES # (here and there on the tile, off the roads)
+  for tries in 0..<20
+    seed = (seed * 75 + 74) % 65537 # (a small generator: its numbers fit an Int)
+    x := seed % SIZE
+    seed = (seed * 75 + 74) % 65537
+    y := seed % SIZE
+    if (x < 52 or x > 76) and (y < 52 or y > 76)
+      treeAt[i] = {x.toFloat(), y.toFloat()}
+      break
+    end
+  end
+end
+
+# ---- the ship: its corners (x ahead, y right, z up) and faces; four shades of its colour, by the light
+SHIP: [5][3]Float = {{7.0, 0.0, 0.5}, {-4.0, -6.0, 0.0}, {-4.0, 6.0, 0.0}, {-4.0, 0.0, 2.5}, {-3.0, 0.0, -1.0}}
+FACES: [6][3]Int = {{0, 3, 1}, {0, 2, 3}, {0, 1, 4}, {0, 4, 2}, {1, 3, 2}, {1, 2, 4}}
+ramp: [4]Int
+for k in 0..<4 do ramp[k] = nearest(70 + k * 50, 30 + k * 15, 30 + k * 12)
+
+# ---- the flight
+shipAt := [2]Float{64.0, 100.0}
 angle := -1.5708
-height := 12.0
-# each row below the horizon: how far it looks (nearer, lower), the ground's point at the screen's left
-# edge, and its step a pixel right (native: 160 rows a frame)
-lookRows :: native proc(cx: Float, cy: Float, c: Float, s: Float, h: Float)
-  for i in 0..<240 - HORIZON
-    z := h * FOCUS / (i + 1).toFloat()
-    side := z / FOCUS
-    rows[i][0] = cx + c * z + s * 160.0 * side
-    rows[i][1] = cy + s * z - c * 160.0 * side
-    rows[i][2] = -s * side
-    rows[i][3] = c * side
+speed := 1.0
+alt := 16.0
+bank := 0.0
+mips := true
+hazy := true
+cam := ground.Camera{horizon = HORIZON}
+rows: [240][4]Float
+world: [5][3]Float
+flat: [5][3]Float
+seen: [5][4]Float
+under: [5][4]Float
+
+update* :: proc()
+  c := pc.key()
+  for c >= 0
+    k := pc.keyBase(c)
+    if k == 'm' or k == 'M'
+      mips = not mips
+    case k == 'f' or k == 'F'
+      hazy = not hazy
+    end
+    c = pc.key()
+  end
+  turn := (pc.btn(.right) - pc.btn(.left)).toFloat()
+  angle += turn * 0.035
+  bank += (turn * 0.6 - bank) * 0.15 # (into the turn, easing)
+  speed = max(0.3, min(3.0, speed + (pc.btn(.up) - pc.btn(.down)).toFloat() * 0.03))
+  alt = max(14.0, min(40.0, alt + (pc.btn(.a) - pc.btn(.b)).toFloat() * 0.4))
+  shipAt += {cos(angle) * speed, sin(angle) * speed}
+end
+
+# the ground's rows, a band at a time: each band its mip level (a row whose step is over 1.5 pixels of the
+# tile, the half one; over 3, the quarter; on to the one pixel) and haze (further than 180, 300, 500: the
+# hazed grounds, the half one at least)
+drawGround :: proc()
+  n := cam.rows(rows[])
+  from := 0
+  key := -1
+  for i in 0..<n + 1
+    k := -1
+    if i < n
+      step := cam.height / (i + 1).toFloat()
+      z := step * 160.0
+      level := 0
+      t := step
+      for mips and t > 1.5 and level < LEVELS - 1
+        t = t / 2.0
+        level += 1
+      end
+      fog := 0
+      if hazy and z > 500.0
+        fog = 3
+      case hazy and z > 300.0
+        fog = 2
+      case hazy and z > 180.0
+        fog = 1
+      end
+      if fog > 0 and level == 0 do level = 1 # (hazed: the half one at least; the haze's last two bands,
+      if fog == 2 and level < 5 do level = 5 #  the 4 by 4 at least and the one pixel, an even colour: at the
+      if fog == 3 do level = LEVELS - 1      #  horizon, the ground's last colours, a texel a pixel, would sparkle)
+      if level > 0
+        k2 := 1.0 / (1 << level).toFloat()
+        rows[i] = {rows[i][0] * k2, rows[i][1] * k2, rows[i][2] * k2, rows[i][3] * k2}
+      end
+      k = level * 4 + fog # (level 0 to 7, fog 0 to 3)
+    end
+    if k != key
+      if key >= 0 # (the band before, drawn)
+        if key % 4 > 0
+          pc.blitRows(hazy3[(key % 4 - 1) * LEVELS + key / 4], HORIZON + from, rows[from..<i], true)
+        else
+          pc.blitRows(grounds[key / 4], HORIZON + from, rows[from..<i], true)
+        end
+      end
+      from = i
+      key = k
+    end
   end
 end
-update* :: proc()
-  angle += (pc.btn(.right) - pc.btn(.left)).toFloat() * 0.03
-  go := (pc.btn(.up) - pc.btn(.down)).toFloat() * 1.2
-  camX += cos(angle) * go
-  camY += sin(angle) * go
-  height = max(3.0, min(60.0, height + (pc.btn(.a) - pc.btn(.b)).toFloat() * 0.5))
+
+# the trees, each where it is on the nearest copy of the tile and the ones around it, far ones first
+treeSpots: [TREES * 9][3]Float
+treeAll: [TREES * 9][4]Float
+treeSeen: [TREES * 9][4]Float
+drawTrees :: proc()
+  n := 0
+  for i in 0..<TREES
+    d := treeAt[i] - shipAt
+    dx := d.x - round(d.x / SIZE.toFloat()) * SIZE.toFloat()
+    dy := d.y - round(d.y / SIZE.toFloat()) * SIZE.toFloat()
+    for cy in -1..<2
+      for cx in -1..<2
+        treeSpots[n] = {shipAt.x + dx + (cx * SIZE).toFloat(), shipAt.y + dy + (cy * SIZE).toFloat(), 0.0}
+        n += 1
+      end
+    end
+  end
+  cam.seeAll(treeSpots[], treeAll[]) # (all of them at once: the camera's sums once)
+  count := 0
+  for i in 0..<n
+    s := treeAll[i]
+    if s[2] > 0.0 and s[3] > 30.0 and s[3] < 400.0 # (not nearer than the ship: none between it and the camera)
+      treeSeen[count] = s
+      count += 1
+    end
+  end
+  for i in 1..<count # (far ones first: by depth, largest first)
+    j := i
+    for j > 0 and treeSeen[j - 1][3] < treeSeen[j][3]
+      t := treeSeen[j]
+      treeSeen[j] = treeSeen[j - 1]
+      treeSeen[j - 1] = t
+      j -= 1
+    end
+  end
+  for i in 0..<count
+    s := treeSeen[i]
+    k := s[2] * 0.5 # (a tree half its 16 by 24 pixels: 12 high, the ship above them)
+    _ = pc.transform({k, 0.0, 0.0, k, s[0] - 8.0 * k, s[1] - 24.0 * k})
+    pc.blit(tree, {0, 0})
+  end
+  _ = pc.transform(pc.plain())
 end
+
+# the ship: its corners where they are (banked, turned, over the ground), its shadow, then its faces,
+# far ones first, each its shade by how much it faces the light
+drawShip :: proc()
+  c := cos(angle)
+  s := sin(angle)
+  cb := cos(bank)
+  sb := sin(bank)
+  for v in 0..<5
+    p := SHIP[v]
+    y := p.y * cb - p.z * sb
+    z := p.y * sb + p.z * cb
+    world[v] = {shipAt.x + c * p.x - s * y, shipAt.y + s * p.x + c * y, alt + z}
+    flat[v] = {world[v].x, world[v].y, 0.0}
+  end
+  cam.seeAll(world[], seen[])
+  cam.seeAll(flat[], under[])
+  pc.shade(shade[], SHADOW)
+  for f in 0..<2 # (its top two faces, flat on the ground)
+    a := under[FACES[f][0]]
+    b := under[FACES[f][1]]
+    d := under[FACES[f][2]]
+    if a[2] > 0.0 and b[2] > 0.0 and d[2] > 0.0 do pc.triangle({a[0].toInt(), a[1].toInt()}, {b[0].toInt(), b[1].toInt()}, {d[0].toInt(), d[1].toInt()}, SHADOW)
+  end
+  pc.shade()
+  order := [6]Int{0, 1, 2, 3, 4, 5}
+  depth: [6]Float
+  for f in 0..<6 do depth[f] = seen[FACES[f][0]][3] + seen[FACES[f][1]][3] + seen[FACES[f][2]][3]
+  for i in 1..<6
+    j := i
+    for j > 0 and depth[order[j - 1]] < depth[order[j]]
+      t := order[j]
+      order[j] = order[j - 1]
+      order[j - 1] = t
+      j -= 1
+    end
+  end
+  for i in 0..<6
+    f := FACES[order[i]]
+    a := world[f[0]]
+    e1 := world[f[1]] - a
+    e2 := world[f[2]] - a
+    n := [3]Float{e1.y * e2.z - e1.z * e2.y, e1.z * e2.x - e1.x * e2.z, e1.x * e2.y - e1.y * e2.x}
+    len := sqrt(n.x * n.x + n.y * n.y + n.z * n.z)
+    lit := 0.0
+    if len > 0.0 do lit = abs(n.x * 0.3 + n.y * 0.4 + n.z * 0.87) / len
+    p := seen[f[0]]
+    q := seen[f[1]]
+    r := seen[f[2]]
+    if p[2] > 0.0 and q[2] > 0.0 and r[2] > 0.0 do pc.triangle({p[0].toInt(), p[1].toInt()}, {q[0].toInt(), q[1].toInt()}, {r[0].toInt(), r[1].toInt()}, ramp[min(3, (lit * 4.0).toInt())])
+  end
+end
+
 draw* :: proc()
-  pc.rect({0, 0}, {320, 30}, 28) # (the sky, lighter down to the horizon)
-  pc.rect({0, 30}, {320, 30}, 12)
-  pc.rect({0, 60}, {320, HORIZON - 60}, 7)
-  lookRows(camX, camY, cos(angle), sin(angle), height)
-  pc.blitRows(groundImage, HORIZON, rows[0..<240 - HORIZON], true)
-  pc.print("Floor  L/R turn  U/D go  A/B height", {4, 4}, 7)
+  cam.at = shipAt - [2]Float{cos(angle), sin(angle)} * 30.0 # (the camera behind the ship, a little above it)
+  cam.angle = angle
+  cam.height = alt + 8.0
+  pc.rect({0, 0}, {320, 24}, skyTop)
+  pc.rect({0, 24}, {320, 28}, skyMid)
+  pc.rect({0, 52}, {320, HORIZON - 52}, skyLow)
+  drawGround()
+  drawTrees()
+  drawShip()
+  label: Blob[..48]
+  mipWord := "off"
+  if mips do mipWord = "on"
+  hazeWord := "off"
+  if hazy do hazeWord = "on"
+  _ = label.print("Floor  mips ", mipWord, "  haze ", hazeWord)
+  pc.print(label.asString(), {4, 4}, 7)
+  pc.print("L/R turn  U/D speed  A/B height  M mips  F haze", {4, 228}, 7)
 end

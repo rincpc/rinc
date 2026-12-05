@@ -777,6 +777,23 @@ draw* :: proc()
 end
 ```
 
+- `ground`: a floor in perspective, as Mode 7 drew one. A camera over a picture lying flat (wrapped: on
+  and on) works out the rows `pc.blitRows` draws it with, and where a point above the ground shows
+  (`see`, or `seeAll` for many at once): sprites standing on it, scaled by how far off they are, and a
+  model's corners, its triangles drawn there. The two agree, so what's seen stays put as the camera moves
+  (`apps/floor.rio`: a ship flying over it, trees, haze and mip levels).
+
+```rio fragment
+import ground
+cam := ground.Camera{at = {64.0, 64.0}, angle = 0.0, height = 12.0, horizon = 80}
+rows: [240][4]Float
+draw* :: proc()
+  n := cam.rows(rows[])                   # the rows from the horizon down
+  pc.blitRows(tile, cam.horizon, rows[0..<n], true)
+  s := cam.see({70.0, 90.0, 0.0})         # screen x, y, scale (pixels a ground pixel there), depth; scale 0: not seen
+end
+```
+
 - `ui`: forms, buttons and fields, so apps look and work alike (plans/ui.md). In `draw*`, each call draws its
   widget and says what happened to it; the app keeps its own values, the library only which widget is
   focused and where the text being edited is. Top to bottom, a label beside each value, lined up. The keys

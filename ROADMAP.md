@@ -154,8 +154,18 @@ app is a Rio program.
     drive around (2.6 ms a frame on the board). Polygons (and so turned rects and ellipses) filled a band
     of rows a walk, as paths are: the shapes demo shaded and turning 4.2 to 3.4 ms. Tried and not kept:
     scaled blits written a row at a time (no gain on the board: Paint's time is elsewhere, to profile).
-    Next for effects: billboards (sprites scaled by distance over a floor), fog by distance (colour tables
-    a band of rows), a Mode 7 helper in the library (rows from a camera), 3D-ish scenes.
+  - Done (2026-12-05): effects, one chunk. library/ground.rio, a camera over a floor: its rows for
+    pc.blitRows, and see/seeAll, where a point above the ground shows (tests/ground.rio: they agree).
+    apps/floor.rio: a ship (a model of a few triangles, lit, banking, sorted far to near) flying over the
+    ground, its shadow through a colour table, trees as sprites scaled by distance (through the
+    transform: the interpolator), haze (the smaller grounds hazed at the start: a colour table for
+    every colour the blending makes would be 64 KB a step), mip levels down to a pixel (averaged, so far
+    off the ground's colours blend; the farthest rows one even colour: at a texel a pixel, the last
+    colours sparkle). M and F turn the mips and haze off, to compare. 9.7 ms a frame on the board (14.2
+    before seeAll: see's host calls, a point at a time). Next: a texture a model's faces (triangles
+    through the interpolator), a sky that turns with the camera, a 3D scene of several models.
+  - Gradients drawn fast, dithered as they're drawn (the user, 2026-12-05), after drawing speed's next
+    rounds.
   - Pico-8-sized games on a Rinc (the user, 2026-12-05): a cart's logic (8,192 tokens at most) is well
     within an app's room (Maps, Rinc's biggest, is about 16,000 instructions), and its 128x128 screen fits
     centered at full resolution (half resolution's 160x120 is too short). A repo of games of that size

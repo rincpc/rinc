@@ -1,0 +1,87 @@
+# ground: a floor in perspective, as Mode 7 drew one. A camera stands over a picture lying flat (the
+# ground, repeating if it's wrapped); rows works out the rows pc.blitRows draws it with, from the horizon
+# down, and see where a point above the ground shows on the screen (a sprite standing on it, a model
+# flying over it), both the same way, so what's seen stays put on the ground as the camera moves.
+#
+#   import ground
+#   cam := ground.Camera{at = {64.0, 64.0}, height = 12.0, horizon = 80}
+#   rows: [240][4]Float
+#   n := cam.rows(rows[])                    (the rows from the horizon to the screen's bottom: n of them)
+#   pc.blitRows(tile, cam.horizon, rows[0..<n], true)
+#   s := cam.see({x, y, 0.0})                (screen x, screen y, scale (pixels a ground pixel there), depth;
+#                                             scale 0: behind the camera, or too near)
+#   cam.seeAll(points[], seen[])             (many at once, as see: faster, its sums worked out once)
+#
+# The ground's x and y are its picture's pixels; up is the third of a point. The camera looks along angle
+# (radians: 0 along x, a quarter turn along y), level, at the horizon's row.
+
+Camera* :: struct
+  at: [2]Float      # where it is over the ground
+  angle: Float      # which way it looks
+  height: Float     # how far above the ground (0: 10)
+  horizon: Int      # the screen's row where ground meets sky
+  focus: Float      # pixels from the eye to the screen (0: half the screen's width: a quarter turn seen across it)
+end
+
+Camera.focal :: proc() -> Float
+  if self.focus > 0.0 do return self.focus
+  return (pc.screenSize().x / 2).toFloat()
+end
+Camera.high :: proc() -> Float
+  if self.height > 0.0 do return self.height
+  return 10.0
+end
+
+# out[i]: screen row horizon + i, {u, v, du, dv} for pc.blitRows (the ground's point at the screen's left
+# edge, its step a pixel right); as many as fit out and the screen below the horizon
+Camera.rows* :: proc(out: [][4]Float) -> Int
+  f := self.focal()
+  h := self.high()
+  half := (pc.screenSize().x / 2).toFloat()
+  n := min(out.len(), pc.screenSize().y - self.horizon)
+  c := cos(self.angle)
+  s := sin(self.angle)
+  for i in 0..<n
+    z := h * f / (i + 1).toFloat() # (row i: the ground this far ahead)
+    side := z / f # (a pixel across, there)
+    out[i] = {self.at.x + c * z + s * half * side, self.at.y + s * z - c * half * side, -s * side, c * side}
+  end
+  return max(n, 0)
+end
+
+# where p (x, y on the ground, and up) shows: {screen x, screen y, scale, depth}; scale is the pixels a
+# ground pixel there takes (a sprite's size, times it), 0 if p is behind the camera or nearer than a pixel
+Camera.see* :: proc(p: [3]Float) -> [4]Float
+  f := self.focal()
+  dx := p.x - self.at.x
+  dy := p.y - self.at.y
+  c := cos(self.angle)
+  s := sin(self.angle)
+  depth := dx * c + dy * s # (ahead)
+  side := dy * c - dx * s # (to the right)
+  if depth < 1.0 do return {0.0, 0.0, 0.0, depth}
+  k := f / depth
+  return {(pc.screenSize().x / 2).toFloat() + side * k, self.horizon.toFloat() - 1.0 + (self.high() - p[2]) * k, k, depth}
+end
+
+# out[i] as see(points[i]), for as many as both hold: what the camera is worked out once, not a point
+Camera.seeAll* :: proc(points: [][3]Float, out: [][4]Float)
+  f := self.focal()
+  h := self.high()
+  half := (pc.screenSize().x / 2).toFloat()
+  top := self.horizon.toFloat() - 1.0
+  c := cos(self.angle)
+  s := sin(self.angle)
+  for i in 0..<min(points.len(), out.len())
+    p := points[i]
+    dx := p.x - self.at.x
+    dy := p.y - self.at.y
+    depth := dx * c + dy * s
+    if depth < 1.0
+      out[i] = {0.0, 0.0, 0.0, depth}
+    else
+      k := f / depth
+      out[i] = {half + (dy * c - dx * s) * k, top + (h - p[2]) * k, k, depth}
+    end
+  end
+end

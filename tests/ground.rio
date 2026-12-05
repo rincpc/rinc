@@ -1,0 +1,42 @@
+# ground (library/ground.rio): the rows and see agree, so what's seen stays put on the ground: a point on
+# the ground straight ahead shows in the middle, on the row whose ground it is, and that row's ground at
+# the middle is that point; a point to the right shows right of the middle, one up shows higher, one
+# behind isn't seen; turned a quarter, the same; seeAll as see, each. Logs "ground came through"
+import ground
+fails := 0
+check :: proc(ok: Bool, what: String)
+  if not ok
+    log("FAIL:", what)
+    fails += 1
+  end
+end
+near :: proc(a: Float, b: Float) -> Bool do return abs(a - b) < 0.01
+rows: [240][4]Float
+angles := [2]Float{0.0, 1.5708}
+for t in 0..<2
+  cam := ground.Camera{at = {100.0, 50.0}, angle = angles[t], height = 12.0, horizon = 80}
+  n := cam.rows(rows[])
+  check(n == 160, "the rows from the horizon to the screen's bottom")
+  c := cos(cam.angle)
+  s := sin(cam.angle)
+  i := 39 # (a row: its ground, 12 * 160 / 40 = 48 ahead)
+  ahead := 48.0
+  p := [3]Float{100.0 + c * ahead, 50.0 + s * ahead, 0.0}
+  at := cam.see(p)
+  check(near(at[0], 160.0) and near(at[1], 80.0 + i.toFloat()) and near(at[2], 160.0 / ahead) and near(at[3], ahead), "a point ahead: the middle, its row")
+  r := rows[i]
+  check(near(r[0] + r[2] * 160.0, p.x) and near(r[1] + r[3] * 160.0, p.y), "that row's ground at the middle: the point")
+  right := cam.see({p.x - s * 10.0, p.y + c * 10.0, 0.0})
+  check(near(right[0], 160.0 + 10.0 * 160.0 / ahead) and near(r[0] + r[2] * right[0], p.x - s * 10.0) and near(r[1] + r[3] * right[0], p.y + c * 10.0), "a point to the right: right of the middle, on its row's ground")
+  up := cam.see({p.x, p.y, 6.0})
+  check(near(up[1], at[1] - 6.0 * 160.0 / ahead), "a point up: higher")
+  check(cam.see({100.0 - c * 20.0, 50.0 - s * 20.0, 0.0})[2] == 0.0, "a point behind: not seen")
+  pts := [4][3]Float{p, {p.x - s * 10.0, p.y + c * 10.0, 0.0}, {p.x, p.y, 6.0}, {100.0 - c * 20.0, 50.0 - s * 20.0, 0.0}}
+  all: [4][4]Float
+  cam.seeAll(pts[], all[])
+  for k in 0..<4
+    one := cam.see(pts[k])
+    check(near(all[k][0], one[0]) and near(all[k][1], one[1]) and near(all[k][2], one[2]) and near(all[k][3], one[3]), "seeAll: as see")
+  end
+end
+if fails == 0 do log("ground came through")

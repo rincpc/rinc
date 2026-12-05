@@ -261,6 +261,9 @@ else()
   add_test(NAME retryfiles COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/retryfiles -data ${CMAKE_CURRENT_BINARY_DIR}/retryfiles-data -frames 1)
   set_tests_properties(retryfiles PROPERTIES DEPENDS retryfiles_setup PASS_REGULAR_EXPRESSION "retried, every file read again")
   # notice (library/notice.rio): a few words shown for their seconds, in their box, then gone
+  # ground (library/ground.rio): its rows and see agree, a point seen where its row's ground is
+  add_test(NAME ground COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/ground.rio -frames 1)
+  set_tests_properties(ground PROPERTIES PASS_REGULAR_EXPRESSION "ground came through" FAIL_REGULAR_EXPRESSION "FAIL")
   add_test(NAME notice COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/notice.rio -frames 12)
   set_tests_properties(notice PROPERTIES PASS_REGULAR_EXPRESSION "notice came through")
   add_test(NAME synth COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/synth.rio -frames 1)
