@@ -89,10 +89,36 @@ app is a Rio program.
     are found without Alt, so kept when it isn't held).
   - Board speed's measures (apps/speed.rio, tools/boardspeed.py) with only native procs native: each
     timed loop in a native proc for its JIT-on half (the loops in procs of their own are bytecode now).
+  - Done (2026-12-05): Music's song blocks and their words cut at the song's box (pc.clip; Studio's
+    tests/music.py). pc.target(image?), drawing into an 8-bit image, and pc.shade(table?, first?), a colour
+    table keyed by the colour drawn and the one under it (256 bytes a colour from first), both drawing
+    state as the transform and clip are (reset each frame and app) rather than fields on Shape, Text and
+    Blit: no bigger calls for every app (Maps and Music near their room), one rule for every kind of
+    drawing (tests/drawtarget.rio: each kind, 1, 2, 4 and 8 bits a pixel by palette and by Blit's map,
+    plain, scaled, transformed). The user to decide: state, or the fields. The board: Paint and Music
+    draw as before (within 1%), Maps 3% slower (4.1 to 4.2 ms), for drawing speed's pass. Not yet: the
+    shapes demo's shading option (a sprite's and a rect's shadow or light over what's there); targets of
+    1, 2 or 4 bits a pixel.
+  - A full clip mask, for apps and games that want one (a bit a pixel, 9.6 KB for the screen, in the
+    app's memory), beyond the clip rect; the studio apps don't need it.
+  - The speed demo with native procs: some of its loops native and some bytecode, side by side.
+  - Itch's studio image with every app precompiled (.rioi), so all of it is fast from the first start.
+  - Setting up a board as easily as possible: an installer that flashes the system and copies its files
+    in one step on supported boards, or at least clear step-by-step instructions.
+  - Ways to make apps fit (the user: keep thinking about it): code shared by apps (the ui library
+    compiled once, kept in flash, as the firmware's own), an app's rarely used parts in modules loaded
+    when needed, strings (messages, help) read from a file instead of held in the compile, tables sized
+    from the hint, and Rio's compiler using less room.
+  - CJK text (the user, 2026-12-05): Fusion Pixel Font 12px (OFL), for Chinese (simplified and
+    traditional), Japanese and Korean, with other important languages' glyphs, in the RP2354's 2 MB
+    flash. The firmware's about 0.9 MB now; a glyph of 12x12 at a bit a pixel is 18 bytes, so about
+    16,000 glyphs (the common hanzi/kanji of GB2312, Big5's common ones and JIS, kana, KS X 1001's 2,350
+    hangul) is about 290 KB, less compressed. All 11,172 hangul could be made from their jamo instead.
   - Pico-8-sized games on a Rinc (the user, 2026-12-12): a cart's logic (8,192 tokens at most) is well
     within an app's room (Maps, Rinc's biggest, is about 16,000 instructions), and its 128x128 screen fits
     centered at full resolution (half resolution's 160x120 is too short). A repo of games of that size
-    showing it: originals written for Rinc, or ports of carts whose licenses allow it (many carts are
+    showing it: originals written for Rinc, or ports of carts whose licenses allow it (the user: large
+    games especially) (many carts are
     CC BY-NC-SA; each one's terms checked first).
   - The ui library smaller, for every app that uses it (the user, 2026-12-11): about 1,600 instructions
     in an app (Paint's: begin 292, done 210, hints 162, meet 134, fontUse 107, named 77, areaMove 68,

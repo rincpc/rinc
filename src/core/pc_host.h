@@ -127,6 +127,8 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_rgb_SIG "i>i"
 #define pc_clip_SIG pc_Rect_LAYOUT ">" pc_Rect_LAYOUT
 #define pc_blit_SIG pc_Image_LAYOUT "ii" pc_Blit_LAYOUT
+#define pc_target_SIG pc_Image_LAYOUT
+#define pc_shade_SIG "bi"
 #define pc_print_SIG "siii" pc_Text_LAYOUT
 #define pc_textSize_SIG "s" pc_Text_LAYOUT ">ii"
 #define pc_btn_SIG "Enum{left,right,up,down,a,b,x,y,lb,rb,ls,rs,start,back}i>i"
@@ -214,6 +216,8 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rgb, pc_rgb_SIG) \
   X(clip, pc_clip_SIG) \
   X(blit, pc_blit_SIG) \
+  X(target, pc_target_SIG) \
+  X(shade, pc_shade_SIG) \
   X(print, pc_print_SIG) \
   X(textSize, pc_textSize_SIG) \
   X(btn, pc_btn_SIG) \
@@ -283,7 +287,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x57ce210fu /* (rio_hashText of the source) */
+#define pc_HASH 0xe13d2df0u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -440,6 +444,15 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "end\n" \
   "# a picture, or part of it, as b says, its top left at at; color 0 is see-through: blit(image, {10, 20})\n" \
   "blit* :: host proc(image: Image, at: [2]Int, b?: Blit)\n" \
+  "# drawing into image from now on, instead of the screen: every kind of drawing (cls, pset and pget too),\n" \
+  "# the clip its whole; image a byte a pixel (depth 0 or 8), its pixels a Blob of the app's own, kept while\n" \
+  "# it's drawn into. Nothing given: the screen again (as at each frame's start, and each app's)\n" \
+  "target* :: host proc(image?: Image)\n" \
+  "# every pixel drawn from now on through a colour table (shadows, light, tints, see-through colours): a\n" \
+  "# pixel drawn in colour c over colour u becomes table[(c - first) * 256 + u], 256 bytes a colour from\n" \
+  "# first on; colours past the table's, drawn as they are. c: a shape's or text's colour, a picture's pixel's\n" \
+  "# (after its palette or Blit's map). Nothing given: none (as at each frame's start, and each app's)\n" \
+  "shade* :: host proc(table?: Blob, first?: Int)\n" \
   "# a font, from a sheet (fontRead): its glyphs' picture, in cells cell big across its rows, the first's\n" \
   "# character first, on to last; line, pixels from a line to the next (0: its cell's height); colors: its\n" \
   "# own colors (else each glyph's pixels are print's color). A proportional one has glyphs, two bytes for\n" \

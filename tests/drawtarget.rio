@@ -1,0 +1,181 @@
+# pc.target and pc.shade: drawing into an image in the app's memory (each kind of drawing, cut at its
+# edges, the clip inside it, the screen left alone; an image it can't draw into: the screen), and a colour
+# table every kind of drawing goes through (shapes, lines, text, pset; blits of 1, 2, 4 and 8 bits a pixel,
+# by their palette and by Blit's map, plain, scaled and transformed: each pixel table[(c - first) * 256 +
+# the colour under it]); both back to the screen and no table at the next frame
+fails := 0
+check :: proc(ok: Bool, what: String)
+  if not ok
+    log("FAIL:", what)
+    fails += 1
+  end
+end
+# the pixels of color c in the w by h at the top left of the target
+count :: proc(c: Int, w: Int, h: Int) -> Int
+  n := 0
+  for y in 0..<h
+    for x in 0..<w
+      if pc.pget({x, y}) == c do n += 1
+    end
+  end
+  return n
+end
+
+# ---- the target
+pc.cls(7)
+img: Blob[400]
+canvas := pc.Image{pixels = img[], size = {20, 20}}
+pc.target(canvas)
+pc.cls(1)
+check(count(1, 20, 20) == 400, "cls: the image, all of it")
+pc.rect({-5, -5}, {10, 10}, 2)
+check(img[0] == 2 and img[4 * 20 + 4] == 2 and img[5 * 20 + 5] == 1 and count(2, 20, 20) == 25, "a rect, cut at the image's edge")
+pc.line({-10, 19}, {30, 19}, 3)
+check(img[19 * 20] == 3 and img[19 * 20 + 19] == 3 and count(3, 20, 20) == 20, "a line, cut at its edges")
+pc.pset({19, 0}, 4)
+check(img[19] == 4 and pc.pget({19, 0}) == 4, "pset and pget: the image's")
+pc.ellipse({10, 0}, {9, 9}, 6)
+check(count(6, 20, 20) > 20, "an ellipse")
+pc.print("A", {8, 8}, 5)
+check(count(5, 20, 20) > 5, "text")
+_ = pc.clip(pc.Rect.of({10, 10}, {5, 5}))
+pc.rect({0, 0}, {20, 20}, 8)
+check(count(8, 20, 20) == 25, "the clip, inside the image")
+_ = pc.clip()
+pc.target()
+check(count(7, 320, 240) == 320 * 240, "the screen: none of it drawn on")
+pc.target(pc.Image{pixels = img[], size = {20, 20}, depth = 4})
+pc.pset({0, 0}, 9)
+check(pc.pget({0, 0}) == 9 and img[0] == 2, "an image it can't draw into (4 bits a pixel): the screen")
+pc.target(pc.Image{pixels = img[0..<100], size = {20, 20}})
+pc.pset({1, 0}, 9)
+check(img[1] == 2, "an image whose pixels are too few: the screen")
+pc.target()
+pc.cls(7)
+
+# ---- the colour table: colours 16 to 23, each over colour u drawn as 40 + 10 * (c - 16) + u % 5
+table: Blob[2048]
+for k in 0..<8
+  for u in 0..<256 do table[k * 256 + u] = 40 + 10 * k + u % 5
+end
+shadedOf :: proc(c: Int, under: Int) -> Int do return 40 + 10 * (c - 16) + under % 5
+pc.cls(3)
+pc.shade(table[], 16)
+pc.rect({0, 0}, {10, 10}, 17)
+check(pc.pget({5, 5}) == shadedOf(17, 3), "a rect, through the table")
+pc.rect({20, 0}, {10, 10}, 30)
+check(pc.pget({25, 5}) == 30, "a colour past the table's: as it is")
+pc.rect({40, 0}, {10, 10}, 18, {radius = 3})
+check(pc.pget({45, 5}) == shadedOf(18, 3), "a rounded rect (spans)")
+pc.ellipse({60, 0}, {10, 10}, 19)
+check(pc.pget({65, 5}) == shadedOf(19, 3), "an ellipse")
+pc.triangle({80, 0}, {100, 0}, {80, 20}, 20)
+check(pc.pget({82, 2}) == shadedOf(20, 3), "a triangle")
+pc.line({0, 30}, {50, 30}, 21)
+check(pc.pget({25, 30}) == shadedOf(21, 3), "a line")
+pc.pset({0, 40}, 22)
+check(pc.pget({0, 40}) == shadedOf(22, 3), "pset")
+pc.print("WWW", {0, 50}, 23)
+lit := 0
+for y in 50..<62
+  for x in 0..<18
+    if pc.pget({x, y}) == shadedOf(23, 3) do lit += 1
+  end
+end
+check(lit > 10, "text")
+pc.rect({0, 0}, {10, 10}, 16)
+check(pc.pget({5, 5}) == shadedOf(16, shadedOf(17, 3)), "over what's there: by its colour")
+# pictures of each depth, 4x4, pixel x, y index (x + y) % 2^depth (index 0 see-through): by their palette
+# (index i: colour 16 + i % 8) and by Blit's map (index i: colour 23 - i % 8), plain, scaled, transformed
+pixels: Blob[..64]
+palMap: [256]Int
+for i in 1..<256 do palMap[i] = 23 - i % 8
+depths := [4]Int{1, 2, 4, 8}
+for d in depths
+  pixels.clear()
+  n := 1 << d
+  row := (4 * d + 7) / 8
+  bytes := row * 4
+  if d < 8 do bytes += n # (its palette, after its rows)
+  for i in 0..<bytes do _ = pixels.push(0)
+  for y in 0..<4
+    for x in 0..<4
+      i := (x + y) % n
+      if d == 8
+        if i != 0 do pixels[y * 4 + x] = 16 + i % 8
+      else
+        bit := x * d
+        pixels[y * row + bit / 8] = pixels[y * row + bit / 8] | i << (8 - d - bit % 8)
+      end
+    end
+  end
+  if d < 8
+    for i in 1..<n do pixels[row * 4 + i] = 16 + i % 8
+  end
+  pic := pc.Image{pixels = pixels[], size = {4, 4}, depth = d}
+  for way in 0..<6 # (plain, its map; scaled, its map; transformed, its map)
+    mapped := way % 2 == 1
+    pc.cls(3)
+    b := pc.Blit{}
+    if mapped do b.map = palMap[]
+    if way >= 2 and way < 4 do b.scale = {2, 2}
+    if way >= 4 do _ = pc.transform(pc.moved({0.25, 0.0})) # (a quarter pixel across: transformed, each pixel where it was)
+    pc.blit(pic, {0, 0}, b)
+    _ = pc.transform(pc.plain())
+    k := 1
+    if way >= 2 and way < 4 do k = 2
+    ok := true
+    for y in 0..<4
+      for x in 0..<4
+        i := (x + y) % n
+        want := 3
+        c := 16 + i % 8
+        if mapped do c = 23 - i % 8
+        if i != 0 do want = shadedOf(c, 3)
+        if pc.pget({x * k, y * k}) != want do ok = false
+      end
+    end
+    words: Blob[..48]
+    by := "by its palette, "
+    if mapped do by = "by Blit's map, "
+    how := "plain"
+    if way >= 2 do how = "scaled"
+    if way >= 4 do how = "transformed"
+    _ = words.print(d, " bits a pixel, ", by, how)
+    check(ok, words.asString())
+  end
+end
+pc.shade()
+pc.cls(3)
+pc.rect({0, 0}, {10, 10}, 17)
+check(pc.pget({5, 5}) == 17, "no table again")
+
+# ---- into an image, through the table
+pc.target(canvas)
+pc.cls(3)
+pc.shade(table[], 16)
+pc.rect({0, 0}, {4, 4}, 18)
+pc.target()
+check(img[0] == shadedOf(18, 3), "into an image, through the table")
+if fails == 0 do log("target and shade: all ok")
+
+# ---- the next frame: the screen again, no table
+frames := 0
+update* :: proc()
+  frames += 1
+  if frames == 1
+    pc.target(canvas)
+    pc.shade(table[], 16)
+  end
+  if frames == 2
+    pc.cls(3)
+    pc.rect({0, 0}, {4, 4}, 18)
+    check(pc.pget({0, 0}) == 18 and pc.screenSize() == {320, 240}, "the next frame: the screen, no table")
+    s := 0
+    pc.target(canvas)
+    s = pc.pget({0, 0})
+    pc.target()
+    check(s == img[0], "pget on the image again after")
+    if fails == 0 do log("target and shade: each frame ok")
+  end
+end

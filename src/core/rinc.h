@@ -269,7 +269,10 @@ extern int rinc_importsAppfiles;
    through rinc_hostRead (path in it: up to n bytes from byte at, how many, 0 at its end, or -1 if it
    isn't there), not storage */
 extern int (*rinc_hostRead)(const char *path, char *buf, uint32_t at, uint32_t n);
-extern char rinc_hostFolder[512];
+#ifndef rinc_HOST_FOLDER
+#define rinc_HOST_FOLDER 512 /* (the board runs no app from a host's files: 1 there, its RAM kept) */
+#endif
+extern char rinc_hostFolder[rinc_HOST_FOLDER];
 /* an app's own file (/rinc/apps/<app>/...), when it runs from the host's folder: where it is there, into out
    (storage's reads look there first); 0 for any other */
 int rinc_hostOwn(const char *path, char *out, uint32_t cap);
@@ -335,6 +338,19 @@ void rinc_charRows(int c, int x, int y, int fg, int bg, int top, int rows); /* (
 #define rinc_CLIPPED 0x10000
 extern int rinc_clipX0, rinc_clipY0, rinc_clipX1, rinc_clipY1; /* (pc.clip: where an app draws) */
 void rinc_clipReset(void);
+/* where an app draws (pc.target): the screen, or an image in its memory, its rows rinc_tgtStride bytes
+   apart; and the colour table drawing goes through (pc.shade): c drawn over u is
+   rinc_shade[(c - rinc_shadeFirst) * 256 + u], for rinc_shadeKeys colours from rinc_shadeFirst */
+extern uint8_t *rinc_tgt;
+extern int rinc_tgtStride, rinc_tgtW, rinc_tgtH;
+extern const uint8_t *rinc_shade;
+extern uint32_t rinc_shadeKeys;
+extern int rinc_shadeFirst;
+#define rinc_ROW(y) (rinc_tgt + (size_t)(y) * (size_t)rinc_tgtStride)
+static inline uint8_t rinc_shaded(int c, uint8_t under) {
+  uint32_t k = (uint32_t)(c - rinc_shadeFirst);
+  return rinc_shade && k < rinc_shadeKeys ? rinc_shade[k * 256 + under] : (uint8_t)c;
+}
 extern uint8_t rinc_textFg, rinc_textBg;
 void rinc_char(int c, int x, int y, int fg, int bg); /* bg < 0: transparent */
 void rinc_consolePut(const char *s, int n);

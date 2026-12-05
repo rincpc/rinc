@@ -1,10 +1,12 @@
 # Shapes: pc's shapes turning and drifting. F (or A) fills or outlines them, R (or B) rounds the boxes,
-# T turns the whole scene (a transform), Left and Right tilt it, Up and Down more or fewer of each, Space pauses
+# T turns the whole scene (a transform), Left and Right tilt it, Up and Down more or fewer of each, S
+# shades them (each a shadow, and a light passing over: a colour table, pc.shade), Space pauses
 outline := false
 round := true
 count := 8
 paused := false
 spin := false
+shading := false
 tilt := 0.0
 t := 0.0
 label: Blob[..40]
@@ -14,6 +16,42 @@ path: pc.Path
 gem: Blob[64]
 gemImage := pc.Image{pixels = gem[], size = {8, 8}}
 GEM :: "...77...;..7cc7..;.7cccc7.;7c1cccc7;7cc1ccc7;.7cccc7.;..7cc7..;...77..."
+# shading (pc.shade): drawn in SHADOW, a pixel becomes a darker one of the colour under it; in LIGHT, a
+# lighter one. A table of 256 bytes each, the palette's nearest colour to each one's darker or lighter
+SHADOW :: 2
+LIGHT :: 3
+tables: Blob[512]
+reds: [256]Int
+greens: [256]Int
+blues: [256]Int
+for c in 0..<256
+  v := pc.rgb(c)
+  reds[c] = v >> 16
+  greens[c] = v >> 8 & 255
+  blues[c] = v & 255
+end
+# the palette's colour nearest r, g, b (native: 256 tries for each of 512 colours, at the start)
+nearest :: native proc(r: Int, g: Int, b: Int) -> Int
+  best := 0
+  far := 1 << 30
+  for c in 0..<256
+    dr := reds[c] - r
+    dg := greens[c] - g
+    db := blues[c] - b
+    d := dr * dr * 3 + dg * dg * 4 + db * db * 2
+    if d < far
+      far = d
+      best = c
+    end
+  end
+  return best
+end
+for u in 0..<256
+  tables[u] = nearest(reds[u] / 2, greens[u] / 2, blues[u] / 2)
+  tables[256 + u] = nearest(min(reds[u] * 3 / 2 + 30, 255), min(greens[u] * 3 / 2 + 30, 255), min(blues[u] * 3 / 2 + 30, 255))
+end
+shadowMap: [16]Int # (the gem's shadow: each of its colours SHADOW, through Blit's map)
+for i in 1..<16 do shadowMap[i] = SHADOW
 for i in 0..<64
   ch := GEM[i / 8 * 9 + i % 8]
   if ch == '7'
@@ -37,6 +75,8 @@ update* :: proc()
       paused = not paused
     case k == 't' or k == 'T'
       spin = not spin
+    case k == 's' or k == 'S'
+      shading = not shading
     end
     c = pc.key()
   end
@@ -55,6 +95,11 @@ update* :: proc()
     _ = pc.transform(pc.scaled({0.8 + sin(t) * 0.2, 0.8 + sin(t) * 0.2}), true)
     _ = pc.transform(pc.moved({-160.0, -120.0}), true)
   end
+  if shading do pc.shade(tables[], SHADOW) # (this frame's: drawing in SHADOW or LIGHT goes through it)
+  from := 1
+  if shading do from = 0
+  for pass in from..<2 # (shading: first each one's shadow, down and right of it; then the shapes)
+  shadow := pass == 0
   for i in 0..<count
     f := i.toFloat()
     a := t * (0.6 + f * 0.13) + f * 1.7
@@ -62,6 +107,11 @@ update* :: proc()
     y := (112.0 + sin(a * 1.3) * (50.0 + f * 5.0)).toInt()
     s := 10 + (sin(t * 2.0 + f) * 6.0 + 6.0).toInt()
     col := 8 + i % 8
+    if shadow
+      x += 6
+      y += 6
+      col = SHADOW
+    end
     switch i % 8
     case 0 # (a box, rounded or not)
       box := pc.Shape{outline = outline, radius = 0}
@@ -110,9 +160,16 @@ update* :: proc()
       path.draw(col, how)
     case 7 # (a sprite, blitted twice as big, spinning on its own: the transform there, put back after)
       was := pc.transform(pc.turnedAround(a * 2.0, {x.toFloat(), y.toFloat()}), true)
-      pc.blit(gemImage, {x - 8, y - 8}, {scale = {2, 2}})
+      b := pc.Blit{scale = {2, 2}}
+      if shadow do b.map = shadowMap[]
+      pc.blit(gemImage, {x - 8, y - 8}, b)
       _ = pc.transform(was)
     end
+  end
+  end
+  if shading # (a light passing over all of it)
+    lx := (160.0 + cos(t * 0.7) * 120.0).toInt()
+    pc.ellipse({lx - 40, 70}, {80, 80}, LIGHT)
   end
   _ = pc.transform(pc.plain()) # (the words as they are: print isn't transformed yet)
   label.clear()
@@ -122,6 +179,7 @@ update* :: proc()
   else
     fine = label.pushAll(", filled")
   end
+  if shading do fine = label.pushAll(", shaded")
   pc.print(label.asString(), {4, 4}, 7)
-  pc.print("F fill  R round  T turn  L/R tilt  U/D count", {4, 228}, 6)
+  pc.print("F fill  R round  T turn  S shade  L/R tilt  U/D +/-", {4, 228}, 6)
 end

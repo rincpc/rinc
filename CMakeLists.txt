@@ -40,7 +40,7 @@ endif()
 include(${RIO_DIR}/library.cmake)
 # the most host procs a vm holds, on every Rinc (rio_MAX_FFI, below; tools/web.py's too):
 # the pc test fails if rinc registers more
-set(RINC_MAX_FFI 88)
+set(RINC_MAX_FFI 90)
 # rio's fixed caps, the same on every Rinc (the Fruit Jam's, MCU-sized, but room for Rinc's host procs),
 # so an app behaves the same everywhere: its log lines and error texts as long, say
 target_compile_definitions(riocore PUBLIC rio_SMALL rio_MAX_FFI=${RINC_MAX_FFI})
@@ -74,6 +74,7 @@ if(RINC_PLATFORM STREQUAL rp2350)
     target_compile_definitions(riocore PRIVATE rio_HOT_SECTION=".time_critical.rio")
   endif()
   target_compile_definitions(rinccore PRIVATE rinc_HOT_SECTION=".time_critical.rinc") # the sound mixer, in RAM
+  target_compile_definitions(rinccore PRIVATE rinc_HOST_FOLDER=1) # (no app run from a host's files there)
   # video.c: HDMI out through the HSTX, on core 1. keyboard.c: TinyUSB's host stack over PIO-USB, its
   # sources compiled here (tinyusb_host would turn the native port into a host too: it stays a device,
   # for the serial port); tusb_config.h in src/rp2350 configures both
@@ -413,6 +414,9 @@ else()
     set_tests_properties(board_loop_nojit PROPERTIES PASS_REGULAR_EXPRESSION "board loop: updates by 0.9 s: (18|19|20)[^0-9]")
     # a sprite sheet's flags in its PNG: written, and read back as records, by sprite and by name
     # pc.clip: each kind of drawing kept inside a box, the clip before given back, cls not clipped
+    # pc.target and pc.shade: drawing into an image; a colour table through every kind of drawing and depth
+    add_test(NAME draw_target COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/drawtarget.rio -frames 3)
+    set_tests_properties(draw_target PROPERTIES FAIL_REGULAR_EXPRESSION "FAIL" PASS_REGULAR_EXPRESSION "all ok[^!]*each frame ok")
     add_test(NAME draw_clip COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/drawclip.rio -frames 3)
     set_tests_properties(draw_clip PROPERTIES FAIL_REGULAR_EXPRESSION "FAIL" PASS_REGULAR_EXPRESSION "clip: all ok[^!]*clip: each frame ok")
     add_test(NAME sys_pc COMMAND rinc -data ${CMAKE_CURRENT_BINARY_DIR}/sys-pc-work ${CMAKE_CURRENT_LIST_DIR}/tests/syspc.rio -frames 1)

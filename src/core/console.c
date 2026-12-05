@@ -98,16 +98,20 @@ void rinc_charRows(int c, int x, int y, int fg, int bg, int top, int rows) {
   if (c <= rinc_fontFirst || c > rinc_fontLast) c = rinc_fontFirst;
   g = c - rinc_fontFirst; cx = g % rinc_fontAcross * rinc_fontW; sh = 16 - (cx & 7) - rinc_fontW;
   row = rinc_fontRows + (uint32_t)(g / rinc_fontAcross * rinc_fontH + top) * rinc_fontStep + (uint32_t)(cx >> 3);
-  int x0 = 0, y0 = 0, x1 = rinc_appW, y1 = rinc_appH; /* (the screen's; an app's text, rows | rinc_CLIPPED: the clip's) */
-  if (rows & rinc_CLIPPED) rows &= ~rinc_CLIPPED, x0 = rinc_clipX0, y0 = rinc_clipY0, x1 = rinc_clipX1, y1 = rinc_clipY1;
+  int x0 = 0, y0 = 0, x1 = rinc_appW, y1 = rinc_appH, app = (rows & rinc_CLIPPED) != 0; /* (the screen's; an app's text, rows | rinc_CLIPPED: the clip's, on its target, through its colour table) */
+  if (app) rows &= ~rinc_CLIPPED, x0 = rinc_clipX0, y0 = rinc_clipY0, x1 = rinc_clipX1, y1 = rinc_clipY1;
+  uint8_t *base = app ? rinc_tgt : &rinc_screen[0][0]; /* (read once: a byte written could be any global) */
+  int stride = app ? rinc_tgtStride : rinc_W, shade = app && rinc_shade;
   for (r = 0; r < rows; r++, row += rinc_fontStep) {
     int py = y + r, bits = top + r < rinc_fontH ? (row[0] << 8 | row[1]) >> sh : 0;
+    uint8_t *out;
     if (py < y0 || py >= y1) continue;
+    out = base + (size_t)py * (size_t)stride;
     for (k = 0; k < rinc_CW; k++) {
       int px = x + k;
       if (px < x0 || px >= x1) continue;
-      if (k < rinc_fontW && bits >> (rinc_fontW - 1 - k) & 1) rinc_screen[py][px] = (uint8_t)fg;
-      else if (bg >= 0) rinc_screen[py][px] = (uint8_t)bg;
+      if (k < rinc_fontW && bits >> (rinc_fontW - 1 - k) & 1) out[px] = shade ? rinc_shaded(fg, out[px]) : (uint8_t)fg;
+      else if (bg >= 0) out[px] = (uint8_t)bg;
     }
   }
 }
