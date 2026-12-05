@@ -169,10 +169,27 @@ app is a Rio program.
   - Done (2026-12-05): the floor demo's ship banks the right way (the inner wing down; it was the
     outer), and its shadow is one triangle, its outline from above (two sharing an edge darkened that
     edge twice, through the table each time: the user saw it doubled down the middle).
-  - A random library, in Rio (decided 2026-12-05: no host proc needed; seeded from pc's clock, or a seed
-    given, so a game can replay): a small generator, whole numbers in a range, floats, a pick, a shuffle,
-    and distributions: normal, weighted choices (multinomial), and the like. The demos' generators
-    (floor's trees) use it.
+  - Random numbers (the user, 2026-12-05, to decide when we get to it): the user leans to a host proc in
+    pc (pseudo-random generators are easy to get wrong, and a Rio one may be slow), with a library of
+    helpers either way: whole numbers in a range, floats, a pick, a shuffle, distributions (normal,
+    weighted choices: multinomial). The same fixed seed by default, and seedable; no seed from the clock
+    (an app wanting one unpredictable uses what the player does: the frame of a key press, say). Whoever
+    makes it commits to one generator, written down. The demos' generators (floor's trees) to use it.
+  - Done (2026-12-05): drawing speed's next round. Paint's checkerboard (what's see-through) a tile
+    drawn by pc.blitRows, wrapped, not 500 rects a frame: Paint 7.5 to 5.7 ms on the board (the sheet's
+    3.0 ms of it to almost nothing; the rest mostly Rio's work, not drawing). pc.gradient(g?): linear and
+    radial gradients, dithered (4 by 4 ordered) or banded, for shapes, lines, pset and text, in whole
+    numbers so every Rinc picks the same pixels (tests/gradient.rio; the board by tools/boardmatch.py);
+    a whole screen 0.6 ms down or across (a row's pattern repeated; rows repeating 4 apart), 7.4
+    slanted, 10.5 radial. Looked over for more: the per-pixel loops are near their memory's speed; what's
+    left is calls (a map's tiles a blit each: a host proc for a layer, roadmapped) and Rio's own work.
+    After it, on the board: Paint 5.8 ms, Music 7.8, Files 1.1; Maps 4.2, 6% over its best (3.9) with
+    nothing new on its paths but a flag read a call: likely the firmware's layout (its drawing code run
+    from flash through a cache, shifted as it grows); to look at in drawing speed's next round (the hot
+    paths in RAM, if it pays and there's room).
+  - Studio's Music at the edge of its compile room (2026-12-05: pc's Gradient took it over, run from the
+    card as Recent's and Snippet's tests run it); Rio's fixes for it (Rio's ROADMAP) bring it back, the
+    Friday compiler's exact sizing the real answer.
   - Tech demos that are nearly games, made with the studio apps (the user, 2026-12-05: made on the
     desktop if that's quicker; the board shows they're good enough): impressive enough for attention,
     each also a tutorial, on the board itself (offline: no internet needed), with its code and asset

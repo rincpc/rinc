@@ -28,10 +28,38 @@ void rinc_setZoom(int zoom) {
   if (!rinc_tgtOn) rinc_tgtW = rinc_appW, rinc_tgtH = rinc_appH;
   rinc_clipReset();
 }
-/* the screen drawn on again, all of it, no colour table: each app's start and each frame's */
+/* pc.gradient: its colours (n), where it runs (from, in 24.8 fixed point; along d, its length squared l2,
+   or, radial, out to r: k takes a distance, 24.8, to a place on the colours), dithered or banded. A pixel's
+   place on the colours is f, 16.16 (its whole part a colour's index): worked out in whole numbers (and a
+   rounded sqrt), so every machine picks the same colours. A span steps f along by stepX */
+typedef struct { const int32_t *col; int n, radial, banded; int64_t fx, fy, dx, dy, l2, stepX, cx, cy; float k; } rinc_Grad; /* (radial: its middle, cx, cy, in 16ths of a pixel; k takes a distance in 16ths to a place) */
+static rinc_Grad rinc_grad;
+int rinc_gradOn;
+static const uint8_t rinc_bayer[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5}; /* (4 by 4, ordered) */
+static int64_t rinc_gradF(int x, int y) {
+  int64_t px = (int64_t)x * 256 + 128 - rinc_grad.fx, py = (int64_t)y * 256 + 128 - rinc_grad.fy; /* (the pixel's middle) */
+  if (rinc_grad.radial) { /* (in 16ths: as a row steps it, the same sums) */
+    int64_t qx = (int64_t)x * 16 + 8 - rinc_grad.cx, qy = (int64_t)y * 16 + 8 - rinc_grad.cy;
+    return (int64_t)(sqrtf((float)(qx * qx + qy * qy)) * rinc_grad.k);
+  }
+  if (!rinc_grad.l2) return 0;
+  return (px * rinc_grad.dx + py * rinc_grad.dy) * (int64_t)(rinc_grad.n - 1) * 65536 / rinc_grad.l2;
+}
+/* the colour at f, for pixel x, y: between two colours, the next one where f's past the pattern's threshold
+   there (banded: past halfway) */
+static int rinc_gradPick(int64_t f, int x, int y) {
+  int n = rinc_grad.n, i, frac;
+  if (f <= 0) return rinc_grad.col[0] & 255;
+  i = (int)(f >> 16); frac = (int)(f & 0xFFFF);
+  if (i >= n - 1) return rinc_grad.col[n - 1] & 255;
+  if (frac > (rinc_grad.banded ? 0x7FFF : rinc_bayer[(y & 3) * 4 + (x & 3)] * 4096 + 2048)) i++;
+  return rinc_grad.col[i] & 255;
+}
+int rinc_gradAt(int x, int y) { return rinc_gradPick(rinc_gradF(x, y), x, y); }
+/* the screen drawn on again, all of it, no colour table, no gradient: each app's start and each frame's */
 static void rinc_drawReset(void) {
   rinc_tgtOn = 0; rinc_tgt = &rinc_screen[0][0]; rinc_tgtStride = rinc_W; rinc_tgtW = rinc_appW; rinc_tgtH = rinc_appH;
-  rinc_shade = 0; rinc_shadeKeys = 0; rinc_shadeFirst = 0;
+  rinc_shade = 0; rinc_shadeKeys = 0; rinc_shadeFirst = 0; rinc_gradOn = 0;
   rinc_clipReset();
 }
 /* n pixels from x, of rows y on, in c (through the colour table, if there's one): the target and table read
@@ -164,6 +192,24 @@ static void rinc_hostCls(rio_Vm *v, rio_Val *a) {
 /* screen(mode): the app's screen full (0), half (1: 160x120) or quarter (2: 80x60), each pixel shown 2 or
    4 times as big; screenSize() -> [2]Int: its size now */
 static void rinc_hostScreen(rio_Vm *v, rio_Val *a) { (void)v; rinc_setZoom(a[0].i); }
+/* gradient(g?): shapes, lines, pset and text in g's colours from now on (none, or no colours: their own) */
+static void rinc_hostGradient(rio_Vm *v, rio_Val *a) {
+  pc_Gradient g; float r2;
+  memset(&g, 0, sizeof g);
+  rio_getStruct(v, a, &g, sizeof g);
+  rinc_grad.col = (const int32_t *)rio_viewBytes(v, g.colors);
+  rinc_grad.n = rinc_grad.col ? (int)g.colors.len : 0;
+  rinc_gradOn = rinc_grad.n > 0;
+  if (!rinc_gradOn) return;
+  rinc_grad.radial = g.radial != 0; rinc_grad.banded = g.banded != 0;
+  rinc_grad.fx = (int64_t)lroundf(g.from[0] * 256.0f); rinc_grad.fy = (int64_t)lroundf(g.from[1] * 256.0f);
+  rinc_grad.dx = (int64_t)lroundf(g.to[0] * 256.0f) - rinc_grad.fx; rinc_grad.dy = (int64_t)lroundf(g.to[1] * 256.0f) - rinc_grad.fy;
+  rinc_grad.l2 = rinc_grad.dx * rinc_grad.dx + rinc_grad.dy * rinc_grad.dy;
+  rinc_grad.stepX = rinc_grad.l2 ? 256 * rinc_grad.dx * (int64_t)(rinc_grad.n - 1) * 65536 / rinc_grad.l2 : 0;
+  rinc_grad.cx = (int64_t)lroundf(g.from[0] * 16.0f); rinc_grad.cy = (int64_t)lroundf(g.from[1] * 16.0f);
+  r2 = sqrtf((float)rinc_grad.l2) / 16.0f; /* (radial: out to as far as to is, in 16ths) */
+  rinc_grad.k = r2 > 0 ? (float)(rinc_grad.n - 1) * 65536.0f / r2 : 0;
+}
 /* target(image?): drawing into image (8 bits a pixel: its pixels, size.x a row) from now on, the clip its
    whole; none (or one it can't draw into): the screen again */
 static void rinc_hostTarget(rio_Vm *v, rio_Val *a) {
@@ -215,7 +261,7 @@ static void rinc_hostPset(rio_Vm *v, rio_Val *a) {
   (void)v;
   if (rinc_tmOn) { float fx = (float)a[0].i, fy = (float)a[1].i; rinc_tmPoint(&fx, &fy); x = (uint32_t)(int32_t)floorf(fx + 0.5f); y = (uint32_t)(int32_t)floorf(fy + 0.5f); }
   rinc_charge(rinc_Cost_pset, 0);
-  if ((int32_t)x >= rinc_clipX0 && (int32_t)x < rinc_clipX1 && (int32_t)y >= rinc_clipY0 && (int32_t)y < rinc_clipY1) rinc_ROW(y)[x] = rinc_shaded(a[2].i, rinc_ROW(y)[x]);
+  if ((int32_t)x >= rinc_clipX0 && (int32_t)x < rinc_clipX1 && (int32_t)y >= rinc_clipY0 && (int32_t)y < rinc_clipY1) rinc_ROW(y)[x] = rinc_shaded(rinc_gradOn ? rinc_gradAt((int)x, (int)y) : a[2].i, rinc_ROW(y)[x]);
 }
 static void rinc_hostRgb(rio_Vm *v, rio_Val *a) {
   (void)v;
@@ -520,12 +566,46 @@ static void rinc_hostTransformBy(rio_Vm *v, rio_Val *a) { /* (the one there time
    (an ellipse's 64: within a sixth of a pixel of it, the screen's size); RAM's short on the board */
 #define rinc_TPTS 64
 static float rinc_tpts[rinc_TPTS * 2];
+/* a shape's n pixels from x, rows y on: its colour, or the gradient's (each pixel's, stepped along a row) */
+static void rinc_shapeBox(int x, int y, int n, int rows, uint8_t c) {
+  /* (all it reads, read once: a byte written could be any global; a row's pattern thresholds once a row) */
+  if (!rinc_gradOn) { rinc_fillBox(x, y, n, rows, c); return; } /* (the usual: first, nothing else read) */
+  const int32_t *col = rinc_grad.col; const uint8_t *sh = rinc_shade; uint8_t *base = rinc_tgt;
+  int r, i, last = rinc_grad.n - 1, first = rinc_shadeFirst; uint32_t keys = rinc_shadeKeys; size_t stride = (size_t)rinc_tgtStride;
+  for (r = 0; r < rows; r++) {
+    int yy = y + r, thr[4], k;
+    uint8_t *out = base + (size_t)yy * stride + x;
+    int64_t f0 = rinc_gradF(x, yy), f1 = f0 + rinc_grad.stepX * n;
+    int64_t qx = (int64_t)x * 16 + 8 - rinc_grad.cx, qy = (int64_t)yy * 16 + 8 - rinc_grad.cy, qe = qx + (int64_t)n * 16;
+    if (!sh && !rinc_grad.radial && !rinc_grad.dy && r >= 4) { memcpy(out, out - 4 * stride, (size_t)n); continue; } /* (across: its rows repeat, 4 apart) */
+    for (k = 0; k < 4; k++) thr[k] = rinc_grad.banded ? 0x7FFF : rinc_bayer[(yy & 3) * 4 + ((x + k) & 3)] * 4096 + 2048;
+    if (rinc_grad.radial ? (qx < -11000 || qx > 11000 || qe < -11000 || qe > 11000 || qy < -11000 || qy > 11000)
+                         : (f0 < -0x40000000 || f0 > 0x40000000 || f1 < -0x40000000 || f1 > 0x40000000)) {
+      for (i = 0; i < n; i++) out[i] = rinc_shaded(rinc_gradAt(x + i, yy), out[i]); /* (far off: 64-bit sums, a pixel at a time) */
+      continue;
+    }
+    {
+      int32_t f = (int32_t)f0, step = (int32_t)rinc_grad.stepX, px = (int32_t)qx, d2 = (int32_t)(qx * qx + qy * qy);
+      float kk = rinc_grad.k;
+      int radial = rinc_grad.radial;
+#define rinc_GRAD_PIXEL /* (f's colour, through the table if there's one, into out[i]) */         { int j, v;           if (f <= 0) v = col[0];           else if ((j = f >> 16) >= last) v = col[last];           else v = col[(f & 0xFFFF) > thr[i & 3] ? j + 1 : j];           v &= 255;           if (sh) { uint32_t kd = (uint32_t)(v - first); out[i] = kd < keys ? sh[kd * 256 + out[i]] : (uint8_t)v; }           else out[i] = (uint8_t)v; }
+      if (radial)
+        for (i = 0; i < n; i++) { f = (int32_t)(sqrtf((float)d2) * kk); d2 += 32 * px + 256; px += 16; rinc_GRAD_PIXEL } /* ((px + 16)^2 - px^2) */
+      else if (!step && !sh && n > 4) { /* (down: the row's one place, its pattern 4 pixels, repeated) */
+        for (i = 0; i < 4; i++) rinc_GRAD_PIXEL
+        for (; i < n; i++) out[i] = out[i - 4];
+      } else
+        for (i = 0; i < n; i++, f += step) rinc_GRAD_PIXEL
+#undef rinc_GRAD_PIXEL
+    }
+  }
+}
 static void rinc_span(int y, int x0, int x1, uint8_t c) { /* (x0 to x1, both drawn) */
   if (y < rinc_clipY0 || y >= rinc_clipY1) return;
   if (x0 < rinc_clipX0) x0 = rinc_clipX0;
   if (x1 >= rinc_clipX1) x1 = rinc_clipX1 - 1;
   if (x0 > x1) return;
-  rinc_fillBox(x0, y, x1 - x0 + 1, 1, c);
+  rinc_shapeBox(x0, y, x1 - x0 + 1, 1, c);
   rinc_shapePx += (uint32_t)(x1 - x0 + 1); rinc_shapeRows++;
 }
 static void rinc_shapeCharge(void) {
@@ -609,7 +689,7 @@ static void rinc_hostRect(rio_Vm *v, rio_Val *a) {
     if (y1 > rinc_clipY1) y1 = rinc_clipY1;
     rinc_charge(rinc_Cost_rect, x1 > x0 && y1 > y0 ? (uint32_t)((x1 - x0) * (y1 - y0)) : 0);
     rinc_charge(rinc_Cost_rectRows, x1 > x0 && y1 > y0 ? (uint32_t)(y1 - y0) : 0);
-    if (x0 < x1 && y0 < y1) rinc_fillBox(x0, y0, x1 - x0, y1 - y0, (uint8_t)a[4].i);
+    if (x0 < x1 && y0 < y1) rinc_shapeBox(x0, y0, x1 - x0, y1 - y0, (uint8_t)a[4].i);
     return;
   }
   rinc_roundShape(0, a[0].i, a[1].i, a[2].i, a[3].i, how.radius, how.outline, (uint8_t)a[4].i);
@@ -640,7 +720,7 @@ static int rinc_outcode(int64_t x, int64_t y) {
 static void rinc_line(int64_t x0, int64_t y0, int64_t x1, int64_t y1, uint8_t c) {
   int c0 = rinc_outcode(x0, y0), c1 = rinc_outcode(x1, y1), k;
   int64_t W = rinc_clipX1 - 1, H = rinc_clipY1 - 1, X0 = rinc_clipX0, Y0 = rinc_clipY0;
-  int dx, dy, sx, sy, err, n = 0, stride = rinc_tgtStride, shade = rinc_shade != 0;
+  int dx, dy, sx, sy, err, n = 0, stride = rinc_tgtStride, shade = rinc_shade != 0, grad = rinc_gradOn;
   uint8_t *base = rinc_tgt; /* (read once: a byte written could be any global) */
   for (k = 0; k < 8 && (c0 | c1); k++) {
     int out = c0 ? c0 : c1; int64_t x, y;
@@ -655,7 +735,7 @@ static void rinc_line(int64_t x0, int64_t y0, int64_t x1, int64_t y1, uint8_t c)
   dx = (int)(x1 > x0 ? x1 - x0 : x0 - x1); dy = -(int)(y1 > y0 ? y1 - y0 : y0 - y1);
   sx = x0 < x1 ? 1 : -1; sy = y0 < y1 ? 1 : -1; err = dx + dy;
   for (;;) {
-    { uint8_t *p = base + y0 * stride + x0; *p = shade ? rinc_shaded(c, *p) : c; } n++;
+    { uint8_t *p = base + y0 * stride + x0, k = grad ? (uint8_t)rinc_gradAt((int)x0, (int)y0) : c; *p = shade ? rinc_shaded(k, *p) : k; } n++;
     if (x0 == x1 && y0 == y1) break;
     int e2 = 2 * err; /* (before either step: both judged by it) */
     if (e2 >= dy) { err += dy; x0 += sx; }
@@ -1047,14 +1127,17 @@ static void rinc_glyph(const rinc_Font *u, int c, int x, int y, int color) {
   gx = g % u->across * u->cw + left; gy = g / u->across * u->ch;
   if (rinc_tmOn) { rinc_TmGlyph t = {u, c, gx, gy, color}; rinc_blitTm(0, 0, 0, 0, w, u->ch, x, y, 1, 1, 0, 0, rinc_tmGlyphAt, &t); return; }
   for (j = 0; j < u->ch; j++) {
-    int sy = gy + j, py = y + j, cx0 = rinc_clipX0, cx1 = rinc_clipX1, shade = rinc_shade != 0;
+    int sy = gy + j, py = y + j, cx0 = rinc_clipX0, cx1 = rinc_clipX1, shade = rinc_shade != 0, grad = rinc_gradOn;
     uint8_t *out;
     if (sy >= u->ph || py < rinc_clipY0 || py >= rinc_clipY1) continue;
     out = rinc_ROW(py); /* (once a row: a byte written could be any global) */
     for (i = 0; i < w; i++) {
       int sx = gx + i, px = x + i, p;
       if (sx >= u->pw || px < cx0 || px >= cx1) continue;
-      if ((p = rinc_picAt(&u->pic, sx, sy)) != 0) out[px] = shade ? rinc_shaded(u->colors ? p : color, out[px]) : (uint8_t)(u->colors ? p : color);
+      if ((p = rinc_picAt(&u->pic, sx, sy)) != 0) {
+        int k = u->colors ? p : grad ? rinc_gradAt(px, py) : color; /* (a font of its own colours keeps them) */
+        out[px] = shade ? rinc_shaded(k, out[px]) : (uint8_t)k;
+      }
     }
   }
 }
@@ -3528,7 +3611,7 @@ static int rinc_pcSource(rio_Vm *vm) {
 #endif
 }
 int rinc_hostProcs(rio_Vm *vm) {
-  return rio_addFfi(vm, "pc.cls", pc_cls_SIG, rinc_hostCls) || rio_addFfi(vm, "pc.clip", pc_clip_SIG, rinc_hostClip) || rio_addFfi(vm, "pc.blitRows", pc_blitRows_SIG, rinc_hostBlitRows) || rio_addFfi(vm, "pc.target", pc_target_SIG, rinc_hostTarget) || rio_addFfi(vm, "pc.shade", pc_shade_SIG, rinc_hostShade) || rio_addFfi(vm, "pc.pset", pc_pset_SIG, rinc_hostPset) || rio_addFfi(vm, "pc.pget", pc_pget_SIG, rinc_hostPget) || rio_addFfi(vm, "pc.appsFor", pc_appsFor_SIG, rinc_hostAppsFor) || rio_addFfi(vm, "pc.showCommands", pc_showCommands_SIG, rinc_hostShowCommands) || rio_addFfi(vm, "pc.rgb", pc_rgb_SIG, rinc_hostRgb) ||
+  return rio_addFfi(vm, "pc.cls", pc_cls_SIG, rinc_hostCls) || rio_addFfi(vm, "pc.clip", pc_clip_SIG, rinc_hostClip) || rio_addFfi(vm, "pc.gradient", pc_gradient_SIG, rinc_hostGradient) || rio_addFfi(vm, "pc.blitRows", pc_blitRows_SIG, rinc_hostBlitRows) || rio_addFfi(vm, "pc.target", pc_target_SIG, rinc_hostTarget) || rio_addFfi(vm, "pc.shade", pc_shade_SIG, rinc_hostShade) || rio_addFfi(vm, "pc.pset", pc_pset_SIG, rinc_hostPset) || rio_addFfi(vm, "pc.pget", pc_pget_SIG, rinc_hostPget) || rio_addFfi(vm, "pc.appsFor", pc_appsFor_SIG, rinc_hostAppsFor) || rio_addFfi(vm, "pc.showCommands", pc_showCommands_SIG, rinc_hostShowCommands) || rio_addFfi(vm, "pc.rgb", pc_rgb_SIG, rinc_hostRgb) ||
          rio_addFfi(vm, "pc.rect", pc_rect_SIG, rinc_hostRect) || rio_addFfi(vm, "pc.line", pc_line_SIG, rinc_hostLine) || rio_addFfi(vm, "pc.ellipse", pc_ellipse_SIG, rinc_hostEllipse) || rio_addFfi(vm, "pc.triangle", pc_triangle_SIG, rinc_hostTriangle) || rio_addFfi(vm, "pc.curve", pc_curve_SIG, rinc_hostCurve) || rio_addFfi(vm, "pc.polygon", pc_polygon_SIG, rinc_hostPolygon) || rio_addFfi(vm, "pc.path", pc_path_SIG, rinc_hostPath) || rio_addFfi(vm, "pc.transform", pc_transform_SIG, rinc_hostTransform) || rio_addFfi(vm, "pc.blit", pc_blit_SIG, rinc_hostBlit) || rio_addFfi(vm, "pc.print", pc_print_SIG, rinc_hostPrint) || rio_addFfi(vm, "pc.textSize", pc_textSize_SIG, rinc_hostTextSize) || rio_addFfi(vm, "pc.btn", pc_btn_SIG, rinc_hostBtn) || rio_addFfi(vm, "pc.btnp", pc_btnp_SIG, rinc_hostBtnp) || rio_addFfi(vm, "pc.screen", pc_screen_SIG, rinc_hostScreen) || rio_addFfi(vm, "pc.screenSize", pc_screenSize_SIG, rinc_hostScreenSize) || rio_addFfi(vm, "pc.holdFrame", pc_holdFrame_SIG, rinc_hostHoldFrame) || rinc_audioProcs(vm) || rio_addFfi(vm, "pc.appTime", pc_appTime_SIG, rinc_hostAppTime) || 
          rio_addFfi(vm, "pc.fromHex", pc_fromHex_SIG, rinc_hostFromhex) || rio_addFfi(vm, "pc.formatRio", pc_formatRio_SIG, rinc_hostFormatrio) || rio_addFfi(vm, "pc.moduleSource", pc_moduleSource_SIG, rinc_hostModulesource) || rio_addFfi(vm, "pc.sticks", pc_sticks_SIG, rinc_hostSticks) || rio_addFfi(vm, "pc.controllers", pc_controllers_SIG, rinc_hostControllers) ||
          rio_addFfi(vm, "pc.key", pc_key_SIG, rinc_hostKey) || rio_addFfi(vm, "pc.modsHeld", pc_modsHeld_SIG, rinc_hostModsHeld) || rio_addFfi(vm, "pc.keyHeld", pc_keyHeld_SIG, rinc_hostKeyHeld) || rio_addFfi(vm, "pc.launch", pc_launch_SIG, rinc_hostLaunch) ||

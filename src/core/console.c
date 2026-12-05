@@ -101,7 +101,7 @@ void rinc_charRows(int c, int x, int y, int fg, int bg, int top, int rows) {
   int x0 = 0, y0 = 0, x1 = rinc_appW, y1 = rinc_appH, app = (rows & rinc_CLIPPED) != 0; /* (the screen's; an app's text, rows | rinc_CLIPPED: the clip's, on its target, through its colour table) */
   if (app) rows &= ~rinc_CLIPPED, x0 = rinc_clipX0, y0 = rinc_clipY0, x1 = rinc_clipX1, y1 = rinc_clipY1;
   uint8_t *base = app ? rinc_tgt : &rinc_screen[0][0]; /* (read once: a byte written could be any global) */
-  int stride = app ? rinc_tgtStride : rinc_W, shade = app && rinc_shade;
+  int stride = app ? rinc_tgtStride : rinc_W, shade = app && rinc_shade, grad = app && rinc_gradOn; /* (each read once) */
   int k0 = x0 - x > 0 ? x0 - x : 0, k1 = x1 - x < rinc_CW ? x1 - x : rinc_CW; /* (the columns and rows the clip leaves, worked out once) */
   int r0 = y0 - y > 0 ? y0 - y : 0, r1 = y1 - y < rows ? y1 - y : rows;
   row += (size_t)r0 * rinc_fontStep;
@@ -111,7 +111,10 @@ void rinc_charRows(int c, int x, int y, int fg, int bg, int top, int rows) {
     if (!bits && bg < 0) continue; /* (a row of the glyph with nothing in it) */
     out = base + (size_t)py * (size_t)stride + x;
     for (k = k0; k < k1; k++) {
-      if (k < rinc_fontW && bits >> (rinc_fontW - 1 - k) & 1) out[k] = shade ? rinc_shaded(fg, out[k]) : (uint8_t)fg;
+      if (k < rinc_fontW && bits >> (rinc_fontW - 1 - k) & 1) {
+        int c = grad ? rinc_gradAt(x + k, py) : fg; /* (an app's text: the gradient's colours, when it's on) */
+        out[k] = shade ? rinc_shaded(c, out[k]) : (uint8_t)c;
+      }
       else if (bg >= 0) out[k] = (uint8_t)bg;
     }
   }

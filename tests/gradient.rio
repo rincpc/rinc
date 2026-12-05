@@ -1,0 +1,118 @@
+# pc.gradient: shapes, lines, pset and text in its colours. Linear, from 0,0 to 64,0 over five colours (so
+# its steps are exact: each pixel's place f = (x * 256 + 128) * 16, 16.16 in the colours): every pixel as
+# worked out here, dithered (the 4 by 4 ordered pattern) and banded; radial: the first colour at its middle,
+# the last past its edge, the colours only growing outward, two of them mixed between; lines, pset and text
+# its colours; through a colour table; gone at the next frame
+fails := 0
+check :: proc(ok: Bool, what: String)
+  if not ok
+    log("FAIL:", what)
+    fails += 1
+  end
+end
+ramp := [5]Int{10, 20, 30, 40, 50}
+bayer := [16]Int{0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5}
+want :: proc(x: Int, y: Int, banded: Bool) -> Int
+  f := (x * 256 + 128) * 16
+  i := f / 65536
+  if i >= 4 do return ramp[4]
+  edge := bayer[(y % 4) * 4 + x % 4] * 4096 + 2048
+  if banded do edge = 32767
+  if f % 65536 > edge do i += 1
+  return ramp[i]
+end
+off :: proc(banded: Bool) -> Int
+  n := 0
+  for y in 0..<16
+    for x in 0..<80
+      if pc.pget({x, y}) != want(x, y, banded) do n += 1
+    end
+  end
+  return n
+end
+pc.cls(0)
+pc.gradient({colors = ramp[], from = {0.0, 0.0}, to = {64.0, 0.0}})
+pc.rect({0, 0}, {80, 16}, 1)
+check(off(false) == 0, "linear, dithered: every pixel")
+pc.gradient({colors = ramp[], from = {0.0, 0.0}, to = {64.0, 0.0}, banded = true})
+pc.rect({0, 0}, {80, 16}, 1)
+check(off(true) == 0, "linear, banded: every pixel")
+mixed := 0
+for x in 0..<16
+  if pc.pget({x, 0}) != pc.pget({x, 1}) do mixed += 1
+end
+check(mixed == 0, "banded: no pattern")
+pc.cls(0) # (down, from 0,0 to 0,64: each row its one place, its pattern repeated across)
+pc.gradient({colors = ramp[], from = {0.0, 0.0}, to = {0.0, 64.0}})
+pc.rect({0, 0}, {40, 80}, 1)
+downOff := 0
+for y in 0..<80
+  for x in 0..<40
+    f := (y * 256 + 128) * 16
+    i := f / 65536
+    if i < 4 and f % 65536 > bayer[(y % 4) * 4 + x % 4] * 4096 + 2048 do i += 1
+    if pc.pget({x, y}) != ramp[min(i, 4)] do downOff += 1
+  end
+end
+check(downOff == 0, "down, dithered: every pixel")
+# radial, from 160,120, out to 40 away
+pc.cls(0)
+pc.gradient({colors = ramp[], from = {160.0, 120.0}, to = {200.0, 120.0}, radial = true})
+pc.ellipse({100, 60}, {121, 121}, 1)
+check(pc.pget({161, 121}) == 10 and pc.pget({160, 62}) == 50 and pc.pget({201, 120}) == 50, "radial: the first colour at its middle, the last past its edge") # (the middle pixel itself a little way in: the pattern's lowest step there takes the next colour)
+grows := true
+for x in 160..<220
+  if (pc.pget({x + 1, 120}) - pc.pget({x, 120})) < -10 do grows = false # (a dithered pixel may step back one colour, no more)
+end
+check(grows, "radial: the colours growing outward")
+two := 0
+for x in 170..<175
+  if pc.pget({x, 120}) != pc.pget({x, 121}) do two += 1
+end
+check(two > 0, "radial: two colours mixed between")
+filled: [80]Int # (a shape's fill steps its sums along a row; pset works each pixel out alone: the same)
+for x in 0..<80 do filled[x] = pc.pget({120 + x, 125})
+pc.rect({0, 125}, {320, 1}, 0)
+for x in 0..<80 do pc.pset({120 + x, 125}, 1)
+same := 0
+for x in 0..<80
+  if pc.pget({120 + x, 125}) == filled[x] do same += 1
+end
+check(same == 80, "radial: a shape's pixels as pset's, each")
+# lines, pset, text: only its colours
+pc.cls(0)
+pc.gradient({colors = ramp[], from = {0.0, 0.0}, to = {64.0, 0.0}})
+pc.line({0, 30}, {79, 30}, 1)
+pc.pset({33, 40}, 1)
+pc.print("WWWWWWWWWWWW", {0, 50}, 1)
+lineOk := true
+for x in 0..<80
+  if pc.pget({x, 30}) != want(x, 30, false) do lineOk = false
+end
+check(lineOk and pc.pget({33, 40}) == want(33, 40, false), "a line and pset: its colours, each pixel's")
+others := 0
+for y in 50..<62
+  for x in 0..<72
+    c := pc.pget({x, y})
+    if c != 0 and c != 10 and c != 20 and c != 30 and c != 40 and c != 50 do others += 1
+  end
+end
+check(others == 0, "text: its colours only")
+# through a colour table: colours 10 to 50's keys (10 on), each over anything drawn as 60
+table: Blob[10496]
+for i in 0..<10496 do table[i] = 60
+pc.shade(table[], 10)
+pc.rect({0, 70}, {80, 4}, 1)
+check(pc.pget({5, 71}) == 60, "through the colour table")
+pc.shade()
+if fails == 0 do log("gradient: all ok")
+frames := 0
+update* :: proc()
+  frames += 1
+  if frames == 2
+    pc.cls(0)
+    pc.rect({0, 0}, {4, 4}, 7)
+    check(pc.pget({1, 1}) == 7, "the next frame: no gradient")
+    if fails == 0 do log("gradient: each frame ok")
+  end
+end

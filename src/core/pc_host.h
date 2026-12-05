@@ -37,6 +37,16 @@ typedef char pc_Blit_size[sizeof(pc_Blit) == 32 ? 1 : -1]; /* (Rio's size) */
 #define pc_Blit_LAYOUT "{from:[2]Int,size:[2]Int,scale:[2]Int,map:[]Int}"
 
 typedef struct {
+  rio_View colors;
+  float from[2];
+  float to[2];
+  int32_t radial;
+  int32_t banded;
+} pc_Gradient;
+typedef char pc_Gradient_size[sizeof(pc_Gradient) == 32 ? 1 : -1]; /* (Rio's size) */
+#define pc_Gradient_LAYOUT "{colors:[]Int,from:[2]Float,to:[2]Float,radial:Int,banded:Int}"
+
+typedef struct {
   pc_Image image;
   int32_t cell[2];
   int32_t across;
@@ -130,6 +140,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_blitRows_SIG pc_Image_LAYOUT "i[ffff]i"
 #define pc_target_SIG pc_Image_LAYOUT
 #define pc_shade_SIG "bi"
+#define pc_gradient_SIG pc_Gradient_LAYOUT
 #define pc_print_SIG "siii" pc_Text_LAYOUT
 #define pc_textSize_SIG "s" pc_Text_LAYOUT ">ii"
 #define pc_btn_SIG "Enum{left,right,up,down,a,b,x,y,lb,rb,ls,rs,start,back}i>i"
@@ -220,6 +231,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(blitRows, pc_blitRows_SIG) \
   X(target, pc_target_SIG) \
   X(shade, pc_shade_SIG) \
+  X(gradient, pc_gradient_SIG) \
   X(print, pc_print_SIG) \
   X(textSize, pc_textSize_SIG) \
   X(btn, pc_btn_SIG) \
@@ -289,7 +301,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0xe7cace42u /* (rio_hashText of the source) */
+#define pc_HASH 0x8f2d011au /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -461,6 +473,19 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "# first on; colours past the table's, drawn as they are. c: a shape's or text's colour, a picture's pixel's\n" \
   "# (after its palette or Blit's map). Nothing given: none (as at each frame's start, and each app's)\n" \
   "shade* :: host proc(table?: Blob, first?: Int)\n" \
+  "# a gradient: its colours (palette indexes, in order) across from from to to, dithered between each\n" \
+  "# and the next (an ordered pattern, 4 by 4); radial, from from out to as far as to is, all round; banded,\n" \
+  "# not dithered: each colour a band\n" \
+  "Gradient* :: struct\n" \
+  "  colors: []Int\n" \
+  "  from, to: [2]Float\n" \
+  "  radial: Bool\n" \
+  "  banded: Bool\n" \
+  "end\n" \
+  "# shapes (filled, and outlined), lines, pset and text drawn in g's colours from now on, each pixel its\n" \
+  "# colour where it is, instead of their own (through the colour table too); g's colors kept while it's\n" \
+  "# used (a global's). Nothing given: their own again (as at each frame's start, and each app's)\n" \
+  "gradient* :: host proc(g?: Gradient)\n" \
   "# a font, from a sheet (fontRead): its glyphs' picture, in cells cell big across its rows, the first's\n" \
   "# character first, on to last; line, pixels from a line to the next (0: its cell's height); colors: its\n" \
   "# own colors (else each glyph's pixels are print's color). A proportional one has glyphs, two bytes for\n" \

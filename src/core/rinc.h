@@ -347,6 +347,9 @@ extern const uint8_t *rinc_shade;
 extern uint32_t rinc_shadeKeys;
 extern int rinc_shadeFirst;
 #define rinc_ROW(y) (rinc_tgt + (size_t)(y) * (size_t)rinc_tgtStride)
+/* pc.gradient: on, shapes, lines, pset and text take each pixel's colour from it (rinc_gradAt) */
+extern int rinc_gradOn;
+int rinc_gradAt(int x, int y);
 static inline uint8_t rinc_shaded(int c, uint8_t under) {
   uint32_t k = (uint32_t)(c - rinc_shadeFirst);
   return rinc_shade && k < rinc_shadeKeys ? rinc_shade[k * 256 + under] : (uint8_t)c;
