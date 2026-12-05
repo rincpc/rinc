@@ -274,12 +274,16 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0xd48adf0bu /* (rio_hashText of the source) */
+#define pc_HASH 0x9abb5821u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
   "# rinc_start registers, so each declaration's types are checked, every host proc must be declared here,\n" \
   "# and the types they use (pc.Pointer) are here too. (Compiled images keep it, as part of the app.)\n" \
+  "#\n" \
+  "# In parts, a section each, in this order (on a Rinc: /sys/pc/<part>.rio, read only; in Rinc's source,\n" \
+  "# src/core/pc/): screen, input, data, sound, apps, files, rio (Rio inside an app) and field (a line of\n" \
+  "# text, edited). Joined, they're pc's one source (rinc -H joins them for pc_host.h).\n" \
   "\n" \
   "# ---------------------------------------------------------------- the screen: 320x240, palette indexes\n" \
   "\n" \
@@ -1105,5 +1109,4 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "  end\n" \
   "  print(self.text[self.scroll..<upTo].asString(), at, color)\n" \
   "  rect(at + {(self.cursor - self.scroll) * 6 - 1, -1}, {1, 9}, cursorColor)\n" \
-  "end\n" \
-  "\n"
+  "end\n"

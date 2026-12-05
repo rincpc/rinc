@@ -8,8 +8,9 @@ A Rinc provides:
 
 - **[Rio](https://contextfreeinfo.github.io/rio/)**, the language apps are written in, at the version
   in `lib/rio`.
-- **The `pc` module:** [`src/core/pc.rio`](https://github.com/rincpc/rinc/blob/main/src/core/pc.rio),
-  built into Rinc and compiled with each app (and in the console): its host procs, with exactly those
+- **The `pc` module:** [`src/core/pc.rio`](https://github.com/rincpc/rinc/blob/main/src/core/pc.rio)
+  and its parts ([`src/core/pc/`](https://github.com/rincpc/rinc/tree/main/src/core/pc); on a Rinc,
+  read only, `/sys/pc.rio` and `/sys/pc/`), built into Rinc and compiled with each app (and in the console): its host procs, with exactly those
   names and types, and the types they use, such as `pc.Pointer`, visible in every module without an
   import. Every host proc this Rinc registers must be declared there, with matching types, or nothing
   compiles; the tests check it too.

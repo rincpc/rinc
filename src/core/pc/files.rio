@@ -1,0 +1,247 @@
+# ---------------------------------------------------------------- files, by path, for a file browser
+
+# A path is absolute (/save/chord/best), in Rinc's root: looking goes anywhere in it, changing only
+# inside it. Or, not starting with /, it's one of the app's own files, in its folder (as a project,
+# /projects/chord/, or installed, /apps/chord/): imageRead("sprites.png", pixels), for reading only.
+# Or it's in one of the app's own areas, by a word and a colon, then names with / between (folders), each
+# 1 to 32 letters, digits, _, - and . (not first); the word and colon alone are the area itself:
+#   save:best      its save space (/save/chord/best; a project's own, chord+, in its dev folder)
+#   stash:view     its stash (/stash/chord/view): where it was, for its next start, written as it goes;
+#                  Rinc drops it all on Sys+Q and Sys+R, where it never touches the save space
+#   cache:thumbs   its cache (/cache/chord/thumbs; a project's own): what it can make again, any of it
+#                  gone at any time. Rinc keeps the app's log there, as log
+#   settings:theme the whole Rinc's settings (/settings/theme), shared by the apps: settings:active is the
+#                  app or project being worked on (chord, or chord+)
+# And help:name is a help text by its name (help:rinc/spec/apps: an app's own, chord/README; a project's,
+# chord+/README; Rinc's and Rio's, rinc/..., rio/...), for reading; dir("help:", out) lists every one's
+# name, "f name" a line, in order. The help app, called with a name (pc.call("help", "rio/spec/statements#if")),
+# opens at it, and at that heading
+# What reads into a builder adds to what's in it, as much as fits: out.len() tells how much it holds
+dir* :: host proc(path: String, out: Blob[..]) -> Int      # its entries, folders first, a line each ("d name", "f name"): how many, or -1
+fileRead* :: host proc(path: String, out: Blob[..]) -> Int # its whole length, or -1
+fileWrite* :: host proc(path: String, data: String) -> Int # 0, or -1
+fileReadAt* :: host proc(path: String, at: Int, out: Blob[..]) -> Int # from byte at on, added: its whole length, or -1
+fileWriteAt* :: host proc(path: String, at: Int, data: String) -> Int # over it from byte at on (-1: its end), made if need be: where it went, or -1
+fileDelete* :: host proc(path: String) -> Int              # a file, or a folder and all in it: 0, or -1
+fileCopy* :: host proc(from: String, to: String) -> Int    # a file or a folder, to a path not taken: 0, or -1
+fileRename* :: host proc(from: String, to: String) -> Int  # to a path not taken: 0, or -1
+dirMake* :: host proc(path: String) -> Int                 # a folder, at a path not taken: 0, or -1
+# pictures in files (Image: its pixels and size). imageRead adds one's pixels to pixels, each color the
+# palette's nearest (exactly, for one imageWrite wrote), and gives it as an Image, viewing them (size {0,
+# 0} for none). pixels needs room past what it holds for the file's rows as they come: (w + 1) * h bytes
+# for a PNG of the palette's; without it, the Image has its size but no pixels, and the log says why. imageWrite writes one as o says, and
+# imageNotes adds its notes to out. Only PNG files, so far
+ImageFormat* :: enum
+  fromName
+  png
+end
+# how imageRead reads one; left out, at its own depth (a 1, 2 or 4 bit one, packed, with its palette)
+ImageRead* :: struct
+  bytes: Bool    # a byte a pixel, each Rinc's color, whatever its depth: for an app that reads or edits pixels
+  from: [2]Int   # just a part of it, size big from from (a size of 0: all of it), read into memory, the rest
+  size: [2]Int   # never there: a sheet saved uncompressed (Paint's), else none, and the log says so
+end
+imageLoad :: host proc(path: String, pixels: Blob[..], o: ImageRead) -> [3]Int # (imageRead's: what it added; its size, its depth)
+imageRead* :: proc(path: String, pixels: Blob[..], o?: ImageRead) -> Image
+  start := pixels.len()
+  got := imageLoad(path, pixels, o)
+  size := {got[0], got[1]}
+  if got[2] < 8 and size.x > 0 # (packed: its rows, then its palette)
+    return {pixels = pixels[start..<pixels.len()], size = size, depth = got[2]}
+  end
+  return {pixels = pixels[start..<pixels.len()], size = size}
+end
+# a pixel's color, Rinc's, at p in a picture of any depth (0, see-through, outside it)
+imageAt* :: proc(image: Image, p: [2]Int) -> Int
+  if p.x < 0 or p.y < 0 or p.x >= image.size.x or p.y >= image.size.y
+    return 0
+  end
+  d := image.depth
+  if d <= 0 or d >= 8
+    return image.pixels[p.y * image.size.x + p.x]
+  end
+  row := (image.size.x * d + 7) / 8
+  bit := p.x * d
+  i := image.pixels[p.y * row + bit / 8] >> (8 - d - bit % 8) & ((1 << d) - 1)
+  if row * image.size.y + i < image.pixels.len() do return image.pixels[row * image.size.y + i] # (its palette's)
+  return i
+end
+imageNotes* :: host proc(path: String, out: Blob[..]) -> Int  # how many bytes, or -1 (none)
+# a number in t from at on, and where it stops
+noteNumber :: proc(t: String, at: Int) -> [2]Int
+  v := 0
+  i := at
+  for i < t.len() and t[i] >= '0' and t[i] <= '9'
+    v = v * 10 + t[i] - '0'
+    i += 1
+  end
+  return {v, i}
+end
+# what a font sheet's notes say (fontNotes): a font (its "font" line there), its cells, its characters
+# and the rest, as Font has them; proportional, its glyphs to be trimmed
+FontNotes* :: struct
+  isFont: Bool
+  proportional: Bool
+  cell: [2]Int
+  across: Int
+  first: Int
+  last: Int
+  line: Int
+  gap: Int
+  space: Int
+  colors: Bool
+  hasGap: Bool  # (a gap line: else 1 for a proportional font, 0 for a fixed one)
+end
+# a font sheet's notes, read: a line each, "font 32 126" (its first character and its last, in its cells
+# across the rows), "sprite 6x9" (its cells' size), and as it likes "proportional" (each glyph as wide as
+# it is, its empty columns trimmed), "gap 1" (after each, negative closer: if it's left out, 1 for a
+# proportional font, 0 for a fixed one), "space 3" (a space's width: half a cell if it's left out),
+# "line 10", "across 16" (its cells across a row: else as many as its picture's width has) and "colors"
+fontNotes* :: proc(t: String) -> FontNotes
+  n := FontNotes{}
+  at := 0
+  for at < t.len()
+    stop := at
+    for stop < t.len() and t[stop] != 10 do stop += 1
+    l := t[at..<stop]
+    if l.len() > 5 and l[0..<5] == "font "
+      a := noteNumber(l, 5)
+      b := noteNumber(l, a[1] + 1)
+      n.first = a[0]
+      n.last = b[0]
+      n.isFont = true
+    case l.len() > 7 and l[0..<7] == "sprite "
+      w := noteNumber(l, 7)
+      h := w
+      if w[1] < l.len() and l[w[1]] == 'x' do h = noteNumber(l, w[1] + 1)
+      n.cell = {w[0], h[0]}
+    case l == "proportional"
+      n.proportional = true
+    case l.len() > 4 and l[0..<4] == "gap "
+      if l[4] == '-'
+        n.gap = -noteNumber(l, 5)[0]
+      else
+        n.gap = noteNumber(l, 4)[0]
+      end
+      n.hasGap = true
+    case l.len() > 6 and l[0..<6] == "space "
+      n.space = noteNumber(l, 6)[0]
+    case l.len() > 5 and l[0..<5] == "line "
+      n.line = noteNumber(l, 5)[0]
+    case l.len() > 7 and l[0..<7] == "across "
+      n.across = noteNumber(l, 7)[0]
+    case l == "colors"
+      n.colors = true
+    end
+    at = stop + 1
+  end
+  return n
+end
+# a font from a picture and what its notes say (fontNotes), a proportional one's glyphs' widths added to
+# room: for a font that isn't in a file yet (Paint's, as it's drawn); not a font: a Font with no cell
+fontOf* :: proc(image: Image, n: FontNotes, room: Blob[..]) -> Font
+  if not n.isFont or n.cell.x <= 0 or n.cell.y <= 0 or n.last < n.first or image.size.x == 0
+    return Font{}
+  end
+  f := Font{image = image, cell = n.cell, across = n.across, first = n.first, last = n.last, line = n.line, gap = n.gap, colors = n.colors}
+  space := n.space
+  if space == 0 do space = f.cell.x / 2
+  if not n.hasGap and n.proportional do f.gap = 1 # (a proportional font's gap, left out: 1; a fixed one's, 0)
+  if not n.proportional
+    return f
+  end
+  start := room.len()
+  across := max(1, image.size.x / f.cell.x)
+  if f.across > 0 do across = f.across
+  for g in 0..<f.last - f.first + 1 # (each glyph: where its columns with any pixel start and end)
+    corner := {g % across, g / across} * f.cell
+    lo := f.cell.x
+    hi := -1
+    for x in 0..<f.cell.x
+      for y in 0..<f.cell.y
+        if imageAt(image, corner + {x, y}) != 0
+          lo = min(lo, x)
+          hi = max(hi, x)
+        end
+      end
+    end
+    if hi < 0 # (empty: a space's width)
+      lo = 0
+      hi = space - 1
+    end
+    if not room.push(lo) or not room.push(hi - lo + 1)
+      return Font{} # (no room for its widths)
+    end
+  end
+  f.glyphs = room[start..<room.len()]
+  return f
+end
+# a font, from a sheet (Paint's: docs/spec/screen.md#fonts), its picture read into room, then, for a
+# proportional one, two bytes for each glyph; its notes say what it is (fontNotes). Not a font (no such
+# picture, no room, no "font" line): a Font with no cell, which print takes as Rinc's own
+fontRead* :: proc(path: String, room: Blob[..], o?: ImageRead) -> Font
+  image := imageRead(path, room, o)
+  if image.size.x == 0 or image.pixels.len() == 0
+    return Font{}
+  end
+  notes: Blob[..512]
+  _ = imageNotes(path, notes)
+  n := fontNotes(notes.asString())
+  if o.size.x > 0 and o.size.y > 0 and n.cell.y > 0 # (a part: whole rows of its cells, from its first column: those characters)
+    across := n.across
+    if across <= 0 do across = image.size.x / max(n.cell.x, 1)
+    n.first += o.from.y / n.cell.y * across
+    n.last = min(n.last, n.first + image.size.y / n.cell.y * across - 1)
+    n.across = across
+  end
+  return fontOf(image, n, room)
+end
+# how imageWrite writes a picture; left out, as its name ends (.png), with no notes
+ImageWrite* :: struct
+  notes: String        # the app's notes about it (text, up to 512 bytes, kept in the file: a sprite sheet's sprite size, say)
+  format: ImageFormat  # fromName: as its name ends
+  flags: []Int         # a sprite sheet's flags: x, y, flags for each sprite with any (8 bits), by its top left pixel
+  sheet: Bool          # as a sheet: the colors it uses its own palette, at as few bits as hold them (2 colors, 0
+                       # with them: 1 bit; 4: 2; 16: 4; else 8), its rows uncompressed, to be read in place
+end
+imageWrite* :: host proc(path: String, image: Image, o?: ImageWrite) -> Int # 0, or -1
+# a sprite sheet's flags, as imageWrite kept them (docs/spec/apps.md#sprite-flags): imageFlags puts x, y, flags
+# in out for each, 3 Ints each, as many as fit; imageSpriteFlags adds a byte for each sprite to out, its
+# flags (counted across the rows, its sprites w by h; 0 for none): how many the picture has, or -1 (no
+# picture, or no room for a byte a sprite). imageFlag is a flag's bit, by the name its notes give it
+# ("flag 0 solid": 1), or 0. (Not one call: Paint edits from the records, a stranded flag's too; a game
+# reads a byte a sprite, after its pixels)
+imageFlags* :: host proc(path: String, out: []Int) -> Int
+imageSpriteFlags* :: host proc(path: String, w, h: Int, out: Blob[..]) -> Int
+imageFlag* :: host proc(path: String, name: String) -> Int
+
+
+# the theme: a color for each role, which the system apps draw with, so they look alike and a theme (the
+# theme setting: owner/id, a file owner/themes/id.theme.rio) changes them all. Read at each app's start
+Role* :: enum
+  bg       # the background
+  bar      # bars (a title's, the keys' at the bottom), and boxes to type in
+  text     # text
+  soft     # long text, a little quieter (help's)
+  dim      # what goes with text: descriptions, line numbers, notes
+  faint    # hints: the keys at the bottom, an empty box's placeholder
+  accent   # what stands out: the main heading, the cursor, marks
+  heading  # other headings, emphasis
+  pick     # behind the row or item picked
+  select   # behind selected text
+  link     # links
+  error    # what went wrong
+  ok       # what went right
+  codeBg   # behind code, among text
+  code     # code: names
+  punct    # code: operators and punctuation
+  keyword  # code: if, for, proc...
+  type     # code: a name with a capital (Int, Blob)
+  call     # code: a name called, f(...)
+  number   # code: 12, 1.5
+  string   # code: "text"
+  comment  # code: # comments
+end
+theme* :: host proc(role: Role) -> Int
+boot* :: host proc() -> Int                                 # how many times this Rinc has started (0: no storage)
+

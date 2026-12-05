@@ -25,9 +25,20 @@ static long readText(const char *path, char *buf, size_t cap) {
   return (long)k;
 }
 
+#include "../src/core/pcjoin.h"
+/* pc.rio joined with its parts (src/core/pc/), without \r: how many, or -1 */
+static long readJoined(const char *path, char *buf, size_t cap) {
+  long n = rinc_joinIncludes(path, buf, cap), i, k = 0;
+  if (n < 0) return -1;
+  for (i = 0; i < n; i++)
+    if (buf[i] != '\r') buf[k++] = buf[i];
+  buf[k] = 0;
+  return k;
+}
+
 int main(int argc, char **argv) {
   static const char use[] = "import pc\npc.cls(1)\n";
-  long len = argc > 1 ? readText(argv[1], src, sizeof src) : -1, hlen = argc > 2 ? readText(argv[2], header, sizeof header) : -1;
+  long len = argc > 1 ? readJoined(argv[1], src, sizeof src) : -1, hlen = argc > 2 ? readText(argv[2], header, sizeof header) : -1;
   uint32_t n;
   if (len < 0 || hlen < 0) { printf("FAIL: can't read pc.rio and pc_host.h\n"); return 1; }
   rio_init(&vm, mem, sizeof mem, 0, 0);

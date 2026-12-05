@@ -1,0 +1,133 @@
+# ---------------------------------------------------------------- input
+
+# the buttons: the arrows, then the face buttons, as on an Xbox controller: A (V key), B (C), X (X), Y (Z);
+# then a controller's LB and RB, the sticks pressed in, Start and Back
+Button* :: enum
+  left
+  right
+  up
+  down
+  a
+  b
+  x
+  y
+  lb
+  rb
+  ls
+  rs
+  start
+  back
+end
+# Each a player's: 0 to 3, player 0 (left out) the keyboard and the first controller. A controller keeps
+# its player's number while it's plugged in, and a new one takes the lowest free (controllers says which
+# are there). Back, any player's (a SNES pad's Select), opens the command list (a pause, with Rinc's
+# commands): an app doesn't get it. Start is the app's
+btn* :: host proc(b: Button, player?: Int) -> Int  # 1 while it's held
+btnp* :: host proc(b: Button, player?: Int) -> Int # 1 when it's pressed, and again while it's held (after 15 frames, each 4th), as PICO-8's
+dpad* :: proc() -> [2]Int do return {btn(.right) - btn(.left), btn(.down) - btn(.up)} # the arrows held: -1, 0 or 1 each way
+# the arrows as btnp has them: a step one way at a time (left or right before up or down), for moving on a grid
+dpadp* :: proc() -> [2]Int
+  d := {btnp(.right) - btnp(.left), btnp(.down) - btnp(.up)}
+  if d.x != 0 do d.y = 0
+  return d
+end
+# the next key typed, or -1: what's typed, a character (its code point, as Unicode has it: 'a', 'A', '\u{E9}')
+# at a time, after the keyboard's layout and Shift; 13 Enter, 8 Backspace, 9 Tab, 27 Esc; the keys that
+# type nothing, named below, from 0x110000 (past Unicode's); Ctrl with a letter as the letter ('s' | CTRL), and Alt's ('s' | ALT); a
+# key that isn't a character with the modifiers held added on (bits 22 to 24: SHIFT, CTRL, ALT; Enter and
+# Backspace without Shift); and COMMAND + n, a command of the app's own picked from its list (Command, below)
+key* :: host proc() -> Int
+# keys, as key() gives them (and keyHeld takes them), by name: k == pc.ENTER, k == pc.UP | pc.SHIFT, and
+# Ctrl with a letter: k == 's' | pc.CTRL
+BACKSPACE* :: 8
+TAB* :: 9
+ENTER* :: 13
+ESC* :: 27
+LEFT* :: 0x110000
+RIGHT* :: 0x110001
+UP* :: 0x110002
+DOWN* :: 0x110003
+HOME* :: 0x110004
+END* :: 0x110005
+DELETE* :: 0x110006
+PAGE_UP* :: 0x110007
+PAGE_DOWN* :: 0x110008
+F1* :: 0x11000C  # (F1 to F12: F1 + 0 to 11; where the Rinc gets them: a browser keeps some, F11 is the desktop's whole display)
+SHIFT* :: 0x400000  # the modifiers, added on to a key that isn't a character (modsHeld's too)
+CTRL* :: 0x800000
+ALT* :: 0x1000000
+MODS* :: 0x1C00000  # (all three: c & ~MODS is the key without them)
+COMMAND* :: 0x2000000 # (COMMAND + n: the app's own command n, picked from its list)
+# a key without its modifiers, for an app's switch of its keys: but Ctrl with a letter kept as itself
+# (Ctrl+S is 's' | CTRL, not s, which is typed)
+keyBase* :: proc(c: Int) -> Int
+  k := c & ~MODS
+  if k >= 'a' and k <= 'z' and c & CTRL != 0
+    return k | CTRL
+  end
+  return k
+end
+# is key k typed text (a character, not a key that types nothing, nor one with Ctrl or Alt)
+isText* :: proc(k: Int) -> Bool do return k >= ' ' and k < LEFT and k != 127
+# the button an arrow key from key() is (LEFT, RIGHT, UP, DOWN, above), for telling a key typed from one
+# held (pc.btn(pc.keyButton(k)) == 0: typed, as over serial, not held); another key: .back
+keyButton* :: proc(k: Int) -> Button
+  switch k & ~MODS
+  case LEFT
+    return .left
+  case RIGHT
+    return .right
+  case UP
+    return .up
+  case DOWN
+    return .down
+  end
+  return .back
+end
+# the modifiers held now, as key() adds them: SHIFT, CTRL, ALT (one locked, tapped twice, too;
+# and in a pointer app, Pointer.ui, a controller's left trigger is Shift, its right one Ctrl); -1 where it
+# can't tell (in a terminal): for a walk that goes on while Ctrl is held, as Ctrl+Tab's, and the d-pad
+# with Shift, selecting
+modsHeld* :: host proc() -> Int
+# 1 while key k is held down (k as key() gives it, without the modifiers: a letter in either case, ' ',
+# ENTER, BACKSPACE, DELETE, the arrows...; ASCII's characters, not those past it), else 0; -1 where it can't tell (in
+# a terminal): for what goes on while a key's held, as drawing with Space held while the arrows move
+keyHeld* :: host proc(k: Int) -> Int
+# a controller's sticks and triggers, all at once (a player's: player 0, the first, left out)
+Sticks* :: struct
+  left: [2]Float      # the left stick: x, y, -1 to 1, + right and down
+  right: [2]Float     # the right stick
+  triggers: [2]Float  # left, right: 0 to 1
+end
+sticks* :: host proc(player?: Int) -> Sticks
+controllers* :: host proc() -> Int # the players with a controller: bit k player k's (0: none)
+appTime* :: host proc(reset?: Bool) -> Float        # seconds since the app started (or the last reset; with reset, from 0 again after)
+# a command, in the list the system key with P shows (or showCommands): an app's own come from its
+# commandList* :: proc() -> []pc.Command, asked each time the list opens (up to 240 of them), and
+# Rinc's are after them. Picking one types its key, as key() gives it next; while the list is up, the
+# app waits (no update or draw)
+Command* :: struct
+  label: String # what it does: "Flip the sprite sideways" (38 characters show)
+  keys: String  # its keys, as shown at the right: "H" ("" for none; 11 show)
+  key: Int      # what picking it types: a key as key() gives it, or COMMAND + n, a command of its own
+end
+showCommands* :: host proc()                        # the command list, after this frame (an app's own key for it)
+# the pointer, which Rinc draws while it's shown: a mouse moving it or pressing a button shows it; typing,
+# the arrows (the d-pad's too) and a controller's center buttons hide it. What it's for, pointer(mode):
+Pointer* :: enum
+  game  # (each app starts so) a mouse's only: the left stick is still the arrows
+  ui    # a controller's too: its left stick moves it, its right one scrolls, A and B are its buttons
+  none  # never shown
+end
+pointer* :: host proc(mode: Pointer)
+# where the pointer is and what it's doing, this frame (each ask the same, all through it)
+PointerState* :: struct
+  at: [2]Int        # where it points, in screen pixels: {x, y}
+  primary: Bool     # its buttons held: the mouse's left (in a ui app, a controller's A, while it's shown)
+  secondary: Bool   # its right (B)
+  middle: Bool
+  shown: Bool       # drawn now
+  scrolled: [2]Int  # whole steps scrolled this frame: across (+ right), up and down (+ up)
+end
+pointerState* :: host proc() -> PointerState
+

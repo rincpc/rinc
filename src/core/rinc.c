@@ -1114,7 +1114,7 @@ static int rinc_pcParts(void) { /* (how many: rinc_PC_PARTS, or 0 if the heading
   for (i = 0; i + 20 < n; i++)
     if ((i == 0 || rinc_pcText[i - 1] == '\n') && !memcmp(rinc_pcText + i, "# ----------", 12)) {
       if (k == rinc_PC_PARTS) return 0;
-      rinc_pcAt[k] = k == 0 ? 0 : i; /* (the first part from the start: its opening words too) */
+      rinc_pcAt[k] = i; /* (before the first: pc.rio's opening words, /sys/pc.rio) */
       k++;
     }
   if (k != rinc_PC_PARTS) return 0;
@@ -1124,14 +1124,21 @@ static int rinc_pcParts(void) { /* (how many: rinc_PC_PARTS, or 0 if the heading
 #else
 static int rinc_pcParts(void) { return 0; }
 #endif
-static const char *rinc_pcPath(int k) { static char path[32]; snprintf(path, sizeof path, "sys/pc/%s.rio", rinc_pcNames[k]); return path; }
+/* part k's path (rinc_PC_PARTS: pc.rio itself, its opening words), and where it is in the text */
+static const char *rinc_pcPath(int k) {
+  static char path[32];
+  if (k == rinc_PC_PARTS) return "sys/pc.rio";
+  snprintf(path, sizeof path, "sys/pc/%s.rio", rinc_pcNames[k]);
+  return path;
+}
 const rinc_File *rinc_bundleFile(const char *path) {
   static rinc_File f; int i;
 #ifndef rio_NO_COMPILER
-  if (!strncmp(path, "sys/pc/", 7) && rinc_pcParts())
-    for (i = 0; i < rinc_PC_PARTS; i++)
+  if (!strncmp(path, "sys/pc", 6) && rinc_pcParts())
+    for (i = 0; i <= rinc_PC_PARTS; i++)
       if (!strcmp(path, rinc_pcPath(i))) {
-        f.path = rinc_pcPath(i); f.data = rinc_pcText + rinc_pcAt[i]; f.len = rinc_pcAt[i + 1] - rinc_pcAt[i];
+        uint32_t from = i == rinc_PC_PARTS ? 0 : rinc_pcAt[i], to = i == rinc_PC_PARTS ? rinc_pcAt[0] : rinc_pcAt[i + 1];
+        f.path = rinc_pcPath(i); f.data = rinc_pcText + from; f.len = to - from;
         return &f;
       }
 #endif
@@ -1773,7 +1780,7 @@ static int rinc_dirBundled(const char *path) {
   size_t n; int i, any = 0;
   if (!rel) return 0;
   for (n = strlen(rel); n && rel[n - 1] == '/'; n--) {}
-  for (i = 0; i < rinc_bundleCount + rinc_pcParts(); i++) { /* (and pc's parts, after: sys/pc/...) */
+  for (i = 0; i < rinc_bundleCount + (rinc_pcParts() ? rinc_PC_PARTS + 1 : 0); i++) { /* (and pc's parts, after: sys/pc/..., sys/pc.rio) */
     const char *e = i < rinc_bundleCount ? rinc_entryPath(i) : rinc_pcPath(i - rinc_bundleCount), *rest, *slash; char name[64]; size_t k, len = strnlen(e, 96);
     if (n && (len <= n || strncmp(e, rel, n) || e[n] != '/')) continue;
     rest = e + (n ? n + 1 : 0);
@@ -2830,7 +2837,7 @@ static void rinc_found(void *ud, const char *name, int nameLen, int kind, const 
       for (at = 1, i = 0; i < rinc_pcAt[k]; i++) at += rinc_pcText[i] == '\n';
       if (at <= line) break;
     }
-    if (k < 0) return;
+    if (k < 0) { k = rinc_PC_PARTS; at = 1; } /* (before the parts: pc.rio's opening words) */
     snprintf(where, sizeof where, "/%s", rinc_pcPath(k));
     line -= at - 1;
   } else if (file) /* (storage's, as an app names it; the bundle's and the built-in library's, at theirs) */

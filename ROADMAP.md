@@ -115,10 +115,17 @@ app is a Rio program.
     libraries it imports (as they are on this Rinc), and which Rinc it was made on, so another Rinc (a
     desktop's) can run or export it.
   - "Stick" means two things (the user, 2026-12-06): pc.sticks() (a controller's) and /stick (a USB
-    drive). Proposed: the drive renamed (/usb, "the USB drive" in Files and docs), as games' "stick" is
-    the established word; before 1.0, as a path apps use. To decide.
-  - pc.rio split in the repo too (the user, 2026-12-06): src/core/pc/<part>.rio, the same parts /sys/pc
-    serves, joined for pc_host.h; proposed, to decide.
+    drive). The drive renamed /thumb ("the thumb drive" in Files and docs: USB is other devices too, and
+    a thumb drive's the common case; the user, 2026-12-07), "stick" kept for controllers; before 1.0, as
+    a path apps use.
+  - Done (2026-12-07): pc.rio split in the repo too: src/core/pc/<part>.rio, the parts /sys/pc serves,
+    pc.rio its opening words and include lines that rinc -H (src/core/pcjoin.h) joins for pc_host.h, so
+    pc_SOURCE is one text as before; /sys/pc.rio is pc.rio's opening words.
+  - Places gone to shown centered (F12, Find, Ctrl+G, an error): the line in the middle of the view,
+    not at its edge, when it was off screen (the user, 2026-12-07).
+  - Back and forward between places gone to (the user, 2026-12-07): Alt+Left and Alt+Right, as browsers
+    and editors have them: a jump (F12, Find, Ctrl+G, Ctrl+Tab, an error, a file opened) kept in a
+    list, in this file or another, each where it was.
   - F12 for a name declared in the text before the line (a proc's local): rio_lookupAt's textAt doesn't
     find it from the line alone; pass Edit's proc text, or have the check keep locals' places.
   - Apps moved by a stick to a desktop Rinc and exported there: a Rinc runs apps made for itself or an

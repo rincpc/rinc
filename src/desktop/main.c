@@ -876,6 +876,7 @@ static int rinc_window(const char *title) {
 }
 #endif
 
+#include "../core/pcjoin.h"
 /* -H out.h module.rio: the C for a host of the module's host procs (rio_hostHeader, named for the file: pc.rio's
    pc_Blit, pc_blit_SIG), as src/core/pc_host.h is made from pc.rio */
 static int rinc_writeHeader(const char *out, const char *in) {
@@ -883,11 +884,11 @@ static int rinc_writeHeader(const char *out, const char *in) {
   static char src[64 << 10], text[256 << 10], prefix[64];
   static rio_Vm vm;
   const char *base = in + strlen(in);
-  FILE *f = fopen(in, "rb");
-  size_t len = 0, k = 0;
+  FILE *f;
+  long joined = rinc_joinIncludes(in, src, sizeof src); /* (with its include "x" lines' files: pc.rio's parts) */
+  size_t len = joined < 0 ? 0 : (size_t)joined, k = 0;
   uint32_t n;
-  if (f) { len = fread(src, 1, sizeof src, f); fclose(f); }
-  if (!f || len >= sizeof src) { fprintf(stderr, "rinc: can't read %s\n", in); return 2; }
+  if (joined < 0) { fprintf(stderr, "rinc: can't read %s (or a file it includes)\n", in); return 2; }
   while (base > in && base[-1] != '/' && base[-1] != '\\') base--;
   while (base[k] && base[k] != '.' && k < sizeof prefix - 1) prefix[k] = base[k], k++;
   rio_init(&vm, mem, sizeof mem, 0, 0);

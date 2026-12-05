@@ -1,0 +1,56 @@
+# ---------------------------------------------------------------- sound: 16 voices, 0 to 15
+
+# how sound reads its data; left out, 16-bit mono at 16000 frames a second
+Sound* :: struct
+  bits: Int       # 16 or 8 (signed), or 4 for IMA ADPCM (0: 16)
+  channels: Int   # 1 or 2 (0: 1)
+  rate: Float     # frames a second (0: 16000)
+end
+sound* :: host proc(v: Int, data: Blob, s: Sound) # play data on voice v, once, as s says
+soundWav* :: host proc(v: Int, data: Blob) -> Int   # a WAV file's sound, at its own rate: 1 if it could
+# a voice's settings, set one at a time: pc.soundSet(v, .volume, 0.5). Its rate (frames a second; on the
+# synth, a speed-up of the whole: 16000 none), volume (0 to 1) and pan (-1 to 1); and its synth's, kept
+# from one synth to the next and heard at once if it's playing (voice -1: synthMake's): synthRate,
+# samples made a second (8000 to 48000; 16000 to start); bend, every pitch moved (in semitones); attack
+# and release, seconds the volume takes to rise and to fall about 2/3 of the way to a note's (0.0062 to
+# start); and smooth, the saw, square and pulse smoothed where they jump (1) or not (0, to start)
+SoundSetting* :: enum
+  rate
+  volume
+  pan
+  synthRate
+  bend
+  attack
+  release
+  smooth
+end
+soundSet* :: host proc(v: Int, setting: SoundSetting, value: Float)
+soundLoop* :: host proc(v, start, stop: Int)        # from frame stop, back to start (stop 0: no loop)
+soundStop* :: host proc(v: Int)                     # (on the synth, fading out, as after its last note)
+soundPlaying* :: host proc(v: Int) -> Int
+# the synth: play notes on voice v, 4 bytes each: pitch (0 is C0, 65.4 Hz; a semitone a step), wave (0
+# triangle, tilted, saw, square, pulse, organ, noise, 7 phaser; 8 to 15 the app's, from synthWave),
+# volume (0 to 7) and effect (0 none, slide, vibrato, drop, fade in, fade out, fast arpeggio, 7 slow),
+# each speed 120ths of a second. The sound procs above work on it too: its loop's start and stop are
+# notes (and its own settings: soundSet's synthRate and on)
+synth* :: host proc(v: Int, notes: Blob, speed: Int)
+# the notes made instead, added to out, as 16-bit samples at voice -1's rate (16000 a second unless set),
+# to their end or out's: how many samples (speed 0: on from where the last one stopped, for more than out
+# holds)
+synthMake* :: host proc(out: Blob[..], notes: Blob, speed: Int) -> Int
+# wave w (8 to 15) for every voice: a cycle of 16-bit samples, read as it plays (so keep it in globals)
+synthWave* :: host proc(w: Int, cycle: Blob)
+# on from frame at (on the synth, note at), as it plays
+soundSeek* :: host proc(v, at: Int)
+audioLoad* :: host proc() -> [2]Int # mixing's share of its time, in percent: on average and at most, since last asked ({-1, -1}: not measured here; the board measures it)
+# a song, played by Rinc (docs/spec/sound.md#songs): rinc's song library's tables in room (patterns,
+# uses, placements, then its sounds' speeds and loops), its sounds' notes in notes, from use from, its
+# channels on voices v on; how: 1 just that use, 2 round again at its end, and from bit 8 on how many
+# voices it may take (0: 8). Its uses in tracks (a use's marks, bits 4 to 6), played side by side. One at a time
+songPlay* :: host proc(v: Int, room: Blob, notes: Blob, patterns: Int, uses: Int, from: Int, how: Int)
+songStop* :: host proc()
+songPause* :: host proc(on: Int)                     # 1 holds it where it is, 0 goes on
+songLevers* :: host proc(shift: Int, volume: Int, speed: Int) # semitones, eighths, percent (speed: from its next placements)
+songAt* :: host proc() -> [3]Int                     # the use playing, its time round, thousandths of its pattern played ({-1, 0, 0}: none)
+freeVoice* :: host proc() -> Int                     # the first voice not playing and not the song's (-1: none): a game's sounds there
+

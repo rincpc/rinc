@@ -26,8 +26,9 @@ lib/Pico-PIO-USB/  USB host over PIO, for keyboards on the Fruit Jam
 lib/fatfs/         FatFs, the SD card's filesystem (vendored)
 src/core/          shared by every platform: the screen, palette, font and console, host procs
                    (rinc.c, audio.c), bundles, the terminal REPL, and pc.rio (the host procs,
-                   written out in Rio) with pc_host.h, its C (rinc -H src/core/pc_host.h
-                   src/core/pc.rio, after changing pc.rio: its source, structs and sigs)
+                   written out in Rio: its parts in pc/, a section each, included) with
+                   pc_host.h, its C (rinc -H src/core/pc_host.h src/core/pc.rio, after changing
+                   a part: its source, joined, structs and sigs)
 src/rp2350/        the Fruit Jam: HDMI out (video.c), USB keyboards (keyboard.c) and controllers
                    (gamepad.c), sound (audio.c), the SD card (sd.c), the main loop
 src/desktop/       a window (SDL3, built in) or headless

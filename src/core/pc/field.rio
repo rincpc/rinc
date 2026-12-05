@@ -1,0 +1,152 @@
+# ---------------------------------------------------------------- a line of text, edited
+
+# a line of text being edited (a name, something to find): its text, in room of the app's own
+# (Field{text = room}, room a Blob[..n]), the cursor (0 to its length), the selection's other end
+# (anchor == cursor: none), and draw's scroll. key() edits it as a text box does in Windows: typing
+# (in place of what's selected), Backspace and Delete (with Ctrl, a word), left and right (with Ctrl, by
+# words; with Shift, selecting), Home and End, and Ctrl+A (all of it); draw() shows it
+Field* :: struct
+  text: Blob[..]
+  cursor: Int
+  anchor: Int
+  scroll: Int
+end
+Field.set* :: proc(s: String) # its text, all of it selected (typing takes its place)
+  self.text.clear()
+  for c in s
+    _ = self.text.push(c)
+  end
+  self.anchor = 0
+  self.cursor = self.text.len()
+  self.scroll = 0
+end
+Field.select* :: proc(from: Int, to: Int) # from to, the cursor at to
+  self.anchor = max(0, min(from, self.text.len()))
+  self.cursor = max(0, min(to, self.text.len()))
+end
+Field.selected* :: proc() -> Bool do return self.anchor != self.cursor
+Field.wordAt :: proc(i: Int) -> Bool # (a letter, digit or _)
+  c := self.text[i]
+  return (c >= 'a' and c <= 'z') or (c >= 'A' and c <= 'Z') or (c >= '0' and c <= '9') or c == '_'
+end
+Field.wordLeft :: proc(from: Int) -> Int # (the start of the word before from)
+  i := from
+  for i > 0 and not self.wordAt(i - 1)
+    i -= 1
+  end
+  for i > 0 and self.wordAt(i - 1)
+    i -= 1
+  end
+  return i
+end
+Field.wordRight :: proc(from: Int) -> Int # (the end of the word after from, as Windows': past what's after it too)
+  i := from
+  n := self.text.len()
+  for i < n and self.wordAt(i)
+    i += 1
+  end
+  for i < n and not self.wordAt(i)
+    i += 1
+  end
+  return i
+end
+Field.cut :: proc(a: Int, b: Int) # (a to b taken out, the cursor there)
+  n := self.text.len()
+  for i in b..<n
+    self.text[a + i - b] = self.text[i]
+  end
+  for _ in a..<b
+    _ = self.text.pop()
+  end
+  self.cursor = a
+  self.anchor = a
+end
+Field.cutSelected :: proc()
+  if self.anchor != self.cursor
+    self.cut(min(self.anchor, self.cursor), max(self.anchor, self.cursor))
+  end
+end
+Field.moveTo :: proc(i: Int, shift: Bool)
+  self.cursor = i
+  if not shift
+    self.anchor = i
+  end
+end
+Field.key* :: proc(c: Int) -> Bool # a key, as key() gives it: true if it was the field's
+  k := c & ~MODS
+  shift := c & SHIFT != 0
+  ctrl := c & CTRL != 0
+  lo := min(self.anchor, self.cursor)
+  hi := max(self.anchor, self.cursor)
+  if c >= 32 and c < 127 # (typed, in place of what's selected: ASCII's, for now, as its font is)
+    self.cutSelected()
+    if self.text.push(c) # (room for it: then moved up to the cursor)
+      i := self.text.len() - 1
+      for i > self.cursor
+        self.text[i] = self.text[i - 1]
+        i -= 1
+      end
+      self.text[self.cursor] = c
+      self.cursor += 1
+      self.anchor = self.cursor
+    end
+  case k == BACKSPACE # Backspace, Ctrl+Backspace
+    if lo != hi
+      self.cutSelected()
+    case ctrl
+      self.cut(self.wordLeft(self.cursor), self.cursor)
+    case self.cursor > 0
+      self.cut(self.cursor - 1, self.cursor)
+    end
+  case k == DELETE # Delete, Ctrl+Delete
+    if lo != hi
+      self.cutSelected()
+    case ctrl
+      self.cut(self.cursor, self.wordRight(self.cursor))
+    case self.cursor < self.text.len()
+      self.cut(self.cursor, self.cursor + 1)
+    end
+  case k == LEFT # left: by a word with Ctrl; with nothing held, out of a selection to its start
+    if ctrl
+      self.moveTo(self.wordLeft(self.cursor), shift)
+    case lo != hi and not shift
+      self.moveTo(lo, false)
+    else
+      self.moveTo(max(self.cursor - 1, 0), shift)
+    end
+  case k == RIGHT
+    if ctrl
+      self.moveTo(self.wordRight(self.cursor), shift)
+    case lo != hi and not shift
+      self.moveTo(hi, false)
+    else
+      self.moveTo(min(self.cursor + 1, self.text.len()), shift)
+    end
+  case k == HOME
+    self.moveTo(0, shift)
+  case k == END
+    self.moveTo(self.text.len(), shift)
+  case c & ~SHIFT == 'a' | CTRL # Ctrl+A
+    self.select(0, self.text.len())
+  else
+    return false
+  end
+  return true
+end
+Field.draw* :: proc(at: [2]Int, chars: Int, color: Int, selectColor: Int, cursorColor: Int) # chars across, scrolled to show the cursor
+  if self.cursor < self.scroll
+    self.scroll = self.cursor
+  end
+  if self.cursor > self.scroll + chars - 1
+    self.scroll = self.cursor - chars + 1
+  end
+  self.scroll = max(0, min(self.scroll, self.text.len()))
+  upTo := min(self.text.len(), self.scroll + chars)
+  lo := max(min(self.anchor, self.cursor), self.scroll)
+  hi := min(max(self.anchor, self.cursor), upTo)
+  if hi > lo
+    rect(at + {(lo - self.scroll) * 6 - 1, -1}, {(hi - lo) * 6 + 1, 9}, selectColor)
+  end
+  print(self.text[self.scroll..<upTo].asString(), at, color)
+  rect(at + {(self.cursor - self.scroll) * 6 - 1, -1}, {1, 9}, cursorColor)
+end
