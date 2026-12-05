@@ -137,6 +137,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_moduleSource_SIG "sB>i"
 #define pc_checkRio_SIG "sssb>i"
 #define pc_completeRio_SIG "sB>i"
+#define pc_lookupRio_SIG "sB>i"
 #define pc_sound_SIG "ib" pc_Sound_LAYOUT
 #define pc_soundWav_SIG "ib>i"
 #define pc_soundSet_SIG "iEnum{rate,volume,pan,synthRate,bend,attack,release,smooth}f"
@@ -222,6 +223,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(moduleSource, pc_moduleSource_SIG) \
   X(checkRio, pc_checkRio_SIG) \
   X(completeRio, pc_completeRio_SIG) \
+  X(lookupRio, pc_lookupRio_SIG) \
   X(sound, pc_sound_SIG) \
   X(soundWav, pc_soundWav_SIG) \
   X(soundSet, pc_soundSet_SIG) \
@@ -272,7 +274,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x12799404u /* (rio_hashText of the source) */
+#define pc_HASH 0xd48adf0bu /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -602,6 +604,10 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "# Rio's, v a variable, c a constant, t a type, p a proc, m a method, f a field, M a module, e an enum's\n" \
   "# value), a tab, its type or signature. How long\n" \
   "completeRio* :: host proc(line: String, out: Blob[..]) -> Int\n" \
+  "# and where the name ending text (as completeRio's line) is declared, from the same check: its line (from\n" \
+  "# 1) in the file added to path (empty: the main file checked), so an editor can go to it; pc's own are in\n" \
+  "# /sys/pc's parts. Or -1 - at: declared in text itself, at that place. 0: not found\n" \
+  "lookupRio* :: host proc(text: String, path: Blob[..]) -> Int\n" \
   "\n" \
   "# ---------------------------------------------------------------- sound: 16 voices, 0 to 15\n" \
   "\n" \

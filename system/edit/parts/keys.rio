@@ -153,6 +153,13 @@ key :: proc(k: Int)
     ok := save()
   case base == 'e' | pc.CTRL or base == pc.F1 + 4 # Ctrl+E (or F5): save, then run its app (not Ctrl+R: the system key with R, so near it, starts an app afresh, its stash dropped: the editor's unsaved work)
     run()
+  case base == pc.F1 + 11 # F12: where the name at the cursor is declared
+    if declaredOther() and modified() and confirm != base
+      say("Unsaved changes: F12 again drops them", warnColor)
+      confirm = base
+    case not goDeclared()
+      say("Not found: where that's declared", softColor)
+    end
   case base == 'o' | pc.CTRL # Ctrl+O
     if modified() and confirm != 'o' | pc.CTRL
       say("Unsaved changes: Ctrl+O again drops them", warnColor)
@@ -329,8 +336,9 @@ update* :: proc()
       naming = false
       startPrompt(NAMING)
     end
-    if mode == NONE
+    if mode == NONE or revealing # (or found, as Find's typed: shown before its prompt's closed)
       reveal()
+      revealing = false
     end
     c = -1
     if not toFiles # (gone to Files: the rest typed is its)

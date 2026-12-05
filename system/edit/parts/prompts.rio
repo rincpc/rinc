@@ -9,6 +9,8 @@ GO_TO :: 4
 mode := NONE
 input: Blob[..33]
 query: Blob[..48]
+findFrom := 0 # (where the find started: as it's typed, what's found is from there)
+revealing := false # (something found: the view to move to it)
 inputField := pc.Field{text = input} # (each edited as a text box is)
 queryField := pc.Field{text = query}
 confirm := 0     # an action asked for again after a warning: it goes ahead
@@ -21,7 +23,7 @@ lower :: proc(c: Int) -> Int
 end
 
 # every command, for the system's list (Sys+P, or Ctrl+Shift+P here): each the key it is, as typed
-COMMANDS :: 26
+COMMANDS :: 27
 NUMBERS_COMMAND :: pc.COMMAND # (one of its own, with no key: line numbers, shown or not)
 commands := [COMMANDS]pc.Command{
   {label = "Open a file", keys = "^O", key = 'o' | pc.CTRL},
@@ -31,6 +33,7 @@ commands := [COMMANDS]pc.Command{
   {label = "Save", keys = "^S", key = 's' | pc.CTRL},
   {label = "Save as", keys = "^Shift+S", key = 's' | pc.CTRL | pc.SHIFT},
   {label = "Run its app", keys = "^E, F5", key = 'e' | pc.CTRL},
+  {label = "Go to its declaration", keys = "F12", key = pc.F1 + 11},
   {label = "New file", keys = "^N", key = 'n' | pc.CTRL},
   {label = "Find", keys = "^F", key = 'f' | pc.CTRL},
   {label = "Go to line", keys = "^G", key = 'g' | pc.CTRL},
@@ -60,6 +63,7 @@ startPrompt :: proc(m: Int)
   inputField.set("")
   if m == FIND # (what was found last, or what's selected: all of it selected, so typing replaces it)
     queryField.select(0, query.len())
+    findFrom = selStart()
   end
 end
 
@@ -73,14 +77,14 @@ toggleNumbers :: proc()
   saved := pc.fileWrite("save:numbers", v)
 end
 
-# Ctrl+F's text, found after the selection (or from the start, after the end), and selected
-findNext :: proc()
+# Ctrl+F's text, found at or after start (or from the start, after the end), selected and shown
+findAt :: proc(start: Int)
   f := query.len()
   if f == 0
     return
   end
   for pass in 0..<2
-    from := selEnd()
+    from := start
     if pass == 1
       from = 0
     end
@@ -94,11 +98,17 @@ findNext :: proc()
         cursor = p + f
         wantCol = -1
         merging = 0
+        revealing = true # (shown: by the key's handling, after)
         return
       end
     end
   end
   say("Not found", softColor)
+end
+
+# Enter: the next one, after what's selected
+findNext :: proc()
+  findAt(selEnd())
 end
 
 # what the prompt does with Enter
@@ -155,8 +165,15 @@ promptKey :: proc(k: Int)
     promptDone()
     return
   end
-  if mode == FIND
-    _ = queryField.key(k)
+  if mode == FIND # (found as it's typed: from where the find started, shown)
+    if queryField.key(k)
+      if query.len() == 0
+        anchor = findFrom
+        cursor = findFrom
+      else
+        findAt(findFrom)
+      end
+    end
   else
     _ = inputField.key(k)
   end

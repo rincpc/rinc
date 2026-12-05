@@ -326,6 +326,10 @@ checkRio* :: host proc(main: String, path: String, code: String, room: Blob) -> 
 # Rio's, v a variable, c a constant, t a type, p a proc, m a method, f a field, M a module, e an enum's
 # value), a tab, its type or signature. How long
 completeRio* :: host proc(line: String, out: Blob[..]) -> Int
+# and where the name ending text (as completeRio's line) is declared, from the same check: its line (from
+# 1) in the file added to path (empty: the main file checked), so an editor can go to it; pc's own are in
+# /sys/pc's parts. Or -1 - at: declared in text itself, at that place. 0: not found
+lookupRio* :: host proc(text: String, path: Blob[..]) -> Int
 
 # ---------------------------------------------------------------- sound: 16 voices, 0 to 15
 

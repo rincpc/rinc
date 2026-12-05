@@ -67,7 +67,12 @@ app is a Rio program.
   - pc.rio readable in Rinc, for reference: the firmware's own copy (pc_host.h's source) as a read-only
     file Edit and Help can open (say /sys/pc.rio), and Edit going to a pc proc's or type's declaration
     from its use. Help's docs alone aren't enough to find out what's there.
-  - Edit's completion of a struct's fields inside its literal's braces, from nothing typed: every field
+  - Done (2026-12-06): Edit's completion from what's expected (Rio's rio_complete): a struct's fields in
+    its literal (T{, and { where the type is known: name: T = {, x = {, a call's argument, a field's
+    value), the ones not named yet; .value where an enum is expected (pc.soundSet(v, .); a name's type
+    from what it's set to (s := pc.sticks(), s.), compiled or in the text. Tested in Rio
+    (tests/complete.c), in Edit (tests/editor.py) and on the board. Before:
+    Edit's completion of a struct's fields inside its literal's braces, from nothing typed: every field
     it has, so the options show (pc.RectOpts' outline, ui.Next's plain, font, flex).
   - Code snippets for where you are: Paint showing the code that blits the picked sprite (its sheet's
     Blob, its place and size), as Music shows a song's; Maps a map's layer; the snippet app taking them.
@@ -105,6 +110,17 @@ app is a Rio program.
   - Libraries of one's own (the user, 2026-12-06): today only by Files copying into /lib (Edit won't
     save there). Make a library as a project (mylib+, its file mylib.rio) and install it into /lib, as an
     app is installed from its project; Edit and the check find it there as any library.
+  - Export an app or project to the stick (the user, 2026-12-06): from Files and Edit, everything it needs
+    in one folder on the stick, its name made unique by a number (racer, racer2, ...): its files, the
+    libraries it imports (as they are on this Rinc), and which Rinc it was made on, so another Rinc (a
+    desktop's) can run or export it.
+  - "Stick" means two things (the user, 2026-12-06): pc.sticks() (a controller's) and /stick (a USB
+    drive). Proposed: the drive renamed (/usb, "the USB drive" in Files and docs), as games' "stick" is
+    the established word; before 1.0, as a path apps use. To decide.
+  - pc.rio split in the repo too (the user, 2026-12-06): src/core/pc/<part>.rio, the same parts /sys/pc
+    serves, joined for pc_host.h; proposed, to decide.
+  - F12 for a name declared in the text before the line (a proc's local): rio_lookupAt's textAt doesn't
+    find it from the line alone; pass Edit's proc text, or have the check keep locals' places.
   - Apps moved by a stick to a desktop Rinc and exported there: a Rinc runs apps made for itself or an
     older one (the point of freezing pc and Rio's 1.0), so the desktop's should be the same version or
     newer; an export could say which it needs, and a Rinc that's too old say so.

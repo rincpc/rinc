@@ -127,6 +127,55 @@ for name in ('notes.md', 'code.rio'):
   typing(CTRL_SPACE + '\\n' + SAVE)
 check(get('projects/place/notes.md') == 'pc.\n', 'a .md file: no Rio completion: %r' % get('projects/place/notes.md'))
 check(get('projects/place/code.rio') != 'pc.\n', 'a .rio file: completed: %r' % get('projects/place/code.rio'))
+# Find (Ctrl+F) finds as it's typed: shown and selected before Enter (scrolled to line80, far below; line08
+# is on the first screen), and Esc leaves it selected, so Z replaces it; Enter finds the next one
+def findShot(keys):
+  out = os.path.join(data, 'find.ppm')
+  subprocess.run([rinc, '-data', data, '-app', 'edit', '-frames', '90', '-type', keys, '-o', out], capture_output=True, timeout=60)
+  return open(out, 'rb').read()
+put('projects/place/place.rio', ''.join('line%d\n' % i for i in range(100)))
+put('settings/active', 'place+')
+put('save/edit/last', '/projects/place/place.rio 0 0 0 0')
+w = 320 * 3
+far, near = findShot('\\x06line80'), findShot('\\x06line08')
+check(far[-240 * w + 12 * w:-240 * w + 200 * w] != near[-240 * w + 12 * w:-240 * w + 200 * w], 'find as typed: scrolled to what it found')
+put('save/edit/last', '/projects/place/place.rio 0 0 0 0')
+typing('\\x06line80\\eZ' + SAVE)
+check('\nline79\nZ\nline81\n' in get('projects/place/place.rio'), 'find as typed, then Esc: selected: %r' % get('projects/place/place.rio')[-60:])
+put('projects/place/place.rio', 'ab\nab\nab\n')
+put('save/edit/last', '/projects/place/place.rio 0 0 0 0')
+typing('\\x06ab\\n\\eZ' + SAVE)
+check(get('projects/place/place.rio') == 'ab\nZ\nab\n', 'Enter: the next one: %r' % get('projects/place/place.rio'))
+# F12: where the name at the cursor is declared: pc's in its /sys/pc part (read only), at the line (its
+# place kept as the last: the part's text there starts with the declaration); one in this file, there
+F12 = '\\x1b[24~'
+put('projects/cpl/cpl.rio', 's := pc.sticks()\n')
+put('settings/active', 'cpl+')
+put('save/edit/last', '/projects/cpl/cpl.rio 9 0 9 0') # (in "sticks")
+typing(F12)
+last = get('save/edit/last').split(' ')
+peek = os.path.join(data, 'peek.rio')
+with open(peek, 'w', newline='\n') as f:
+  f.write('b: Blob[..20000]\n_ = pc.fileRead("/sys/pc/input.rio", b)\nlog(b.asString()[%s..<%s + 8])\n' % (last[1], last[1]))
+part = subprocess.run([rinc, '-data', data, peek, '-frames', '1'], capture_output=True, text=True, timeout=60).stdout if last[0] == '/sys/pc/input.rio' else ''
+check(last[0] == '/sys/pc/input.rio' and 'sticks*' in part, 'F12: pc.sticks in its part: %r %r' % (last, part))
+put('projects/cpl/cpl.rio', 'far :: 3\nlog(far)\n')
+put('save/edit/last', '/projects/cpl/cpl.rio 14 0 14 0') # (in log(far)'s far)
+typing(F12)
+check(get('save/edit/last').startswith('/projects/cpl/cpl.rio 0 '), 'F12: in this file: %r' % get('save/edit/last'))
+# the hint names the keys as they are (Run: Ctrl+E, since Ctrl+R was too near Sys+R)
+hints = open(os.path.join(system, 'edit', 'parts', 'files.rio'), encoding='utf-8').read()
+check('^E runs' in hints and '^R runs' not in hints, 'the hint: ^E runs')
+# completed from what's expected: a name's type from what it's set to (pc.sticks()'s), an enum's .value
+# where one's taken (soundSet's setting), a struct's fields in its literal; the first offered, taken
+for text, want in (('s := pc.sticks()\ns.', 's := pc.sticks()\ns.left'), ('pc.soundSet(0, .', 'pc.soundSet(0, .rate'),
+                   ('s := pc.Sticks{', 's := pc.Sticks{left'),
+                   ('pc.blit(\n  i,\n  {0, 0},\n  {from = {0, 0}, ', 'pc.blit(\n  i,\n  {0, 0},\n  {from = {0, 0}, size')): # (a call over lines: blit's Blit)
+  put('projects/cpl/cpl.rio', text) # (an app's main file, active: what the check compiles, so s is known)
+  put('settings/active', 'cpl+')
+  put('save/edit/last', '/projects/cpl/cpl.rio %d 0 %d 0' % (len(text), len(text)))
+  typing(CTRL_SPACE + '\\n' + SAVE)
+  check(get('projects/cpl/cpl.rio') == want, 'completed as expected: %r' % get('projects/cpl/cpl.rio'))
 # undo kept on the card (rinc's undolog, the stash's "undo"): typed and saved in one run, undone (and
 # saved) in the next, redone in the one after; an edit left unsaved (a draft) undone after coming back;
 # a paste bigger than a step (2000 bytes: in pieces, one group) undone at once, in the next run

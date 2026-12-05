@@ -274,7 +274,7 @@ load :: proc(p: String) -> Bool
       savedAt = u.at
     end
     if not readOnly()
-      sayName("", ": ^S saves, ^R runs", softColor)
+      sayName("", ": ^S saves, ^E runs", softColor)
     case appOf(here()).len() > 0
       sayName("", ": read only (saving makes its project)", softColor)
     else

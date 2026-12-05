@@ -2813,6 +2813,50 @@ static void rinc_hostCompleterio(rio_Vm *v, rio_Val *a) {
   a[0].i = (int32_t)o.n;
 }
 
+/* lookupRio(text, path) -> line: where the name ending text is declared (rio_lookupAt), its file as an
+   app names it (pc's: its /sys/pc part, the line in that) */
+typedef struct { rio_Vm *v; rio_Val *path; int32_t line; } rinc_Found;
+#ifndef rio_NO_COMPILER
+static void rinc_found(void *ud, const char *name, int nameLen, int kind, const char *detail, int detailLen, const char *file, int line, int textAt) {
+  rinc_Found *f = (rinc_Found *)ud; char where[112] = ""; int n;
+  (void)name; (void)nameLen; (void)kind; (void)detail; (void)detailLen;
+  if (f->line) return; /* (the first: the one in scope) */
+  if (textAt >= 0) { f->line = -1 - textAt; return; }
+  if (line <= 0) return;
+  if (file && !strcmp(file, "pc.rio")) { /* (pc.rio: its part, and the line in that) */
+    int k = rinc_pcParts() - 1, at = 1; uint32_t i;
+    if (k < 0) return;
+    for (i = 0; k >= 0; k--) {
+      for (at = 1, i = 0; i < rinc_pcAt[k]; i++) at += rinc_pcText[i] == '\n';
+      if (at <= line) break;
+    }
+    if (k < 0) return;
+    snprintf(where, sizeof where, "/%s", rinc_pcPath(k));
+    line -= at - 1;
+  } else if (file) /* (storage's, as an app names it; the bundle's and the built-in library's, at theirs) */
+    snprintf(where, sizeof where, "%s%s", file[0] == '/' ? "" : !strncmp(file, "lib/", 4) || !strncmp(file, "apps/", 5) ? "/" : "/lib/", file);
+  n = (int)strlen(where);
+  if (n) rinc_addOut(f->v, f->path, where, n);
+  f->line = line;
+}
+#endif
+static void rinc_hostLookuprio(rio_Vm *v, rio_Val *a) {
+  const char *text = (const char *)rio_sliceBytes(v, a);
+  rinc_Found f;
+  f.v = v; f.path = a + 2; f.line = 0;
+  if (v == &rinc_nest) { a[0].i = 0; return; }
+#ifndef rio_NO_COMPILER
+  { /* (as completeRio: the check's tables, if the room's as the check left it) */
+    const uint8_t *c = (const uint8_t *)rinc_nest.compiler;
+    int ok = rinc_cplOn && c >= rinc_checkRoom && c < rinc_checkRoom + rinc_checkSize && rinc_roomHash(rinc_checkRoom, rinc_checkSize) == rinc_checkHash;
+    if (ok && text) rio_lookupAt(&rinc_nest, text, a[1].u, rinc_found, &f);
+  }
+#else
+  (void)text;
+#endif
+  a[0].i = f.line;
+}
+
 /* where an app's error is: the file it included or imported, if it was in one (else 0: the app's own) */
 const char *rinc_errorPart(rio_Vm *vm) { return rio_errorInfo(vm).file; }
 /* where the last app to stop with an error stopped, until an editor takes it (pc.appError): its file
@@ -3249,7 +3293,7 @@ int rinc_hostProcs(rio_Vm *vm) {
          rio_addFfi(vm, "pc.rioStart", pc_rioStart_SIG, rinc_hostRioStart) ||
          rio_addFfi(vm, "pc.rioEval", pc_rioEval_SIG, rinc_hostRioEval) || rio_addFfi(vm, "pc.rioFrame", pc_rioFrame_SIG, rinc_hostRioFrame) ||
          rio_addFfi(vm, "pc.rioType", pc_rioType_SIG, rinc_hostRioType) || rio_addFfi(vm, "pc.rioError", pc_rioError_SIG, rinc_hostRioError) ||
-         rio_addFfi(vm, "pc.rioLog", pc_rioLog_SIG, rinc_hostRioLog) || rio_addFfi(vm, "pc.rioIndent", pc_rioIndent_SIG, rinc_hostRioIndent) || rio_addFfi(vm, "pc.checkRio", pc_checkRio_SIG, rinc_hostCheckrio) || rio_addFfi(vm, "pc.completeRio", pc_completeRio_SIG, rinc_hostCompleterio) ||
+         rio_addFfi(vm, "pc.rioLog", pc_rioLog_SIG, rinc_hostRioLog) || rio_addFfi(vm, "pc.rioIndent", pc_rioIndent_SIG, rinc_hostRioIndent) || rio_addFfi(vm, "pc.checkRio", pc_checkRio_SIG, rinc_hostCheckrio) || rio_addFfi(vm, "pc.completeRio", pc_completeRio_SIG, rinc_hostCompleterio) || rio_addFfi(vm, "pc.lookupRio", pc_lookupRio_SIG, rinc_hostLookuprio) ||
          rinc_pcSource(vm);
 }
 
