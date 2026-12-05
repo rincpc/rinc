@@ -2,9 +2,8 @@
 
 # ---------------------------------------------------------------- its file: read and written a piece at a time
 
-# "rinc map 4", then its sheets, then each layer, as rinc/docs/spec/maps.md says. Maps of before read
-# too, and write as one of now: "rinc map 3" (tiles numbered across their sheet's rows, its across on its
-# sheet's line: made {column, row} as they're read) and "rinc map 2" (each layer its own sheet)
+# "rinc map 4", then its sheets, then each layer, as rinc/docs/spec/maps.md says (the formats before it
+# aren't read)
 hexDigits := "0123456789abcdef"
 hexOf: Blob[256]           # each byte's hex digit's value; 16 for -, 255 for the rest (a row's cells, read)
 for c in 0..<256
@@ -28,19 +27,6 @@ digit :: proc(c: Int) -> Int
   end
   return -1
 end
-# a tile numbered as maps of before numbered it (across its sheet's rows, a sprites across; 3 hex digits,
-# --- for none), packed as {column, row}
-oldTile :: proc(t: Int, a: Int) -> Int
-  if t < 0 or t >= 4095
-    return NO_TILE
-  end
-  w := a
-  if w < 1
-    w = 16 # (no word of its width: PICO-8's, 16 across, as Maps took it)
-  end
-  return packed({t % w, t / w})
-end
-acrossRead: [64]Int # (maps of before: each sheet's across, as read, to make its tiles {column, row})
 startsWith :: proc(t: String, s: String) -> Bool do return t.len() >= s.len() and t[0..<s.len()] == s
 # the k-th number in s (from 0), a minus before it or not: 0 if there's none
 numberIn :: proc(s: String, k: Int) -> Int

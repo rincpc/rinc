@@ -21,7 +21,7 @@
 #
 # Keys: Tab and Shift+Tab, or Up and Down (the d-pad's), go from widget to widget, in the order of the calls;
 # Left and Right change a value; Enter (A) presses; Esc (B) is the app's, ui.back(). "&Save": Alt+S presses it
-# (its letter underlined while Alt's held; "Salt && Pepper": && shows an &); with no field focused, the
+# (its letter in a square beside it while Alt's held, as each widget's; "Salt && Pepper": && shows an &); with no field focused, the
 # letter alone does, as in a Windows dialog. Names in a list (a choice's, the
 # pages', an ask's answers) are apart by | ("&Options|&Fruit", each with its letter; || is an | in one). A click focuses and presses. "Delete##2": shown as "Delete", the
 # rest telling it from another "Delete". The keys the ui didn't use this frame: ui.key(), as pc.key().

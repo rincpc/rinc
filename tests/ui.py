@@ -311,7 +311,7 @@ r = subprocess.run([rinc, areaAtApp, '-frames', '41', '-type', W + B + 'x1b[C' +
 cases.append(("areas at the app's boxes: as given; Tab, an Alt letter and the arrows as an area's", None, ['4 120 80 2 2'], [l for l in (r.stdout + r.stderr).replace('\r', '').split('\n') if l.strip()]))
 tipsApp = os.path.join(work, 'tips.rio') # (key tips: while Alt's held, a badge with each widget's letter at its corner, an area at the app's box too; ui.tip, the app's own, where it says)
 with open(tipsApp, 'w', newline='\n') as f:
-  f.write('import ui\nn := 0\ndraw* :: proc()\n  pc.cls(1)\n  ui.begin()\n  _ = ui.number("&Number", &n, 0, 9)\n  _ = ui.areaAt("&Chart", pc.Rect.of({120, 100}, {80, 60}))\n  ui.done()\n  if ui.tipsShown() do ui.tip("Pencil P", {40, 180})\nend\n')
+  f.write('import ui\nn := 0\ndraw* :: proc()\n  pc.cls(1)\n  ui.begin()\n  _ = ui.number("&Number", &n, 0, 9)\n  _ = ui.number("Count &x", &n, 0, 9)\n  _ = ui.areaAt("&Chart", pc.Rect.of({120, 100}, {80, 60}))\n  ui.done()\n  if ui.tipsShown() do ui.tip("Pencil P", {40, 180})\nend\n')
 tipShots = {}
 for name, more in (('alt', ['-alt', '10']), ('none', [])):
   shot = os.path.join(work, 'tips%s.ppm' % name)
@@ -321,6 +321,8 @@ def px(name, x, y): return tipShots[name][(y * 320 + x) * 3:(y * 320 + x) * 3 + 
 def badge(x, y): return 'badge' if any(px('alt', x + dx, y + dy) != px('none', x + dx, y + dy) for dx in range(6) for dy in range(8)) else 'none'
 cases.append(("key tips while Alt's held: on a labeled widget, an area at the app's box, and the app's own (ui.tip)", None, ['badge', 'badge', 'badge'],
   [badge(6, 14), badge(120, 100), badge(40, 180)]))
+cases.append(("key tips while Alt's held: the label's letter in the badge only, not underlined in it (Count &x: its x, far from the badge)", None, ['none'],
+  ['none' if all(px('alt', x, y) == px('none', x, y) for x in range(30, 90) for y in range(22, 60)) else 'changed']))
 focusApp = os.path.join(work, 'focusat.rio') # (focusOn: a widget by its label, to start at; focusId and focusAt: one kept and put back; keys from the first frame for it)
 with open(focusApp, 'w', newline='\n') as f:
   f.write('import ui\na := 0\nb := 0\nc := 0\nframe := 0\nkept := 0\nui.focusOn("&Beta")\ndraw* :: proc()\n  frame += 1\n  if frame == 10 do ui.focusAt(kept)\n  ui.begin()\n  _ = ui.number("&Alpha", &a, 0, 9)\n  _ = ui.number("&Beta", &b, 0, 9)\n  _ = ui.number("&Gamma", &c, 0, 9)\n  ui.done()\n  if frame == 3\n    kept = ui.focusId()\n    ui.focusOn("&Gamma")\n  end\n  if frame == 20 do log(a, b, c)\nend\n')

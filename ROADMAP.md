@@ -74,6 +74,44 @@ app is a Rio program.
     (tests/complete.c), in Edit (tests/editor.py) and on the board. Before:
     Edit's completion of a struct's fields inside its literal's braces, from nothing typed: every field
     it has, so the options show (pc.RectOpts' outline, ui.Next's plain, font, flex).
+  - Compiling in less room, for every app (the user, 2026-12-10; no extra RAM, nor a slower compile or
+    run): instructions are 8 bytes while compiling, about 5 once packed at the end (the frames procs
+    share are laid out only then, and short forms' slots count from them). Investigate: each proc's code
+    kept in a compact form as it ends (variable length), expanded only as the end packs it; or the
+    finished procs' code out to the card and read back to pack (if needed). Done so far: the procs the
+    measuring check finds nothing calls aren't compiled at all (their bodies passed over: no code,
+    constants or strings), about 4 KB for Maps.
+  - Apps listed or not in Home (the user, 2026-12-10): an app only other apps call (a tile picker, say)
+    left out of Home's list, its main file's first line saying so; still run from Edit, the console, or
+    Files (opening an app's folder or main file runs it).
+  - Alt's key tips (the user, 2026-12-10): tips that overlap moved apart, by themselves, or an offset an app
+    gives; and while Alt's squares show, the underlined letters perhaps not needed (they're how the keys
+    are found without Alt, so kept when it isn't held).
+  - The ui library smaller, for every app that uses it (the user, 2026-12-11): about 1,600 instructions
+    in an app (Paint's: begin 292, done 210, hints 162, meet 134, fontUse 107, named 77, areaMove 68,
+    fitted 51, areaKey 48). Its key and focus engine (keys carried a frame when focus may move, typed and
+    held arrows, Alt and plain letters, the pointer) the most; the & in a label is named's 77 (a letter
+    given, as an argument, instead: a little less, and labels no longer parsed). Measure each change by
+    what Paint and Maps save, keeping what they do.
+  - Done (2026-12-11): Maps on the ui library, layout A, on the board too (compiled there, its procs
+    packed as they end: Rio, plans/packed-procs.md); its undo and redo one step's code (applyStep), its
+    parts merged in pairs (31 files a compile), 1,468 bytes free running. The compile hint keeps whether
+    a program's procs needed packing ("rh2"), so it doesn't fail a first try each time it's compiled.
+  - Maps on the ui library (2026-12-09, layout A of studio/plans/maps-design): tools at the left (Put,
+    Erase, Fill, Pick, Select: Space, a click and A use the one picked), the map, and a panel of the
+    layers, the sheet and the kit, each an area (Tab, Alt and its letter, a click); Ctrl+Enter the map
+    full screen or the sheet big; - and + zoom out and in; Ctrl+E the layer's sheet in Paint; the bytes a
+    game needs as "1024 B". Its buffers shared where they never overlap (a fill's seeds and the clip's
+    read-back; the calls' arguments; the start's answer). Waits on the board's compile room to ship.
+  - Completion's context from the top-level statement the cursor's in (the user, 2026-12-08): the check
+    keeps the top levels before it compiled, so completion gets the text from that statement's start
+    (a proc's whole body so far, its locals and their types too; F12 for a local as well), not just the
+    lines back to an open bracket. Cost: the text per keypress grows with a long proc; cap it (8 KB).
+  - /sys/pc.rio as the repo's file (the user, 2026-12-08): its include lines too, not only its opening
+    words. pc_host.h keeps pc.rio's own text beside pc_SOURCE (in flash, read only: no RAM), served as
+    /sys/pc.rio, so a Rinc shows the files as they are.
+  - Fuller docs on the Rinc (the user, 2026-12-08): every pc proc's and library's documentation, with
+    examples, reachable from Help and from F12/hover in Edit; Help linking into /sys/pc and /lib.
   - Code snippets for where you are: Paint showing the code that blits the picked sprite (its sheet's
     Blob, its place and size), as Music shows a song's; Maps a map's layer; the snippet app taking them.
   - Colour tables (below), with the pixel under it: a sprite's colours mapped through a table that also

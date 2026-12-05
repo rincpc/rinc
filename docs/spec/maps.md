@@ -47,10 +47,7 @@ thing ---- at 200 0 span 2 4 name exit
 - A name, a layer's or a thing's: 1 to 15 bytes of letters, digits, `_`, `-` and `.`. No spaces, so a
   line reads only one way. Two things can share a name (`find` finds the first).
 
-Maps of before read too, and are written as `rinc map 4`: `rinc map 3` (each sprite a number, three hex
-digits, counted across its sheet's rows, with `across` on the sheet's line: made `{column, row}` as
-they're read), and `rinc map 2`, of before sheets were listed and things (each layer with its own
-`tiles` path and size, and `across`: a sheet each). A `rinc map 1` isn't read.
+Only `rinc map 4` is read: the formats before it (`rinc map 3`, `2` and `1`) aren't, since 2026-12-09.
 
 ## tilemap: the library's maps
 

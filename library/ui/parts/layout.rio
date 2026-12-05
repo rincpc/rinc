@@ -126,7 +126,6 @@ end
 # (&& is an & shown, not a letter: "Salt && Pepper")
 shown: Blob[..64]
 letter := 0
-letterAt := 0     # (where in shown it is, to underline it)
 named :: proc(label: String) -> Int
   shown.clear()
   letter = 0
@@ -157,7 +156,6 @@ named :: proc(label: String) -> Int
     end
     if amp and letter == 0
       letter = ch
-      letterAt = shown.len()
       if letter >= 'A' and letter <= 'Z' do letter += 32
     end
     _ = shown.push(ch)
@@ -261,11 +259,9 @@ meet :: proc(label: String, box: [2]Int, size: [2]Int, presses: Bool, k: Int) ->
   end
   return id
 end
-# the label shown (its & letter underlined while Alt's held)
+# the label shown (its & letter: in the key tips' square while Alt's held, not underlined)
 say :: proc(pos: [2]Int, color: Int)
-  s := shown.asString()
-  ink(s, pos, color)
-  if altHeld and letter != 0 do pc.rect(pos + {xAt(s, letterAt), lineH - 1}, {charW(s, letterAt, charEnd(s, letterAt)), 1}, color)
+  ink(shown.asString(), pos, color)
 end
 
 # a value's place, beside its label: the label drawn, the value's top left given (and its width in placed)

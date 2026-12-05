@@ -238,7 +238,7 @@ static uint32_t rinc_makeBundle(const char *const *apps, int n, const char *home
       a->info[k] = 0;
     }
     rinc_setAppName(a->name);
-    if (rinc_start(&rinc_vm, rinc_appSpace, sizeof rinc_appSpace, rinc_put) || !(size = rinc_makeImage(apps[i], 0))) return 0;
+      if (rinc_start(&rinc_vm, rinc_appSpace, sizeof rinc_appSpace, rinc_put) || !(size = rinc_makeImage(apps[i], 0))) return 0;
     { /* (its image, and its source, for a bundle that carries those) */
       char *img = (char *)malloc(size), *src = (char *)malloc(len ? len : 1);
       if (!img || !src) { fprintf(stderr, "rinc: out of memory for the bundle\n"); return 0; }

@@ -1,4 +1,5 @@
-# tilemap (library/tilemap.rio): a map of before (rinc map 2) read, and written as one of now; one of now,
+# tilemap (library/tilemap.rio): a map of two layers on one sheet read, and written back; maps of before
+# (rinc map 2 and 3) not read (only rinc map 4: the user, 2026-12-09); one
 # with things, read and written back as it was; things looked up, found, changed, placed and taken out;
 # layers added, moved, named and taken out, their cells and things kept apart; a tiles layer reshaped
 # (its offset moved back), the things after it kept; sheets shared, tiles kept as {column, row}; what a
@@ -21,8 +22,9 @@ same :: proc(path: String, want: String) -> Bool
   return n == text.len() and text.asString() == want
 end
 
-# a map of before: each layer a sheet of its own (the same path and size: one), named as it's numbered
-assert(m.load("/save/two.map"), "a map of before (rinc map 2), read")
+# two layers on one sheet
+assert(not m.load("/save/two2.map"), "a map of before (rinc map 2): not read")
+assert(m.load("/save/two.map"), "a map of two layers, read")
 assert(m.count == 2 and m.sheetCount == 1 and m.layers[1].size == {2, 1} and m.layers[1].at == {4, 16} and m.tile(0) == {8, 8}, "its layers and their sheet")
 assert(m.at(0, {1, 0}) == {1, 0} and m.at(0, {2, 0}) == none and m.at(1, {0, 0}) == {1, 0} and m.at(0, {5, 5}) == none, "its cells, {column, row} (past an edge: empty)")
 assert(m.filled(0, {1, 0}) and not m.filled(0, {2, 0}) and not m.filled(0, {5, 5}), "filled: a tile there, or not")
@@ -32,13 +34,12 @@ assert(m.load("/save/two3.map") and m.sheetPath(0) == "/save/t.png", "read back:
 assert(m.save("/save/maps/far/two4.map") and same("/save/maps/far/two4.map", "rinc map 4\nsheet 1 ../../t.png 8\nlayer 1 tiles1 tiles 1\nsize 3 2\noffset 0 0\n00000100----\n----01000000\nlayer 2 tiles2 tiles 1\nsize 2 1\noffset 4 16\n0100----\n"), "saved in another folder: up to the sheet")
 assert(m.load("/save/maps/far/two4.map") and m.sheetPath(0) == "/save/t.png", "and read back whole")
 
-# rinc map 3: tiles numbered across their sheet's rows (3 across: 4 is {1, 1}), made {column, row} as read
 assert(pc.fileWrite("/save/across3.map", "rinc map 3\nsheet 1 /save/t.png 8 across 3\nlayer 1 a tiles 1\nsize 3 1\noffset 0 0\n004005---\n") == 0, "")
-assert(m.load("/save/across3.map") and m.at(0, {0, 0}) == {1, 1} and m.at(0, {1, 0}) == {2, 1} and m.at(0, {2, 0}) == none, "a map 3's tiles, as {column, row}")
+assert(not m.load("/save/across3.map") and m.count == 2, "a map of before (rinc map 3): not read, the map as it was")
 
-# a map of before (rinc map 3), its things layer first (its things after the cells all the same, in the room)
-three := "rinc map 3\nsheet 1 /save/t.png 8 across 2\nsheet 2 /save/my sheets/b.png 8x16 across 1\nlayer 1 actors things 1\noffset 0 0\nthing 001 at 20 30 name player\nthing --- at -5 7 span 2 3\nthing 000 at 0 0 span 2 1 name door.1\nlayer 2 ground tiles 2\nsize 2 2\noffset -8 0\n000---\n---000\n"
-# (as written now, rinc map 4: its sheets' paths from the map's folder, read as whole ones before)
+# a map with its things layer first (its things after the cells all the same, in the room); its sheets'
+# paths whole, written from the map's folder
+three := "rinc map 4\nsheet 1 /save/t.png 8\nsheet 2 /save/my sheets/b.png 8x16\nlayer 1 actors things 1\noffset 0 0\nthing 0100 at 20 30 name player\nthing ---- at -5 7 span 2 3\nthing 0000 at 0 0 span 2 1 name door.1\nlayer 2 ground tiles 2\nsize 2 2\noffset -8 0\n0000----\n----0000\n"
 threeNow := "rinc map 4\nsheet 1 t.png 8\nsheet 2 my sheets/b.png 8x16\nlayer 1 actors things 1\noffset 0 0\nthing 0100 at 20 30 name player\nthing ---- at -5 7 span 2 3\nthing 0000 at 0 0 span 2 1 name door.1\nlayer 2 ground tiles 2\nsize 2 2\noffset -8 0\n0000----\n----0000\n"
 assert(pc.fileWrite("/save/three.map", three) == 0, "")
 assert(m.load("/save/three.map"), "a map with things, read")

@@ -81,19 +81,8 @@ Map.readAs :: proc(keep: Bool) -> Bool
   if not nextLine()
     return fails("no first line")
   end
-  version := 0
-  if lineText() == "rinc map 4"
-    version = 4
-  case lineText() == "rinc map 3"
-    version = 3
-  case lineText() == "rinc map 2"
-    version = 2
-  else
+  if lineText() != "rinc map 4"
     return fails("not a map (its first line isn't rinc map 4)")
-  end
-  cellChars := 4 # (a cell's characters in a row)
-  if version < 4
-    cellChars = 3
   end
   kind := -1      # the layer read last's (-1: none yet)
   w := 0
@@ -111,24 +100,13 @@ Map.readAs :: proc(keep: Bool) -> Bool
     if s.len() == 0
       continue
     end
-    if startsWith(s, "sheet ") and version >= 3
-      # sheet N path SIZE (rinc map 3: then across A; its path may have spaces: its size from its end)
-      a := s.len()
-      for a > 0 and s[a - 1] != ' '
-        a -= 1
-      end
-      e := s.len()
-      if version == 3
-        e = a - 8 # (" across " before it)
-        if e < 7 or s[e..<a] != " across "
-          return fails("a sheet's line without across")
-        end
-      end
-      z := e
+    if startsWith(s, "sheet ")
+      # sheet N path SIZE (its path may have spaces: its size from its end)
+      z := s.len()
       for z > 0 and s[z - 1] != ' '
         z -= 1
       end
-      sprite := sizeIn(s[z..<e])
+      sprite := sizeIn(s[z..<s.len()])
       p := wordStart(s, 1) + wordAt(s, wordStart(s, 1)).len() + 1 # (its path, after one space: none, for a map with no sheet yet)
       if numberIn(s, 0) != need.sheets + 1 or sprite.x == 0 or z - 1 < p
         return fails("a sheet's line, not as it should be")
@@ -137,9 +115,6 @@ Map.readAs :: proc(keep: Bool) -> Bool
       if keep
         if self.sheetFor(fromFile(s[p..<z - 1]), sprite) != self.sheetCount - 1
           return fails("a sheet listed twice")
-        end
-        if version == 3 and self.sheetCount <= 64
-          acrossRead[self.sheetCount - 1] = numberIn(s[a..<s.len()], 0)
         end
       end
     case startsWith(s, "layer ")
@@ -151,18 +126,14 @@ Map.readAs :: proc(keep: Bool) -> Bool
       h = 0
       rows = 0
       kind = TILES
-      if version >= 3
-        k := wordAt(s, wordStart(s, 3))
-        if k == "things"
-          kind = THINGS
-        case k != "tiles"
-          return fails("a layer neither tiles nor things")
-        end
-        if not nameOk(wordAt(s, wordStart(s, 2))) or numberIn(wordAt(s, wordStart(s, 4)), 0) < 1 or numberIn(wordAt(s, wordStart(s, 4)), 0) > need.sheets
-          return fails("a layer's line, not as it should be")
-        end
-      else
-        need.sheets += 1 # (each layer of before has a sheet of its own)
+      k := wordAt(s, wordStart(s, 3))
+      if k == "things"
+        kind = THINGS
+      case k != "tiles"
+        return fails("a layer neither tiles nor things")
+      end
+      if not nameOk(wordAt(s, wordStart(s, 2))) or numberIn(wordAt(s, wordStart(s, 4)), 0) < 1 or numberIn(wordAt(s, wordStart(s, 4)), 0) > need.sheets
+        return fails("a layer's line, not as it should be")
       end
       if keep
         if self.count >= self.layers.len()
@@ -176,12 +147,8 @@ Map.readAs :: proc(keep: Bool) -> Bool
         l.start = self.cells
         l.count = 0
         l.name.clear()
-        if version >= 3
-          fine := l.name.pushAll(wordAt(s, wordStart(s, 2)))
-          l.sheet = numberIn(wordAt(s, wordStart(s, 4)), 0) - 1
-        else
-          layerName(TILES, self.count + 1, l.name)
-        end
+        fine := l.name.pushAll(wordAt(s, wordStart(s, 2)))
+        l.sheet = numberIn(wordAt(s, wordStart(s, 4)), 0) - 1
         if kind == THINGS
           l.start = self.thingCount
         end
@@ -189,29 +156,6 @@ Map.readAs :: proc(keep: Bool) -> Bool
       end
     case kind < 0
       return fails("a line before its first layer")
-    case startsWith(s, "tiles ") and version == 2
-      a := s.len() # (its path, then its tiles' size, after the last space)
-      for a > 6 and s[a - 1] != ' '
-        a -= 1
-      end
-      if keep
-        sprite := sizeIn(s[a..<s.len()])
-        if sprite.x == 0
-          sprite = {8, 8}
-        end
-        sh := self.sheetFor(fromFile(s[6..<max(a - 1, 6)]), sprite)
-        self.layers[self.count - 1].sheet = sh
-        if sh >= 0 and sh < 64 and sh == self.sheetCount - 1
-          acrossRead[sh] = -1
-        end
-      end
-    case startsWith(s, "across ") and version == 2
-      if keep
-        sh := self.layers[self.count - 1].sheet
-        if sh >= 0 and sh < 64 and acrossRead[sh] < 0
-          acrossRead[sh] = numberIn(s, 0)
-        end
-      end
     case startsWith(s, "size ") and kind == TILES
       w = numberIn(s, 0)
       h = numberIn(s, 1)
@@ -234,10 +178,10 @@ Map.readAs :: proc(keep: Bool) -> Bool
       end
     case startsWith(s, "thing ") and kind == THINGS
       # thing CCRR at X Y [span W H] [name NAME]: words 0 to 4, then each that's there (CCRR: its sprite's
-      # column and row, 2 hex digits each, or ----; rinc map 3's, 3 digits across its sheet's rows)
+      # column and row, 2 hex digits each, or ----)
       t := Thing{sprite = {-1, -1}, span = {1, 1}}
       sp := wordAt(s, wordStart(s, 1))
-      if sp.len() != cellChars or wordAt(s, wordStart(s, 2)) != "at" or wordStart(s, 4) >= s.len()
+      if sp.len() != 4 or wordAt(s, wordStart(s, 2)) != "at" or wordStart(s, 4) >= s.len()
         return fails("a thing's line, not as it should be")
       end
       spOk := true
@@ -249,18 +193,7 @@ Map.readAs :: proc(keep: Bool) -> Bool
         v = v * 16 + max(0, digit(c))
       end
       if not none and spOk
-        if version == 4
-          t.sprite = unpacked(v % 256 * 256 + v / 256) # (CCRR: the column first)
-        case keep
-          sh := self.layers[self.count - 1].sheet
-          a := -1
-          if sh >= 0 and sh < 64
-            a = acrossRead[sh]
-          end
-          t.sprite = unpacked(oldTile(v, a))
-        else
-          t.sprite = {0, 0} # (as it's checked: some sprite)
-        end
+        t.sprite = unpacked(v % 256 * 256 + v / 256) # (CCRR: the column first)
       end
       t.at = {numberIn(wordAt(s, wordStart(s, 3)), 0), numberIn(wordAt(s, wordStart(s, 4)), 0)}
       k := 5
@@ -279,25 +212,25 @@ Map.readAs :: proc(keep: Bool) -> Bool
       if keep and not self.place(self.count - 1, t)
         return fails("more than the room has room for")
       end
-    case kind == TILES and h > 0 # (a row: four hex digits a cell, column then row, or ----; rinc map 3's, three across its sheet's rows, or ---)
-      if rows >= h or s.len() != w * cellChars
+    case kind == TILES and h > 0 # (a row: four hex digits a cell, column then row, or ----)
+      if rows >= h or s.len() != w * 4
         return fails("a row too short or long, or too many")
       end
       if not keep
         for k in 0..<w
           dashes := 0
           digits := 0
-          for j in 0..<cellChars
-            d := hexOf[s[k * cellChars + j]]
+          for j in 0..<4
+            d := hexOf[s[k * 4 + j]]
             dashes += (d == 16).toInt()
             digits += (d < 16).toInt()
           end
-          if dashes != cellChars and digits != cellChars
+          if dashes != 4 and digits != 4
             return fails("a row with a cell that isn't one")
           end
         end
       end
-      if keep and version == 4
+      if keep
         c := (self.layers[self.count - 1].start + rows * w) * 2
         for x in 0..<w # (---- : past 255 each way, so NO_TILE)
           q := x * 4
@@ -308,16 +241,6 @@ Map.readAs :: proc(keep: Bool) -> Bool
             v = col + row * 256
           end
           self.room.setInt(c + x * 2, 16, v)
-        end
-      case keep
-        c := (self.layers[self.count - 1].start + rows * w) * 2
-        sh := self.layers[self.count - 1].sheet
-        a := -1
-        if sh >= 0 and sh < 64
-          a = acrossRead[sh]
-        end
-        for x in 0..<w # (--- is 16 * 273: past 4095, so none)
-          self.room.setInt(c + x * 2, 16, oldTile(hexOf[s[x * 3]] * 256 + hexOf[s[x * 3 + 1]] * 16 + hexOf[s[x * 3 + 2]], a))
         end
       end
       rows += 1
