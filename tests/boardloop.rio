@@ -1,12 +1,17 @@
-# board speed (plans/board-speed.md): rinc -board -frames runs as the board would. Each update is a loop
-# the board's JIT compiles (about 7 ms there: a frame each), or, with -nojit, interprets (about 38 ms:
-# three frames each, so a third as many updates in a second)
+# board speed (plans/board-speed.md): rinc -board -frames runs as the board would. Each update runs a
+# loop in a native proc, which the board's JIT compiles (about 7 ms there: a frame each), or, with -nojit,
+# interprets (about 38 ms: three frames each, so a third as many updates in a second). Only native procs
+# are compiled: the same loop in update itself would be interpreted
 updates := 0
 told := false
-update* :: proc()
-  updates += 1
+spin :: native proc() -> Int
   a := 0
   for i in 0..<200000 do a = i
+  return a
+end
+update* :: proc()
+  updates += 1
+  _ = spin()
   if pc.appTime() >= 0.9 and not told
     told = true
     log("board loop: updates by 0.9 s:", updates)

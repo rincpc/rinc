@@ -87,12 +87,25 @@ app is a Rio program.
   - Alt's key tips (the user, 2026-12-10): tips that overlap moved apart, by themselves, or an offset an app
     gives; and while Alt's squares show, the underlined letters perhaps not needed (they're how the keys
     are found without Alt, so kept when it isn't held).
+  - Board speed's measures (apps/speed.rio, tools/boardspeed.py) with only native procs native: each
+    timed loop in a native proc for its JIT-on half (the loops in procs of their own are bytecode now).
+  - Pico-8-sized games on a Rinc (the user, 2026-12-12): a cart's logic (8,192 tokens at most) is well
+    within an app's room (Maps, Rinc's biggest, is about 16,000 instructions), and its 128x128 screen fits
+    centered at full resolution (half resolution's 160x120 is too short). A repo of games of that size
+    showing it: originals written for Rinc, or ports of carts whose licenses allow it (many carts are
+    CC BY-NC-SA; each one's terms checked first).
   - The ui library smaller, for every app that uses it (the user, 2026-12-11): about 1,600 instructions
     in an app (Paint's: begin 292, done 210, hints 162, meet 134, fontUse 107, named 77, areaMove 68,
     fitted 51, areaKey 48). Its key and focus engine (keys carried a frame when focus may move, typed and
     held arrows, Alt and plain letters, the pointer) the most; the & in a label is named's 77 (a letter
     given, as an argument, instead: a little less, and labels no longer parsed). Measure each change by
     what Paint and Maps save, keeping what they do.
+    Tried (2026-12-12), and not done: the hint line's texts as one constant picked by kind, in place of
+    its switch: one instruction more, and Maps (its compile at its room's edge) no longer fitting; top-level
+    code's slots named from a base after the constants (its globals in short forms' reach): code 1 KB
+    bigger, its short forms reaching the constants before. Of Paint's wide instructions, those naming a
+    slot out of a short form's reach are all top-level code's (1,753; Music's 1,954), the rest having no
+    short form (1,136) or operands too big (170).
   - Done (2026-12-11): Maps on the ui library, layout A, on the board too (compiled there, its procs
     packed as they end: Rio, plans/packed-procs.md); its undo and redo one step's code (applyStep), its
     parts merged in pairs (31 files a compile), 1,468 bytes free running. The compile hint keeps whether
@@ -271,8 +284,11 @@ app is a Rio program.
      pixels, a few percent more) is an option later, not a new call. For 3D later: the app
      (or a library) projects its points and draws screen triangles textured by their corners' image points
      (the same machinery as the transformed blit; affine, as early consoles').
-     Clipping: the UI library to use it, every box its contents cut to it (the user, 2026-12-04: a label
-     scrolling in from the right showed its text past its box's edge).
+     Done (2026-12-05): `pc.clip(r?) -> Rect`, the clip rect: every kind of drawing cut to it (not cls),
+     the one it replaced given back, reset each frame and each app (tests/drawclip.rio); a list's rows cut
+     to their boxes in the ui library (tests/ui.py). Not yet: the rest of the ui library's boxes (a
+     dialog's question, a label scrolling in), and its clips inside an app's own (nested: the two
+     intersected), each a little more code, Maps' compile having little room to spare.
      Clipping (the user, 2026-11-24): a clip rect (every span cut to it: nearly free; scrolled panes, the
      UI library, split screens); then convex clips (any transformed rect, triangle or convex polygon: one
      span a row, so each span's cut cheaply); and any shape at all through a mask in the app's memory

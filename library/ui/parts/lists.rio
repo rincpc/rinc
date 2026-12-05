@@ -187,7 +187,9 @@ item* :: proc(s: String, indent?: Int, marked?: Bool, color?: Int)
     pc.rect({listAt.x + 1, y}, {listWidth - 5, lineH}, c(.pick, style.pick))
   end
   if listRow == listPick and not listFocused do pc.rect({listAt.x + 1, y}, {2, lineH}, c(.accent, style.accent)) # (not focused: a mark at its left)
+  was := pc.clip(lastBox) # (its words cut at its box: a long name)
   ink(s, {listAt.x + 6 + indent, y}, ink_)
+  _ = pc.clip(was)
   listRow += 1
 end
 # the last list's row at a point (-1: none, there or below its last), as it's scrolled

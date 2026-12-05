@@ -13,6 +13,13 @@ typedef char pc_Shape_size[sizeof(pc_Shape) == 8 ? 1 : -1]; /* (Rio's size) */
 #define pc_Shape_LAYOUT "{outline:Int,radius:Int}"
 
 typedef struct {
+  int32_t pos[2];
+  int32_t size[2];
+} pc_Rect;
+typedef char pc_Rect_size[sizeof(pc_Rect) == 16 ? 1 : -1]; /* (Rio's size) */
+#define pc_Rect_LAYOUT "{pos:[2]Int,size:[2]Int}"
+
+typedef struct {
   rio_View pixels;
   int32_t size[2];
   int32_t depth;
@@ -118,6 +125,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_path_SIG "[ff]si" pc_Shape_LAYOUT
 #define pc_transform_SIG "ffffffi>ffffff"
 #define pc_rgb_SIG "i>i"
+#define pc_clip_SIG pc_Rect_LAYOUT ">" pc_Rect_LAYOUT
 #define pc_blit_SIG pc_Image_LAYOUT "ii" pc_Blit_LAYOUT
 #define pc_print_SIG "siii" pc_Text_LAYOUT
 #define pc_textSize_SIG "s" pc_Text_LAYOUT ">ii"
@@ -204,6 +212,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(path, pc_path_SIG) \
   X(transform, pc_transform_SIG) \
   X(rgb, pc_rgb_SIG) \
+  X(clip, pc_clip_SIG) \
   X(blit, pc_blit_SIG) \
   X(print, pc_print_SIG) \
   X(textSize, pc_textSize_SIG) \
@@ -274,7 +283,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x9abb5821u /* (rio_hashText of the source) */
+#define pc_HASH 0x57ce210fu /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -287,7 +296,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "\n" \
   "# ---------------------------------------------------------------- the screen: 320x240, palette indexes\n" \
   "\n" \
-  "cls* :: host proc(c: Int)                           # fill the screen with color c\n" \
+  "cls* :: host proc(c: Int)                           # fill the screen with color c (all of it: the clip doesn't hold it)\n" \
   "# the screen's size, for this app: full (320x240), half (160x120) or quarter (80x60), each pixel shown 2 or\n" \
   "# 4 times as big (text too, and the pointer's place in these pixels); every app starts full\n" \
   "Screen* :: enum\n" \
@@ -408,6 +417,11 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "  at := min(a, b)\n" \
   "  return Rect{pos = at, size = max(a, b) - at + 1}\n" \
   "end\n" \
+  "# drawing only inside r from now on (and the screen): pset, the shapes, lines, blits, print and text, a\n" \
+  "# map's tiles; not cls. Nothing given (or a size of 0): the whole screen again. The clip before, back, to\n" \
+  "# put back after: saved := pc.clip(box), drawn, then pc.clip(saved). The whole screen again at each frame's\n" \
+  "# start (and each app's)\n" \
+  "clip* :: host proc(r?: Rect) -> Rect\n" \
   "# a picture: its pixels, a byte each, row by row (0: see-through), size.x to a row, and its size\n" \
   "Image* :: struct\n" \
   "  pixels: Blob\n" \

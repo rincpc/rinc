@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------- the screen: 320x240, palette indexes
 
-cls* :: host proc(c: Int)                           # fill the screen with color c
+cls* :: host proc(c: Int)                           # fill the screen with color c (all of it: the clip doesn't hold it)
 # the screen's size, for this app: full (320x240), half (160x120) or quarter (80x60), each pixel shown 2 or
 # 4 times as big (text too, and the pointer's place in these pixels); every app starts full
 Screen* :: enum
@@ -121,6 +121,11 @@ Rect.between* :: static proc(a, b: [2]Int) -> Rect   # from two corners, either 
   at := min(a, b)
   return Rect{pos = at, size = max(a, b) - at + 1}
 end
+# drawing only inside r from now on (and the screen): pset, the shapes, lines, blits, print and text, a
+# map's tiles; not cls. Nothing given (or a size of 0): the whole screen again. The clip before, back, to
+# put back after: saved := pc.clip(box), drawn, then pc.clip(saved). The whole screen again at each frame's
+# start (and each app's)
+clip* :: host proc(r?: Rect) -> Rect
 # a picture: its pixels, a byte each, row by row (0: see-through), size.x to a row, and its size
 Image* :: struct
   pixels: Blob

@@ -214,6 +214,19 @@ w, h, px = screen(shot)
 back = px(w - 1, 3)
 past = sum(1 for y in range(0, 30) for x in range(w - 6, w) if px(x, y) != back)
 cases.append(("the focus highlight: nothing of it past the widget's edge", None, ['0 past it'], ['%d past it' % past]))
+strips = [] # (a list's row too long for it: its words cut at the row's box, pc.clip; past it, as with a short one)
+for word in ['a', 'w' * 60]:
+  longRow = os.path.join(work, 'longrow.rio')
+  with open(longRow, 'w', newline='\n') as f:
+    f.write('import ui\npick := 0\ndraw* :: proc()\n  pc.cls(1)\n  ui.begin()\n  r := ui.list("Files", &pick, 2, 2)\n'
+      '  for i in r.x..<r.y do ui.item("' + word + '")\n  edge := ui.last().corner().x\n  ui.done()\n  log("edge", edge)\nend\n')
+  shot = os.path.join(work, 'longrow.ppm')
+  out = subprocess.run([rinc, longRow, '-frames', '3', '-o', shot], capture_output=True, text=True, timeout=60).stdout
+  w, h, px = screen(shot)
+  edge = int(out.split('edge')[-1].split()[0])
+  strips.append([px(x, y) for y in range(h) for x in range(edge, w)])
+past = sum(1 for p, q in zip(strips[0], strips[1]) if p != q)
+cases.append(("a list's row too long: its words cut at its box", None, ['0 past it'], ['%d past it' % past]))
 escMenu = os.path.join(work, 'escmenu.rio') # (Esc closing a menu: its own, not the app's too)
 with open(escMenu, 'w', newline='\n') as f:
   f.write('import ui\nup := false\nframe := 0\ndraw* :: proc()\n  frame += 1\n  ui.begin()\n  if ui.button("&Menu") do up = true\n  if up and ui.menu("Things", "&One|&Two") != -1 do up = false\n  ui.done()\n  if ui.back() do log("back too")\n  if frame == 20 do log("menu up", up)\nend\n')

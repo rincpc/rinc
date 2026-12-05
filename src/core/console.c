@@ -98,12 +98,14 @@ void rinc_charRows(int c, int x, int y, int fg, int bg, int top, int rows) {
   if (c <= rinc_fontFirst || c > rinc_fontLast) c = rinc_fontFirst;
   g = c - rinc_fontFirst; cx = g % rinc_fontAcross * rinc_fontW; sh = 16 - (cx & 7) - rinc_fontW;
   row = rinc_fontRows + (uint32_t)(g / rinc_fontAcross * rinc_fontH + top) * rinc_fontStep + (uint32_t)(cx >> 3);
+  int x0 = 0, y0 = 0, x1 = rinc_appW, y1 = rinc_appH; /* (the screen's; an app's text, rows | rinc_CLIPPED: the clip's) */
+  if (rows & rinc_CLIPPED) rows &= ~rinc_CLIPPED, x0 = rinc_clipX0, y0 = rinc_clipY0, x1 = rinc_clipX1, y1 = rinc_clipY1;
   for (r = 0; r < rows; r++, row += rinc_fontStep) {
     int py = y + r, bits = top + r < rinc_fontH ? (row[0] << 8 | row[1]) >> sh : 0;
-    if (py < 0 || py >= rinc_appH) continue;
+    if (py < y0 || py >= y1) continue;
     for (k = 0; k < rinc_CW; k++) {
       int px = x + k;
-      if (px < 0 || px >= rinc_appW) continue;
+      if (px < x0 || px >= x1) continue;
       if (k < rinc_fontW && bits >> (rinc_fontW - 1 - k) & 1) rinc_screen[py][px] = (uint8_t)fg;
       else if (bg >= 0) rinc_screen[py][px] = (uint8_t)bg;
     }

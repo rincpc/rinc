@@ -331,7 +331,10 @@ extern const uint8_t rinc_fontSheet[]; /* Rinc's own font, a sheet's PNG (font.c
 extern const uint32_t rinc_fontSheetLen;
 int rinc_fontBit(int c, int x, int y); /* (pixel x, y of c's cell, compact, in it: 1, drawn) */
 int rinc_fontHeight(void), rinc_fontTopRows(void); /* (its glyphs' rows, and those above every ASCII one) */
-void rinc_charRows(int c, int x, int y, int fg, int bg, int top, int rows); /* (rows of c's cell from row top) */
+void rinc_charRows(int c, int x, int y, int fg, int bg, int top, int rows); /* (rows of c's cell from row top; | rinc_CLIPPED: in pc.clip's) */
+#define rinc_CLIPPED 0x10000
+extern int rinc_clipX0, rinc_clipY0, rinc_clipX1, rinc_clipY1; /* (pc.clip: where an app draws) */
+void rinc_clipReset(void);
 extern uint8_t rinc_textFg, rinc_textBg;
 void rinc_char(int c, int x, int y, int fg, int bg); /* bg < 0: transparent */
 void rinc_consolePut(const char *s, int n);

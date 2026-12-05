@@ -1,0 +1,87 @@
+# pc.clip (the clipboard's test is clip.rio): drawing only inside a box (and the screen). Each kind of
+# drawing, clipped to 40,30 60x50: none of it outside, some of it inside; the clip before given back; none
+# (a size of 0) the whole screen again; cls not clipped; text clipped
+fails := 0
+check :: proc(ok: Bool, what: String)
+  if not ok
+    log("FAIL:", what)
+    fails += 1
+  end
+end
+box := pc.Rect.of({40, 30}, {60, 50})
+# the screen's pixels of color c: inside the box, and outside it
+counts :: proc(c: Int) -> [2]Int
+  n := {0, 0}
+  for y in 0..<240
+    for x in 0..<320
+      if pc.pget({x, y}) == c
+        if box.has({x, y})
+          n.x += 1
+        else
+          n.y += 1
+        end
+      end
+    end
+  end
+  return n
+end
+pixels: Blob[..64]
+for i in 0..<64 do _ = pixels.push(9)
+dot := pc.Image{pixels = pixels[], size = {8, 8}}
+kinds := [8]String{"pset", "rect", "rect outline", "line", "ellipse", "triangle", "blit", "print"}
+for k in 0..<8
+  pc.cls(0)
+  was := pc.clip(box)
+  check(was.size == {320, 240}, "the clip before: the whole screen")
+  switch k
+  case 0
+    for y in 0..<240
+      for x in 0..<320 by 7 do pc.pset({x, y}, 9)
+    end
+  case 1
+    pc.rect({0, 0}, {320, 240}, 9)
+  case 2
+    pc.rect({50, 20}, {30, 100}, 9, {outline = true}) # (its sides cross the box, its ends past it)
+  case 3
+    pc.line({0, 0}, {319, 239}, 9)
+  case 4
+    pc.ellipse({10, 10}, {150, 120}, 9)
+  case 5
+    pc.triangle({0, 0}, {300, 40}, {60, 230}, 9)
+  case 6
+    for x in 0..<320 by 8 do pc.blit(dot, {x, 50})
+  case 7
+    pc.print("Hello, a line of text longer than its box", {10, 40}, 9)
+  end
+  n := counts(9)
+  check(n.x > 0 and n.y == 0, kinds[k])
+  _ = pc.clip()
+end
+pc.cls(0)
+_ = pc.clip(box)
+inner := pc.clip(pc.Rect.of({50, 40}, {10, 10}))
+check(inner.pos == {40, 30} and inner.size == {60, 50}, "the clip before: the box, to put back")
+_ = pc.clip(inner)
+pc.cls(5)
+check(counts(5) == {60 * 50, 320 * 240 - 60 * 50}, "cls: the whole screen, not clipped")
+whole := pc.clip()
+check(whole.size == {60, 50}, "the box, given back as it's cleared")
+pc.rect({0, 0}, {320, 240}, 9)
+check(counts(9) == {60 * 50, 320 * 240 - 60 * 50}, "none: the whole screen again")
+_ = pc.clip(pc.Rect.of({300, 200}, {100, 100}))
+pc.cls(0)
+pc.rect({0, 0}, {320, 240}, 9)
+n := counts(9)
+check(n.x + n.y == 20 * 40, "a box past the screen's edge: the part on it")
+if fails == 0 do log("clip: all ok")
+# the next frame: the whole screen again, a clip not put back reaching no further
+frames := 0
+update* :: proc()
+  frames += 1
+  if frames == 1 do _ = pc.clip(box)
+  if frames == 2
+    was := pc.clip()
+    check(was.size == {320, 240}, "the next frame: the whole screen again")
+    if fails == 0 do log("clip: each frame ok")
+  end
+end

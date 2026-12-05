@@ -9,9 +9,14 @@
 
 _Alignas(4) uint8_t rinc_screen[rinc_H][rinc_W]; /* (aligned for DMA) */
 int rinc_zoom, rinc_appW = rinc_W, rinc_appH = rinc_H;
+/* where an app draws (pc.clip): [x0, x1) across, [y0, y1) down, inside its screen; the whole of it as each app
+   starts, and as its screen's size changes */
+int rinc_clipX0, rinc_clipY0, rinc_clipX1 = rinc_W, rinc_clipY1 = rinc_H;
+void rinc_clipReset(void) { rinc_clipX0 = rinc_clipY0 = 0; rinc_clipX1 = rinc_appW; rinc_clipY1 = rinc_appH; }
 void rinc_setZoom(int zoom) {
   if (zoom < 0 || zoom > 2) zoom = 0;
   rinc_zoom = zoom; rinc_appW = rinc_W >> zoom; rinc_appH = rinc_H >> zoom;
+  rinc_clipReset();
 }
 /* the app's image, rinc_appW by rinc_appH at the top left, made full size in place (a pixel each of the 2x2
    or 4x4 it's shown as: from the end back, so each is read before it's written over), or back (each
@@ -131,6 +136,21 @@ static void rinc_hostCls(rio_Vm *v, rio_Val *a) {
 /* screen(mode): the app's screen full (0), half (1: 160x120) or quarter (2: 80x60), each pixel shown 2 or
    4 times as big; screenSize() -> [2]Int: its size now */
 static void rinc_hostScreen(rio_Vm *v, rio_Val *a) { (void)v; rinc_setZoom(a[0].i); }
+/* clip(r?) -> Rect: drawing only inside r and the screen from now on (none, or a size of 0: all of the
+   screen); the clip before, back */
+static void rinc_hostClip(rio_Vm *v, rio_Val *a) {
+  pc_Rect r, was;
+  rio_getStruct(v, a + 2, &r, sizeof r); /* (after where its result goes: a[0], a[1]) */
+  was.pos[0] = rinc_clipX0; was.pos[1] = rinc_clipY0; was.size[0] = rinc_clipX1 - rinc_clipX0; was.size[1] = rinc_clipY1 - rinc_clipY0;
+  rinc_clipReset();
+  if (r.size[0] > 0 && r.size[1] > 0) { /* (inside the screen: an empty one, nothing drawn) */
+    if (r.pos[0] > rinc_clipX0) rinc_clipX0 = r.pos[0] < rinc_appW ? r.pos[0] : rinc_appW;
+    if (r.pos[1] > rinc_clipY0) rinc_clipY0 = r.pos[1] < rinc_appH ? r.pos[1] : rinc_appH;
+    if ((int64_t)r.pos[0] + r.size[0] < rinc_clipX1) rinc_clipX1 = r.pos[0] + r.size[0] > rinc_clipX0 ? r.pos[0] + r.size[0] : rinc_clipX0;
+    if ((int64_t)r.pos[1] + r.size[1] < rinc_clipY1) rinc_clipY1 = r.pos[1] + r.size[1] > rinc_clipY0 ? r.pos[1] + r.size[1] : rinc_clipY0;
+  }
+  rio_putStruct(v, a, &was, sizeof was);
+}
 static void rinc_hostScreenSize(rio_Vm *v, rio_Val *a) { (void)v; a[0].i = rinc_appW; a[1].i = rinc_appH; }
 int rinc_frameHeld;
 static int rinc_holdAsked;
@@ -147,7 +167,7 @@ static void rinc_hostPset(rio_Vm *v, rio_Val *a) {
   (void)v;
   if (rinc_tmOn) { float fx = (float)a[0].i, fy = (float)a[1].i; rinc_tmPoint(&fx, &fy); x = (uint32_t)(int32_t)floorf(fx + 0.5f); y = (uint32_t)(int32_t)floorf(fy + 0.5f); }
   rinc_charge(rinc_Cost_pset, 0);
-  if (x < (uint32_t)rinc_appW && y < (uint32_t)rinc_appH) rinc_screen[y][x] = (uint8_t)a[2].i;
+  if ((int32_t)x >= rinc_clipX0 && (int32_t)x < rinc_clipX1 && (int32_t)y >= rinc_clipY0 && (int32_t)y < rinc_clipY1) rinc_screen[y][x] = (uint8_t)a[2].i;
 }
 static void rinc_hostRgb(rio_Vm *v, rio_Val *a) {
   (void)v;
@@ -206,19 +226,19 @@ static void rinc_blitTm(const rinc_Pic *q, int plain, int sx, int sy, int w, int
     if (cy < lo) lo = cy;
     if (cy > hi) hi = cy;
   }
-  top = lo < 0 ? 0 : (int)ceilf(lo); bottom = hi >= (float)rinc_appH ? rinc_appH - 1 : (int)floorf(hi);
+  top = lo < (float)rinc_clipY0 ? rinc_clipY0 : (int)ceilf(lo); bottom = hi >= (float)rinc_clipY1 ? rinc_clipY1 - 1 : (int)floorf(hi);
   for (y = top; y <= bottom; y++) {
     /* untransformed, at screen x: u = (ia x + ic y + ie - bx) / kx across the part, v = (ib x + id y + iff - by) / ky down it */
     float u0 = (ic * (float)y + ie - bx) / (float)kx, du = ia / (float)kx, v0 = (id * (float)y + iff - by) / (float)ky, dv = ib / (float)ky;
-    float xa = 0, xb = (float)rinc_appW; /* (the screen's x where 0 <= u < w and 0 <= v < h) */
+    float xa = (float)rinc_clipX0, xb = (float)rinc_clipX1; /* (the clip's x where 0 <= u < w and 0 <= v < h) */
     int x, xe; int32_t fu, fv, fdu, fdv; uint8_t *out;
     if (du != 0) { float e0 = -u0 / du, e1 = ((float)w - u0) / du; if (e0 > e1) { float t = e0; e0 = e1; e1 = t; } if (e0 > xa) xa = e0; if (e1 < xb) xb = e1; }
     else if (u0 < 0 || u0 >= (float)w) continue;
     if (dv != 0) { float e0 = -v0 / dv, e1 = ((float)h - v0) / dv; if (e0 > e1) { float t = e0; e0 = e1; e1 = t; } if (e0 > xa) xa = e0; if (e1 < xb) xb = e1; }
     else if (v0 < 0 || v0 >= (float)h) continue;
     x = (int)ceilf(xa); xe = (int)ceilf(xb);
-    if (x < 0) x = 0;
-    if (xe > rinc_appW) xe = rinc_appW;
+    if (x < rinc_clipX0) x = rinc_clipX0;
+    if (xe > rinc_clipX1) xe = rinc_clipX1;
     if (x >= xe) continue;
     fu = (int32_t)((u0 + du * (float)x) * 65536.0f); fv = (int32_t)((v0 + dv * (float)x) * 65536.0f);
     fdu = (int32_t)(du * 65536.0f); fdv = (int32_t)(dv * 65536.0f);
@@ -260,16 +280,16 @@ static void rinc_hostBlit(rio_Vm *v, rio_Val *a) {
   if (h > ph - sy) h = ph - sy;
   if (rinc_tmOn) { rinc_TmPic t = {&q, sx, sy}; rinc_blitTm(&q, plain, sx, sy, w, h, x0, y0, kx, ky, flipX, flipY, rinc_tmPicAt, &t); return; } /* (transformed) */
   if (kx == 1 && ky == 1 && !flipX) { /* (the usual: a pixel for a pixel, a row at a time; a map's tiles are many) */
-    int i0 = x0 < 0 ? -x0 : 0, i1 = x0 + w > rinc_appW ? rinc_appW - x0 : w;
+    int i0 = x0 < rinc_clipX0 ? rinc_clipX0 - x0 : 0, i1 = x0 + w > rinc_clipX1 ? rinc_clipX1 - x0 : w;
 #ifdef rio_METER
-    { int r0 = y0 < 0 ? -y0 : 0, r1 = y0 + h > rinc_appH ? rinc_appH - y0 : h; /* (the pixels drawn, for board speed) */
+    { int r0 = y0 < rinc_clipY0 ? rinc_clipY0 - y0 : 0, r1 = y0 + h > rinc_clipY1 ? rinc_clipY1 - y0 : h; /* (the pixels drawn, for board speed) */
       rinc_charge(plain ? rinc_Cost_blit : rinc_Cost_blitPacked, i1 > i0 && r1 > r0 ? (uint32_t)((i1 - i0) * (r1 - r0)) : 0); }
 #endif
     for (j = 0; j < h; j++) {
       int y = y0 + j, ry = sy + (flipY ? h - 1 - j : j);
       const uint8_t *row = p + ry * pw + sx;
       uint8_t *out;
-      if (y < 0 || y >= rinc_appH) continue;
+      if (y < rinc_clipY0 || y >= rinc_clipY1) continue;
       out = rinc_screen[y];
       if (plain) {
         for (i = i0; i < i1; i++)
@@ -286,10 +306,10 @@ static void rinc_hostBlit(rio_Vm *v, rio_Val *a) {
   for (j = 0; j < h; j++) {
     int ry = sy + (flipY ? h - 1 - j : j); /* (mirrored: the rows from the bottom) */
     const uint8_t *row = p + ry * pw + sx;
-    int y = y0 + j * ky, ya = y < 0 ? 0 : y, yb = y + ky > rinc_appH ? rinc_appH : y + ky;
+    int y = y0 + j * ky, ya = y < rinc_clipY0 ? rinc_clipY0 : y, yb = y + ky > rinc_clipY1 ? rinc_clipY1 : y + ky;
     if (ya >= yb) continue;
     for (i = 0; i < w; i++) {
-      int x = x0 + i * kx, xa = x < 0 ? 0 : x, xb = x + kx > rinc_appW ? rinc_appW : x + kx, yy, ix = flipX ? w - 1 - i : i;
+      int x = x0 + i * kx, xa = x < rinc_clipX0 ? rinc_clipX0 : x, xb = x + kx > rinc_clipX1 ? rinc_clipX1 : x + kx, yy, ix = flipX ? w - 1 - i : i;
       uint8_t c = plain ? row[ix] : (uint8_t)rinc_picAt(&q, sx + ix, ry);
       if (!c || xa >= xb) continue;
       rinc_charge(rinc_Cost_blitBlocks, (uint32_t)((xb - xa) * (yb - ya))); /* (a block drawn: see-through ones cost little) */
@@ -340,9 +360,9 @@ static void rinc_hostTransformBy(rio_Vm *v, rio_Val *a) { /* (the one there time
 #define rinc_TPTS 64
 static float rinc_tpts[rinc_TPTS * 2];
 static void rinc_span(int y, int x0, int x1, uint8_t c) { /* (x0 to x1, both drawn) */
-  if (y < 0 || y >= rinc_appH) return;
-  if (x0 < 0) x0 = 0;
-  if (x1 >= rinc_appW) x1 = rinc_appW - 1;
+  if (y < rinc_clipY0 || y >= rinc_clipY1) return;
+  if (x0 < rinc_clipX0) x0 = rinc_clipX0;
+  if (x1 >= rinc_clipX1) x1 = rinc_clipX1 - 1;
   if (x0 > x1) return;
   memset(&rinc_screen[y][x0], c, (size_t)(x1 - x0 + 1));
   rinc_shapePx += (uint32_t)(x1 - x0 + 1); rinc_shapeRows++;
@@ -378,7 +398,7 @@ static int rinc_rowOf(int round, int x, int y0, int w, int h, int r, int y, int 
    and the one before's, so the edge has no gaps; the first and last rows whole). Each row's worked out
    once: the one before and this one kept as it goes on */
 static void rinc_roundShape(int round, int x, int y0, int w, int h, int r, int outline, uint8_t c) {
-  int y = y0 < 0 ? 0 : y0, end = y0 + h > rinc_appH ? rinc_appH : y0 + h, lo, hi, plo = 0, phi = 0, nlo = 0, nhi = 0, hasP, hasN, has;
+  int y = y0 < rinc_clipY0 ? rinc_clipY0 : y0, end = y0 + h > rinc_clipY1 ? rinc_clipY1 : y0 + h, lo, hi, plo = 0, phi = 0, nlo = 0, nhi = 0, hasP, hasN, has;
   if (!round) { if (r > w / 2) r = w / 2; if (r > h / 2) r = h / 2; }
   if (!outline) {
     for (; y < end; y++) if (rinc_rowOf(round, x, y0, w, h, r, y, &lo, &hi)) rinc_span(y, lo, hi, c);
@@ -422,10 +442,10 @@ static void rinc_hostRect(rio_Vm *v, rio_Val *a) {
   }
   if (!how.outline && how.radius <= 0) { /* (as ever: rows filled) */
     int x0 = a[0].i, y0 = a[1].i, x1 = x0 + a[2].i, y1 = y0 + a[3].i, y;
-    if (x0 < 0) x0 = 0;
-    if (y0 < 0) y0 = 0;
-    if (x1 > rinc_appW) x1 = rinc_appW;
-    if (y1 > rinc_appH) y1 = rinc_appH;
+    if (x0 < rinc_clipX0) x0 = rinc_clipX0;
+    if (y0 < rinc_clipY0) y0 = rinc_clipY0;
+    if (x1 > rinc_clipX1) x1 = rinc_clipX1;
+    if (y1 > rinc_clipY1) y1 = rinc_clipY1;
     rinc_charge(rinc_Cost_rect, x1 > x0 && y1 > y0 ? (uint32_t)((x1 - x0) * (y1 - y0)) : 0);
     rinc_charge(rinc_Cost_rectRows, x1 > x0 && y1 > y0 ? (uint32_t)(y1 - y0) : 0);
     for (y = y0; y < y1 && x0 < x1; y++) memset(&rinc_screen[y][x0], (uint8_t)a[4].i, (size_t)(x1 - x0));
@@ -454,19 +474,19 @@ static void rinc_hostEllipse(rio_Vm *v, rio_Val *a) {
 /* a line from x0, y0 to x1, y1 (both drawn): clipped to the screen first (Cohen-Sutherland, so a line far
    off it costs nothing), then a pixel a step (Bresenham) */
 static int rinc_outcode(int64_t x, int64_t y) {
-  return (x < 0) | (x >= rinc_appW) << 1 | (y < 0) << 2 | (y >= rinc_appH) << 3;
+  return (x < rinc_clipX0) | (x >= rinc_clipX1) << 1 | (y < rinc_clipY0) << 2 | (y >= rinc_clipY1) << 3;
 }
 static void rinc_line(int64_t x0, int64_t y0, int64_t x1, int64_t y1, uint8_t c) {
   int c0 = rinc_outcode(x0, y0), c1 = rinc_outcode(x1, y1), k;
-  int64_t W = rinc_appW - 1, H = rinc_appH - 1;
+  int64_t W = rinc_clipX1 - 1, H = rinc_clipY1 - 1, X0 = rinc_clipX0, Y0 = rinc_clipY0;
   int dx, dy, sx, sy, err, n = 0;
   for (k = 0; k < 8 && (c0 | c1); k++) {
     int out = c0 ? c0 : c1; int64_t x, y;
     if (c0 & c1) return;
     if (out & 8) { x = x0 + (x1 - x0) * (H - y0) / (y1 - y0); y = H; }
-    else if (out & 4) { x = x0 + (x1 - x0) * (0 - y0) / (y1 - y0); y = 0; }
+    else if (out & 4) { x = x0 + (x1 - x0) * (Y0 - y0) / (y1 - y0); y = Y0; }
     else if (out & 2) { y = y0 + (y1 - y0) * (W - x0) / (x1 - x0); x = W; }
-    else { y = y0 + (y1 - y0) * (0 - x0) / (x1 - x0); x = 0; }
+    else { y = y0 + (y1 - y0) * (X0 - x0) / (x1 - x0); x = X0; }
     if (out == c0) { x0 = x; y0 = y; c0 = rinc_outcode(x0, y0); } else { x1 = x; y1 = y; c1 = rinc_outcode(x1, y1); }
   }
   if (c0 | c1) return;
@@ -549,7 +569,7 @@ static void rinc_polyFill(const float *pt, int n, int tm, int corners, uint8_t c
   rinc_ptAt(pt, 0, tm, &px, &py);
   lo = hi = py;
   for (i = 1; i < n; i++) { rinc_ptAt(pt, i, tm, &px, &py); if (py < lo) lo = py; if (py > hi) hi = py; }
-  top = lo < 0 ? 0 : (int)ceilf(lo); bottom = hi >= (float)rinc_appH ? rinc_appH - 1 : (int)floorf(hi);
+  top = lo < (float)rinc_clipY0 ? rinc_clipY0 : (int)ceilf(lo); bottom = hi >= (float)rinc_clipY1 ? rinc_clipY1 - 1 : (int)floorf(hi);
   for (y = top; y <= bottom; y++) {
     int k = 0, j, w = 0;
     float x0, y0, x1, y1, yy = (float)y;
@@ -574,7 +594,7 @@ static void rinc_polyFill(const float *pt, int n, int tm, int corners, uint8_t c
     int64_t cx, cy;
     rinc_ptAt(pt, i, tm, &px, &py);
     cx = rinc_px(px); cy = rinc_px(py);
-    if (cy >= 0 && cy < rinc_appH && cx >= 0 && cx < rinc_appW) rinc_span((int)cy, (int)cx, (int)cx, c);
+    rinc_span((int)(cy < -1 ? -1 : cy > rinc_H ? rinc_H : cy), (int)(cx < -1 ? -1 : cx > rinc_W ? rinc_W : cx), (int)(cx < -1 ? -1 : cx > rinc_W ? rinc_W : cx), c); /* (rinc_span clips it) */
   }
 }
 /* the points kept (rinc_tpts, n of them), transformed, drawn as a polygon: filled, or its outline */
@@ -696,7 +716,7 @@ static void rinc_hostPath(rio_Vm *v, rio_Val *a) {
       if (qy > hi) hi = qy;
     }
   }
-  top = lo < 0 ? 0 : (int)ceilf(lo); bottom = hi >= (float)rinc_appH ? rinc_appH - 1 : (int)floorf(hi);
+  top = lo < (float)rinc_clipY0 ? rinc_clipY0 : (int)ceilf(lo); bottom = hi >= (float)rinc_clipY1 ? rinc_clipY1 - 1 : (int)floorf(hi);
   row.c = c;
   for (y = top; y <= bottom; y++) {
     int j, w = 0;
@@ -729,8 +749,8 @@ static void rinc_hostTriangle(rio_Vm *v, rio_Val *a) {
     return;
   }
   top = (int)ceilf(fminf(py[0], fminf(py[1], py[2]))); bottom = (int)floorf(fmaxf(py[0], fmaxf(py[1], py[2])));
-  if (top < 0) top = 0;
-  if (bottom >= rinc_appH) bottom = rinc_appH - 1;
+  if (top < rinc_clipY0) top = rinc_clipY0;
+  if (bottom >= rinc_clipY1) bottom = rinc_clipY1 - 1;
   float slope[3]; /* (each edge's x a row: worked out once) */
   for (i = 0; i < 3; i++) slope[i] = py[i] == py[(i + 1) % 3] ? 0 : (px[(i + 1) % 3] - px[i]) / (py[(i + 1) % 3] - py[i]);
   for (y = top; y <= bottom; y++) {
@@ -799,17 +819,17 @@ static void rinc_glyph(const rinc_Font *u, int c, int x, int y, int color) {
     rinc_blitTm(0, 0, 0, 0, rinc_CHAR_W, u->rows, x, y, 1, 1, 0, 0, rinc_tmGlyphAt, &t);
     return;
   }
-  if (!u->px) { rinc_charRows(c, x, y, color, -1, u->top, u->rows); return; }
+  if (!u->px) { rinc_charRows(c, x, y, color, -1, u->top, u->rows | rinc_CLIPPED); return; } /* (an app's text: clipped) */
   if (g < 0 || c > u->last) return;
   if (u->glyphs) { if (g >= u->nglyphs) return; left = u->glyphs[g * 2]; w = u->glyphs[g * 2 + 1]; }
   gx = g % u->across * u->cw + left; gy = g / u->across * u->ch;
   if (rinc_tmOn) { rinc_TmGlyph t = {u, c, gx, gy, color}; rinc_blitTm(0, 0, 0, 0, w, u->ch, x, y, 1, 1, 0, 0, rinc_tmGlyphAt, &t); return; }
   for (j = 0; j < u->ch; j++) {
     int sy = gy + j, py = y + j;
-    if (sy >= u->ph || py < 0 || py >= rinc_appH) continue;
+    if (sy >= u->ph || py < rinc_clipY0 || py >= rinc_clipY1) continue;
     for (i = 0; i < w; i++) {
       int sx = gx + i, px = x + i, p;
-      if (sx >= u->pw || px < 0 || px >= rinc_appW) continue;
+      if (sx >= u->pw || px < rinc_clipX0 || px >= rinc_clipX1) continue;
       if ((p = rinc_picAt(&u->pic, sx, sy)) != 0) rinc_screen[py][px] = (uint8_t)(u->colors ? p : color);
     }
   }
@@ -2546,6 +2566,7 @@ static int rinc_loader(void *ud, const char *path, int kind, rio_Source *out) {
 
 int rinc_start(rio_Vm *vm, void *mem, uint32_t memsize, void (*put)(const char *s, int n)) {
   rinc_put = put;
+  rinc_clipReset(); /* (each app draws on all of its screen, till it clips) */
   rinc_initPalette();
   rinc_themeLoad(); /* (each start: a change of theme shows in the next app) */
   if (rio_init(vm, mem, memsize, 0, 0)) return -1; /* no code buffer: the code goes in mem too */
@@ -3283,7 +3304,7 @@ static int rinc_pcSource(rio_Vm *vm) {
 #endif
 }
 int rinc_hostProcs(rio_Vm *vm) {
-  return rio_addFfi(vm, "pc.cls", pc_cls_SIG, rinc_hostCls) || rio_addFfi(vm, "pc.pset", pc_pset_SIG, rinc_hostPset) || rio_addFfi(vm, "pc.pget", pc_pget_SIG, rinc_hostPget) || rio_addFfi(vm, "pc.appsFor", pc_appsFor_SIG, rinc_hostAppsFor) || rio_addFfi(vm, "pc.showCommands", pc_showCommands_SIG, rinc_hostShowCommands) || rio_addFfi(vm, "pc.rgb", pc_rgb_SIG, rinc_hostRgb) ||
+  return rio_addFfi(vm, "pc.cls", pc_cls_SIG, rinc_hostCls) || rio_addFfi(vm, "pc.clip", pc_clip_SIG, rinc_hostClip) || rio_addFfi(vm, "pc.pset", pc_pset_SIG, rinc_hostPset) || rio_addFfi(vm, "pc.pget", pc_pget_SIG, rinc_hostPget) || rio_addFfi(vm, "pc.appsFor", pc_appsFor_SIG, rinc_hostAppsFor) || rio_addFfi(vm, "pc.showCommands", pc_showCommands_SIG, rinc_hostShowCommands) || rio_addFfi(vm, "pc.rgb", pc_rgb_SIG, rinc_hostRgb) ||
          rio_addFfi(vm, "pc.rect", pc_rect_SIG, rinc_hostRect) || rio_addFfi(vm, "pc.line", pc_line_SIG, rinc_hostLine) || rio_addFfi(vm, "pc.ellipse", pc_ellipse_SIG, rinc_hostEllipse) || rio_addFfi(vm, "pc.triangle", pc_triangle_SIG, rinc_hostTriangle) || rio_addFfi(vm, "pc.curve", pc_curve_SIG, rinc_hostCurve) || rio_addFfi(vm, "pc.polygon", pc_polygon_SIG, rinc_hostPolygon) || rio_addFfi(vm, "pc.path", pc_path_SIG, rinc_hostPath) || rio_addFfi(vm, "pc.transform", pc_transform_SIG, rinc_hostTransform) || rio_addFfi(vm, "pc.blit", pc_blit_SIG, rinc_hostBlit) || rio_addFfi(vm, "pc.print", pc_print_SIG, rinc_hostPrint) || rio_addFfi(vm, "pc.textSize", pc_textSize_SIG, rinc_hostTextSize) || rio_addFfi(vm, "pc.btn", pc_btn_SIG, rinc_hostBtn) || rio_addFfi(vm, "pc.btnp", pc_btnp_SIG, rinc_hostBtnp) || rio_addFfi(vm, "pc.screen", pc_screen_SIG, rinc_hostScreen) || rio_addFfi(vm, "pc.screenSize", pc_screenSize_SIG, rinc_hostScreenSize) || rio_addFfi(vm, "pc.holdFrame", pc_holdFrame_SIG, rinc_hostHoldFrame) || rinc_audioProcs(vm) || rio_addFfi(vm, "pc.appTime", pc_appTime_SIG, rinc_hostAppTime) || 
          rio_addFfi(vm, "pc.fromHex", pc_fromHex_SIG, rinc_hostFromhex) || rio_addFfi(vm, "pc.formatRio", pc_formatRio_SIG, rinc_hostFormatrio) || rio_addFfi(vm, "pc.moduleSource", pc_moduleSource_SIG, rinc_hostModulesource) || rio_addFfi(vm, "pc.sticks", pc_sticks_SIG, rinc_hostSticks) || rio_addFfi(vm, "pc.controllers", pc_controllers_SIG, rinc_hostControllers) ||
          rio_addFfi(vm, "pc.key", pc_key_SIG, rinc_hostKey) || rio_addFfi(vm, "pc.modsHeld", pc_modsHeld_SIG, rinc_hostModsHeld) || rio_addFfi(vm, "pc.keyHeld", pc_keyHeld_SIG, rinc_hostKeyHeld) || rio_addFfi(vm, "pc.launch", pc_launch_SIG, rinc_hostLaunch) ||
@@ -3383,7 +3404,12 @@ static int rinc_appStarts; /* (each app's start: the frame command's gaps aren't
 static int rinc_appGo(rio_Vm *vm, const char *name) {
   rinc_appStarts++;
   int fn;
-  if (rinc_native && rinc_native(vm) < 0) { rinc_appFail(name, ": can't set up native code"); return -1; }
+  if (rinc_native && rinc_native(vm) < 0) { /* (a native proc without room, say: Rio says so) */
+    char why[96]; /* (on the stack: said at once) */
+    snprintf(why, sizeof why, ": %s", rio_error(vm)[0] ? rio_error(vm) : "can't set up native code");
+    rinc_appFail(name, why);
+    return -1;
+  }
   rinc_appEpoch = rinc_clock(); /* (pc.appTime from 0) */
   if (rio_run(vm) || ((fn = rio_findProc(vm, "main")) >= 0 && rio_call(vm, fn))) {
     rinc_sayError(vm, name, 0); rinc_back();
@@ -3896,7 +3922,7 @@ int rinc_frame(rio_Vm *vm) {
     if (rinc_cmdOn) { rinc_cmdFrame(); if (rinc_shotWanted) rinc_shot(); return 0; } /* (Print Screen: the list too) */
     if (rinc_cmdSettle && !rinc_buttons && !rinc_pointerHeld) rinc_cmdSettle = 0;
   }
-  if (vm != &rinc_nest) rinc_tmReset(); /* (each frame's start: plain, so a transform not put back reaches no further) */
+  if (vm != &rinc_nest) rinc_tmReset(), rinc_clipReset(); /* (each frame's start: plain, the whole screen, so a transform or clip not put back reaches no further) */
   t0 = rinc_clock();
   if (u >= 0 && rio_call(vm, u)) return -1;
   t1 = rinc_clock();
