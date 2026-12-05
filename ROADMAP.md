@@ -123,8 +123,19 @@ app is a Rio program.
     floors, wavy rows, a tilted plane: each row its own start and steps, through the same path); packed
     sheets (1, 2, 4 bits) and colour tables through the interpolator too (lane 1's second result a
     table's index); scaled blits (not turned) through it as well.
-  - Drawing speed's pass (next): Maps' 3% from colour tables, Files drawing 2.2 ms where it was 1.8 (its
-    cause not found: not the clipped rows), the shapes demo shaded dropping frames.
+  - Done (2026-12-05): interpolator blits mirrored and through colour tables too (tests/boardblits.rio).
+  - Drawing speed's pass, first round, done (2026-12-05), measured on the board: a filled path walked a
+    band of 8 rows at a time (it was a walk a row, its arcs' points made again for each) and its arcs
+    stepped by a turn (no sin or cos a point): the shapes demo's ring 13.3 to 1.0 ms, its pie 5.2 to 0.5;
+    the demo shaded and turning 12.9 ms a frame (at most 29, 120 slow) to 4.2 (at most 7.6, none slow).
+    Text and plain blits clipped once a call, not a pixel or row at a time, the target read once: Files
+    2.11 to 1.79 ms, Maps 4.23 to 3.94, Paint 7.75 to 7.47, Music 7.94 to 7.73 (all now as fast as before
+    colour tables, or faster). Each change drew the same pixels as before (desktop renders compared; the
+    board's by tools/boardmatch.py); a band with more crossings than it keeps falls back a row at a time
+    (tests/shapes.py's comb). Next rounds: the desktop's board-speed model brought in line after the
+    passes on the board (the user, 2026-12-05: its prediction for the shapes demo was 0.9 ms, the board
+    4 to 13), then more of the hot paths (ellipses and polygons transformed, scaled blits through the
+    interpolator).
   - Rio's compiler redone in two passes, Friday 2026-12-11: Rio's ROADMAP. For Rinc: apps with more room,
     starting faster.
   - A landscape generator (the user, 2026-12-05): terrain from noise, plants and details drawn by rules
@@ -134,6 +145,11 @@ app is a Rio program.
     tilemaps (a layer's cells drawn in one call) or the ui library (laying out a row, measuring and
     fitting text) take code out of every app that uses them, and make them faster? Weighed against pc's
     host proc count (RINC_MAX_FFI) and keeping the libraries readable Rio.
+  - Comparisons, for game complexity (code size) and speed (the user, 2026-12-05): besides Pico-8,
+    CircuitPython and MicroPython on the RP2350, PicoGame's games (picogame.makerclass.cz), and Lua games
+    on the RP2350 if there are any; the same game, or games of the same kind, measured on each.
+  - A demo of the interpolator's effects (the user, 2026-12-05): Mode 7 floors and 3D-ish scenes, once a
+    transform a row is in; in the standard demos.
   - Pico-8-sized games on a Rinc (the user, 2026-12-05): a cart's logic (8,192 tokens at most) is well
     within an app's room (Maps, Rinc's biggest, is about 16,000 instructions), and its 128x128 screen fits
     centered at full resolution (half resolution's 160x120 is too short). A repo of games of that size

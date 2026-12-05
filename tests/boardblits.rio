@@ -1,5 +1,6 @@
 # transformed blits, a fixed scene, for tools/boardmatch.py: the board's (its interpolators, rows a power of
-# two wide) and the desktop's (C) to match: turned, scaled, part of a sheet, off the screen's edge, see-through
+# two wide) and the desktop's (C) to match: turned, scaled, part of a sheet, off the screen's edge, see-through,
+# mirrored each way, through a colour table; plain blits and text cut at the edges and a clip
 pixels: Blob[16384]
 for y in 0..<128
   for x in 0..<128
@@ -9,6 +10,10 @@ for y in 0..<128
   end
 end
 sheet := pc.Image{pixels = pixels[], size = {128, 128}}
+table: Blob[1024]
+for k in 0..<4
+  for u in 0..<256 do table[k * 256 + u] = (u + 3 * k + 1) % 16
+end
 odd := pc.Image{pixels = pixels[0..<120 * 100], size = {120, 100}} # (rows not a power of two: as before)
 draw* :: proc()
   pc.cls(5)
@@ -22,5 +27,22 @@ draw* :: proc()
   pc.blit(odd, {-20, 150})
   _ = pc.transform(pc.turnedAround(0.03, {300.0, 230.0}))
   pc.blit(sheet, {260, 190})
+  _ = pc.transform(pc.turnedAround(0.7, {100.0, 120.0}))
+  pc.blit(sheet, {80, 100}, {size = {40, 40}, scale = {-1, 1}})
+  pc.blit(sheet, {120, 100}, {size = {40, 40}, scale = {1, -1}})
+  pc.blit(sheet, {60, 60}, {from = {8, 8}, size = {30, 30}, scale = {-2, -2}})
+  pc.shade(table[], 1) # (colours 1 to 4 through it: each its own row, darker by its colour)
+  _ = pc.transform(pc.turnedAround(-0.4, {200.0, 150.0}))
+  pc.blit(sheet, {170, 120}, {size = {64, 48}})
+  pc.blit(sheet, {220, 140}, {size = {40, 40}, scale = {-1, -1}})
+  pc.shade()
   _ = pc.transform(pc.plain())
+  pc.blit(sheet, {-50, -60}, {size = {64, 64}}) # (plain blits and text, cut at the screen's edges and a clip)
+  pc.blit(sheet, {290, 215}, {size = {64, 64}})
+  pc.print("Text cut at the edges", {-9, 2}, 7)
+  pc.print("and at the bottom right", {200, 233}, 7)
+  _ = pc.clip(pc.Rect.of({100, 200}, {63, 9}))
+  pc.print("clipped words here", {95, 196}, 7)
+  pc.blit(sheet, {98, 195}, {size = {20, 20}})
+  _ = pc.clip()
 end
