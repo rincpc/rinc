@@ -166,6 +166,23 @@ app is a Rio program.
     through the interpolator), a sky that turns with the camera, a 3D scene of several models.
   - Gradients drawn fast, dithered as they're drawn (the user, 2026-12-05), after drawing speed's next
     rounds.
+  - Done (2026-12-05): the floor demo's ship banks the right way (the inner wing down; it was the
+    outer), and its shadow is one triangle, its outline from above (two sharing an edge darkened that
+    edge twice, through the table each time: the user saw it doubled down the middle).
+  - A random library, in Rio (decided 2026-12-05: no host proc needed; seeded from pc's clock, or a seed
+    given, so a game can replay): a small generator, whole numbers in a range, floats, a pick, a shuffle,
+    and distributions: normal, weighted choices (multinomial), and the like. The demos' generators
+    (floor's trees) use it.
+  - Tech demos that are nearly games, made with the studio apps (the user, 2026-12-05: made on the
+    desktop if that's quicker; the board shows they're good enough): impressive enough for attention,
+    each also a tutorial, on the board itself (offline: no internet needed), with its code and asset
+    files to look at. The tutorials not just about Rio, Rinc, the studio apps and the libraries, but
+    about writing kinds of games and game logic in general (useful outside Rinc too), with exercises for
+    changing things. (Cloudlamp's tutorial, long recommended, among them.)
+  - A visual novel library (the user, 2026-12-05): scenes, characters, lines, choices, saves.
+  - A full 3D library (the user, 2026-12-05), beyond ground: models, a camera anywhere, triangles sorted
+    and lit (textured, through the interpolator), as the floor demo's ship does by hand.
+  - Ports of bigger games, where their licenses allow (the user, 2026-12-05): later.
   - Pico-8-sized games on a Rinc (the user, 2026-12-05): a cart's logic (8,192 tokens at most) is well
     within an app's room (Maps, Rinc's biggest, is about 16,000 instructions), and its 128x128 screen fits
     centered at full resolution (half resolution's 160x120 is too short). A repo of games of that size

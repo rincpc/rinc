@@ -177,7 +177,7 @@ update* :: proc()
   end
   turn := (pc.btn(.right) - pc.btn(.left)).toFloat()
   angle += turn * 0.035
-  bank += (turn * 0.6 - bank) * 0.15 # (into the turn, easing)
+  bank += (-turn * 0.6 - bank) * 0.15 # (into the turn, the inner wing down, easing)
   speed = max(0.3, min(3.0, speed + (pc.btn(.up) - pc.btn(.down)).toFloat() * 0.03))
   alt = max(14.0, min(40.0, alt + (pc.btn(.a) - pc.btn(.b)).toFloat() * 0.4))
   shipAt += {cos(angle) * speed, sin(angle) * speed}
@@ -293,12 +293,10 @@ drawShip :: proc()
   cam.seeAll(world[], seen[])
   cam.seeAll(flat[], under[])
   pc.shade(shade[], SHADOW)
-  for f in 0..<2 # (its top two faces, flat on the ground)
-    a := under[FACES[f][0]]
-    b := under[FACES[f][1]]
-    d := under[FACES[f][2]]
-    if a[2] > 0.0 and b[2] > 0.0 and d[2] > 0.0 do pc.triangle({a[0].toInt(), a[1].toInt()}, {b[0].toInt(), b[1].toInt()}, {d[0].toInt(), d[1].toInt()}, SHADOW)
-  end
+  na := under[0] # (its outline from above, one triangle: nose and wing tips. Two triangles sharing an edge
+  nb := under[1] #  would darken that edge's pixels twice, through the table each time)
+  nd := under[2]
+  if na[2] > 0.0 and nb[2] > 0.0 and nd[2] > 0.0 do pc.triangle({na[0].toInt(), na[1].toInt()}, {nb[0].toInt(), nb[1].toInt()}, {nd[0].toInt(), nd[1].toInt()}, SHADOW)
   pc.shade()
   order := [6]Int{0, 1, 2, 3, 4, 5}
   depth: [6]Float
