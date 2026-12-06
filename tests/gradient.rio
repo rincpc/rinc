@@ -2,7 +2,9 @@
 # its steps are exact: each pixel's place f = (x * 256 + 128) * 16, 16.16 in the colours): every pixel as
 # worked out here, dithered (the 4 by 4 ordered pattern) and banded; radial: the first colour at its middle,
 # the last past its edge, the colours only growing outward, two of them mixed between; lines, pset and text
-# its colours; through a colour table; gone at the next frame
+# its colours; through a colour table; gone at the next frame. Noise: the same from the same seed, other
+# from another, as often the next colour as it's that far toward it; scrolled (from and to moved, the
+# picture with them), the ordered pattern and the noise move too
 fails := 0
 check :: proc(ok: Bool, what: String)
   if not ok
@@ -105,6 +107,47 @@ pc.shade(table[], 10)
 pc.rect({0, 70}, {80, 4}, 1)
 check(pc.pget({5, 71}) == 60, "through the colour table")
 pc.shade()
+# scrolled: drawn at 0,0, then 5 right and 3 down with from and to moved too: each pixel where it was, moved
+before: [40][16]Int
+scrolled :: proc(noise: Int) -> Bool
+  pc.cls(0)
+  pc.gradient({colors = ramp[], from = {0.0, 0.0}, to = {64.0, 9.0}, noise = noise})
+  pc.rect({0, 0}, {40, 16}, 1)
+  for y in 0..<16
+    for x in 0..<40 do before[x][y] = pc.pget({x, y})
+  end
+  pc.cls(0)
+  pc.gradient({colors = ramp[], from = {5.0, 3.0}, to = {69.0, 12.0}, noise = noise})
+  pc.rect({5, 3}, {40, 16}, 1)
+  ok := true
+  for y in 0..<16
+    for x in 0..<40
+      if pc.pget({x + 5, y + 3}) != before[x][y] do ok = false
+    end
+  end
+  return ok
+end
+check(scrolled(0), "scrolled: the ordered pattern moves with it")
+check(scrolled(77), "scrolled: the noise moves with it")
+# noise: the same from a seed, another from another; as often the next colour as it's that far toward it
+drawn :: proc(noise: Int) -> Int # (a sum of its pixels' colours, where)
+  pc.cls(0)
+  pc.gradient({colors = ramp[], from = {0.0, 0.0}, to = {0.0, 64.0}, noise = noise})
+  pc.rect({0, 0}, {64, 64}, 1)
+  sum := 0
+  for y in 0..<64
+    for x in 0..<64 do sum += pc.pget({x, y}) * (x + 1) * (y % 7 + 1)
+  end
+  return sum
+end
+check(drawn(5) == drawn(5) and drawn(5) != drawn(6) and drawn(5) != drawn(0), "noise: the same from a seed, other from another")
+_ = drawn(5)
+nexts := 0
+for x in 0..<64 # (row 8: halfway from the first colour to the second, (8 * 256 + 128) * 16 / 4)
+  if pc.pget({x, 8}) == 20 do nexts += 1
+end
+check(nexts > 20 and nexts < 44, "noise: about half the next colour, halfway to it")
+pc.gradient()
 if fails == 0 do log("gradient: all ok")
 frames := 0
 update* :: proc()

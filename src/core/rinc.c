@@ -32,7 +32,7 @@ void rinc_setZoom(int zoom) {
    or, radial, out to r: k takes a distance, 24.8, to a place on the colours), dithered or banded. A pixel's
    place on the colours is f, 16.16 (its whole part a colour's index): worked out in whole numbers (and a
    rounded sqrt), so every machine picks the same colours. A span steps f along by stepX */
-typedef struct { const int32_t *col; int n, radial, banded; int64_t fx, fy, dx, dy, l2, stepX, cx, cy; float k; } rinc_Grad; /* (radial: its middle, cx, cy, in 16ths of a pixel; k takes a distance in 16ths to a place) */
+typedef struct { const int32_t *col; int n, radial, banded, ax, ay; uint32_t noise; int64_t fx, fy, dx, dy, l2, stepX, cx, cy; float k; } rinc_Grad; /* (ax, ay: where its pattern and noise start, from's pixel: they move with it, a view scrolled; noise: its seed, 0 the ordered pattern) */ /* (radial: its middle, cx, cy, in 16ths of a pixel; k takes a distance in 16ths to a place) */
 static rinc_Grad rinc_grad;
 int rinc_gradOn;
 static const uint8_t rinc_bayer[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5}; /* (4 by 4, ordered) */
@@ -47,12 +47,19 @@ static int64_t rinc_gradF(int x, int y) {
 }
 /* the colour at f, for pixel x, y: between two colours, the next one where f's past the pattern's threshold
    there (banded: past halfway) */
+/* a pixel's threshold from the noise: a hash of where it is (from the pattern's start) and the seed, 16 bits */
+static inline int rinc_gradNoise(int x, int y, int ax, int ay, uint32_t seed) {
+  uint32_t h = (uint32_t)(x - ax) * 0x9E3779B1u ^ (uint32_t)(y - ay) * 0x85EBCA77u ^ seed;
+  h ^= h >> 16; h *= 0x7FEB352Du; h ^= h >> 15; h *= 0x846CA68Bu; h ^= h >> 16;
+  return (int)(h & 0xFFFF);
+}
 static int rinc_gradPick(int64_t f, int x, int y) {
   int n = rinc_grad.n, i, frac;
   if (f <= 0) return rinc_grad.col[0] & 255;
   i = (int)(f >> 16); frac = (int)(f & 0xFFFF);
   if (i >= n - 1) return rinc_grad.col[n - 1] & 255;
-  if (frac > (rinc_grad.banded ? 0x7FFF : rinc_bayer[(y & 3) * 4 + (x & 3)] * 4096 + 2048)) i++;
+  if (frac > (rinc_grad.banded ? 0x7FFF : rinc_grad.noise ? rinc_gradNoise(x, y, rinc_grad.ax, rinc_grad.ay, rinc_grad.noise)
+                                  : rinc_bayer[((y - rinc_grad.ay) & 3) * 4 + ((x - rinc_grad.ax) & 3)] * 4096 + 2048)) i++;
   return rinc_grad.col[i] & 255;
 }
 int rinc_gradAt(int x, int y) { return rinc_gradPick(rinc_gradF(x, y), x, y); }
@@ -201,7 +208,8 @@ static void rinc_hostGradient(rio_Vm *v, rio_Val *a) {
   rinc_grad.n = rinc_grad.col ? (int)g.colors.len : 0;
   rinc_gradOn = rinc_grad.n > 0;
   if (!rinc_gradOn) return;
-  rinc_grad.radial = g.radial != 0; rinc_grad.banded = g.banded != 0;
+  rinc_grad.radial = g.radial != 0; rinc_grad.banded = g.banded != 0; rinc_grad.noise = (uint32_t)g.noise;
+  rinc_grad.ax = (int)floorf(g.from[0]); rinc_grad.ay = (int)floorf(g.from[1]);
   rinc_grad.fx = (int64_t)lroundf(g.from[0] * 256.0f); rinc_grad.fy = (int64_t)lroundf(g.from[1] * 256.0f);
   rinc_grad.dx = (int64_t)lroundf(g.to[0] * 256.0f) - rinc_grad.fx; rinc_grad.dy = (int64_t)lroundf(g.to[1] * 256.0f) - rinc_grad.fy;
   rinc_grad.l2 = rinc_grad.dx * rinc_grad.dx + rinc_grad.dy * rinc_grad.dy;
@@ -577,8 +585,8 @@ static void rinc_shapeBox(int x, int y, int n, int rows, uint8_t c) {
     uint8_t *out = base + (size_t)yy * stride + x;
     int64_t f0 = rinc_gradF(x, yy), f1 = f0 + rinc_grad.stepX * n;
     int64_t qx = (int64_t)x * 16 + 8 - rinc_grad.cx, qy = (int64_t)yy * 16 + 8 - rinc_grad.cy, qe = qx + (int64_t)n * 16;
-    if (!sh && !rinc_grad.radial && !rinc_grad.dy && r >= 4) { memcpy(out, out - 4 * stride, (size_t)n); continue; } /* (across: its rows repeat, 4 apart) */
-    for (k = 0; k < 4; k++) thr[k] = rinc_grad.banded ? 0x7FFF : rinc_bayer[(yy & 3) * 4 + ((x + k) & 3)] * 4096 + 2048;
+    if (!sh && !rinc_grad.radial && !rinc_grad.dy && !rinc_grad.noise && r >= 4) { memcpy(out, out - 4 * stride, (size_t)n); continue; } /* (across: its rows repeat, 4 apart) */
+    for (k = 0; k < 4; k++) thr[k] = rinc_grad.banded ? 0x7FFF : rinc_bayer[((yy - rinc_grad.ay) & 3) * 4 + ((x + k - rinc_grad.ax) & 3)] * 4096 + 2048;
     if (rinc_grad.radial ? (qx < -11000 || qx > 11000 || qe < -11000 || qe > 11000 || qy < -11000 || qy > 11000)
                          : (f0 < -0x40000000 || f0 > 0x40000000 || f1 < -0x40000000 || f1 > 0x40000000)) {
       for (i = 0; i < n; i++) out[i] = rinc_shaded(rinc_gradAt(x + i, yy), out[i]); /* (far off: 64-bit sums, a pixel at a time) */
@@ -587,11 +595,12 @@ static void rinc_shapeBox(int x, int y, int n, int rows, uint8_t c) {
     {
       int32_t f = (int32_t)f0, step = (int32_t)rinc_grad.stepX, px = (int32_t)qx, d2 = (int32_t)(qx * qx + qy * qy);
       float kk = rinc_grad.k;
-      int radial = rinc_grad.radial;
-#define rinc_GRAD_PIXEL /* (f's colour, through the table if there's one, into out[i]) */         { int j, v;           if (f <= 0) v = col[0];           else if ((j = f >> 16) >= last) v = col[last];           else v = col[(f & 0xFFFF) > thr[i & 3] ? j + 1 : j];           v &= 255;           if (sh) { uint32_t kd = (uint32_t)(v - first); out[i] = kd < keys ? sh[kd * 256 + out[i]] : (uint8_t)v; }           else out[i] = (uint8_t)v; }
+      int radial = rinc_grad.radial, ax = rinc_grad.ax, ay = rinc_grad.ay;
+      uint32_t seed = rinc_grad.banded ? 0 : rinc_grad.noise; /* (noise: each pixel's threshold its own) */
+#define rinc_GRAD_PIXEL /* (f's colour, through the table if there's one, into out[i]) */         { int j, v;           if (f <= 0) v = col[0];           else if ((j = f >> 16) >= last) v = col[last];           else v = col[(f & 0xFFFF) > (seed ? rinc_gradNoise(x + i, yy, ax, ay, seed) : thr[i & 3]) ? j + 1 : j];           v &= 255;           if (sh) { uint32_t kd = (uint32_t)(v - first); out[i] = kd < keys ? sh[kd * 256 + out[i]] : (uint8_t)v; }           else out[i] = (uint8_t)v; }
       if (radial)
         for (i = 0; i < n; i++) { f = (int32_t)(sqrtf((float)d2) * kk); d2 += 32 * px + 256; px += 16; rinc_GRAD_PIXEL } /* ((px + 16)^2 - px^2) */
-      else if (!step && !sh && n > 4) { /* (down: the row's one place, its pattern 4 pixels, repeated) */
+      else if (!step && !sh && !seed && n > 4) { /* (down: the row's one place, its pattern 4 pixels, repeated) */
         for (i = 0; i < 4; i++) rinc_GRAD_PIXEL
         for (; i < n; i++) out[i] = out[i - 4];
       } else

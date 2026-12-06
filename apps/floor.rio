@@ -2,7 +2,8 @@
 # on the board, the RP2350's interpolators). Trees stand on it (sprites, scaled by how far off they are);
 # far off, a haze and the ground smaller (mip levels: its colours blended, so less shimmer);
 # the ship a model of a few triangles, lit, banking as it turns, its shadow under it. Left and Right
-# turn, Up and Down faster and slower, A and B climb and dive; M the smaller grounds off and on, F the haze
+# turn, Up and Down faster and slower, A and B climb and dive; M the smaller grounds off and on, F the haze.
+# The sky a gradient (pc.gradient), dithered by noise or, N, the ordered pattern
 import ground
 SIZE :: 128
 HORIZON :: 72
@@ -85,6 +86,7 @@ end
 skyTop := nearest(40, 70, 160)
 skyMid := nearest(90, 140, 220)
 skyLow := nearest(200, 220, 240)
+skyColors := [5]Int{skyTop, nearest(60, 100, 190), skyMid, nearest(150, 180, 230), skyLow}
 hazed: Blob[16383]
 hazy3: [3 * LEVELS]pc.Image # (haze f's level l: hazy3[(f - 1) * LEVELS + l]; level 0 none, its level 1's instead)
 memo: [256]Int
@@ -129,13 +131,11 @@ for y in 0..<24
 end
 tree := pc.Image{pixels = treePixels[], size = {16, 24}}
 treeAt: [TREES][2]Float
-seed := 7
+places := Random.seeded(7) # (the same trees every time)
 for i in 0..<TREES # (here and there on the tile, off the roads)
   for tries in 0..<20
-    seed = (seed * 75 + 74) % 65537 # (a small generator: its numbers fit an Int)
-    x := seed % SIZE
-    seed = (seed * 75 + 74) % 65537
-    y := seed % SIZE
+    x := places.within(0..<SIZE)
+    y := places.within(0..<SIZE)
     if (x < 52 or x > 76) and (y < 52 or y > 76)
       treeAt[i] = {x.toFloat(), y.toFloat()}
       break
@@ -157,6 +157,7 @@ alt := 16.0
 bank := 0.0
 mips := true
 hazy := true
+noisy := true # (the sky dithered by noise, or by the ordered pattern: N)
 cam := ground.Camera{horizon = HORIZON}
 rows: [240][4]Float
 world: [5][3]Float
@@ -172,6 +173,8 @@ update* :: proc()
       mips = not mips
     case k == 'f' or k == 'F'
       hazy = not hazy
+    case k == 'n' or k == 'N'
+      noisy = not noisy
     end
     c = pc.key()
   end
@@ -330,9 +333,14 @@ draw* :: proc()
   cam.at = shipAt - [2]Float{cos(angle), sin(angle)} * 30.0 # (the camera behind the ship, a little above it)
   cam.angle = angle
   cam.height = alt + 8.0
-  pc.rect({0, 0}, {320, 24}, skyTop)
-  pc.rect({0, 24}, {320, 28}, skyMid)
-  pc.rect({0, 52}, {320, HORIZON - 52}, skyLow)
+  # the sky: deep above, the haze's at the horizon, dithered between. Its dither turns with the view: as
+  # far away as the horizon, it moves as the horizon does, the focal length (160 pixels) a radian turned
+  skyX := -angle * 160.0
+  sky := pc.Gradient{colors = skyColors[], from = {skyX, 4.0}, to = {skyX, (HORIZON - 6).toFloat()}}
+  if noisy do sky.noise = 2024 # (by noise: softer, as a sky is; a seed of its own, so it stays still)
+  pc.gradient(sky)
+  pc.rect({0, 0}, {320, HORIZON}, 1)
+  pc.gradient()
   drawGround()
   drawTrees()
   drawShip()
@@ -341,7 +349,9 @@ draw* :: proc()
   if mips do mipWord = "on"
   hazeWord := "off"
   if hazy do hazeWord = "on"
-  _ = label.print("Floor  mips ", mipWord, "  haze ", hazeWord)
+  skyWord := "pattern"
+  if noisy do skyWord = "noise"
+  _ = label.print("Floor  mips ", mipWord, "  haze ", hazeWord, "  sky ", skyWord)
   pc.print(label.asString(), {4, 4}, 7)
-  pc.print("L/R turn  U/D speed  A/B height  M mips  F haze", {4, 228}, 7)
+  pc.print("L/R turn U/D speed A/B height M mips F haze N sky", {4, 228}, 7)
 end

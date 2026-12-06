@@ -169,12 +169,11 @@ app is a Rio program.
   - Done (2026-12-05): the floor demo's ship banks the right way (the inner wing down; it was the
     outer), and its shadow is one triangle, its outline from above (two sharing an edge darkened that
     edge twice, through the table each time: the user saw it doubled down the middle).
-  - Random numbers (the user, 2026-12-05, to decide when we get to it): the user leans to a host proc in
-    pc (pseudo-random generators are easy to get wrong, and a Rio one may be slow), with a library of
-    helpers either way: whole numbers in a range, floats, a pick, a shuffle, distributions (normal,
-    weighted choices: multinomial). The same fixed seed by default, and seedable; no seed from the clock
-    (an app wanting one unpredictable uses what the player does: the frame of a key press, say). Whoever
-    makes it commits to one generator, written down. The demos' generators (floor's trees) to use it.
+  - Done (2026-12-05, in Rio: its ROADMAP): Random, built into Rio (no host proc needed). Rinc's part,
+    once lib/rio's bumped: core_host.h made again (rinc -H), and the demos' own generators (floor's
+    trees) to use it. And pc.gradient's noise (a seed: dithered by noise, not the ordered pattern) with
+    its pattern and noise starting at from, so a view scrolled moves them with it (tests/gradient.rio;
+    the board by tools/boardmatch.py); a whole screen of noise 12.8 ms on the board.
   - Done (2026-12-05): drawing speed's next round. Paint's checkerboard (what's see-through) a tile
     drawn by pc.blitRows, wrapped, not 500 rects a frame: Paint 7.5 to 5.7 ms on the board (the sheet's
     3.0 ms of it to almost nothing; the rest mostly Rio's work, not drawing). pc.gradient(g?): linear and
@@ -196,6 +195,14 @@ app is a Rio program.
     files to look at. The tutorials not just about Rio, Rinc, the studio apps and the libraries, but
     about writing kinds of games and game logic in general (useful outside Rinc too), with exercises for
     changing things. (Cloudlamp's tutorial, long recommended, among them.)
+  - The tutorials "fractal" (the user, 2026-12-05): something interesting happening fast, then more detail
+    and richness added to its parts as the tutorial goes on, rather than much detail up front and
+    little happening.
+  - A system on-screen keyboard (the user, 2026-12-05), standard across Rinc, so someone can work wholly
+    from a controller (a SNES pad), Edit and the console included.
+  - Done (2026-12-05): the floor demo's sky a dithered gradient (pc.gradient), deep blue down to the
+    haze's colour at the horizon (9.8 ms a frame on the board, as before). A demo of gradients
+    themselves (the shapes demo, a key for them; linear and radial, dithered and banded) to come.
   - A visual novel library (the user, 2026-12-05): scenes, characters, lines, choices, saves.
   - A full 3D library (the user, 2026-12-05), beyond ground: models, a camera anywhere, triangles sorted
     and lit (textured, through the interpolator), as the floor demo's ship does by hand.

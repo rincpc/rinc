@@ -42,9 +42,10 @@ typedef struct {
   float to[2];
   int32_t radial;
   int32_t banded;
+  int32_t noise;
 } pc_Gradient;
-typedef char pc_Gradient_size[sizeof(pc_Gradient) == 32 ? 1 : -1]; /* (Rio's size) */
-#define pc_Gradient_LAYOUT "{colors:[]Int,from:[2]Float,to:[2]Float,radial:Int,banded:Int}"
+typedef char pc_Gradient_size[sizeof(pc_Gradient) == 36 ? 1 : -1]; /* (Rio's size) */
+#define pc_Gradient_LAYOUT "{colors:[]Int,from:[2]Float,to:[2]Float,radial:Int,banded:Int,noise:Int}"
 
 typedef struct {
   pc_Image image;
@@ -301,7 +302,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x8f2d011au /* (rio_hashText of the source) */
+#define pc_HASH 0x871b9901u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -474,13 +475,15 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "# (after its palette or Blit's map). Nothing given: none (as at each frame's start, and each app's)\n" \
   "shade* :: host proc(table?: Blob, first?: Int)\n" \
   "# a gradient: its colours (palette indexes, in order) across from from to to, dithered between each\n" \
-  "# and the next (an ordered pattern, 4 by 4); radial, from from out to as far as to is, all round; banded,\n" \
-  "# not dithered: each colour a band\n" \
+  "# and the next (an ordered pattern, 4 by 4, or noise); radial, from from out to as far as to is, all round;\n" \
+  "# banded, not dithered: each colour a band. The pattern and the noise start at from: a view scrolled, from\n" \
+  "# and to moved with it, they move too\n" \
   "Gradient* :: struct\n" \
   "  colors: []Int\n" \
   "  from, to: [2]Float\n" \
   "  radial: Bool\n" \
   "  banded: Bool\n" \
+  "  noise: Int     # 0: the ordered pattern; else dithered by noise, from this seed (a Random's next(): new noise)\n" \
   "end\n" \
   "# shapes (filled, and outlined), lines, pset and text drawn in g's colours from now on, each pixel its\n" \
   "# colour where it is, instead of their own (through the colour table too); g's colors kept while it's\n" \

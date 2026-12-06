@@ -160,13 +160,15 @@ target* :: host proc(image?: Image)
 # (after its palette or Blit's map). Nothing given: none (as at each frame's start, and each app's)
 shade* :: host proc(table?: Blob, first?: Int)
 # a gradient: its colours (palette indexes, in order) across from from to to, dithered between each
-# and the next (an ordered pattern, 4 by 4); radial, from from out to as far as to is, all round; banded,
-# not dithered: each colour a band
+# and the next (an ordered pattern, 4 by 4, or noise); radial, from from out to as far as to is, all round;
+# banded, not dithered: each colour a band. The pattern and the noise start at from: a view scrolled, from
+# and to moved with it, they move too
 Gradient* :: struct
   colors: []Int
   from, to: [2]Float
   radial: Bool
   banded: Bool
+  noise: Int     # 0: the ordered pattern; else dithered by noise, from this seed (a Random's next(): new noise)
 end
 # shapes (filled, and outlined), lines, pset and text drawn in g's colours from now on, each pixel its
 # colour where it is, instead of their own (through the colour table too); g's colors kept while it's

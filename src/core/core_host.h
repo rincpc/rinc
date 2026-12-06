@@ -8,7 +8,7 @@
 
 #define core_HOST_PROCS(X)
 
-#define core_HASH 0xa1ab2e37u /* (rio_hashText of the source) */
+#define core_HASH 0x6f520599u /* (rio_hashText of the source) */
 #define core_SOURCE \
   "# core.rio: the builtins, module core, declared (docs/spec/builtins.md says what they do). Programs\n" \
   "# don't import it: the builtins are always there, and as core.name too. It's what they are, written in Rio, and tests/host.c compiles\n" \
@@ -40,6 +40,27 @@
   "Range* :: struct\n" \
   "  first: Int\n" \
   "  last: Int\n" \
+  "end\n" \
+  "\n" \
+  "# random numbers, each Random a stream of its own (two never cross: a level's and the sparks', each the\n" \
+  "# same every time from its seed): xoshiro128** 1.1 (Blackman and Vigna, 2018), its state the four Ints,\n" \
+  "# seeded through SplitMix32. Random{} is Random.seeded(0): the same numbers every run, till it's seeded\n" \
+  "# otherwise. Rinc and Rio have no clock: a number no one can foresee comes from what the player does, mixed\n" \
+  "# in (r.mix(frames) as a key's pressed, say). Built in, as declared here, with these:\n" \
+  "#   Random.seeded* :: static host proc(seed: Int) -> Random  # a new one, from a seed (any: 0 too)\n" \
+  "#   Random.next* :: host proc() -> Int                     # 32 random bits\n" \
+  "#   Random.within* :: host proc(r: Range) -> Int           # one of r's Ints, each as likely: within(1..=6)\n" \
+  "#   Random.float* :: host proc() -> Float                  # 0 to just under 1\n" \
+  "#   Random.chance* :: host proc(p: Float) -> Bool          # true p of the time (0 to 1)\n" \
+  "#   Random.normal* :: host proc(mean, spread: Float) -> Float  # bell-shaped round mean (spread: its standard deviation)\n" \
+  "#   Random.weighted* :: host proc(weights: []Float) -> Int # an index, each as likely as its weight (any scale; -1: none above 0)\n" \
+  "#   Random.shuffle* :: host proc(xs: []T)                  # xs in a random order, in place\n" \
+  "#   Random.mix* :: host proc(n: Int)                       # n stirred in: what follows depends on it\n" \
+  "Random* :: struct\n" \
+  "  s0: Int\n" \
+  "  s1: Int\n" \
+  "  s2: Int\n" \
+  "  s3: Int\n" \
   "end\n" \
   "\n" \
   "# ---------------------------------------------------------------- math\n" \
