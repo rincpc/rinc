@@ -362,6 +362,9 @@ else()
     set_tests_properties(hold_frame PROPERTIES PASS_REGULAR_EXPRESSION "held frames came through")
     add_test(NAME ui_fonts COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/uifonts.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/ui-fonts-data)
     set_tests_properties(ui_fonts PROPERTIES PASS_REGULAR_EXPRESSION "the ui came through in its fonts")
+    # Help's pages: pictures, Rio's code colored, links picked by typing, a tutorial's taller lines, the contents' sets
+    add_test(NAME help_pages COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/helppages.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_LIST_DIR}/system ${CMAKE_CURRENT_BINARY_DIR}/help-pages-data)
+    set_tests_properties(help_pages PROPERTIES PASS_REGULAR_EXPRESSION "the help pages came through")
     # the focus frames (an area's, a view's, a list's marked pick) drawn as the frame ends, over what came after
     add_test(NAME ui_focus COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/uifocus.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/ui-focus-data)
     set_tests_properties(ui_focus PROPERTIES PASS_REGULAR_EXPRESSION "the focus frames came through")

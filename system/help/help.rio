@@ -16,7 +16,7 @@ TEXT_X :: 4
 SRC :: 24576          # the most of a text read
 OUT :: 24576          # and rendered
 LINES :: 2048         # rendered lines, before wrapping
-SHOWN :: 3072         # rows, wrapped
+SHOWN :: 2048         # rows, wrapped (24 KB of text fills fewer: blank and short rows too)
 LINKS :: 256
 HEADS :: 160
 
@@ -31,6 +31,14 @@ BOLD :: 6
 EM :: 7
 LINK :: 8
 DIM :: 9
+KEYWORD :: 10         # code, as Edit colors it: if, for, proc...
+TYPE :: 11            # a name with a capital
+CALL :: 12            # a name called, f(...)
+NUMBER :: 13
+STRING :: 14
+COMMENT :: 15
+PUNCT :: 16
+PICTURE :: 32         # (a row's background: PICTURE + n, a row of picture n's)
 
 # colors: the theme's, for each role (pc.Role)
 backColor := pc.theme(pc.Role.bg)
@@ -45,6 +53,13 @@ headingColor := pc.theme(pc.Role.heading)
 pickColor := pc.theme(pc.Role.pick)
 linkColor := pc.theme(pc.Role.link)
 codeColor := pc.theme(pc.Role.code)
+keywordColor := pc.theme(pc.Role.keyword)
+typeColor := pc.theme(pc.Role.type)
+callColor := pc.theme(pc.Role.call)
+numberColor := pc.theme(pc.Role.number)
+stringColor := pc.theme(pc.Role.string)
+commentColor := pc.theme(pc.Role.comment)
+punctColor := pc.theme(pc.Role.punct)
 
 styleColor :: proc(s: Int) -> Int
   switch
@@ -60,6 +75,20 @@ styleColor :: proc(s: Int) -> Int
     return linkColor
   case s == DIM
     return dimColor
+  case s == KEYWORD
+    return keywordColor
+  case s == TYPE
+    return typeColor
+  case s == CALL
+    return callColor
+  case s == NUMBER
+    return numberColor
+  case s == STRING
+    return stringColor
+  case s == COMMENT
+    return commentColor
+  case s == PUNCT
+    return punctColor
   end
   return softColor
 end

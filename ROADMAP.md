@@ -221,6 +221,26 @@ app is a Rio program.
     capital is Shift's), for a key of its own on Shift (Maps' fit, Paint's noise gradient). Ctrl and
     Shift with other keys are as they were. Edit types the key as it came, not keyBase's (its test
     types a capital). tests/keys.rio (key_case).
+  - Done (2026-12-06): the ui's focus frames (a view's, a list's marked pick, an area's) drawn as the frame
+    ends (ui.done), over what the app drew after the widget (the user: later drawing covered them).
+    tests/uifocus.py (ui_focus). Three at most; no clip of their own (a first try kept each one's clip, and
+    its few more instructions put Music, at 98% of its instructions, out of the compiler's room).
+  - Done (2026-12-06), Help: pictures in a page (`![what](p.png)`, a line of its own, beside the page:
+    help: names with their own extension keep it, help:tutorials/gem-hunt/game.png; rows kept for its
+    height, drawn as they scroll past, one read at a time into 20 KB: (w + 1) * h of it, 160 by 120 say;
+    not there, what it shows said); Rio's code colored as Edit colors it (a block of no language, or rio);
+    typing a link's first letters picks it (the same letter again, the next; a pause starts afresh); a
+    tutorial's pages (tutorials/) in lines of 12, the font whole, their code still 9; the contents a set
+    by its title alone (its README lists its texts). Its row tables cut to 2048 (24 KB of text fills
+    fewer) to pay for the picture's room: 16 KB free. tests/helppages.py (help_pages).
+  - Help, next, in this order (the user, 2026-12-06): bookmarks (a page and where in it, kept); find in the
+    page; a search across all of Help. Then: a picture bigger than 20 KB to read, drawn in bands
+    (imageRead's from and size); Help, left open, seeing help texts added since (the user had to
+    restart it, Sys+R, to see the tutorials: read the contents again when it's shown again, or on a key).
+  - Order (the user, 2026-12-06): Help's next (above) and Paint's whole picture before more tutorials or the
+    collision library; the Rio spec, thorough, and the compiler redone first, Friday 2026-12-11.
+  - A small 2D collision library (the user, 2026-12-06): boxes against a map's solid cells and against
+    each other, moving and sliding, for games past the grid (the first tutorial needs none).
   - Buttons shown as buttons (the user, 2026-12-06): in help and the ui's hints, A, B, X and Y (or any
     character) drawn inverted in a rounded box, as a controller's buttons look, so they read as the
     abstract buttons, on the keyboard (V, C, X and Z now) or a controller alike, from context; a markup

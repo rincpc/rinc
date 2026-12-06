@@ -2026,20 +2026,23 @@ static int rinc_area(const char *s, int n, char *out, size_t cap, int change) {
 /* help:name, a help text by its name (docs/spec/apps.md#help-texts), as storage has it (or the bundle: a
    read finds its files at the same paths): a project's (chord+/README), in its folder; an app's
    (chord/README), in its own help folder, if it's there; else Rinc's own (/rinc/help/rinc/spec/apps.md).
-   Read only. 1, 0 if it isn't help:, -1 if it's help:, wrongly */
+   Read only. A name whose last part has a dot keeps its own extension, .md not added: a help text's
+   picture, beside it (help:tutorials/gem-hunt/maze.png). 1, 0 if it isn't help:, -1 if it's help:, wrongly */
 static int rinc_helpArea(const char *s, int n, char *out, size_t cap, int change) {
-  char name[64]; const char *slash; int app = 0;
+  char name[64]; const char *slash, *last, *ext = ".md"; int app = 0;
   if (n < 5 || memcmp(s, "help:", 5)) return 0;
   s += 5; n -= 5;
   if (change || n < 1 || n >= (int)sizeof name || !rinc_helpNameOk(s, n)) return -1;
   memcpy(name, s, (size_t)n); name[n] = 0;
+  last = strrchr(name, '/');
+  if (strchr(last ? last : name, '.')) ext = ""; /* (its own extension: a picture's) */
   if ((slash = strchr(name, '/'))) app = (int)(slash - name);
   if (app > 1 && name[app - 1] == rinc_PROJECT) /* (a project's: in its folder) */
-    return rinc_nameOk(name, app - 1, 0) && snprintf(out, cap, "/rinc/projects/%.*s/help/%s.md", app - 1, name, slash + 1) < (int)cap ? 1 : -1;
-  if (app && rinc_nameOk(name, app, 0) && snprintf(out, cap, "/rinc/apps/%.*s/help/%s.md", app, name, slash + 1) < (int)cap &&
+    return rinc_nameOk(name, app - 1, 0) && snprintf(out, cap, "/rinc/projects/%.*s/help/%s%s", app - 1, name, slash + 1, ext) < (int)cap ? 1 : -1;
+  if (app && rinc_nameOk(name, app, 0) && snprintf(out, cap, "/rinc/apps/%.*s/help/%s%s", app, name, slash + 1, ext) < (int)cap &&
       (rinc_exists(out) || rinc_bundleFile(out + 6)))
     return 1; /* (an app's own) */
-  return snprintf(out, cap, "/rinc/help/%s.md", name) < (int)cap ? 1 : -1;
+  return snprintf(out, cap, "/rinc/help/%s%s", name, ext) < (int)cap ? 1 : -1;
 }
 static int rinc_argPath(rio_Vm *v, rio_Val *a, char *out, int change) {
   const char *s = (const char *)rio_sliceBytes(v, a); int n = (int)a[1].u, i, own0 = 0, area;

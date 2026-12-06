@@ -1,0 +1,81 @@
+"""Help's pages: a picture (![what](p.png), beside the page, read through help:, its own extension kept)
+drawn; Rio's code colored (a block of no language or rio), other code not; a link picked by typing its
+first letters (the same letter again: the next with it), Enter following it; a tutorial's page (under
+tutorials/) in taller lines than another's; and the contents listing a set by its README alone.
+
+  python tests/helppages.py path/to/rinc path/to/system work-folder"""
+import os, shutil, struct, subprocess, sys, zlib
+
+rinc, system, work = os.path.abspath(sys.argv[1]), sys.argv[2], sys.argv[3]
+shutil.rmtree(work, ignore_errors=True)
+os.makedirs(os.path.join(work, 'apps', 'caller'))
+shutil.copytree(os.path.join(system, 'help'), os.path.join(work, 'apps', 'help'))
+failed = 0
+def put(path, text):
+  p = os.path.join(work, path)
+  os.makedirs(os.path.dirname(p), exist_ok=True)
+  open(p, 'w', newline='\n').write(text)
+def chunk(t, b): return struct.pack('>I', len(b)) + t + b + struct.pack('>I', zlib.crc32(t + b) & 0xffffffff)
+RED = bytes([255, 0, 74]) # (Rinc's 8)
+def png(w, h): # (one color, Rinc's red: a palette of it alone, a bit a pixel)
+  rows = b''.join(b'\0' + bytes((w + 7) // 8) for _ in range(h))
+  return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 1, 3, 0, 0, 0)) + chunk(b'PLTE', RED) +
+          chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b''))
+def shot(name, typed='', frames=30):
+  put('apps/caller/caller.rio', 'out: Blob[..8]\nif pc.result(out) < 0\n  pc.call("help", "%s")\nend\n' % name)
+  shutil.rmtree(os.path.join(work, 'stash'), ignore_errors=True)
+  out = os.path.join(work, 'shot.ppm')
+  r = subprocess.run([rinc, '-data', work, '-app', 'caller', '-frames', str(frames), '-o', out] + (['-type', typed] if typed else []),
+                     capture_output=True, text=True, timeout=60)
+  data = open(out, 'rb').read()
+  return (r.stdout + r.stderr).strip(), data[data.index(b'255\n') + 4:]
+def check(ok, what, more=''):
+  global failed
+  print(('ok   ' if ok else 'FAIL ') + what + ('' if ok else ': ' + more))
+  failed += not ok
+
+CODE = 'step :: proc(d: Int) -> Bool\n  if d > 2 do return true # done\n  return "no" == "x"\nend\n'
+put('help/pages/README.md', '# Pages\n\n- [Picture](picture.md)\n')
+put('help/pages/picture.md', '# Picture\n\nOver it.\n\n![a red block](red.png)\n\nUnder it.\n')
+open(os.path.join(work, 'help', 'pages', 'red.png'), 'wb').write(png(40, 20))
+put('help/pages/rio.md', '# Code\n\n```\n' + CODE + '```\n')
+put('help/pages/text.md', '# Code\n\n```text\n' + CODE + '```\n')
+put('help/pages/links.md', '# Links\n\n- [Alpha](a.md)\n- [Beta](b.md)\n- [Bravo](c.md)\n- [Charlie](d.md)\n')
+for n, t in (('a', 'Alpha'), ('b', 'Beta'), ('c', 'Bravo'), ('d', 'Charlie')): put('help/pages/%s.md' % n, '# %s\n' % t)
+para = '# Page\n\n' + 'Words, and more words, to fill a line or two of the page. ' * 12 + '\n'
+put('help/tutorials/page.md', para)
+put('help/pages/page.md', para)
+
+log, rgb = shot('pages/picture')
+reds = sum(1 for i in range(0, len(rgb), 3) if rgb[i:i + 3] == RED)
+check(reds >= 40 * 20 - 10, 'a picture beside its page: drawn', '%d of its pixels, %s' % (reds, log))
+
+_, rio = shot('pages/rio')
+_, text = shot('pages/text')
+colors = lambda rgb: len(set(rgb[i:i + 3] for i in range(12 * 960, 120 * 960, 3)))
+check(colors(rio) > colors(text) + 2, "Rio's code colored (keywords, types, numbers, strings, a comment); another language's not",
+      '%d colors, and %d' % (colors(rio), colors(text)))
+
+def landed(typed, page='pages/links'):
+  shot(page, typed + '\\n', 150)
+  place = open(os.path.join(work, 'stash', 'help', 'place')).read()
+  last = place.strip().split('\n')[-1].split(' ', 1)
+  return last[1] if len(last) > 1 else '(the contents)'
+for typed, want, what in (('b', 'pages/b', 'b: the first link starting so'), ('bb', 'pages/c', 'b again: the next with it'),
+                          ('br', 'pages/c', 'br: the one starting so'), ('c', 'pages/d', 'c: Charlie')):
+  got = landed(typed)
+  check(got == want, 'typed %s, Enter: %s' % (typed, what), got)
+
+_, tall = shot('tutorials/page')
+_, plain = shot('pages/page')
+def lastText(rgb): # (the lowest row with text: a tutorial's lines taller, its text further down)
+  back = rgb[(30 * 320 + 318) * 3:(30 * 320 + 318) * 3 + 3]
+  return max(y for y in range(12, 228) if any(rgb[(y * 320 + x) * 3:(y * 320 + x) * 3 + 3] != back for x in range(4, 316)))
+check(lastText(tall) > lastText(plain) + 6, "a tutorial's page: taller lines (the font whole)", '%d, and %d' % (lastText(tall), lastText(plain)))
+
+# the contents: a set by its README's title alone (Pages), none of its texts under it: p, then p again,
+# comes round to it again
+got = landed('pp', '')
+check(got == 'pages/README', 'the contents: a set by its title alone, its texts not listed under it', got)
+print('the help pages came through' if not failed else '%d failed' % failed)
+sys.exit(1 if failed else 0)

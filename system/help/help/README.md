@@ -10,6 +10,7 @@ the contents: a list of the sets of texts, each by its own table of contents.
 |---|---|
 | up, down, Page Up, Page Down, Home, End | scroll |
 | Tab, Shift+Tab | pick the next link, or the one before |
+| letters, digits | pick the next link that starts with what's typed (case aside): `3` the step 3's, `wh` "Where next"; the same letter again, the next with it; a pause, and typing starts afresh; Backspace takes one back |
 | Enter | follow the picked link: to another text, or a heading in one |
 | Backspace, Esc, Alt+Left | back |
 | Alt+Right | forward |
@@ -28,7 +29,12 @@ key with R drops, to start over, finding any help texts changed since.
 ## Help texts
 
 A help text is Markdown: headings, paragraphs, lists, tables, code (in blocks and `inline`),
-**strong** and *emphasized* text, and links. Rinc finds them in two kinds of place:
+**strong** and *emphasized* text, links, and pictures. A block of code with no language named (or
+`rio`) is Rio's, colored as Edit colors it; one of another language (```` ```c ````, ```` ```text ````) isn't.
+A picture is a line of its own, `![what it shows](name.png)`: a PNG beside the text, shown at its own
+size (up to 20 KB to read: `(width + 1) * height` bytes, 160 by 120, say), or, not there, what it
+shows. A tutorial's pages (a text under `tutorials/`) have taller lines, the font whole; their code
+stays compact. Rinc finds them in two kinds of place:
 
 - **An app's own**, in its `help` folder: `/apps/chord/help/keys.md` is the text `chord/keys`.
   They come and go with the app, and are edited with it.

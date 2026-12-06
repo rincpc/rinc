@@ -3,16 +3,34 @@
 # ---------------------------------------------------------------- the screen
 
 title: Blob[..53]
+tallText := pc.Text{font = {line = 12}} # (the font whole: a tutorial's text)
+drawPicture :: proc(i: Int, y: Int)
+  if picShown != i
+    picPixels.clear()
+    picImage = pc.imageRead(picPath[picAt[i]..<picAt[i] + picLen[i]].asString(), picPixels)
+    picShown = i
+  end
+  saved := pc.clip(pc.Rect.of({0, TOP_Y - 1}, {320, AREA}))
+  pc.blit(picImage, {TEXT_X + max(0, (312 - picSize[i].x) / 2), y})
+  _ = pc.clip(saved)
+end
 draw* :: proc()
   pc.cls(backColor)
-  for row in 0..<ROWS
-    r := top + row
-    if r >= rowCount
-      break
+  y := TOP_Y
+  pictured := -1
+  for r in top..<top + fits(top)
+    h := rowH(r)
+    if rowBack[r] >= PICTURE # (a picture's: drawn whole at its first row shown, from its top)
+      i := rowBack[r] - PICTURE
+      if i != pictured
+        pictured = i
+        drawPicture(i, y - (r - rowOfLog[picLog[i]]) * 9)
+      end
+      y += h
+      continue
     end
-    y := TOP_Y + row * 9
     if rowBack[r] != 0
-      pc.rect({0, y - 1}, {320, 9}, codeBackColor)
+      pc.rect({0, y - 1}, {320, h}, codeBackColor)
     end
     x := TEXT_X + rowIndent[r] * 6
     a := rowAt[r]
@@ -20,7 +38,7 @@ draw* :: proc()
     if pick >= 0 and linkFrom[pick] < e and linkTo[pick] > a # (the picked link)
       from := max(linkFrom[pick], a)
       to := min(linkTo[pick], e)
-      pc.rect({x + (from - a) * 6 - 1, y - 1}, {(to - from) * 6 + 1, 9}, pickColor)
+      pc.rect({x + (from - a) * 6 - 1, y - 1}, {(to - from) * 6 + 1, h}, pickColor)
     end
     k := a
     for k < e # (each run of one style)
@@ -33,12 +51,17 @@ draw* :: proc()
       if s == LINK and pick >= 0 and k >= linkFrom[pick] and k < linkTo[pick]
         color = textColor
       end
-      pc.print(out[k..<j].asString(), {x + (k - a) * 6, y}, color)
+      if h == 12
+        pc.print(out[k..<j].asString(), {x + (k - a) * 6, y}, color, tallText)
+      else
+        pc.print(out[k..<j].asString(), {x + (k - a) * 6, y}, color)
+      end
       if s == LINK or s == H1 or s == H2 # (underlined)
-        pc.rect({x + (k - a) * 6, y + 8}, {(j - k) * 6 - 1, 1}, color)
+        pc.rect({x + (k - a) * 6, y + h - 1}, {(j - k) * 6 - 1, 1}, color)
       end
       k = j
     end
+    y += h
   end
   # the title bar: what's shown, and how far down
   pc.rect({0, 0}, {320, 10}, barColor)
@@ -49,9 +72,9 @@ draw* :: proc()
     ok := title.pushAll(doc[0..<min(doc.len(), 40)])
   end
   pc.print(title[0..<title.len()].asString(), {2, 1}, textColor)
-  if rowCount > ROWS
+  if maxTop > 0
     title.clear()
-    ok := title.print(min(100, (top + ROWS) * 100 / rowCount), "%")
+    ok := title.print(min(100, (top + fits(top)) * 100 / rowCount), "%")
     pc.print(title[0..<title.len()].asString(), {318 - title.len() * 6, 1}, faintColor)
   end
   # the bottom bar: a message, else the keys
@@ -59,6 +82,6 @@ draw* :: proc()
   if message.len() > 0
     pc.print(message[0..<message.len()].asString(), {2, 231}, headingColor)
   else
-    pc.print("Tab link  Enter open  Alt+arrows back fwd up", {2, 231}, faintColor)
+    pc.print("Type or Tab link  Enter open  Alt+arrows back fwd up", {2, 231}, faintColor)
   end
 end

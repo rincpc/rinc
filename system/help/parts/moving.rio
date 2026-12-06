@@ -12,7 +12,13 @@ rowOf :: proc(at: Int) -> Int
 end
 
 scroll :: proc(by: Int)
-  top = max(0, min(top + by, rowCount - ROWS))
+  top = max(0, min(top + by, maxTop))
+end
+# row r shown: scrolled to, a few rows above it, if it's off the screen
+showRow :: proc(r: Int)
+  if r < top or r >= top + fits(top)
+    top = max(0, min(r - 3, maxTop))
+  end
 end
 
 # the next link (dir 1) or the one before, from the picked one, or from what's shown
@@ -40,19 +46,60 @@ pickNext :: proc(dir: Int)
   else
     pick = (pick + dir + linkCount) % linkCount
   end
-  r := rowOf(linkFrom[pick])
-  if r < top or r >= top + ROWS
-    top = max(0, min(r - 3, rowCount - ROWS))
+  showRow(rowOf(linkFrom[pick]))
+end
+
+# typing a link's first letters picks it (the next that starts so, case aside); the same letter again, the
+# next one; a pause, and typing starts afresh. Backspace takes one back
+typed: Blob[..24]
+typedWait := 0
+lowered :: proc(c: Int) -> Int
+  if c >= 'A' and c <= 'Z' do return c + 32
+  return c
+end
+startsTyped :: proc(l: Int) -> Bool
+  n := typed.len()
+  if linkTo[l] - linkFrom[l] < n do return false
+  for k in 0..<n
+    if lowered(out[linkFrom[l] + k]) != typed[k] do return false
+  end
+  return true
+end
+findTyped :: proc(from: Int) -> Bool
+  for i in 0..<linkCount
+    l := (from + i) % linkCount
+    if startsTyped(l)
+      pick = l
+      showRow(rowOf(linkFrom[l]))
+      return true
+    end
+  end
+  return false
+end
+typeToLink :: proc(c: Int)
+  if typedWait <= 0 do typed.clear()
+  typedWait = 90
+  fine := typed.push(lowered(c))
+  if linkCount == 0 do return
+  if typed.len() == 1 # (a new start: the next link from the pick)
+    if not findTyped(pick + 1) do say("No link starts so")
+  case not findTyped(max(pick, 0)) # (more typed: the pick, if it still starts so, or the next)
+    typed.clear()
+    fine = typed.push(lowered(c))
+    if not findTyped(pick + 1) do say("No link starts so") # (the same letter again: the next with it)
   end
 end
 
 # the link at a point on the screen, or -1
 linkAt :: proc(px: Int, py: Int) -> Int
-  row := (py - TOP_Y + 1) / 9
-  if py < TOP_Y - 1 or row >= ROWS or top + row >= rowCount
-    return -1
+  if py < TOP_Y - 1 do return -1
+  r := top
+  y := TOP_Y - 1
+  for r < top + fits(top) and py >= y + rowH(r)
+    y += rowH(r)
+    r += 1
   end
-  r := top + row
+  if r >= top + fits(top) do return -1
   x := TEXT_X + rowIndent[r] * 6
   if px < x
     return -1
@@ -92,13 +139,19 @@ update* :: proc()
     case k == pc.DOWN
       scroll(1)
     case k == pc.PAGE_UP
-      scroll(-(ROWS - 1))
+      scroll(-(fits(max(0, top - ROWS)) - 1))
     case k == pc.PAGE_DOWN or (k == ' ' and c & pc.MODS == 0)
-      scroll(ROWS - 1)
+      scroll(fits(top) - 1)
+    case c & (pc.CTRL | pc.ALT) == 0 and ((k >= 'a' and k <= 'z') or (k >= '0' and k <= '9')) # (a link's first letters)
+      typeToLink(k)
+    case k == pc.BACKSPACE and typedWait > 0 and typed.len() > 1
+      _ = typed.pop()
+      typedWait = 90
+      _ = findTyped(max(pick, 0))
     case k == pc.HOME
       top = 0
     case k == pc.END
-      scroll(rowCount)
+      top = maxTop
     case k == pc.TAB
       dir := 1
       if c & pc.SHIFT != 0
@@ -113,6 +166,14 @@ update* :: proc()
       visit(doc[0..<0], doc[0..<0])
     end
     c = pc.key()
+  end
+  if typedWait > 0
+    typedWait -= 1
+    if message.len() == 0 or typedWait == 89
+      message.clear()
+      fine := message.print("Link: ", typed.asString())
+    end
+    if typedWait == 0 do message.clear()
   end
   # the pointer: a click on a link follows it (with the pointer hidden, and not on a link, the picked
   # one); the secondary button goes back (a controller's A and B: Enter and Esc); scrolling, two rows a step

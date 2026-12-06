@@ -2,7 +2,6 @@
 
 # ---------------------------------------------------------------- reading, and where it's been
 
-doc: Blob[..64]        # the help text shown ("": the contents)
 top := 0               # the first row shown
 pick := -1             # the link picked
 message: Blob[..53]
@@ -186,16 +185,6 @@ makeContents :: proc()
         addSrc("](")
         addSrcBlob(readme[0..<readme.len()])
         addSrc(")\n")
-        for j in i..<nameCount
-          jn := names[nameAt[j]..<nameAt[j] + nameLen[j]]
-          if inSet(j, setName[0..<setName.len()]) and jn.asString() != readme[0..<readme.len()].asString()
-            addSrc("  - [")
-            addSrcBlob(jn)
-            addSrc("](")
-            addSrcBlob(jn)
-            addSrc(")\n")
-          end
-        end
       else
         for j in i..<nameCount
           if inSet(j, setName[0..<setName.len()])
@@ -291,6 +280,10 @@ open :: proc(name: Blob, anchor: Blob) -> Bool
   end
   doc.clear()
   ok := doc.pushAll(name)
+  tall = false # (a tutorial's page: its text taller, the font whole)
+  for k in 0..<max(0, name.len() - 9)
+    if name[k..<k + 10].asString() == "tutorials/" do tall = true
+  end
   render()
   top = 0
   pick = -1
@@ -477,7 +470,7 @@ restorePlace :: proc() -> Bool
     histLen = 0
     return false
   end
-  top = min(histTop[histAt], max(0, rowCount - ROWS))
+  top = min(histTop[histAt], maxTop)
   return true
 end
 

@@ -2,6 +2,8 @@
 
 # ---------------------------------------------------------------- the text and what it renders to
 
+doc: Blob[..64]        # the help text shown ("": the contents)
+
 src: Blob[24576]
 srcLen := 0
 out: Blob[24576]       # rendered characters
@@ -11,10 +13,10 @@ logAt: [2048]Int       # each rendered line: where it starts in out
 logIndent: [2048]Int   # its wrapped rows' indent
 logBack: [2048]Int     # its background (0: none, 1: code's)
 logCount := 0
-rowAt: [3072]Int       # each row on screen: where it starts in out, how long, its indent and background
-rowLen: [3072]Int
-rowIndent: [3072]Int
-rowBack: [3072]Int
+rowAt: [SHOWN]Int       # each row on screen: where it starts in out, how long, its indent and background
+rowLen: [SHOWN]Int
+rowIndent: [SHOWN]Int
+rowBack: [SHOWN]Int
 rowOfLog: [2048]Int    # each rendered line's first row
 rowCount := 0
 linkFrom: [256]Int     # each link: its characters in out
@@ -30,6 +32,94 @@ slugLen: [160]Int
 slugs: Blob[4096]
 slugsLen := 0
 headCount := 0
+tall := false          # a tutorial's page: its text in lines of 12, the font whole (code's still 9)
+maxTop := 0            # the furthest down top goes: the last rows filling the screen
+# pictures (![what](name.png), a line of its own): each its path, its size, its first rendered line; one
+# read at a time into picPixels, drawn as its rows scroll past
+PICTURES :: 16
+picPath: Blob[1536]
+picAt: [PICTURES]Int
+picLen: [PICTURES]Int
+picSize: [PICTURES][2]Int
+picLog: [PICTURES]Int
+picCount := 0
+picsLen := 0
+picPixels: Blob[..20480]  # (a picture read needs (w + 1) * h bytes: 160 by 120, say)
+picShown := -1         # (the one in picPixels)
+picImage: pc.Image
+AREA :: 216            # the text's height, in pixels, under the title bar and over the keys' bar
+
+# a row's height: a picture's and code's 9, the rest 9 or (a tutorial) 12
+rowH :: proc(r: Int) -> Int
+  if tall and rowBack[r] == 0 do return 12
+  return 9
+end
+# how many rows from row t fill the screen
+fits :: proc(t: Int) -> Int
+  h := 0
+  n := 0
+  for t + n < rowCount and h + rowH(t + n) <= AREA
+    h += rowH(t + n)
+    n += 1
+  end
+  return n
+end
+
+# Rio's words, colored as Edit colors them
+KEYWORDS :: " proc struct if else for in end return break continue import include enum union switch case is nil and or not do true false "
+isWord :: proc(c: Int) -> Bool do return (c >= 'a' and c <= 'z') or (c >= 'A' and c <= 'Z') or (c >= '0' and c <= '9') or c == '_'
+isKeyword :: proc(a: Int, b: Int) -> Bool
+  n := b - a
+  for p in 1..<KEYWORDS.len() - n
+    if KEYWORDS[p - 1] == ' ' and KEYWORDS[p + n] == ' '
+      k := 0
+      for k < n and KEYWORDS[p + k] == out[a + k]
+        k += 1
+      end
+      if k == n do return true
+    end
+  end
+  return false
+end
+# a line of Rio code, out[a..<e]: its styles, each word's, string's and comment's
+highlight :: proc(a: Int, e: Int)
+  p := a
+  for p < e
+    c := out[p]
+    if c == '#'
+      for k in p..<e do sty[k] = COMMENT
+      return
+    case c == '"' or c == 39
+      q := p + 1
+      for q < e and not (out[q] == c and out[q - 1] != 92)
+        q += 1
+      end
+      q = min(q + 1, e)
+      for k in p..<q do sty[k] = STRING
+      p = q
+    case isWord(c)
+      q := p
+      for q < e and isWord(out[q])
+        q += 1
+      end
+      s := BLOCK
+      if c >= '0' and c <= '9'
+        s = NUMBER
+      case isKeyword(p, q)
+        s = KEYWORD
+      case c >= 'A' and c <= 'Z'
+        s = TYPE
+      case q < e and out[q] == '('
+        s = CALL
+      end
+      for k in p..<q do sty[k] = s
+      p = q
+    else
+      if c != ' ' do sty[p] = PUNCT
+      p += 1
+    end
+  end
+end
 
 emit :: proc(c: Int, s: Int)
   if outLen < OUT
@@ -275,6 +365,53 @@ wrap :: proc()
       first = false
     end
   end
+  maxTop = rowCount # (the last rows that fill the screen, from the end)
+  h := 0
+  for maxTop > 0 and h + rowH(maxTop - 1) <= AREA
+    maxTop -= 1
+    h += rowH(maxTop)
+  end
+end
+
+# a picture's line, ![what](name), from src[s..<e]: read (its size, and whether it's there), its rows kept
+# for its height; or, not there, what it shows, said
+picName: Blob[..160]
+picture :: proc(s: Int, e: Int) -> Bool
+  close := find(']', s + 2, e)
+  if close < 0 or close + 1 >= e or src[close + 1] != '(' or src[e - 1] != ')' or picCount >= PICTURES do return false
+  picName.clear()
+  if doc.len() > 0 and doc[0] == '/' # (a file's, opened from Files: beside it)
+    d := doc.len()
+    for d > 0 and doc[d - 1] != '/' do d -= 1
+    fine := picName.pushAll(doc[0..<d])
+  else # (a help text's: help:, from its folder)
+    fine := picName.pushAll("help:")
+    d := doc.len()
+    for d > 0 and doc[d - 1] != '/' do d -= 1
+    fine = picName.pushAll(doc[0..<d])
+  end
+  fine := picName.pushAll(src[close + 2..<e - 1])
+  if picsLen + picName.len() > picPath.len() do return false
+  picPixels.clear()
+  img := pc.imageRead(picName.asString(), picPixels)
+  picShown = -1
+  blank()
+  if img.size.x <= 0 or img.pixels.len() == 0 # (not there, or too big: what it shows, said)
+    newLine(0, 0)
+    for k in s + 2..<close do emit(src[k], DIM)
+    return true
+  end
+  i := picCount
+  picAt[i] = picsLen
+  picLen[i] = picName.len()
+  for k in 0..<picName.len() do picPath[picsLen + k] = picName[k]
+  picsLen += picName.len()
+  picSize[i] = img.size
+  picLog[i] = logCount
+  picCount += 1
+  for k in 0..<(img.size.y + 8) / 9 do newLine(0, PICTURE + i) # (its rows: 9 pixels each)
+  blank()
+  return true
 end
 
 # src[0..<srcLen] as Markdown, into out
@@ -285,8 +422,12 @@ render :: proc()
   targetsLen = 0
   headCount = 0
   slugsLen = 0
+  picCount = 0
+  picsLen = 0
+  picShown = -1
   a := 0
   inCode := false
+  rio := false       # (a code block of Rio's: colored)
   inPara := false   # a paragraph (or list item) is open: the next line joins it
   tableRow := 0     # rows of the table so far
   for a < srcLen
@@ -303,13 +444,18 @@ render :: proc()
       else
         blank()
         inCode = true
+        rio = s + 3 == e or (e - s == 6 and src[s + 3] == 'r' and src[s + 4] == 'i' and src[s + 5] == 'o') # (no language named, or rio)
       end
       inPara = false
     case inCode
       newLine(0, 1)
+      from := outLen
       for k in a..<e
         emit(src[k], BLOCK)
       end
+      if rio do highlight(from, outLen)
+    case startsWith(s, e, "![") and picture(s, e) # (a picture, a line of its own)
+      inPara = false
     case startsWith(s, e, "<!--") # (a comment, to its end)
       k := s
       for k + 2 < srcLen and not (src[k] == '-' and src[k + 1] == '-' and src[k + 2] == '>')

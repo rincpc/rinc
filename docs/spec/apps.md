@@ -693,7 +693,8 @@ text is listed by that, as the docs' tables of contents are. A project's texts a
 while the project runs.
 
 The file calls reach them by name, as `help:name`, like an app's own areas (see an app's own files),
-for reading only:
+for reading only. A name whose last part has a dot keeps it, `.md` not added: a help text's picture,
+beside it, `help:tutorials/gem-hunt/game.png` (read with `pc.imageRead`).
 
 | | |
 |---|---|
