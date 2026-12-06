@@ -428,6 +428,9 @@ else()
     # pc.gradient: linear and radial, dithered and banded; shapes, lines, pset, text; through a colour table
     add_test(NAME gradient COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/gradient.rio -frames 3)
     set_tests_properties(gradient PROPERTIES FAIL_REGULAR_EXPRESSION "FAIL" PASS_REGULAR_EXPRESSION "all ok[^!]*each frame ok")
+    # pc.keyBase, pc.shifted: a letter either case one key (Caps Lock or not), Shift's own told apart
+    add_test(NAME key_case COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/keys.rio -frames 1)
+    set_tests_properties(key_case PROPERTIES FAIL_REGULAR_EXPRESSION "FAIL" PASS_REGULAR_EXPRESSION "keys: all ok")
     add_test(NAME draw_clip COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/drawclip.rio -frames 3)
     set_tests_properties(draw_clip PROPERTIES FAIL_REGULAR_EXPRESSION "FAIL" PASS_REGULAR_EXPRESSION "clip: all ok[^!]*clip: each frame ok")
     add_test(NAME sys_pc COMMAND rinc -data ${CMAKE_CURRENT_BINARY_DIR}/sys-pc-work ${CMAKE_CURRENT_LIST_DIR}/tests/syspc.rio -frames 1)

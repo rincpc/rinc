@@ -1,0 +1,22 @@
+# pc.keyBase and pc.shifted: a letter either case the same key (Caps Lock or not); Ctrl with a letter its
+# own; the other keys as they were; shifted only a capital's, as Shift held says (or, where that can't be
+# told, a capital's always). rinc tests/keys.rio -frames 1: "keys: all ok"
+failed := 0
+check :: proc(ok: Bool, what: String)
+  if not ok
+    log("FAIL", what)
+    failed += 1
+  end
+end
+update* :: proc()
+  check(pc.keyBase('f') == 'f' and pc.keyBase('F') == 'f', "F and f: f")
+  check(pc.keyBase('A') == 'a' and pc.keyBase('Z') == 'z', "A, Z: a, z")
+  check(pc.keyBase('s' | pc.CTRL) == 's' | pc.CTRL, "Ctrl+S: its own")
+  check(pc.keyBase('@') == '@' and pc.keyBase('[') == '[' and pc.keyBase('1') == '1', "@ [ 1: as they were")
+  check(pc.keyBase(pc.DELETE | pc.SHIFT) == pc.DELETE, "Shift+Delete: Delete")
+  check(pc.keyBase('\u{C9}') == '\u{C9}', "past ASCII: as it was")
+  check(not pc.shifted('f') and not pc.shifted('1') and not pc.shifted(pc.DELETE | pc.SHIFT), "shifted: only a capital")
+  held := pc.modsHeld()
+  check(pc.shifted('F') == (held < 0 or held & pc.SHIFT != 0), "shifted F: as Shift's held")
+  if failed == 0 do log("keys: all ok")
+end

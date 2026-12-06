@@ -197,13 +197,37 @@ app is a Rio program.
     changing things. (Cloudlamp's tutorial, long recommended, among them.)
   - The tutorials "fractal" (the user, 2026-12-05): something interesting happening fast, then more detail
     and richness added to its parts as the tutorial goes on, rather than much detail up front and
-    little happening.
+    little happening. The first simpler than 3D (the user, 2026-12-06): sprites, and sound in it from the
+    start; ideas generic (techniques that carry into many games and styles: billboards as sprites, say),
+    filled out into elaborate demos as it goes; techniques over whole games.
+  - Color cycling (the user, 2026-12-06): blits cycle colors now through Blit.map (the source's colors
+    alone, whatever's under them), and pc.shade can (a table whose rows ignore what's under); shapes take
+    a color as they're drawn anyway. A whole screen cycled at once, as old games' palettes were (water,
+    fire, a waterfall: every pixel of some colors stepping each frame, for nothing): a map applied as the
+    screen's shown, set once (pc.showMap, say), not drawn again.
+  - Modules loaded while running (the user, 2026-12-06): the console already runs other Rio programs
+    from the card, and apps call others (pc.call), each its own program in its own memory. A module
+    loaded into a program that's running (its code from the card, its procs called, then let go: a
+    game's level logic) is different: Rio's ROADMAP, Modules loaded while running.
   - A system on-screen keyboard (the user, 2026-12-05), standard across Rinc, so someone can work wholly
     from a controller (a SNES pad), Edit and the console included.
   - Done (2026-12-05): the floor demo's sky a dithered gradient (pc.gradient), deep blue down to the
     haze's colour at the horizon (9.8 ms a frame on the board, as before). A demo of gradients
     themselves (the shapes demo, a key for them; linear and radial, dithered and banded) to come.
   - A visual novel library (the user, 2026-12-05): scenes, characters, lines, choices, saves.
+  - Done (2026-12-06): plain letters either case (the user: Caps Lock broke apps, x and X apart).
+    pc.keyBase gives a letter small, so an app's switch on it (all of Studio's and the system's) takes
+    either; pc.shifted(c) tells Shift+F from Caps Lock's F (Shift held as it came; in a terminal, a
+    capital is Shift's), for a key of its own on Shift (Maps' fit, Paint's noise gradient). Ctrl and
+    Shift with other keys are as they were. Edit types the key as it came, not keyBase's (its test
+    types a capital). tests/keys.rio (key_case).
+  - Buttons shown as buttons (the user, 2026-12-06): in help and the ui's hints, A, B, X and Y (or any
+    character) drawn inverted in a rounded box, as a controller's buttons look, so they read as the
+    abstract buttons, on the keyboard (V, C, X and Z now) or a controller alike, from context; a markup
+    for it (in a help page's text and a hint's: [A], say), the ui library and Help both drawing it.
+  - The ui's hint line: an app's hint too long for it (Swatches', 66 characters) dropped for the ui's own
+    (Arrows move, Tab next), silently; cut where a word ends instead (as hints too long are already),
+    or said, so it's seen while the app's made.
   - A full 3D library (the user, 2026-12-05), beyond ground: models, a camera anywhere, triangles sorted
     and lit (textured, through the interpolator), as the floor demo's ship does by hand.
   - Ports of bigger games, where their licenses allow (the user, 2026-12-05): later.

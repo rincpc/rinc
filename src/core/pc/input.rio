@@ -58,10 +58,13 @@ CTRL* :: 0x800000
 ALT* :: 0x1000000
 MODS* :: 0x1C00000  # (all three: c & ~MODS is the key without them)
 COMMAND* :: 0x2000000 # (COMMAND + n: the app's own command n, picked from its list)
-# a key without its modifiers, for an app's switch of its keys: but Ctrl with a letter kept as itself
-# (Ctrl+S is 's' | CTRL, not s, which is typed)
+# a key without its modifiers, for an app's switch of its keys: a letter small, either case (Caps Lock
+# the same as not: an app's plain letters work either way, switched on keyBase); but Ctrl with a letter
+# kept as itself (Ctrl+S is 's' | CTRL, not s, which is typed). For Shift and a letter as a key of its
+# own, shifted
 keyBase* :: proc(c: Int) -> Int
   k := c & ~MODS
+  if k >= 'A' and k <= 'Z' do k += 32
   if k >= 'a' and k <= 'z' and c & CTRL != 0
     return k | CTRL
   end
@@ -89,6 +92,15 @@ end
 # can't tell (in a terminal): for a walk that goes on while Ctrl is held, as Ctrl+Tab's, and the d-pad
 # with Shift, selecting
 modsHeld* :: host proc() -> Int
+# whether c, a capital letter, was typed with Shift (not Caps Lock): Shift held as it came; where that
+# can't be told (a terminal, typed over serial), a capital is Shift's. For Shift+F, say, as F's own:
+# case 'f' (keyBase's), then if pc.shifted(c)
+shifted* :: proc(c: Int) -> Bool
+  k := c & ~MODS
+  if k < 'A' or k > 'Z' do return false
+  held := modsHeld()
+  return held < 0 or held & SHIFT != 0
+end
 # 1 while key k is held down (k as key() gives it, without the modifiers: a letter in either case, ' ',
 # ENTER, BACKSPACE, DELETE, the arrows...; ASCII's characters, not those past it), else 0; -1 where it can't tell (in
 # a terminal): for what goes on while a key's held, as drawing with Space held while the arrows move

@@ -302,7 +302,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x871b9901u /* (rio_hashText of the source) */
+#define pc_HASH 0x534c8488u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -576,10 +576,13 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "ALT* :: 0x1000000\n" \
   "MODS* :: 0x1C00000  # (all three: c & ~MODS is the key without them)\n" \
   "COMMAND* :: 0x2000000 # (COMMAND + n: the app's own command n, picked from its list)\n" \
-  "# a key without its modifiers, for an app's switch of its keys: but Ctrl with a letter kept as itself\n" \
-  "# (Ctrl+S is 's' | CTRL, not s, which is typed)\n" \
+  "# a key without its modifiers, for an app's switch of its keys: a letter small, either case (Caps Lock\n" \
+  "# the same as not: an app's plain letters work either way, switched on keyBase); but Ctrl with a letter\n" \
+  "# kept as itself (Ctrl+S is 's' | CTRL, not s, which is typed). For Shift and a letter as a key of its\n" \
+  "# own, shifted\n" \
   "keyBase* :: proc(c: Int) -> Int\n" \
   "  k := c & ~MODS\n" \
+  "  if k >= 'A' and k <= 'Z' do k += 32\n" \
   "  if k >= 'a' and k <= 'z' and c & CTRL != 0\n" \
   "    return k | CTRL\n" \
   "  end\n" \
@@ -607,6 +610,15 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "# can't tell (in a terminal): for a walk that goes on while Ctrl is held, as Ctrl+Tab's, and the d-pad\n" \
   "# with Shift, selecting\n" \
   "modsHeld* :: host proc() -> Int\n" \
+  "# whether c, a capital letter, was typed with Shift (not Caps Lock): Shift held as it came; where that\n" \
+  "# can't be told (a terminal, typed over serial), a capital is Shift's. For Shift+F, say, as F's own:\n" \
+  "# case 'f' (keyBase's), then if pc.shifted(c)\n" \
+  "shifted* :: proc(c: Int) -> Bool\n" \
+  "  k := c & ~MODS\n" \
+  "  if k < 'A' or k > 'Z' do return false\n" \
+  "  held := modsHeld()\n" \
+  "  return held < 0 or held & SHIFT != 0\n" \
+  "end\n" \
   "# 1 while key k is held down (k as key() gives it, without the modifiers: a letter in either case, ' ',\n" \
   "# ENTER, BACKSPACE, DELETE, the arrows...; ASCII's characters, not those past it), else 0; -1 where it can't tell (in\n" \
   "# a terminal): for what goes on while a key's held, as drawing with Space held while the arrows move\n" \
