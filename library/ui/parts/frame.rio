@@ -123,7 +123,7 @@ begin* :: proc()
   hintKeys.clear()
   hintText.clear()
   unlabeled = 0
-  areaFramed = false
+  laterCount = 0
   areaOn = false
   nextSet = false
   now = Next{}
@@ -165,7 +165,7 @@ end
 done* :: proc()
   widgetStart() # (the last widget's own way gone: the hints and a toast in the style's)
   started = true # (the first frame done: ui.next's start taken, or not)
-  if areaFramed do pc.rect(areaFrame.pos - {1, 1}, areaFrame.size + {2, 2}, c(.pick, style.pick), {outline = true}) # (a focused area: framed over what the app drew)
+  for i in 0..<laterCount do pc.rect(laterBox[i].pos, laterBox[i].size, c(.pick, style.pick), {outline = true}) # (the focus frames: over what was drawn after them)
   if tipsShown() # (Alt held: each widget's letter, a badge at its corner, over it all)
     one: Blob[..1]
     for i in 0..<tipCount

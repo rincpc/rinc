@@ -240,8 +240,16 @@ steer := false    # (a find focused: the list after it answers to its keys)
 steerShown := false # (and its hints)
 findNoSpace := false # (a find's: Space and Delete the app's)
 areaOn := false   # (an area just met is focused, nothing over it: ui.areaKey's keys are its)
-areaFrame: pc.Rect # (the focused area's box, framed as the frame ends)
-areaFramed := false
+# the focus frames (a focused area's, a widget's, a list's pick): drawn as the frame ends, over all that was
+# drawn after them
+laterBox: [3]pc.Rect
+laterCount := 0
+frameLater :: proc(r: pc.Rect)
+  if laterCount < 3
+    laterBox[laterCount] = r
+    laterCount += 1
+  end
+end
 started := false  # (a frame done: the widget to start at, ui.next's start, taken in the first)
 findTyped := false # (a find with something typed in it: the list after it, if it's empty, says nothing matches)
 asked := false    # a question shown last frame: the widgets under it don't answer to anything

@@ -182,7 +182,7 @@ item* :: proc(s: String, indent?: Int, marked?: Bool, color?: Int)
   if color != 0 do ink_ = color
   if marked # (one of many picked: the select color; the pick on it, a frame of the pick's)
     pc.rect({listAt.x + 1, y}, {listWidth - 5, lineH}, c(.select, style.select))
-    if listRow == listPick and listFocused do pc.rect({listAt.x + 1, y}, {listWidth - 5, lineH}, c(.pick, style.pick), {outline = true})
+    if listRow == listPick and listFocused do frameLater(pc.Rect.of({listAt.x + 1, y}, {listWidth - 5, lineH}))
   case listRow == listPick and listFocused
     pc.rect({listAt.x + 1, y}, {listWidth - 5, lineH}, c(.pick, style.pick))
   end

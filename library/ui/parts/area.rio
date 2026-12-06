@@ -12,8 +12,7 @@ areaMet :: proc(label: String, box: pc.Rect, typing: Bool) -> pc.Rect
   if focused
     kind = k
     aimSize = {0, 0} # (no highlight behind it: the app draws all of it; the frame shows it's focused)
-    areaFrame = box
-    areaFramed = true
+    frameLater(pc.Rect.of(box.pos - {1, 1}, box.size + {2, 2}))
   end
   return box
 end
