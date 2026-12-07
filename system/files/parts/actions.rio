@@ -166,6 +166,10 @@ promptDone :: proc()
       say("Couldn't make it here: is something called that already?", errorColor)
       return
     end
+    if saving # (saving: into it, to save there)
+      ok := open(pathTo(s))
+      return
+    end
     reopen(s)
     return
   end

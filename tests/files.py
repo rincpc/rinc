@@ -75,6 +75,9 @@ for typed, want in (('tune.snd', 'saving as /save/chord/tune.snd'), ('/save/tune
     want = 'saving as /save/chord/deep/tune.snd'
   out = typing(typed + '\\n', app='caller', frames=60)
   check((want in out) if want else 'saving as' not in out, 'saving, %r typed: got %r' % (typed, out))
+# saving: a new folder made (Ctrl+Shift+N) is gone into, to save there
+out = typing('\\x1b[27;6;110~\\wlevels\\n\\w\\f\\f\\f\\fone\\n', app='caller', frames=120)
+check('saving as /save/chord/levels/one' in out, 'saving, a new folder made: saved in it: got %r' % out)
 # a new folder (Ctrl+Shift+N): in a folder of /rinc's, not in /rinc itself
 NEW_FOLDER = '\\x1b[27;6;110~'
 typing('save\\nchord\\n' + NEW_FOLDER + 'level2\\n') # (typing narrows to it: the root has more by now)

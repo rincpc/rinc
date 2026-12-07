@@ -260,6 +260,12 @@ app is a Rio program.
     Esc while the command list is up. The web page: a key pressed since the last frame counts as held for
     one, so a quick tap between a heavy app's bursts of frames still locks a modifier (untested on the
     web: no headless browser here now). tests/bounce.py, tests/editor.py, tests/helppages.py.
+  - Done (2026-12-06): Files, saving for an app: a folder made (Ctrl+Shift+N) is gone into, to save
+    there (tests/files.py). Paint (studio): Delete and Ctrl+X in the sheet clear and cut the sprite
+    picked, whole, undoable; Ctrl+N's new sheet back to 8 by 8 sprites (tests/paint.py).
+  - A headless browser for the web's tests again (the user can grant it): puppeteer-core and
+    chrome-headless-shell (npx @puppeteer/browsers), about 150 MB, in projects/tmp; then the web's
+    modifier locks under a heavy app (floor) checked.
   - F5 from Studio's apps (the user, 2026-12-06): save, then run the active project (Rinc's setting, as
     Edit's F5 does), so what was just drawn or composed is a key from playing: Paint, Maps, Sound, Music.
   - Help, next: a bookmark finer than a heading (a page without headings keeps one); the search's results

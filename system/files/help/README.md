@@ -17,7 +17,7 @@ folder copied to `/apps` is installed), and things copied onto it, to take elsew
 | typing | narrow the list to the names with what's typed |
 | Space (or Y, or the secondary button) | what else can be done with it, each by its letter |
 | Ctrl+N | a new project: its name, then the editor |
-| Ctrl+Shift+N | a new folder, here (inside `/`'s folders) |
+| Ctrl+Shift+N | a new folder, here (inside `/`'s folders); saving for an app, it goes into it, to save there |
 | Ctrl+Shift+P (or the system key with P) | every command: these, and what can be done with the one picked, each by name |
 | Esc | close what's open, else clear what's typed, else up a folder |
 
