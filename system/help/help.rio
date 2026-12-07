@@ -131,3 +131,22 @@ if histLen == 0
   histAt = 0
   placeDirty = true # (kept as its place: so after another app, it's here again, not where it was before)
 end
+
+# its commands, for the system's list (Sys+P): each the key it is, as typed
+HELP_COMMANDS :: 11
+helpCommands := [HELP_COMMANDS]pc.Command{
+  {label = "Follow the picked link", keys = "Enter", key = pc.ENTER},
+  {label = "The next link (or type its first letters)", keys = "Tab", key = pc.TAB},
+  {label = "The link before", keys = "Shift+Tab", key = pc.TAB | pc.SHIFT},
+  {label = "Back", keys = "Backspace, Alt+Left", key = pc.LEFT | pc.ALT},
+  {label = "Forward", keys = "Alt+Right", key = pc.RIGHT | pc.ALT},
+  {label = "Up a level (the folder's contents)", keys = "Alt+Up", key = pc.UP | pc.ALT},
+  {label = "All the contents", keys = "^O, Alt+Home", key = 'o' | pc.CTRL},
+  {label = "Find in this text", keys = "^F", key = 'f' | pc.CTRL},
+  {label = "Search all of Help", keys = "^Shift+F", key = 'f' | pc.CTRL | pc.SHIFT},
+  {label = "Bookmark this place (again: taken out)", keys = "^D", key = 'd' | pc.CTRL},
+  {label = "The bookmarks", keys = "^B", key = 'b' | pc.CTRL},
+}
+commandList* :: proc() -> []pc.Command
+  return helpCommands[0..<HELP_COMMANDS]
+end

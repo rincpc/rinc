@@ -242,6 +242,17 @@ app is a Rio program.
     in the docs are layouts, formats and output). install.py takes a folder of help texts (no app in it,
     a README): install.py ../studio/tutorials. The board's docs were behind (apps.md without blitRows):
     install.py --docs after docs change, as the search showed.
+  - Done (2026-12-06, the user's): Edit runs with F5 alone (Ctrl+E is other apps' edit: Maps' sheet in
+    Paint, Paint's swatches in Swatches); the web page keeps F5 for Rinc (a reload would lose the work),
+    the browser F11 and F12. Sys+R starts the app again as it was left (its stash kept); Sys+Shift+R from
+    scratch (its stash dropped: harder to press by mistake), both in the system's list. Help: its own
+    commands in the system's list (Sys+P); bookmarks with no room of their own (read from their file into
+    the names' room when wanted: 8.2 KB free); its contents made again when help texts come or go, not
+    only apps (a text installed while Help's open shows without Sys+Shift+R). tests/sysr.py (sys_r),
+    tests/helppages.py. The tutorial's first step: the project made from Files (Ctrl+N, its name), F5 to
+    run (the user couldn't see how to make one: Edit's Ctrl+N hint said Ctrl+S; it says F5 now).
+  - F5 from Studio's apps (the user, 2026-12-06): save, then run the active project (Rinc's setting, as
+    Edit's F5 does), so what was just drawn or composed is a key from playing: Paint, Maps, Sound, Music.
   - Help, next: a bookmark finer than a heading (a page without headings keeps one); the search's results
     with the heading each is under. Then: a picture bigger than 20 KB to read, drawn in bands
     (imageRead's from and size); Help, left open, seeing help texts added since (the user had to

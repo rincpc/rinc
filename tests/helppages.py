@@ -119,5 +119,23 @@ got = landed(SEARCH + '\\t', 'pages/a')
 check(got == 'pages/long', "Ctrl+Shift+F, typed, Enter: the texts with it; Enter on one: that text", got)
 top = topAfter('pages/a', SEARCH + '\\t\\n')
 check(top > 50, 'opened from the search: scrolled to where it is in it', 'top %d' % top)
+
+# Help's own commands in the system's list (Sys+P): narrowed by what's typed, Enter runs one
+got = landed('\\sp\\wbookmarks', 'pages/a')
+check(got == '*bookmarks', "Sys+P: Help's commands listed (the bookmarks, picked from it)", got)
+
+# the contents, kept in the stash, made again when help texts come or go (not only an app), in one boot
+# (each desktop run is a boot of its own, which makes them again anyway): Help's contents made; Sys+Tab to
+# an app that adds a help text and opens Help again; the text listed
+put('apps/adder/adder.rio', 'got: Blob[..4]\nif pc.fileRead("stash:step", got) < 0\n  _ = pc.fileWrite("stash:step", "1")\n'
+    'else\n  _ = pc.fileWrite("/help/zebra/README.md", "# Zebra\\n")\nend\npc.launch("help")\n')
+shutil.rmtree(os.path.join(work, 'stash'), ignore_errors=True)
+shutil.rmtree(os.path.join(work, 'help', 'zebra'), ignore_errors=True)
+r = subprocess.run([rinc, '-data', work, '-app', 'adder', '-frames', '260', '-type', '\\w\\f\\f\\f\\f\\st\\w\\f\\f\\f\\f\\f\\fzebra\\n'],
+                   capture_output=True, text=True, timeout=60)
+place = open(os.path.join(work, 'stash', 'help', 'place')).read().strip().split('\n')
+got = place[int(place[0]) + 1].split(' ', 1)[-1]
+check(os.path.exists(os.path.join(work, 'help', 'zebra', 'README.md')) and got == 'zebra/README',
+      'the contents: a help text added since (in the same boot), listed: no Sys+Shift+R', got + ' ' + (r.stdout + r.stderr).strip()[:200])
 print('the help pages came through' if not failed else '%d failed' % failed)
 sys.exit(1 if failed else 0)

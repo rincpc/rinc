@@ -216,13 +216,13 @@ else()
   add_test(NAME app_console_keys COMMAND rinc -data ${data} -app console -frames 60
     -type "+20\\x0110\\x05\\n99\\x03")
   set_tests_properties(app_console_keys PROPERTIES DEPENDS install PASS_REGULAR_EXPRESSION "(^|[\r\n])30[\r\n]")
-  # the editor: a new app (Ctrl+N), typed, an undo (Ctrl+Z), then saved as t1 and run (Ctrl+E); t1 from a run
+  # the editor: a new app (Ctrl+N), typed, an undo (Ctrl+Z), then saved as t1 and run (F5); t1 from a run
   # before taken away first (with its compiled image and hint: kept, they changed how quickly it started, and
   # so where the typed keys landed)
   add_test(NAME app_edit_clean COMMAND ${CMAKE_COMMAND} -E rm -rf ${data}/projects/t1 ${data}/cache/rinc/projects/t1.rioi ${data}/cache/rinc/projects/t1.hint)
   set_tests_properties(app_edit_clean PROPERTIES DEPENDS install)
   add_test(NAME app_edit COMMAND rinc -data ${data} -app edit -frames 200
-    -type "\\e\\x0elog(1)\\x1alog(6 * 7 + 1000)\\x05t1\\n") # (\x05: Ctrl+E, Edit's run)
+    -type "\\e\\x0elog(1)\\x1alog(6 * 7 + 1000)\\x1b[15~t1\\n") # (\x1b[15~: F5, Edit's run)
   set_tests_properties(app_edit PROPERTIES DEPENDS "install;app_edit_clean" PASS_REGULAR_EXPRESSION "(^|[\r\n])1042[\r\n]")
   # the editor's parts on their own, without the app: its dev/test.rio includes them, run in its dev
   # folder as edit/dev/test, as on the board (run edit/dev/test in the console)
@@ -365,6 +365,9 @@ else()
     # Help's pages: pictures, Rio's code colored, links picked by typing, a tutorial's taller lines, the contents' sets
     add_test(NAME help_pages COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/helppages.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_LIST_DIR}/system ${CMAKE_CURRENT_BINARY_DIR}/help-pages-data)
     set_tests_properties(help_pages PROPERTIES PASS_REGULAR_EXPRESSION "the help pages came through")
+    # Sys+R: this app again, its stash kept; Sys+Shift+R: from scratch, its stash dropped
+    add_test(NAME sys_r COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/sysr.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/sys-r-data)
+    set_tests_properties(sys_r PROPERTIES PASS_REGULAR_EXPRESSION "Sys\\+R came through")
     # the focus frames (an area's, a view's, a list's marked pick) drawn as the frame ends, over what came after
     add_test(NAME ui_focus COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/uifocus.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/ui-focus-data)
     set_tests_properties(ui_focus PROPERTIES PASS_REGULAR_EXPRESSION "the focus frames came through")

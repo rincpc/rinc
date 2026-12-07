@@ -109,7 +109,7 @@ addTitle :: proc()
 end
 
 # the contents page, kept in the stash as "contents" with the start of the Rinc (pc.boot) and the apps it
-# was made for: made again when either changes, or after the system key with R drops the stash. Kept as
+# was made for: made again when either changes, or after the system key with Shift and R drops the stash. Kept as
 # the boot's number, a line, the apps, a line, then the page
 kept: Blob[..3072]
 keptApps: Blob[..1024]
@@ -129,6 +129,9 @@ listApps :: proc() # (their names, a comma after each)
     for tab < appListing.len() and appListing[tab] != '\n' do tab += 1
     at = tab + 1
   end
+  got: Blob[..] = names # (and the help texts there are: how many, and their names' length, so texts added or
+  found := pc.dir("help:", got) # taken out since, an app's or not, make the contents again)
+  ok := appsNow.print("help ", found, " ", got.len())
 end
 
 makeContents :: proc()
@@ -258,14 +261,12 @@ contents :: proc()
 end
 
 # bookmarks (Ctrl+D keeps a place: the text, and the heading it's under; Ctrl+B lists them): kept in
-# Help's own saves, so a restart (Sys+R drops the stash) keeps them. A line each: name#anchor, a space,
+# Help's own saves, so a restart from scratch (Sys+Shift+R drops the stash) keeps them. A line each: name#anchor, a space,
 # what it's called (the text's title, and the heading)
 BOOKMARKS :: "*bookmarks" # (the bookmarks' page, as a name: no help text's has a *)
-marks: Blob[..2048]
-marksRead := false
+marks: Blob[..] = names[0..<2048] # (no room of their own: read from their file into the names' room, free but
+                                  # while the contents or a search is made, each time they're wanted)
 readMarks :: proc()
-  if marksRead do return
-  marksRead = true
   marks.clear()
   _ = pc.fileRead("save:bookmarks", marks)
 end
@@ -312,6 +313,7 @@ saveMarks :: proc()
   if pc.fileWrite("save:bookmarks", marks.asString()) != 0 do say("The bookmarks couldn't be saved")
 end
 dropMark :: proc(n: Int)
+  readMarks()
   k := markStart(n)
   if k < 0 do return
   e := min(markEnd(k) + 1, marks.len())
@@ -610,7 +612,7 @@ move :: proc(by: Int)
   placeWait = 0
 end
 
-# where it's been, kept in its stash as "place" for next time (Sys+R starts over): the place it's at,
+# where it's been, kept in its stash as "place" for next time (Sys+Shift+R starts over): the place it's at,
 # then each place's scroll and name, a line each. Saved on going somewhere, and a second after scrolling
 # stops
 savePlace :: proc()

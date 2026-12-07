@@ -274,7 +274,7 @@ load :: proc(p: String) -> Bool
       savedAt = u.at
     end
     if not readOnly()
-      sayName("", ": ^S saves, ^E runs", softColor)
+      sayName("", ": ^S saves, F5 runs", softColor)
     case appOf(here()).len() > 0
       sayName("", ": read only (saving makes its project)", softColor)
     else
@@ -507,7 +507,7 @@ save :: proc() -> Bool
   return true
 end
 
-# Ctrl+E (or F5): saved, then its app or project run (an installed app, unchanged, as it is; a new file, as a
+# F5: saved, then its app or project run (an installed app, unchanged, as it is; a new file, as a
 # new project's main file, its name asked for)
 run :: proc()
   if path.len() == 0

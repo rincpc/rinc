@@ -18,7 +18,7 @@ the contents: a list of the sets of texts, each by its own table of contents.
 | Alt+Home, Ctrl+O | all the contents |
 | Ctrl+F | find in the text: type, and it goes to the first place it's in (case aside), from where you are; Enter (or F3) the next, round to the start; Esc done |
 | Ctrl+Shift+F | search all of Help: type, Enter, and a page lists the texts it's in (up to 40), each with the line it's on; Enter on one opens it, found there |
-| Ctrl+D | a bookmark: the text, and the heading you're under (Ctrl+D there again: taken out). Kept in Help's own saves, so Sys+R keeps them |
+| Ctrl+D | a bookmark: the text, and the heading you're under (Ctrl+D there again: taken out). Kept in Help's own saves, so Sys+Shift+R (Help from scratch) keeps them |
 | Ctrl+B | the bookmarks: Enter goes to one, Delete takes the picked one out |
 
 With a mouse, a click follows a link, the wheel scrolls, and the right button goes back. With a
@@ -28,7 +28,7 @@ scrolls. Links to web pages show where they go but don't open.
 
 Help remembers the last 32 places it's been, back and forward, and where it was in each, through a
 restart; and its contents page, made again when an app comes or goes. That's its stash, which the system
-key with R drops, to start over, finding any help texts changed since.
+key with Shift and R drops, to start over, finding any help texts changed since.
 
 ## Help texts
 

@@ -3,14 +3,15 @@
 The editor (`system/edit/edit.rio`, a system app) edits a file at a time, by
 path (an app's source, its other files, its help, its saves), up to 32 KB, with the keys of most
 editors. Ctrl+O opens one through Files, and Ctrl+Shift+S saves as another, through Files too, which
-asks where. Ctrl+E (or F5) saves it and runs the app or project it's in, and the system key with Tab comes back
+asks where. F5 saves it and runs the app or project it's in (a new file: a new project, its name asked
+first), and the system key with Tab comes back
 to the editor. If the app stopped with an error, a compile error or a runtime one, the editor comes
 back at it: in the file it was in (one of the app's parts, say), the cursor on it, and what was wrong
 at the bottom. Ctrl+Shift+P (or the system key with P) lists every command, with its keys.
 
 Projects are where apps are worked on: `chord+` is app `chord` in work, in `/projects`, with saves
 of its own (a copy of the app's), so trying things can't spoil the app's. An installed app's files are
-read only, for reading; saving one saves it in the app's project, made from the app first, and Ctrl+E
+read only, for reading; saving one saves it in the app's project, made from the app first, and F5
 on it, unchanged, runs the app. Files (or the console's `install chord`) installs project `chord+` as
 the app.
 
@@ -25,7 +26,7 @@ with what's active (another app can pick one for it), else the file it had last,
 | Ctrl+O, Ctrl+S, Ctrl+Shift+S | open a file (Files picks it), save it, save it as another (Files picks where) |
 | Ctrl+Tab, Ctrl+Shift+Tab | the files had lately (the last 8), listed while Ctrl's held: Tab moves down it (Shift+Tab up), letting go of Ctrl opens the one picked where it was, and Esc closes it. A quick Ctrl+Tab goes back and forth between two |
 | Ctrl+W | close this file: out of the files had lately, the one before it opened where it was (none left: a new file). Not saved: Ctrl+W again drops the changes |
-| Ctrl+E (or F5), Ctrl+N | save and run its app or project, start a new file |
+| F5, Ctrl+N | save and run its app or project, start a new file |
 | Ctrl+Shift+P | every command, to type to narrow and pick one (the system's list: the system key with P too) |
 | Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z) | undo, redo |
 | Ctrl+X, Ctrl+C, Ctrl+V | cut, copy, paste (the whole line, with nothing selected), on the clipboard every app shares: text another app copied pastes here too |

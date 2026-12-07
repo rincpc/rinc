@@ -3506,10 +3506,11 @@ static int rinc_sysDo(int pressed, int mods, int held) {
       rinc_recentKeep();
       snprintf(rinc_launchName, sizeof rinc_launchName, "%s", rinc_recentCount ? rinc_recent[0] : "home");
       go = 1;
-    } else if (pressed & rinc_SysKey_r) { /* this app again, fresh: its stash dropped (its compiled image kept: it's
-                                             used only while it's its source's and this build's, so it's as fresh) */
-      rinc_stashDrop(rinc_appNow);
-      rinc_forgetting = 1;
+    } else if (pressed & rinc_SysKey_r) { /* this app again: as it was left (its leaving*, its stash kept); with
+                                             Shift, from scratch, its stash dropped (harder to press by mistake:
+                                             it loses what the app kept). Its compiled image kept either way: it's
+                                             used only while it's its source's and this build's, so it's as fresh */
+      if (mods & 1) { rinc_stashDrop(rinc_appNow); rinc_forgetting = 1; }
       snprintf(rinc_launchName, sizeof rinc_launchName, "%s", rinc_appRef);
       go = 1;
     } else if (pressed & rinc_SysKey_o) { /* this app's log, in the log app, which comes back here */
@@ -3953,10 +3954,12 @@ int rinc_gameFrame(rio_Vm *vm) {
    closes (B), a click picks one, and one outside closes it. While it's up, the app waits */
 typedef struct { rio_View label, keys; int32_t key; } rinc_Command; /* (pc.Command's layout) */
 typedef char rinc_Command_size[sizeof(rinc_Command) == 20 ? 1 : -1];
+#define rinc_SYS_SHIFT 0x40000000 /* (a system command's bit with Shift held: Sys+Shift+R) */
 static const struct { const char *label, *keys; int bit; } rinc_sysCommands[] = {
   {"Home", "Sys+Esc", rinc_SysKey_esc}, {"Switch apps", "Sys+Tab", rinc_SysKey_tab}, {"This app's help", "Sys+H", rinc_SysKey_h},
   {"This app's log", "Sys+O", rinc_SysKey_o}, {"Back to the app before", "Sys+Q", rinc_SysKey_q},
-  {"This app again, from the start", "Sys+R", rinc_SysKey_r}, {"Performance strip, shown or not", "Sys+M", rinc_SysKey_m},
+  {"This app again, as it was left", "Sys+R", rinc_SysKey_r}, {"This app from scratch: what it kept dropped", "Sys+Shift+R", rinc_SysKey_r | rinc_SYS_SHIFT},
+  {"Performance strip, shown or not", "Sys+M", rinc_SysKey_m},
   {"Sleep: the display rests", "Sys+L", rinc_SysKey_l}, {"The whole display, or not", "Sys+Enter", rinc_SysKey_enter},
   {"The stick: a new, empty one", "", -1}, {"The stick: download it, as a zip", "", -2}}; /* (the stick's: last, where the platform has rinc_stickSave) */
 #define rinc_SYS_COMMANDS ((int)(sizeof rinc_sysCommands / sizeof rinc_sysCommands[0])) /* (all: the stick's two shown only with rinc_stickSave) */
@@ -4089,7 +4092,7 @@ static void rinc_cmdRun(int i) { /* (a pick: its key typed for the app, or the s
   if (key > 0) { /* (first, before anything typed after it; as it is: no lock adds to it) */
     int before = (rinc_typed.tail + rinc_TEXT_CAP - 1) % rinc_TEXT_CAP;
     if (before != rinc_typed.head) { rinc_typed.q[before] = key; rinc_typed.tail = before; }
-  } else if (key < 0 && rinc_sysDo(-key, 0, 0)) rinc_launch = 1;
+  } else if (key < 0 && rinc_sysDo(-key & ~rinc_SYS_SHIFT, -key & rinc_SYS_SHIFT ? 1 : 0, 0)) rinc_launch = 1;
 }
 static void rinc_cmdMove(int by) {
   rinc_cmdPick += by;

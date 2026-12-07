@@ -308,7 +308,7 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
     if (e.key === "Escape") { ex.key(27); return; }
     if (editing[e.key] && !e.metaKey) {
       ex.key(editing[e.key] | (editing[e.key] < 32 && editing[e.key] !== 9 ? mods & ~SHIFT : mods));
-      if ((e.key !== "Delete" || mods) && !/^F(5|11|12)$/.test(e.key)) e.preventDefault(); // (F5, F11, F12: the browser's too, reloading, its whole screen, its tools)
+      if ((e.key !== "Delete" || mods) && !/^F(11|12)$/.test(e.key)) e.preventDefault(); // (F11, F12: the browser's too, its whole screen, its tools; F5 Rinc's, Edit's run, not a reload, which would lose the work)
       return;
     }
     if (e.ctrlKey && !altGr && !e.metaKey && (e.key === " " || e.key === "/")) { ex.key(e.key.charCodeAt(0) | mods); e.preventDefault(); return; } // (Ctrl+Space, Ctrl+/: the editor's completion and comments)

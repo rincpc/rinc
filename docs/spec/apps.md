@@ -351,7 +351,7 @@ and Rinc keeps where it was for an editor: `pc.appError(path, message) -> pc.App
 (0 when there's none), column and width (0 when they're not known, as for a runtime error's), and
 whether it was a runtime error, with the file's path (the app's main file, or the part it was in) and
 what was wrong added to the builders `path` and `message`, as much as fits. It's taken: a second call gives none. The editor
-takes it as it starts, so coming back to it after Ctrl+E (Edit's run) puts the cursor on the error.
+takes it as it starts, so coming back to it after F5 (Edit's run) puts the cursor on the error.
 
 ```rio fragment
 path: Blob[..128]
@@ -425,8 +425,9 @@ text*    :: 7    # white
 An app's stash is what it keeps of where it was, for its next start: the text it was showing, an
 unsaved draft, something slow to make again. It keeps it under keys of its own (named as save files
 are), and writes it whenever it likes, as it goes. Unlike its save space, which only the app changes,
-the Rinc drops all of an app's stash when it's told to start the app afresh: the system key with R
-(this app again) or Q (back to the app before).
+the Rinc drops all of an app's stash when it's told to start the app afresh: the system key with Shift
+and R (this app from scratch; the system key with R alone starts it again as it was left, its stash
+kept) or Q (back to the app before).
 
 The file calls keep it, as `stash:key`: `pc.fileWrite("stash:place", data)`, `pc.fileRead("stash:place",
 out)` (-1 if there's none), `pc.fileDelete("stash:place")`; and `fileReadAt` and `fileWriteAt`, a part
@@ -437,7 +438,7 @@ at a time, for a stash too big to hold at once (an undo log, say).
 | `pc.boot() -> Int` | how many times this Rinc has started (kept in `/save/rinc/boot`; 0 without storage): to tell a restart from being opened again |
 
 Rinc keeps an app's stash when the app changes (a newer one installed, a project edited), so its drafts
-aren't lost; Sys+Q and Sys+R are what drop it. So an app that stashes something in a layout of its own,
+aren't lost; Sys+Q and Sys+Shift+R are what drop it. So an app that stashes something in a layout of its own,
 in bytes especially (an undo log, say), starts it with that layout's version, and checks it as it reads
 it back: one it doesn't know, from a version of the app before or after it, it leaves be and starts
 again. Checking what it reads as it goes (Maps' undo checks each step against the map) also catches a
@@ -552,7 +553,7 @@ Beside the image, its compile's hint (`/cache/rinc/apps/help.hint`: Rio's `rio_c
 tables' sizes the compile needed and the procs it never called, under 200 bytes). It's kept when the
 image isn't (a new build, a library changed), so compiling again is one pass, not the three a big app
 otherwise takes (a table filling, a check measuring, the sized try): Music, on the Fruit Jam, 1.8 s
-instead of 4.2. A stale hint (the app changed) costs a pass, and is found out. Sys+R drops both.
+instead of 4.2. A stale hint (the app changed) costs a pass, and is found out. Sys+Shift+R drops the hint, with the stash.
 
 **When an image is used.** The header says which source it's from and which Rinc made it:
 
@@ -929,6 +930,6 @@ The editor (`system/edit/edit.rio`) is an ordinary app too: a file at a time, by
 with the keys of most editors. Ctrl+O opens a file, through Files (called to pick one), and
 Ctrl+Shift+S saves as another (Files, called to pick where: what's unsaved waits in the editor's
 stash meanwhile). An installed app's files are read only: saving one of
-an app's saves it in its project, made from the app first (see projects). Ctrl+E (or F5) saves and runs the
+an app's saves it in its project, made from the app first (see projects). F5 saves and runs the
 app or project the file is in, and Ctrl+Shift+P lists every command. Its help text, `edit/README`,
 lists the keys.

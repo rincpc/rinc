@@ -397,7 +397,7 @@ static void rinc_meterLine(const char *line) { fputs(line, rinc_meterFile); fput
 static int rinc_ctrlFrames, rinc_shiftFrames, rinc_altFrames, rinc_frameNow; /* (-ctrl n, -shift n, -alt n: Ctrl, Shift or Alt held for the first n frames, as pc.modsHeld says) */
 /* the time in a run of -frames: the frames' (60 a second), as its sound is (-wav), however fast they run */
 static double rinc_now(void) { return (double)rinc_frameNow / 60.0; }
-static int rinc_typedSys, rinc_sysFrames; /* (\s: its keys, and the frames left of it: 2 held, 1 let go) */
+static int rinc_typedSys, rinc_typedSysShift, rinc_sysFrames; /* (\s: its keys (\sR: Shift too), and the frames left of it: 2 held, 1 let go) */
 static int rinc_hex(int c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; }
 static void rinc_typeMore(void) {
   static int room = -1; /* (with nothing waiting: \s waits for what's typed before it to be taken) */
@@ -428,7 +428,8 @@ static void rinc_typeMore(void) {
       if (c == 'e') { rinc_textEsc(); continue; }
       if (c == 's' && *rinc_typing) {
         c = (unsigned char)*rinc_typing++;
-        rinc_typedSys = c == 't' ? rinc_SysKey_tab : c == 'e' ? rinc_SysKey_esc : c == 'q' ? rinc_SysKey_q : c == 'r' ? rinc_SysKey_r : c == 'l' ? rinc_SysKey_l : c == 'o' ? rinc_SysKey_o : c == 'p' ? rinc_SysKey_p : c == 'm' ? rinc_SysKey_m : c == 'h' ? rinc_SysKey_h : 0;
+        rinc_typedSysShift = c == 'R';
+        rinc_typedSys = c == 't' ? rinc_SysKey_tab : c == 'e' ? rinc_SysKey_esc : c == 'q' ? rinc_SysKey_q : c == 'r' || c == 'R' ? rinc_SysKey_r : c == 'l' ? rinc_SysKey_l : c == 'o' ? rinc_SysKey_o : c == 'p' ? rinc_SysKey_p : c == 'm' ? rinc_SysKey_m : c == 'h' ? rinc_SysKey_h : 0;
         rinc_sysFrames = 2;
         return;
       }
@@ -1054,7 +1055,7 @@ int main(int argc, char **argv) {
       rinc_typeMore();
       if (rinc_sysFrames) { /* (-type's \s: the system key with its key, then let go) */
         int held = rinc_sysFrames-- == 2;
-        if (rinc_systemKey(held, 0, 0, held ? rinc_typedSys : 0)) rinc_launch = 1;
+        if (rinc_systemKey(held, rinc_typedSysShift, 0, held ? rinc_typedSys : 0)) rinc_launch = 1;
         rinc_modsHeld = -1; /* (-type's modifiers come with its keys: whether one's held, it can't tell) */
       }
       rinc_frameNow = i;

@@ -5,7 +5,7 @@ list (Ctrl+Shift+P). docs/spec/apps.md#the-editor"""
 import os, shutil, subprocess, sys
 
 rinc, system, data = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), sys.argv[3]
-SAVE, OPEN, SAVE_AS, ALL, RUN, F5 = '\\x13', '\\x0f', '\\x1b[27;6;115~', '\\x1b[27;6;112~', '\\x05', '\\x1b[15~' # (RUN: Ctrl+E; not Ctrl+R, near the system key's R)
+SAVE, OPEN, SAVE_AS, ALL, RUN, F5 = '\\x13', '\\x0f', '\\x1b[27;6;115~', '\\x1b[27;6;112~', '\\x1b[15~', '\\x1b[15~' # (RUN: F5; not Ctrl+E, which other apps' edit, nor Ctrl+R, near the system key's R)
 DOWN = '\\x1b[B'
 CTRL_TAB, CTRL_SHIFT_TAB = '\\x1b[27;5;9~', '\\x1b[27;6;9~'
 
@@ -77,7 +77,7 @@ put('projects/same/same.rio', 'log(4)\n')
 put('settings/active', 'same')
 typing('j' + SAVE)
 check(get('projects/same/same.rio') == 'jlog(4)\n' and get('projects/same2/same2.rio') is None, "its project's file as the app's: saved there: %r" % get('projects/same/same.rio'))
-# Ctrl+E runs an app that doesn't compile, and the system key with Tab comes back: the editor at the
+# F5 runs an app that doesn't compile, and the system key with Tab comes back: the editor at the
 # error, in the part it was in, what's wrong selected (so typing replaces it)
 put('projects/oops/oops.rio', 'include "parts/b.rio"\nlog(x)\n')
 put('projects/oops/parts/b.rio', 'x := 1\ny := missing + 1\n')
@@ -163,9 +163,9 @@ put('projects/cpl/cpl.rio', 'far :: 3\nlog(far)\n')
 put('save/edit/last', '/projects/cpl/cpl.rio 14 0 14 0') # (in log(far)'s far)
 typing(F12)
 check(get('save/edit/last').startswith('/projects/cpl/cpl.rio 0 '), 'F12: in this file: %r' % get('save/edit/last'))
-# the hint names the keys as they are (Run: Ctrl+E, since Ctrl+R was too near Sys+R)
+# the hint names the keys as they are (Run: F5; Ctrl+E is other apps' edit, Ctrl+R too near Sys+R)
 hints = open(os.path.join(system, 'edit', 'parts', 'files.rio'), encoding='utf-8').read()
-check('^E runs' in hints and '^R runs' not in hints, 'the hint: ^E runs')
+check('F5 runs' in hints and '^E runs' not in hints and '^R runs' not in hints, 'the hint: F5 runs')
 # completed from what's expected: a name's type from what it's set to (pc.sticks()'s), an enum's .value
 # where one's taken (soundSet's setting), a struct's fields in its literal; the first offered, taken
 for text, want in (('s := pc.sticks()\ns.', 's := pc.sticks()\ns.left'), ('pc.soundSet(0, .', 'pc.soundSet(0, .rate'),

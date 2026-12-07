@@ -151,7 +151,7 @@ key :: proc(k: Int)
     saveAs()
   case base == 's' | pc.CTRL
     ok := save()
-  case base == 'e' | pc.CTRL or base == pc.F1 + 4 # Ctrl+E (or F5): save, then run its app (not Ctrl+R: the system key with R, so near it, starts an app afresh, its stash dropped: the editor's unsaved work)
+  case base == pc.F1 + 4 # F5: save, then run its app (not Ctrl+E: other apps' Ctrl+E edits, Maps' a sheet in Paint, say; nor Ctrl+R, so near the system key's R)
     run()
   case base == pc.F1 + 11 # F12: where the name at the cursor is declared
     if declaredOther() and modified() and confirm != base
@@ -178,7 +178,7 @@ key :: proc(k: Int)
       confirm = 0
       fresh()
       path.clear()
-      say("New: Ctrl+S saves it, where Files says", softColor)
+      say("New: F5 runs it, a new project; ^S saves it", softColor)
     end
   case base == 'f' | pc.CTRL
     if cursor != anchor and selEnd() - selStart() <= 48 # (what's selected, to find)

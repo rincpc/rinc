@@ -32,7 +32,7 @@ commands := [COMMANDS]pc.Command{
   {label = "Close this file (out of the recent list)", keys = "^W", key = 'w' | pc.CTRL},
   {label = "Save", keys = "^S", key = 's' | pc.CTRL},
   {label = "Save as", keys = "^Shift+S", key = 's' | pc.CTRL | pc.SHIFT},
-  {label = "Run its app", keys = "^E, F5", key = 'e' | pc.CTRL},
+  {label = "Run its app (a new file: a new project, named first)", keys = "F5", key = pc.F1 + 4},
   {label = "Go to its declaration", keys = "F12", key = pc.F1 + 11},
   {label = "New file", keys = "^N", key = 'n' | pc.CTRL},
   {label = "Find", keys = "^F", key = 'f' | pc.CTRL},
