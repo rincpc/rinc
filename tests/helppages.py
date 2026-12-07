@@ -55,6 +55,9 @@ _, text = shot('pages/text')
 colors = lambda rgb: len(set(rgb[i:i + 3] for i in range(12 * 960, 120 * 960, 3)))
 check(colors(rio) > colors(text) + 2, "Rio's code colored (keywords, types, numbers, strings, a comment); another language's not",
       '%d colors, and %d' % (colors(rio), colors(text)))
+put('help/pages/fragment.md', '# Code\n\n```rio fragment\n' + CODE + '```\n')
+_, fragment = shot('pages/fragment')
+check(colors(fragment) == colors(rio), 'a block tagged "rio fragment" (rio, then a word): colored as rio', '%d colors, and %d' % (colors(fragment), colors(rio)))
 
 def landed(typed, page='pages/links'):
   shot(page, typed + '\\n', 150)
@@ -137,5 +140,11 @@ place = open(os.path.join(work, 'stash', 'help', 'place')).read().strip().split(
 got = place[int(place[0]) + 1].split(' ', 1)[-1]
 check(os.path.exists(os.path.join(work, 'help', 'zebra', 'README.md')) and got == 'zebra/README',
       'the contents: a help text added since (in the same boot), listed: no Sys+Shift+R', got + ' ' + (r.stdout + r.stderr).strip()[:200])
+# a scroll bar at the right of a long text: its thumb at the top at the start, at the bottom at the end
+_, start = shot('pages/long')
+_, end = shot('pages/long', '\\x1b[F')
+px = lambda rgb, y: rgb[(y * 320 + 317) * 3:(y * 320 + 317) * 3 + 3]
+check(px(start, 14) != px(start, 224) and px(end, 224) == px(start, 14) and px(end, 14) == px(start, 224),
+      "a long text's scroll bar: its thumb where the text shown is", '%r %r %r %r' % (px(start, 14), px(start, 224), px(end, 14), px(end, 224)))
 print('the help pages came through' if not failed else '%d failed' % failed)
 sys.exit(1 if failed else 0)

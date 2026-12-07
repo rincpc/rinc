@@ -297,8 +297,10 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
   const editing = { ArrowLeft: K, ArrowRight: K + 1, ArrowUp: K + 2, ArrowDown: K + 3, Home: K + 4, End: K + 5, Delete: K + 6, PageUp: K + 7, PageDown: K + 8, Tab: 9, Enter: 13, Backspace: 8 };
   for (let f = 1; f <= 12; f++) editing["F" + f] = K + 11 + f; // (F1 to F12: pc.F1 + 0 to 11)
   const held = new Set(), heldAs = {}; // (heldAs: each key held, as pc.keyHeld knows it: its code, without the modifiers)
+  const tapped = new Set(); // (each key pressed since the last frame: a tap quicker than a frame, down and up between two of
+                            // them (a heavy app's frames come in bursts), still held for one, so a modifier tapped twice locks)
   addEventListener("keydown", e => {
-    held.add(e.code);
+    held.add(e.code); tapped.add(e.code);
     const k = e.key === "Escape" ? 27 : editing[e.key] || (e.key.length === 1 && e.key.charCodeAt(0) < 127 ? e.key.toLowerCase().charCodeAt(0) : 0);
     if (k && heldAs[e.code] !== k) { heldAs[e.code] = k; ex.held(k, 1); }
     if (keys[e.code] && (keys[e.code] < 16 || ex.letters())) { buttons |= keys[e.code]; e.preventDefault(); } // (letters: a game's buttons, a pointer app's typing)
@@ -356,7 +358,7 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
     ex.mouseWheel(e.deltaX * k, -e.deltaY * k); e.preventDefault();
   }, { passive: false });
   const systemKeys = pad => {
-    const has = k => held.has(k + "Left") || held.has(k + "Right");
+    const has = k => held.has(k + "Left") || held.has(k + "Right") || tapped.has(k + "Left") || tapped.has(k + "Right");
     const other = [...held].some(k => !/^(Shift|Control|Alt|Meta)/.test(k));
     return (has("Shift") ? 1 : 0) | (other ? 2 : 0) | (held.has("Escape") || pad.back ? 4 : 0) | (pad.guide ? 8 : 0) |
       (has("Control") ? 256 : 0) | (has("Alt") ? 512 : 0) | (held.has("KeyR") ? 1024 : 0) | (held.has("KeyH") ? 2048 : 0) | (held.has("KeyL") ? 4096 : 0) | (held.has("KeyO") ? 8192 : 0) | (held.has("KeyM") ? 16384 : 0) |
@@ -366,6 +368,7 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
     while (now >= next) { // 60 frames a second, whatever the display's rate (and on after an app stops or
       // fails, its error on the screen, so the system key still goes home)
       ex.frame(buttons | gamepad(), systemKeys(pad));
+      tapped.clear();
       if (!node) mixed(800); // (no sound yet: keep time anyway)
       next += 1000 / 60;
       if (now - next > 100) next = now;

@@ -251,6 +251,15 @@ app is a Rio program.
     only apps (a text installed while Help's open shows without Sys+Shift+R). tests/sysr.py (sys_r),
     tests/helppages.py. The tutorial's first step: the project made from Files (Ctrl+N, its name), F5 to
     run (the user couldn't see how to make one: Edit's Ctrl+N hint said Ctrl+S; it says F5 now).
+  - Done (2026-12-06, the user's reports): Help colors "rio fragment" and "rio file" blocks (rio as the
+    first word: 44 blocks in the docs had gone plain), and a scroll bar at its right. Edit keeps a new
+    file, nothing typed in it yet, as it's left (back at it after Help, not at the file before), and an
+    empty new one isn't marked changed. A worn button's bounce: what's held as an app starts, or as the
+    command list closes, is free again only after 4 frames let go (rinc_QUIET), so a bounce isn't a
+    press (Select, Home, then A's bounce had opened Home's pick, Audiobench); and A and B type no Enter or
+    Esc while the command list is up. The web page: a key pressed since the last frame counts as held for
+    one, so a quick tap between a heavy app's bursts of frames still locks a modifier (untested on the
+    web: no headless browser here now). tests/bounce.py, tests/editor.py, tests/helppages.py.
   - F5 from Studio's apps (the user, 2026-12-06): save, then run the active project (Rinc's setting, as
     Edit's F5 does), so what was just drawn or composed is a key from playing: Paint, Maps, Sound, Music.
   - Help, next: a bookmark finer than a heading (a page without headings keeps one); the search's results

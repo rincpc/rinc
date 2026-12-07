@@ -444,7 +444,7 @@ render :: proc()
       else
         blank()
         inCode = true
-        rio = e - s == 6 and src[s + 3] == 'r' and src[s + 4] == 'i' and src[s + 5] == 'o' # (tagged rio: colored)
+        rio = e - s >= 6 and src[s + 3] == 'r' and src[s + 4] == 'i' and src[s + 5] == 'o' and (e - s == 6 or src[s + 6] == ' ') # (tagged rio, its first word: "rio fragment" too)
       end
       inPara = false
     case inCode

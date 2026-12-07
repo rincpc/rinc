@@ -266,7 +266,7 @@ draw* :: proc()
   case errLine == cl and errTextLen > 0 # (on the error's line: what it says)
     pc.print(errText[0..<min(errTextLen, 53)].asString(), {2, 231}, errorColor)
   else
-    pc.print("^O open  ^S save  ^R run  ^Shift+P all", {2, 231}, faintColor)
+    pc.print("^O open  ^S save  F5 run  ^Shift+P all", {2, 231}, faintColor)
   end
   if completing and mode == NONE
     drawOffers()

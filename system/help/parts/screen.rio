@@ -68,6 +68,13 @@ draw* :: proc()
     end
     y += h
   end
+  if maxTop > 0 # (a scroll bar, at the right: how much of the text is shown, and where)
+    n := fits(top)
+    h := max(AREA * n / rowCount, 6)
+    y0 := TOP_Y - 1 + (AREA - h) * top / maxTop
+    pc.rect({317, TOP_Y - 1}, {2, AREA}, codeBackColor)
+    pc.rect({317, y0}, {2, h}, dimColor)
+  end
   # the title bar: what's shown, and how far down
   pc.rect({0, 0}, {320, 10}, barColor)
   title.clear()

@@ -365,6 +365,9 @@ else()
     # Help's pages: pictures, Rio's code colored, links picked by typing, a tutorial's taller lines, the contents' sets
     add_test(NAME help_pages COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/helppages.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_LIST_DIR}/system ${CMAKE_CURRENT_BINARY_DIR}/help-pages-data)
     set_tests_properties(help_pages PROPERTIES PASS_REGULAR_EXPRESSION "the help pages came through")
+    # a press that starts an app isn't its till let go 4 frames: a worn button's bounce isn't a press
+    add_test(NAME bounce COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/bounce.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/bounce-data)
+    set_tests_properties(bounce PROPERTIES PASS_REGULAR_EXPRESSION "the bounce came through")
     # Sys+R: this app again, its stash kept; Sys+Shift+R: from scratch, its stash dropped
     add_test(NAME sys_r COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/sysr.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/sys-r-data)
     set_tests_properties(sys_r PROPERTIES PASS_REGULAR_EXPRESSION "Sys\\+R came through")

@@ -1323,6 +1323,7 @@ const rinc_Fs *rinc_fs;
 static const uint8_t *rinc_bundle; static int rinc_bundleCount; /* (read where it is: on the Fruit Jam, flash) */
 static char rinc_bundleStorage[33], rinc_bundleHome[33] = "home";
 int rinc_launch; char rinc_launchName[rinc_REF];
+#define rinc_QUIET 4 /* (frames a button's let go before it's free again: past a worn one's bounce) */
 static int rinc_cmdWanted, rinc_cmdSettle; /* the command list: asked for (Sys+P, pc.showCommands); just closed, the buttons and pointer held then not the app's (below) */
 /* the bundle format (little-endian): "RINCBUN1", the file count (4 bytes), the storage folder's name and
    the home app's name (32 bytes each, 0-padded), then each file's entry: its path (96 bytes, 0-padded,
@@ -1819,6 +1820,7 @@ static void rinc_hostKey(rio_Vm *v, rio_Val *a) {
   a[0].i = v == &rinc_nest ? rinc_dequeue(&rinc_nestTyped) : rinc_cmdWanted ? -1 : rinc_dequeue(&rinc_typed); /* (the command list asked for: the rest is its) */
 }
 extern int rinc_pointerMode; /* (below) */
+static int rinc_cmdOn; /* (the command list's up: below) */
 uint8_t rinc_keysHeld[32];
 /* the buttons and keys held as this app started (the Enter or A that started it from home, say): not its
    till each is let go (btn, btnp, keyHeld), each frame's let go taken out */
@@ -3592,9 +3594,9 @@ static void rinc_pointerFrame(void) {
     static uint16_t was;
     uint16_t pressed = (uint16_t)(rinc_buttons & ~was);
     if ((rinc_buttons & rinc_Button_a) && (rinc_pointerOn || (rinc_pointerHeld & 1))) held |= 1;
-    else if (pressed & rinc_Button_a) rinc_textKey(13);
+    else if ((pressed & rinc_Button_a) && !rinc_cmdOn) rinc_textKey(13); /* (not while the command list is up: A and B are its own, and an Enter typed too would reach the app it starts, Home's pick launched) */
     if ((rinc_buttons & rinc_Button_b) && (rinc_pointerOn || (rinc_pointerHeld & 2))) held |= 2;
-    else if (pressed & rinc_Button_b) rinc_textEsc();
+    else if ((pressed & rinc_Button_b) && !rinc_cmdOn) rinc_textEsc();
     was = rinc_buttons;
     if (held & ~rinc_pointerHeld) rinc_pointerShow(1);
   }
@@ -4225,7 +4227,16 @@ int rinc_frame(rio_Vm *vm) {
   }
   rinc_buttons |= rinc_typedButtons & (rinc_lettersAsButtons() ? 0xff : 15); /* (held over serial: above) */
   if (vm != &rinc_nest) rinc_playersFrame();
-  if (vm != &rinc_nest) { int i; rinc_startButtons &= rinc_buttons; for (i = 0; i < 32; i++) rinc_startKeys[i] &= rinc_keysHeld[i]; for (i = 1; i < rinc_PLAYERS; i++) rinc_startOthers[i] &= rinc_playerButtons[i]; }
+  if (vm != &rinc_nest) { /* (what was held as the app started, the press that started it, not its till let go: let go
+                             for rinc_QUIET frames, so a worn button's bounce, up a frame and down again, isn't a press) */
+    int i; static uint8_t quiet[16];
+    for (i = 0; i < 16; i++) {
+      quiet[i] = rinc_buttons >> i & 1 ? 0 : (uint8_t)(quiet[i] < 255 ? quiet[i] + 1 : 255);
+      if (quiet[i] >= rinc_QUIET) rinc_startButtons &= (uint16_t)~(1 << i);
+    }
+    for (i = 0; i < 32; i++) rinc_startKeys[i] &= rinc_keysHeld[i];
+    for (i = 1; i < rinc_PLAYERS; i++) rinc_startOthers[i] &= rinc_playerButtons[i];
+  }
   if (vm != &rinc_nest) { /* (btnp's: each player's buttons, the frames each has been held, counted as each frame starts) */
     int i, p;
     for (p = 0; p < rinc_PLAYERS; p++) {
@@ -4242,7 +4253,9 @@ int rinc_frame(rio_Vm *vm) {
     }
     rinc_audioHeld = rinc_cmdOn; /* (the app's sound held while the list's up, as the app is) */
     if (rinc_cmdOn) { rinc_cmdFrame(); if (rinc_shotWanted) rinc_shot(); return 0; } /* (Print Screen: the list too) */
-    if (rinc_cmdSettle && !rinc_buttons && !rinc_pointerHeld) rinc_cmdSettle = 0;
+    static int settleQuiet; /* (the command list's buttons and click, held as it closed: the app's once all are let go, for rinc_QUIET frames) */
+    settleQuiet = rinc_buttons || rinc_pointerHeld ? 0 : settleQuiet + 1;
+    if (rinc_cmdSettle && settleQuiet >= rinc_QUIET) rinc_cmdSettle = 0;
   }
   if (vm != &rinc_nest) rinc_tmReset(), rinc_drawReset(); /* (each frame's start: plain, the whole screen, no colour table, so a transform, clip, target or table not put back reaches no further) */
   t0 = rinc_clock();

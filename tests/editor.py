@@ -222,4 +222,12 @@ put('lib/mine.rio', 'shared :: 1\n')
 put('apps/opener/opener.rio', 'out: Blob[..8]\nif pc.result(out) < 0\n  pc.call("edit", "open /lib/mine.rio")\nend\n')
 subprocess.run([rinc, '-data', data, '-app', 'opener', '-frames', '120', '-type', 'x' + SAVE], capture_output=True, text=True, timeout=60)
 check(get('lib/mine.rio') == 'shared :: 1\n', 'a library file: read only: %r' % get('lib/mine.rio'))
+# a new file, nothing typed in it yet, left (for Help, say: Sys+R leaves and comes back as Sys+Tab does):
+# back at the new file, not the file before it; what's typed then is the new file's, the other untouched
+put('projects/old/old.rio', 'log(1)\n')
+put('save/edit/last', '/projects/old/old.rio 0 0 0 0')
+shutil.rmtree(os.path.join(data, 'stash'), ignore_errors=True)
+if os.path.exists(os.path.join(data, 'settings', 'active')): os.remove(os.path.join(data, 'settings', 'active')) # (none: the last file's the one before)
+typing('\\x0e\\w\\sr\\w\\f\\f\\f\\fx' + SAVE, 150)
+check(get('projects/old/old.rio') == 'log(1)\n', 'a new file left and come back to: still the new file: %r' % get('projects/old/old.rio'))
 print('the editor came through')

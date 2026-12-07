@@ -68,7 +68,7 @@ if callingLen > 0
     savedAt = savedKept()
   else
     savedAt = u.at
-    if path.len() == 0 or disk != textLen # (changed from what's saved: shown as changed)
+    if (path.len() == 0 and textLen > 0) or (path.len() > 0 and disk != textLen) # (changed from what's saved: shown as changed; a new file, empty, isn't)
       savedAt = -1
     end
   end

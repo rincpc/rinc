@@ -307,13 +307,14 @@ keepPlace :: proc()
   end
 end
 # leaving for another app (the system key's Tab, say): where it is, kept now, not after the moment's rest;
-# and what's not saved, as a draft (as for Files), to have again on coming back
+# and what's not saved, as a draft (as for Files), to have again on coming back: a new file too, though
+# nothing's typed in it yet (Ctrl+N, then to Help for what to type: back at the new file, not the last)
 leaving* :: proc()
   placeStill = 14
   keepPlace()
   u.flush() # (undo's steps onto the card, and where it was saved)
   keepSaved()
-  if modified() and not toFiles
+  if (modified() or here().len() == 0) and not toFiles
     ok := pc.fileWrite("stash:draft", text[0..<textLen].asString())
     ok = pc.fileWrite("stash:draftPath", here())
     ok = pc.fileWrite("stash:calling", "away")
