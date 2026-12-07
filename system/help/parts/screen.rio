@@ -35,6 +35,11 @@ draw* :: proc()
     x := TEXT_X + rowIndent[r] * 6
     a := rowAt[r]
     e := a + rowLen[r]
+    if findAt >= 0 and findAt < e and findAt + findText.len() > a # (what's found)
+      from := max(findAt, a)
+      to := min(findAt + findText.len(), e)
+      pc.rect({x + (from - a) * 6 - 1, y - 1}, {(to - from) * 6 + 1, h}, accentColor)
+    end
     if pick >= 0 and linkFrom[pick] < e and linkTo[pick] > a # (the picked link)
       from := max(linkFrom[pick], a)
       to := min(linkTo[pick], e)
@@ -68,6 +73,10 @@ draw* :: proc()
   title.clear()
   if doc.len() == 0
     ok := title.pushAll("Help")
+  case doc.asString() == BOOKMARKS
+    ok := title.pushAll("Bookmarks")
+  case doc.asString() == SEARCH
+    ok := title.pushAll("Search")
   else
     ok := title.pushAll(doc[0..<min(doc.len(), 40)])
   end
@@ -79,7 +88,17 @@ draw* :: proc()
   end
   # the bottom bar: a message, else the keys
   pc.rect({0, 229}, {320, 11}, barColor)
-  if message.len() > 0
+  if finding # (what's being found)
+    title.clear()
+    ok := title.print("Find: ", findText.asString())
+    if searching
+      title.clear()
+      ok = title.print("Search all of Help: ", findText.asString(), "  Enter")
+    end
+    if findAt < 0 and findText.len() > 0 do ok = title.print("  (not here)")
+    if findAt >= 0 do ok = title.print("  Enter next  Esc done")
+    pc.print(title.asString(), {2, 231}, headingColor)
+  case message.len() > 0
     pc.print(message[0..<message.len()].asString(), {2, 231}, headingColor)
   else
     pc.print("Type or Tab link  Enter open  Alt+arrows back fwd up", {2, 231}, faintColor)

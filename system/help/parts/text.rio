@@ -444,7 +444,7 @@ render :: proc()
       else
         blank()
         inCode = true
-        rio = s + 3 == e or (e - s == 6 and src[s + 3] == 'r' and src[s + 4] == 'i' and src[s + 5] == 'o') # (no language named, or rio)
+        rio = e - s == 6 and src[s + 3] == 'r' and src[s + 4] == 'i' and src[s + 5] == 'o' # (tagged rio: colored)
       end
       inPara = false
     case inCode

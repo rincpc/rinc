@@ -257,10 +257,208 @@ contents :: proc()
   ok = pc.fileWrite("stash:contents", keptText[0..<keptText.len()].asString()) == 0
 end
 
+# bookmarks (Ctrl+D keeps a place: the text, and the heading it's under; Ctrl+B lists them): kept in
+# Help's own saves, so a restart (Sys+R drops the stash) keeps them. A line each: name#anchor, a space,
+# what it's called (the text's title, and the heading)
+BOOKMARKS :: "*bookmarks" # (the bookmarks' page, as a name: no help text's has a *)
+marks: Blob[..2048]
+marksRead := false
+readMarks :: proc()
+  if marksRead do return
+  marksRead = true
+  marks.clear()
+  _ = pc.fileRead("save:bookmarks", marks)
+end
+# the text of heading h, as rendered
+headText :: proc(h: Int) -> String
+  a := logAt[headLog[h]]
+  e := outLen
+  if headLog[h] + 1 < logCount do e = logAt[headLog[h] + 1]
+  return out[a..<e].asString()
+end
+markLine: Blob[..160]
+# the place shown, as a bookmark's line: its text, and the heading at or over the top row
+placeLine :: proc()
+  markLine.clear()
+  h := -1
+  for k in 0..<headCount
+    if rowOfLog[headLog[k]] <= top do h = k
+  end
+  fine := markLine.pushAll(doc[0..<doc.len()].asString())
+  if h > 0 do fine = markLine.push('#') and markLine.pushAll(slugs[slugAt[h]..<slugAt[h] + slugLen[h]].asString())
+  fine = markLine.push(' ')
+  if headCount > 0 do fine = markLine.pushAll(headText(0))
+  if h > 0 do fine = markLine.pushAll(": ") and markLine.pushAll(headText(h))
+  for k in 0..<markLine.len()
+    if markLine[k] == '[' or markLine[k] == ']' do markLine[k] = ' ' # (a link's text: no brackets in it)
+  end
+end
+# where line n of the bookmarks starts, or -1
+markStart :: proc(n: Int) -> Int
+  k := 0
+  for i in 0..<n
+    for k < marks.len() and marks[k] != '\n' do k += 1
+    k += 1
+  end
+  if k >= marks.len() do return -1
+  return k
+end
+markEnd :: proc(k: Int) -> Int
+  e := k
+  for e < marks.len() and marks[e] != '\n' do e += 1
+  return e
+end
+saveMarks :: proc()
+  if pc.fileWrite("save:bookmarks", marks.asString()) != 0 do say("The bookmarks couldn't be saved")
+end
+dropMark :: proc(n: Int)
+  k := markStart(n)
+  if k < 0 do return
+  e := min(markEnd(k) + 1, marks.len())
+  rest := marks.len() - e
+  for i in 0..<rest do marks[k + i] = marks[e + i]
+  for i in 0..<e - k do _ = marks.pop()
+  saveMarks()
+end
+# Ctrl+D: the place shown kept, or (kept already) taken out
+toggleMark :: proc()
+  readMarks()
+  if doc.len() == 0 or doc[0] == '*'
+    say("Bookmarks keep a help text's place")
+    return
+  end
+  placeLine()
+  key := markLine[0..<markLine.len()]
+  sp := 0
+  for sp < key.len() and key[sp] != ' ' do sp += 1
+  n := 0
+  k := markStart(0)
+  for k >= 0
+    e := markEnd(k)
+    s := 0
+    for k + s < e and marks[k + s] != ' ' do s += 1
+    if s == sp and marks[k..<k + s].asString() == key[0..<sp].asString()
+      dropMark(n)
+      say("Bookmark taken out")
+      return
+    end
+    n += 1
+    k = markStart(n)
+  end
+  if marks.len() + markLine.len() + 1 > 2048
+    say("No room for more bookmarks: take some out (Ctrl+B)")
+    return
+  end
+  fine := marks.pushAll(markLine.asString()) and marks.push('\n')
+  saveMarks()
+  say("Bookmarked: Ctrl+B lists them")
+end
+# the bookmarks, as a page: a link each
+bookmarksPage :: proc()
+  readMarks()
+  srcLen = 0
+  addSrc("# Bookmarks\n\nPlaces kept with Ctrl+D. Enter goes to the one picked; Delete takes it out.\n\n")
+  n := 0
+  k := markStart(0)
+  for k >= 0
+    e := markEnd(k)
+    s := k
+    for s < e and marks[s] != ' ' do s += 1
+    addSrc("- [")
+    addSrcBlob(marks[min(s + 1, e)..<e])
+    addSrc("](")
+    addSrcBlob(marks[k..<s])
+    addSrc(")\n")
+    n += 1
+    k = markStart(n)
+  end
+  if n == 0 do addSrc("None yet: Ctrl+D on a page keeps your place there.\n")
+end
+
+# a search of every help text (Ctrl+Shift+F): each read a piece at a time (2 KB, so a search needs little
+# room), the words typed found in it (case aside); a page of the texts they're in, up to 40, each with
+# the line it's on
+SEARCH :: "*search"   # (the results' page, as a name)
+searchText: Blob[..32]
+snippet: Blob[..64]
+lowerOf :: proc(c: Int) -> Int
+  if c >= 'A' and c <= 'Z' do return c + 32
+  return c
+end
+# whether the text called name has the words in it: the line they're on, in snippet
+searchIn :: proc(name: String) -> Bool
+  piece: Blob[..] = sty[0..<2048] # (the styles' room, 2 KB of it: the search runs before its page is rendered there)
+  n := searchText.len()
+  at := 0
+  for
+    piece.clear()
+    whole := pc.fileReadAt(helpPath(name), at, piece)
+    got := piece.len()
+    if whole < 0 or got < n do return false
+    for i in 0..=got - n
+      k := 0
+      for k < n and lowerOf(piece[i + k]) == searchText[k] do k += 1
+      if k == n # (found: its line, round it)
+        a := i # (from its line's start, or a word's, not far before it)
+        for a > 0 and i - a < 24 and piece[a - 1] != '\n' do a -= 1
+        if a > 0 and piece[a - 1] != '\n'
+          for a < i and piece[a - 1] != ' ' do a += 1
+        end
+        snippet.clear()
+        for j in a..<min(got, a + 56)
+          c := piece[j]
+          if c == '\n' do break
+          if c == '[' or c == ']' or c == '(' or c == ')' or c == '#' or c == '|' do c = ' '
+          if c >= 32 and c < 127 and c != '`' and c != '*' and not (c == ' ' and snippet.len() > 0 and snippet[end] == ' ')
+            fine := snippet.push(c) # (Markdown's marks left out, and spaces run together)
+          end
+        end
+        return true
+      end
+    end
+    if at + got >= whole do return false
+    at += got - n + 1 # (the next piece: overlapping, so words across the edge are found)
+  end
+  return false
+end
+searchPage :: proc()
+  srcLen = 0
+  addSrc("# Search: ")
+  addSrcBlob(searchText[0..<searchText.len()])
+  addSrc("\n\nThe help texts with it in them, each with the line it's on: Enter opens one, finding it there.\n\n")
+  got: Blob[..] = names
+  found := pc.dir("help:", got)
+  hits := 0
+  at := 0
+  for k in 0..<got.len()
+    if names[k] == '\n'
+      name := names[at + 2..<k].asString()
+      at = k + 1
+      if hits < 40 and searchText.len() > 0 and searchIn(name)
+        addSrc("- [")
+        addSrc(name)
+        addSrc("](/")
+        addSrc(name)
+        addSrc("): ")
+        addSrcBlob(snippet[0..<snippet.len()])
+        addSrc("\n")
+        hits += 1
+      end
+    end
+  end
+  if hits == 0 do addSrc("Not found in any help text.\n")
+  if hits == 40 do addSrc("\n(The first 40: more words narrow it.)\n")
+  _ = found
+end
+
 # help text name, shown from row 0 (or its heading anchor): false if there's none
 open :: proc(name: Blob, anchor: Blob) -> Bool
   if name.len() == 0
     contents()
+  case name.asString() == BOOKMARKS
+    bookmarksPage()
+  case name.asString() == SEARCH
+    searchPage()
   else
     got: Blob[..] = src[0..<SRC]
     n := 0
@@ -481,23 +679,35 @@ helpThere :: proc(name: String) -> Bool
   sizeOnly: Blob[..] = one[0..<0]
   return pc.fileRead(helpPath(name), sizeOnly) >= 0
 end
+# up a level: the folder's contents (its SUMMARY, else its README), from a text; from those, the folder
+# above's; a folder with neither passed over; past the top, all the contents. tutorials/gem-hunt/3-maze,
+# then tutorials/gem-hunt/README, then tutorials/README, then the contents
 up :: proc()
-  if doc.len() == 0
+  if doc.len() == 0 or doc[0] == '/' # (the contents, or a file of Files': all the contents)
+    if doc.len() > 0 do visit(doc[0..<0], doc[0..<0])
     return
   end
-  slash := -1
-  for k in 0..<doc.len()
-    if slash < 0 and doc[k] == '/'
-      slash = k
+  e := doc.len() # (the folder it's in: up to its last /)
+  for e > 0 and doc[e - 1] != '/' do e -= 1
+  last := doc[e..<doc.len()].asString()
+  if last == "README" or last == "SUMMARY" # (a folder's own contents: the folder above's)
+    e = max(e - 1, 0)
+    for e > 0 and doc[e - 1] != '/' do e -= 1
+  end
+  for e > 0
+    for t in 0..<2
+      tail := "SUMMARY"
+      if t == 1 do tail = "README"
+      upName.clear()
+      ok := upName.pushAll(doc[0..<e]) and upName.pushAll(tail)
+      if upName.asString() != doc.asString() and helpThere(upName.asString())
+        visit(upName[0..<upName.len()], doc[0..<0])
+        return
+      end
     end
+    e -= 1 # (that folder's had none: the one above)
+    for e > 0 and doc[e - 1] != '/' do e -= 1
   end
   upName.clear()
-  if slash > 0
-    ok := upName.pushAll(doc[0..<slash])
-    ok = upName.pushAll("/SUMMARY")
-    if (upName.len() == doc.len() and upName[0..<upName.len()].asString() == doc[0..<doc.len()].asString()) or not helpThere(upName.asString())
-      upName.clear()
-    end
-  end
-  visit(upName[0..<upName.len()], doc[0..<0])
+  visit(upName[0..<0], doc[0..<0])
 end

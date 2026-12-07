@@ -116,6 +116,68 @@ linkAt :: proc(px: Int, py: Int) -> Int
   return -1
 end
 
+# finding in the text shown (Ctrl+F): what's typed, found (case aside) from where it is; Enter the next,
+# round to the start; Esc done
+finding := false
+searching := false     # (Ctrl+Shift+F: what's typed is a search of all of Help, Enter starts it)
+findText: Blob[..32]
+findAt := -1           # (the match shown: where it starts in out)
+foundAt :: proc(i: Int) -> Bool
+  n := findText.len()
+  if i + n > outLen do return false
+  for k in 0..<n
+    if lowered(out[i + k]) != findText[k] do return false
+  end
+  return true
+end
+# the next match from out[from] on, round to the start: shown, or (none) said
+findFrom :: proc(from: Int)
+  if findText.len() == 0
+    findAt = -1
+    return
+  end
+  for d in 0..<outLen
+    i := (from + d) % outLen
+    if foundAt(i)
+      findAt = i
+      showRow(rowOf(i))
+      return
+    end
+  end
+  findAt = -1
+end
+findKey :: proc(c: Int, k: Int)
+  if k == pc.ESC
+    finding = false
+    searching = false
+    findAt = -1
+  case searching and k == pc.ENTER # (the search: its results' page)
+    finding = false
+    searching = false
+    searchText.clear()
+    fine := searchText.pushAll(findText.asString())
+    say("Searching...")
+    sp: Blob[..12]
+    fine = sp.pushAll(SEARCH)
+    visit(sp[0..<sp.len()], doc[0..<0])
+    message.clear()
+  case searching and k == pc.BACKSPACE
+    if findText.len() > 0 do _ = findText.pop()
+  case searching and c >= ' ' and c < 127 and c & pc.MODS == 0
+    fine := findText.push(lowered(c))
+  case k == pc.ENTER or k == pc.F1 + 2 or c == 'g' | pc.CTRL # (Enter, F3, Ctrl+G: the next)
+    findFrom(findAt + 1)
+  case k == pc.BACKSPACE
+    if findText.len() > 0 do _ = findText.pop()
+    findFrom(max(findAt, 0))
+  case c >= ' ' and c < 127 and c & pc.MODS == 0
+    fine := findText.push(lowered(c))
+    start := findAt # (more typed: from the match shown, else from the top row)
+    if start < 0 and top < rowCount do start = rowAt[top]
+    findFrom(max(start, 0))
+  end
+end
+
 held := 0
 clicked := 0 # (the pointer's buttons, last frame)
 wasShown := 0
@@ -125,6 +187,11 @@ update* :: proc()
   for c >= 0
     k := pc.keyBase(c)
     message.clear()
+    if finding and k != 'f' | pc.CTRL
+      findKey(c, k)
+      c = pc.key()
+      continue
+    end
     switch
     case c == pc.LEFT | pc.ALT # Alt+Left, Alt+Right: back, forward; Alt+Up: up a level
       move(-1)
@@ -159,11 +226,32 @@ update* :: proc()
       end
       pickNext(dir)
     case k == pc.ENTER
+      fromSearch := doc.asString() == SEARCH
       follow()
+      if fromSearch and doc.asString() != SEARCH # (from the search's results: found there too)
+        finding = true
+        findText.clear()
+        fine := findText.pushAll(searchText.asString())
+        findFrom(0)
+      end
     case k == pc.BACKSPACE or k == pc.ESC
       move(-1)
     case k == 'o' | pc.CTRL # Ctrl+O
       visit(doc[0..<0], doc[0..<0])
+    case k == 'f' | pc.CTRL # Ctrl+F: find in the text (with Shift: search all of Help)
+      finding = true
+      searching = c & pc.SHIFT != 0
+      findText.clear()
+      findAt = -1
+    case k == 'd' | pc.CTRL # Ctrl+D: a bookmark here (again: taken out)
+      toggleMark()
+    case k == 'b' | pc.CTRL # Ctrl+B: the bookmarks
+      bm: Blob[..12]
+      fine := bm.pushAll(BOOKMARKS)
+      visit(bm[0..<bm.len()], doc[0..<0])
+    case k == pc.DELETE and doc.asString() == BOOKMARKS and pick >= 0 # (on the bookmarks: the picked one out)
+      dropMark(pick)
+      ok := open(doc[0..<doc.len()], doc[0..<0])
     end
     c = pc.key()
   end

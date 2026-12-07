@@ -233,8 +233,17 @@ app is a Rio program.
     tutorial's pages (tutorials/) in lines of 12, the font whole, their code still 9; the contents a set
     by its title alone (its README lists its texts). Its row tables cut to 2048 (24 KB of text fills
     fewer) to pay for the picture's room: 16 KB free. tests/helppages.py (help_pages).
-  - Help, next, in this order (the user, 2026-12-06): bookmarks (a page and where in it, kept); find in the
-    page; a search across all of Help. Then: a picture bigger than 20 KB to read, drawn in bands
+  - Done (2026-12-06), Help: bookmarks (Ctrl+D a place, the text and the heading over the top row, kept
+    in save:bookmarks so Sys+R keeps them; Ctrl+B lists them, Delete takes one out); find in the text
+    (Ctrl+F: from where it is, Enter the next, the match marked); a search of all of Help (Ctrl+Shift+F:
+    each text read 2 KB at a time, so little room; a page of up to 40, each with its line; opened from
+    there, found in it): under a second on the board over all the docs. Alt+Up a level at a time (the
+    folder's SUMMARY or README, then the one above's). Only code tagged rio colored (the untagged blocks
+    in the docs are layouts, formats and output). install.py takes a folder of help texts (no app in it,
+    a README): install.py ../studio/tutorials. The board's docs were behind (apps.md without blitRows):
+    install.py --docs after docs change, as the search showed.
+  - Help, next: a bookmark finer than a heading (a page without headings keeps one); the search's results
+    with the heading each is under. Then: a picture bigger than 20 KB to read, drawn in bands
     (imageRead's from and size); Help, left open, seeing help texts added since (the user had to
     restart it, Sys+R, to see the tutorials: read the contents again when it's shown again, or on a key).
   - Order (the user, 2026-12-06): Help's next (above) and Paint's whole picture before more tutorials or the

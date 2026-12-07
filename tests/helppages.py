@@ -1,5 +1,5 @@
 """Help's pages: a picture (![what](p.png), beside the page, read through help:, its own extension kept)
-drawn; Rio's code colored (a block of no language or rio), other code not; a link picked by typing its
+drawn; Rio's code colored (a block tagged rio), other code not (untagged too); a link picked by typing its
 first letters (the same letter again: the next with it), Enter following it; a tutorial's page (under
 tutorials/) in taller lines than another's; and the contents listing a set by its README alone.
 
@@ -38,8 +38,8 @@ CODE = 'step :: proc(d: Int) -> Bool\n  if d > 2 do return true # done\n  return
 put('help/pages/README.md', '# Pages\n\n- [Picture](picture.md)\n')
 put('help/pages/picture.md', '# Picture\n\nOver it.\n\n![a red block](red.png)\n\nUnder it.\n')
 open(os.path.join(work, 'help', 'pages', 'red.png'), 'wb').write(png(40, 20))
-put('help/pages/rio.md', '# Code\n\n```\n' + CODE + '```\n')
-put('help/pages/text.md', '# Code\n\n```text\n' + CODE + '```\n')
+put('help/pages/rio.md', '# Code\n\n```rio\n' + CODE + '```\n')
+put('help/pages/text.md', '# Code\n\n```\n' + CODE + '```\n')
 put('help/pages/links.md', '# Links\n\n- [Alpha](a.md)\n- [Beta](b.md)\n- [Bravo](c.md)\n- [Charlie](d.md)\n')
 for n, t in (('a', 'Alpha'), ('b', 'Beta'), ('c', 'Bravo'), ('d', 'Charlie')): put('help/pages/%s.md' % n, '# %s\n' % t)
 para = '# Page\n\n' + 'Words, and more words, to fill a line or two of the page. ' * 12 + '\n'
@@ -77,5 +77,47 @@ check(lastText(tall) > lastText(plain) + 6, "a tutorial's page: taller lines (th
 # comes round to it again
 got = landed('pp', '')
 check(got == 'pages/README', 'the contents: a set by its title alone, its texts not listed under it', got)
+
+# Alt+Up, a level at a time: a text deep in a set, its folder's README, the folder above's (one with
+# neither passed over), then the contents
+put('help/deep/README.md', '# Deep\n')
+put('help/deep/set/README.md', '# Set\n')
+put('help/deep/set/empty/inner/page.md', '# Page\n')
+UP = '\\x1b[1;3A\\w'
+for ups, want in ((1, 'deep/set/README'), (2, 'deep/README'), (3, '(the contents)')):
+  shot('deep/set/empty/inner/page', UP * ups, 150)
+  place = open(os.path.join(work, 'stash', 'help', 'place')).read().strip().split('\n')
+  at = int(place[0]) + 1
+  got = place[at].split(' ', 1)
+  got = got[1] if len(got) > 1 else '(the contents)'
+  check(got == want, 'Alt+Up %d times: %s' % (ups, want), got)
+
+# find (Ctrl+F): what's typed, found from where it is and scrolled to; Enter, the next one
+def topAfter(page, typed):
+  shot(page, typed, 150)
+  place = open(os.path.join(work, 'stash', 'help', 'place')).read().strip().split('\n')
+  return int(place[int(place[0]) + 1].split(' ', 1)[0])
+put('help/pages/long.md', '# Long\n\n' + ''.join('Line %d of words.\n\n' % i for i in range(60)) + 'The needle, once.\n\n' +
+    ''.join('More %d.\n\n' % i for i in range(60)) + 'The needle, again.\n\n' + ''.join('End %d.\n\n' % i for i in range(30)))
+first = topAfter('pages/long', '\\x06needle')
+second = topAfter('pages/long', '\\x06needle\\n')
+check(first > 50, 'Ctrl+F, typed: the first found, scrolled to', 'top %d' % first)
+check(second > first + 50, 'Enter: the next found', 'tops %d, %d' % (first, second))
+
+# bookmarks: Ctrl+D keeps the place (in Help's saves: kept though its stash goes, as each shot drops it);
+# Ctrl+B lists them, Enter goes to one; Delete on the list takes the picked one out
+shot('pages/b', '\\x04', 60)
+got = landed('\\x02\\w\\t', 'pages/a')
+check(got == 'pages/b', 'Ctrl+D, then (later, elsewhere) Ctrl+B, Enter: back at the place kept', got)
+shot('pages/a', '\\x02\\w\\t\\x1b[3~', 60)
+got = landed('\\x02\\w\\t', 'pages/a')
+check(got == '*bookmarks', 'Delete on the bookmarks: taken out (none left to go to)', got)
+
+# a search of all of Help (Ctrl+Shift+F): the texts it's in, listed; Enter on one opens it, found there
+SEARCH = '\\x1b[27;6;102~needle\\n\\w'
+got = landed(SEARCH + '\\t', 'pages/a')
+check(got == 'pages/long', "Ctrl+Shift+F, typed, Enter: the texts with it; Enter on one: that text", got)
+top = topAfter('pages/a', SEARCH + '\\t\\n')
+check(top > 50, 'opened from the search: scrolled to where it is in it', 'top %d' % top)
 print('the help pages came through' if not failed else '%d failed' % failed)
 sys.exit(1 if failed else 0)

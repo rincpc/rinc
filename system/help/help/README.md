@@ -14,8 +14,12 @@ the contents: a list of the sets of texts, each by its own table of contents.
 | Enter | follow the picked link: to another text, or a heading in one |
 | Backspace, Esc, Alt+Left | back |
 | Alt+Right | forward |
-| Alt+Up | up: to a text's contents, then to all of them |
+| Alt+Up | up a level: to the contents of the folder a text's in (its SUMMARY, else its README), then the folder above's, then all the contents |
 | Alt+Home, Ctrl+O | all the contents |
+| Ctrl+F | find in the text: type, and it goes to the first place it's in (case aside), from where you are; Enter (or F3) the next, round to the start; Esc done |
+| Ctrl+Shift+F | search all of Help: type, Enter, and a page lists the texts it's in (up to 40), each with the line it's on; Enter on one opens it, found there |
+| Ctrl+D | a bookmark: the text, and the heading you're under (Ctrl+D there again: taken out). Kept in Help's own saves, so Sys+R keeps them |
+| Ctrl+B | the bookmarks: Enter goes to one, Delete takes the picked one out |
 
 With a mouse, a click follows a link, the wheel scrolls, and the right button goes back. With a
 controller, the d-pad scrolls, LB and RB (or left and right) pick links, A follows the picked link and
@@ -29,8 +33,8 @@ key with R drops, to start over, finding any help texts changed since.
 ## Help texts
 
 A help text is Markdown: headings, paragraphs, lists, tables, code (in blocks and `inline`),
-**strong** and *emphasized* text, links, and pictures. A block of code with no language named (or
-`rio`) is Rio's, colored as Edit colors it; one of another language (```` ```c ````, ```` ```text ````) isn't.
+**strong** and *emphasized* text, links, and pictures. A block of code tagged `rio` (```` ```rio ````)
+is colored as Edit colors Rio; others (untagged, ```` ```c ````, ```` ```text ````) aren't.
 A picture is a line of its own, `![what it shows](name.png)`: a PNG beside the text, shown at its own
 size (up to 20 KB to read: `(width + 1) * height` bytes, 160 by 120, say), or, not there, what it
 shows. A tutorial's pages (a text under `tutorials/`) have taller lines, the font whole; their code

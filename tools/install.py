@@ -9,6 +9,8 @@ in a reader on this computer, say). The firmware carries none of them (docs/spec
   uv run tools/install.py COM5            another port
   uv run tools/install.py home chord      just these apps, by name (system apps and demos)
   uv run tools/install.py ../studio/sound an app's folder, by its path (studio's apps), under its folder's name
+  uv run tools/install.py ../studio/tutorials  a folder of help texts (no app in it: its README.md, no
+                                          <name>.rio), as /help/<its name>/... (studio's tutorials)
   uv run tools/install.py --system        the system apps, the library and the docs (rinc-system-apps.zip in a release)
   uv run tools/install.py --demos         the demos (rinc-demo-apps.zip in a release)
   uv run tools/install.py --apps          all the apps, no docs
@@ -36,6 +38,10 @@ def appFiles(name):
   if os.path.isdir(name): # (a path to an app's folder: studio's, say, ../studio/sound, under its folder's name)
     places = [os.path.abspath(name)]
     name = os.path.basename(os.path.abspath(name))
+    folder = places[0]
+    if not os.path.exists(os.path.join(folder, name + '.rio')) and os.path.exists(os.path.join(folder, 'README.md')):
+      files = sorted(rel(p, folder) for p in glob.glob(os.path.join(folder, '**', '*'), recursive=True) if os.path.isfile(p))
+      return [('help/%s/%s' % (name, f), os.path.join(folder, f)) for f in files] # (help texts, and their pictures)
   for folder in places:
     if os.path.isdir(folder):
       files = sorted(rel(p, folder) for p in glob.glob(os.path.join(folder, '**', '*'), recursive=True) if os.path.isfile(p))
