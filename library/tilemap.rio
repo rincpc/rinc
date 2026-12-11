@@ -42,7 +42,7 @@ Sheet* :: struct
   sprite: [2]Int          # its sprites' size, in pixels
   at: Int                 # read (readSheets): its pixels, from here in the map's pixels
   size: [2]Int            # and its picture's size ({0, 0}: not read)
-  flagsAt: Int            # then its sprites' flags, a byte each (flagCount of them), from here
+  flagsAt: Int            # then its sprites' flags, from here: a record for each sprite with any (x, y, its 32 flags: 8 bytes), flagCount bytes
   flagCount: Int
 end
 Layer* :: struct

@@ -266,6 +266,15 @@ app is a Rio program.
   - A headless browser for the web's tests again (the user can grant it): puppeteer-core and
     chrome-headless-shell (npx @puppeteer/browsers), about 150 MB, in projects/tmp; then the web's
     modifier locks under a heavy app (floor) checked.
+  - Friday 2026-12-11, before the Rio spec and the compiler's redo (the user, 2026-12-07): Paint's undo
+    of big changes as area files (studio ROADMAP: one write, 0.24 s for 80 KB on the board; only the redo's
+    rect saved on undo; a bounded number of files, deleted with the log), and the 32 flags (below), if
+    they fit.
+  - 32 flags a sprite, back from 8 (the user, 2026-12-07): the PNG's rnFg records 8 bytes (x, y, flags as
+    4), not 5 (a version: old files read as 8 flags); pc.imageFlags and imageSpriteFlags giving 32 bits;
+    the tilemap library's flags room 4 bytes a sprite (its room, a map's, 4 times: 1,280 sprites, 5 KB);
+    Paint's flags in pages of 8 (PAGE: 4 pages), its undo's flag steps 4 bytes. Doable, a breaking change
+    to the file and the library, so before 1.0's freeze, or not at all.
   - F5 from Studio's apps (the user, 2026-12-06): save, then run the active project (Rinc's setting, as
     Edit's F5 does), so what was just drawn or composed is a key from playing: Paint, Maps, Sound, Music.
   - Help, next: a bookmark finer than a heading (a page without headings keeps one); the search's results

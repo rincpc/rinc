@@ -2280,7 +2280,7 @@ static void rinc_hostImageFlag(rio_Vm *v, rio_Val *a) {
       if (k > i + 5 && k < end && notes[k] == ' ' && (uint32_t)(end - k - 1) == nameLen && !memcmp(notes + k + 1, name, nameLen)) {
         int bit = 0, d;
         for (d = i + 5; d < k; d++) bit = bit * 10 + (notes[d] - '0');
-        if (bit < 8) a[0].i = 1 << bit;
+        if (bit < 32) a[0].i = (int32_t)(1u << bit); /* (any of the 32) */
         return;
       }
     }

@@ -105,8 +105,9 @@ Map.readSheets* :: proc() -> Bool
 end
 # a flag's bit, by its name in the layer's sheet (as Paint names them): 0 if it has none of that name
 Map.flag* :: proc(layer: Int, name: String) -> Int do return pc.imageFlag(self.sheetPath(layer), name)
-# the flags of the tile at cell p of a tiles layer (from its sheet, as readSheets read it): 0 for an empty
-# cell, or one past the edges
+# the flags of the tile at cell p of a tiles layer (from its sheet, as readSheets read it: a record for each
+# sprite with any, x, y and its 32 flags, sorted by y then x, found by halves): 0 for an empty cell, one
+# past the edges, or a sprite with none
 Map.flagsAt* :: proc(layer: Int, p: [2]Int) -> Int
   t := self.at(layer, p)
   s := self.layers[layer].sheet
@@ -114,12 +115,22 @@ Map.flagsAt* :: proc(layer: Int, p: [2]Int) -> Int
     return 0
   end
   sh := &self.sheets[s]
-  a := sh.size.x / max(1, sh.sprite.x) # (its flags: a byte a sprite, across its rows as it is now)
-  n := t.y * a + t.x
-  if t.x >= a or n >= sh.flagCount
-    return 0
+  q := t * sh.sprite # (its top left pixel: the record's key)
+  key := q.y * 65536 + q.x
+  lo := 0
+  hi := sh.flagCount / 8
+  for lo < hi
+    m := (lo + hi) / 2
+    r := sh.flagsAt + m * 8
+    k := self.pixels.getInt(r + 2, 16) * 65536 + self.pixels.getInt(r, 16)
+    if k == key do return self.pixels.getInt(r + 4, 32)
+    if k < key
+      lo = m + 1
+    else
+      hi = m
+    end
   end
-  return self.pixels[sh.flagsAt + n]
+  return 0
 end
 # sprite t's top left in a layer's sheet, in pixels
 Map.spriteAt* :: proc(layer: Int, t: [2]Int) -> [2]Int do return t * self.tile(layer)

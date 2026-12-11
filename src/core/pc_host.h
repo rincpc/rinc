@@ -302,7 +302,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x534c8488u /* (rio_hashText of the source) */
+#define pc_HASH 0x47c37531u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -980,11 +980,11 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "end\n" \
   "imageWrite* :: host proc(path: String, image: Image, o?: ImageWrite) -> Int # 0, or -1\n" \
   "# a sprite sheet's flags, as imageWrite kept them (docs/spec/apps.md#sprite-flags): imageFlags puts x, y, flags\n" \
-  "# in out for each, 3 Ints each, as many as fit; imageSpriteFlags adds a byte for each sprite to out, its\n" \
-  "# flags (counted across the rows, its sprites w by h; 0 for none): how many the picture has, or -1 (no\n" \
-  "# picture, or no room for a byte a sprite). imageFlag is a flag's bit, by the name its notes give it\n" \
+  "# in out for each, 3 Ints each, as many as fit; imageSpriteFlags adds a record for each sprite with any to\n" \
+  "# out (its sprites w by h), 8 bytes: its top left's x and y, 2 bytes each, its 32 flags, 4, sorted by y then\n" \
+  "# x: how many, or -1 (no picture, or no room for them). imageFlag is a flag's bit, by the name its notes give it\n" \
   "# (\"flag 0 solid\": 1), or 0. (Not one call: Paint edits from the records, a stranded flag's too; a game\n" \
-  "# reads a byte a sprite, after its pixels)\n" \
+  "# reads its sprites' records, after its pixels, and finds one by halves)\n" \
   "imageFlags* :: host proc(path: String, out: []Int) -> Int\n" \
   "imageSpriteFlags* :: host proc(path: String, w, h: Int, out: Blob[..]) -> Int\n" \
   "imageFlag* :: host proc(path: String, name: String) -> Int\n" \

@@ -7,9 +7,10 @@
    come, each with its filter byte: (w + 1) * h bytes for one of the palette's), reverses PNG's filters
    there, a row at a time, and moves the pixels to its start, each onto bytes already read; writing compresses as it goes, matching runs (the pixel before) and
    rows (the pixel above), which is most of what pixel art repeats, in IDAT chunks of 1 KB.
-   A sprite sheet's flags go in a chunk of Rinc's own, rnFg (ancillary, private, safe to copy), before the
-   pixels: 5 bytes for each sprite with any, x and y (2 bytes each, high first, as PNG's are) and its flags
-   (8 bits), by the sprite's top left pixel; read without inflating, so they need no room. */
+   A sprite sheet's flags go in a chunk of Rinc's own (ancillary, private, safe to copy), before the pixels,
+   a record for each sprite with any, by the sprite's top left pixel: rnFg, 5 bytes each, x and y (2 bytes
+   each, high first, as PNG's are) and its flags (8 bits); or, when any flag past the eighth is set, rnF4,
+   8 bytes each, its flags 32 bits. Read without inflating, so they need no room. */
 #include <string.h>
 #include "rinc.h"
 
@@ -96,22 +97,28 @@ static int rinc_pngData(uint32_t k) { uint32_t col = k % (rinc_pngW + 1); return
 
 /* the flags chunk (see the top): only records in the picture, with any flags */
 static void rinc_pngFlagChunk(const int32_t *flags, int count, int w, int h) {
-  uint8_t head[8], rec[5];
-  uint32_t crc, n = 0;
+  uint8_t head[8], rec[8];
+  uint32_t crc, n = 0, size = 5;
   int i;
   for (i = 0; i < count; i++)
-    if (flags[i * 3] >= 0 && flags[i * 3] < w && flags[i * 3 + 1] >= 0 && flags[i * 3 + 1] < h && (flags[i * 3 + 2] & 255)) n++;
+    if (flags[i * 3] >= 0 && flags[i * 3] < w && flags[i * 3 + 1] >= 0 && flags[i * 3 + 1] < h && flags[i * 3 + 2]) {
+      n++;
+      if ((uint32_t)flags[i * 3 + 2] > 255) size = 8; /* (a flag past the eighth: rnF4, its flags whole) */
+    }
   if (!n) return;
-  rinc_put32be(head, n * 5);
-  memcpy(head + 4, "rnFg", 4);
+  rinc_put32be(head, n * size);
+  memcpy(head + 4, size == 8 ? "rnF4" : "rnFg", 4);
   crc = rinc_crc(0, head + 4, 4);
   if (rinc_fs->write((const char *)head, 8) != 8) rinc_pngBad = 1;
   for (i = 0; i < count; i++) {
     int32_t x = flags[i * 3], y = flags[i * 3 + 1];
-    if (x < 0 || x >= w || y < 0 || y >= h || !(flags[i * 3 + 2] & 255)) continue;
-    rec[0] = (uint8_t)(x >> 8); rec[1] = (uint8_t)x; rec[2] = (uint8_t)(y >> 8); rec[3] = (uint8_t)y; rec[4] = (uint8_t)flags[i * 3 + 2];
-    crc = rinc_crc(crc, rec, 5);
-    if (rinc_fs->write((const char *)rec, 5) != 5) rinc_pngBad = 1;
+    uint32_t f = (uint32_t)flags[i * 3 + 2];
+    if (x < 0 || x >= w || y < 0 || y >= h || !f) continue;
+    rec[0] = (uint8_t)(x >> 8); rec[1] = (uint8_t)x; rec[2] = (uint8_t)(y >> 8); rec[3] = (uint8_t)y;
+    if (size == 8) rinc_put32be(rec + 4, f);
+    else rec[4] = (uint8_t)f;
+    crc = rinc_crc(crc, rec, size);
+    if (rinc_fs->write((const char *)rec, (int)size) != (int)size) rinc_pngBad = 1;
   }
   rinc_put32be(head, crc);
   if (rinc_fs->write((const char *)head, 4) != 4) rinc_pngBad = 1;
@@ -467,29 +474,41 @@ int rinc_pngFlags(const char *path, int32_t *out, uint32_t cap, int w, int h, ui
   for (;;) {
     len = rinc_png32(); type = rinc_png32();
     if (rinc_pngBad || type == 0x49444154u || type == 0x49454E44u || len > (1u << 24)) break; /* (IDAT, IEND: none before the pixels) */
-    if (type == 0x49484452u && len == 13) { /* IHDR: its size (by sprite: as many bytes as sprites, zeroed) */
+    if (type == 0x49484452u && len == 13) { /* IHDR: its size */
       picW = rinc_png32(); picH = rinc_png32();
       for (i = 8; i < 17; i++) rinc_pngByteIn();
-      if (w > 0 && h > 0) {
-        uint32_t k = (picW / (uint32_t)w) * (picH / (uint32_t)h);
-        if (k > room) { rinc_pngClose(); return -1; }
-        if (bytes) memset(bytes, 0, k);
-        room = k;
-        if (sprites) *sprites = k;
-      }
       continue;
     }
-    if (type == 0x726E4667u) { /* rnFg: the flags */
-      for (i = 0; i + 5 <= len && !rinc_pngBad; i += 5) {
+    if (type == 0x726E4667u || type == 0x726E4634u) { /* rnFg, rnF4: the flags, 8 bits or 32 a record */
+      uint32_t size = type == 0x726E4634u ? 8 : 5, k = 0, a, b;
+      for (i = 0; i + size <= len && !rinc_pngBad; i += size) {
         int32_t x = rinc_pngByteIn() << 8, y, f;
-        x |= rinc_pngByteIn(); y = rinc_pngByteIn() << 8; y |= rinc_pngByteIn(); f = rinc_pngByteIn();
-        if (w > 0 && h > 0) {
-          uint32_t across = picW / (uint32_t)w, k = (uint32_t)(y / h) * across + (uint32_t)(x / w);
-          if (bytes && x % w == 0 && y % h == 0 && (uint32_t)(x / w) < across && k < room) bytes[k] = (uint8_t)f;
+        x |= rinc_pngByteIn(); y = rinc_pngByteIn() << 8; y |= rinc_pngByteIn();
+        f = size == 8 ? (int32_t)rinc_png32() : rinc_pngByteIn();
+        if (w > 0 && h > 0) { /* (by sprite: a record each with any, at a sprite's top left in the picture: x, y, flags) */
+          if (!f || x % w || y % h || (uint32_t)x >= picW / (uint32_t)w * (uint32_t)w || (uint32_t)y >= picH) continue;
+          if (bytes && k + 8 <= room) {
+            uint8_t *r = bytes + k;
+            r[0] = (uint8_t)x; r[1] = (uint8_t)(x >> 8); r[2] = (uint8_t)y; r[3] = (uint8_t)(y >> 8);
+            r[4] = (uint8_t)f; r[5] = (uint8_t)(f >> 8); r[6] = (uint8_t)(f >> 16); r[7] = (uint8_t)(f >> 24);
+          }
+          k += 8;
         } else if ((uint32_t)n * 3 + 3 <= cap) {
           out[n * 3] = x; out[n * 3 + 1] = y; out[n * 3 + 2] = f;
         }
         n++;
+      }
+      if (w > 0 && h > 0) {
+        if (sprites) *sprites = k;
+        if (k > room) { rinc_pngClose(); return -1; }
+        for (a = 8; bytes && a < k; a += 8) { /* (sorted by y, then x: looked up by halves) */
+          uint8_t r[8];
+          memcpy(r, bytes + a, 8);
+          for (b = a; b >= 8 && (uint32_t)(bytes[b - 6] | bytes[b - 5] << 8) * 65536u + (uint32_t)(bytes[b - 8] | bytes[b - 7] << 8) >
+                                    (uint32_t)(r[2] | r[3] << 8) * 65536u + (uint32_t)(r[0] | r[1] << 8); b -= 8)
+            memcpy(bytes + b, bytes + b - 8, 8);
+          memcpy(bytes + b, r, 8);
+        }
       }
       break;
     }

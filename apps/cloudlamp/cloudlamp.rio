@@ -17,7 +17,7 @@ import notice
 visitor: [2]Int = {4, 0}               # the sheet's sprite for the visitor: {column, row}
 
 room: Blob[2000]                       # the map's cells, things and names (as Maps says)
-pixels: Blob[..(64 + 1) * 8]           # its sheet's pixels and flags (as Paint says)
+pixels: Blob[..528]                    # its sheet's pixels and flags (as Paint says)
 m := tilemap.Map{room = room[], pixels = pixels}
 _ = m.load("cloudlamp.map")            # (and its sheet)
 songRoom: Blob[2805]                   # the song's sounds and the song (as Music says)

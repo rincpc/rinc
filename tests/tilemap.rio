@@ -159,24 +159,24 @@ oldRoom: Blob[100]
 # it; readSheets on its own), a flag by name, a cell's tile's flags; one drawn and a sprite from its own sheet
 # (tests/tilemap.py looks at the screen)
 flagPixels: Blob[16 * 8]
-flagRecords := [6]Int{8, 0, 1, 0, 0, 4} # (sprite 1: solid; sprite 0: flag 2)
-assert(pc.imageWrite("/save/tf.png", {pixels = flagPixels[], size = {16, 8}}, {notes = "sprite 8x8\nflag 0 solid\n", flags = flagRecords[]}) == 0, "")
+flagRecords := [6]Int{8, 0, 0x101, 0, 0, 4} # (sprite 1: solid, and flag 9, past a byte's; sprite 0: flag 2)
+assert(pc.imageWrite("/save/tf.png", {pixels = flagPixels[], size = {16, 8}}, {notes = "sprite 8x8\nflag 0 solid\nflag 8 deep\n", flags = flagRecords[]}) == 0, "")
 fSheets: [1]tilemap.Sheet
 fLayers: [1]tilemap.Layer
 fRoom: Blob[40]
-fPixels: Blob[..(16 + 1) * 8 + 2] # (the picture's rows as they come; then its 2 sprites' flags)
+fPixels: Blob[..16 * 8 + 2 * 8] # (the picture's rows as they come, (16 + 1) * 8; then its 2 sprites' flags' records, 8 bytes each)
 f := tilemap.Map{sheets = fSheets[], layers = fLayers[], room = fRoom[], pixels = fPixels}
-assert(f.start({3, 1}, "/save/tf.png", {8, 8}) and f.readSheets() and f.sheets[0].size == {16, 8} and f.sheets[0].flagCount == 2, "its sheet read: its picture and its sprites' flags")
-assert(f.flag(0, "solid") == 1 and f.flag(0, "lava") == 0, "a flag's bit, by name")
+assert(f.start({3, 1}, "/save/tf.png", {8, 8}) and f.readSheets() and f.sheets[0].size == {16, 8} and f.sheets[0].flagCount == 16, "its sheet read: its picture and its sprites' flags (2 records)")
+assert(f.flag(0, "solid") == 1 and f.flag(0, "deep") == 0x100 and f.flag(0, "lava") == 0, "a flag's bit, by name (the 9th too)")
 f.set(0, {0, 0}, {1, 0})
 f.set(0, {1, 0}, {0, 0})
-assert(f.flagsAt(0, {0, 0}) == 1 and f.flagsAt(0, {1, 0}) == 4, "a cell's tile's flags")
+assert(f.flagsAt(0, {0, 0}) == 0x101 and f.flagsAt(0, {1, 0}) == 4, "a cell's tile's flags, all 32")
 assert(f.flagsAt(0, {2, 0}) == 0 and f.flagsAt(0, {5, 0}) == 0, "none: an empty cell, and past the edge")
 f.set(0, {2, 0}, {7, 0})
 assert(f.flagsAt(0, {2, 0}) == 0, "none: a tile past the sheet's sprites across")
 f.set(0, {2, 0}, {0, 1})
 assert(f.flagsAt(0, {2, 0}) == 0, "none: a tile past its rows (the flags' end)")
-assert(f.save("/save/tf.map") and f.load("/save/tf.map") and f.flagsAt(0, {0, 0}) == 1, "load reads them too")
+assert(f.save("/save/tf.map") and f.load("/save/tf.map") and f.flagsAt(0, {0, 0}) == 0x101, "load reads them too")
 small: Blob[..20]
 g := tilemap.Map{sheets = fSheets[], layers = fLayers[], room = fRoom[], pixels = small}
 assert(not g.load("/save/tf.map") and g.flagsAt(0, {0, 0}) == 0, "no room for its sheet: false (the log says)")
