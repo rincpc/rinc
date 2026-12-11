@@ -206,11 +206,11 @@ ImageWrite* :: struct
 end
 imageWrite* :: host proc(path: String, image: Image, o?: ImageWrite) -> Int # 0, or -1
 # a sprite sheet's flags, as imageWrite kept them (docs/spec/apps.md#sprite-flags): imageFlags puts x, y, flags
-# in out for each, 3 Ints each, as many as fit; imageSpriteFlags adds a record for each sprite with any to
-# out (its sprites w by h), 8 bytes: its top left's x and y, 2 bytes each, its 32 flags, 4, sorted by y then
-# x: how many, or -1 (no picture, or no room for them). imageFlag is a flag's bit, by the name its notes give it
+# in out for each, 3 Ints each, as many as fit; imageSpriteFlags adds to out (its sprites w by h) an index, a
+# byte a sprite (2 with more than 255 flagged): 0, none, or k, the k-th flagged; then each flagged one's 32
+# flags, 4 bytes: how many have flags, or -1 (no picture, or no room for them). imageFlag is a flag's bit, by the name its notes give it
 # ("flag 0 solid": 1), or 0. (Not one call: Paint edits from the records, a stranded flag's too; a game
-# reads its sprites' records, after its pixels, and finds one by halves)
+# reads them after its pixels: a lookup two reads)
 imageFlags* :: host proc(path: String, out: []Int) -> Int
 imageSpriteFlags* :: host proc(path: String, w, h: Int, out: Blob[..]) -> Int
 imageFlag* :: host proc(path: String, name: String) -> Int

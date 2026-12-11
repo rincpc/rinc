@@ -37,8 +37,15 @@ Map.setCell* :: proc(layer: Int, p: [2]Int, c: Int)
     self.room.setInt((l.start + p.y * l.size.x + p.x) * 2, 16, c)
   end
 end
-# the tile at cell p of a tiles layer, {column, row} in its sheet ({-1, -1}: empty, or past its edges)
-Map.at* :: proc(layer: Int, p: [2]Int) -> [2]Int do return unpacked(self.cell(layer, p))
+# the tile at cell p of a tiles layer, {column, row} in its sheet ({-1, -1}: empty, or past its edges): the
+# cell read straight (a game's every step asks: no call within)
+Map.at* :: proc(layer: Int, p: [2]Int) -> [2]Int
+  l := &self.layers[layer]
+  if l.kind != TILES or p.x < 0 or p.y < 0 or p.x >= l.size.x or p.y >= l.size.y do return {-1, -1}
+  c := self.room.getInt((l.start + p.y * l.size.x + p.x) * 2, 16)
+  if c >= NO_TILE do return {-1, -1}
+  return {c % 256, c / 256}
+end
 # whether cell p of a tiles layer has a tile (not past its edges)
 Map.filled* :: proc(layer: Int, p: [2]Int) -> Bool do return self.cell(layer, p) != NO_TILE
 # tile t, {column, row}, at cell p of a tiles layer (nothing, past its edges; {-1, -1}: empty)
@@ -92,11 +99,21 @@ Map.readSheets* :: proc() -> Bool
     sh.size = image.size
     sh.flagsAt = self.pixels.len()
     sh.flagCount = 0
+    sh.flagWide = 0
     if image.pixels.len() == 0 # (not a picture, or no room for it)
       sh.size = {0, 0}
       ok = false
     case pc.imageSpriteFlags(sh.path.asString(), sh.sprite.x, sh.sprite.y, self.pixels) >= 0
       sh.flagCount = self.pixels.len() - sh.flagsAt
+      n := sh.flagCount # (its index's width: from how many are flagged, as the host laid it out)
+      sh.flagGrid = {sh.size.x / max(1, sh.sprite.x), sh.size.y / max(1, sh.sprite.y)}
+      sprites := sh.flagGrid.x * sh.flagGrid.y
+      if n > 0 and (n - sprites) / 4 <= 255
+        sh.flagWide = 1
+      case n > 0
+        sh.flagWide = 2
+      end
+      sh.flagValues = sh.flagsAt + sprites * sh.flagWide - 4
     else
       ok = false # (no room for its flags)
     end
@@ -105,32 +122,23 @@ Map.readSheets* :: proc() -> Bool
 end
 # a flag's bit, by its name in the layer's sheet (as Paint names them): 0 if it has none of that name
 Map.flag* :: proc(layer: Int, name: String) -> Int do return pc.imageFlag(self.sheetPath(layer), name)
-# the flags of the tile at cell p of a tiles layer (from its sheet, as readSheets read it: a record for each
-# sprite with any, x, y and its 32 flags, sorted by y then x, found by halves): 0 for an empty cell, one
-# past the edges, or a sprite with none
+# the flags of the tile at cell p of a tiles layer (from its sheet, as readSheets read it): 0 for an empty
+# cell, one past the edges, or a sprite with none. Two reads: its sprite's index entry, then its flags
 Map.flagsAt* :: proc(layer: Int, p: [2]Int) -> Int
-  t := self.at(layer, p)
-  s := self.layers[layer].sheet
-  if t.x < 0 or s < 0 or s >= self.sheetCount
-    return 0
-  end
+  l := &self.layers[layer]
+  if l.kind != TILES or p.x < 0 or p.y < 0 or p.x >= l.size.x or p.y >= l.size.y do return 0
+  c := self.room.getInt((l.start + p.y * l.size.x + p.x) * 2, 16)
+  s := l.sheet
+  if c >= NO_TILE or s < 0 or s >= self.sheetCount do return 0
   sh := &self.sheets[s]
-  q := t * sh.sprite # (its top left pixel: the record's key)
-  key := q.y * 65536 + q.x
-  lo := 0
-  hi := sh.flagCount / 8
-  for lo < hi
-    m := (lo + hi) / 2
-    r := sh.flagsAt + m * 8
-    k := self.pixels.getInt(r + 2, 16) * 65536 + self.pixels.getInt(r, 16)
-    if k == key do return self.pixels.getInt(r + 4, 32)
-    if k < key
-      lo = m + 1
-    else
-      hi = m
-    end
-  end
-  return 0
+  x := c & 255
+  y := c >> 8
+  if sh.flagWide == 0 or x >= sh.flagGrid.x or y >= sh.flagGrid.y do return 0
+  k := y * sh.flagGrid.x + x
+  i := self.pixels[sh.flagsAt + k] # (the index's entry: the i-th flagged, or 0)
+  if sh.flagWide == 2 do i = self.pixels.getInt(sh.flagsAt + k * 2, 16)
+  if i == 0 do return 0
+  return self.pixels.getInt(sh.flagValues + i * 4, 32)
 end
 # sprite t's top left in a layer's sheet, in pixels
 Map.spriteAt* :: proc(layer: Int, t: [2]Int) -> [2]Int do return t * self.tile(layer)

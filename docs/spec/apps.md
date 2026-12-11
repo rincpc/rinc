@@ -239,7 +239,7 @@ color number each, row by row, 0 see-through, and its `size`, a `[2]Int`:
 | `pc.imageRead(path, pixels, o?) -> pc.Image` | a PNG (8 bits a color, or indexed at 1 to 8 bits; not interlaced), its pixels added to the builder `pixels`, each color Rinc's nearest (exactly the same, for one `imageWrite` wrote): the picture, its `pixels` viewing them (size `{0, 0}`, and none, if it can't be read). An indexed one of 1, 2 or 4 bits is kept at its depth: its rows packed (`depth` 1, 2 or 4), each pixel an index into its own colors, its palette, which follows its rows in `pixels` (index to Rinc's color, 0 see-through); a font of 1 bit takes an eighth of the room. Drawing takes any depth; `pc.imageAt(image, p)` reads a pixel's color at any depth; an app that reads or edits pixels a byte each asks for them so, `o` a `pc.ImageRead` with `bytes = true`. `o.from` and `o.size` read just that part of it into memory (a font's range of characters, a few sprites), the rest never there: from a sheet saved uncompressed (as Paint saves), its rows read one by one; any other PNG gives none, and the log says why. A part past its edges is what's in it. `pixels` needs room past what it holds for the PNG's rows as they come, each with a byte saying how it's packed: `(w + 1) * h` bytes for one of Rinc's, or any indexed or gray PNG; `(3 * w + 1) * h` for RGB, `(4 * w + 1) * h` with alpha. Without it, the picture has its size but no pixels, and the log says how much room it needs |
 | `pc.imageNotes(path, out) -> Int` | those notes, added to `out`: how many bytes, or -1 (none, or no such PNG) |
 | `pc.imageFlags(path, out) -> Int` | a sprite sheet's flags, as records: x, y and flags for each, 3 `Int`s each in the `[]Int` `out`, as many as fit: how many the PNG has, or -1 (no such PNG) |
-| `pc.imageSpriteFlags(path, w, h, out) -> Int` | the same, by sprite (its sprites `w` by `h`): a record for each sprite with any flags added to the `Blob[..]` `out`, 8 bytes each, its top left's x and y (2 bytes each) and its flags (4), little-endian, sorted by y then x (so a game finds one by halves; a record not at a sprite's top left left out): how many records, or -1 (no such PNG, or no room for its records: none added, and the log says how much it needs) |
+| `pc.imageSpriteFlags(path, w, h, out) -> Int` | the same, by sprite (its sprites `w` by `h`, counted across the rows), added to the `Blob[..]` `out`: an index, a byte for each sprite (2, little-endian, with more than 255 flagged), 0 for none or k for the k-th flagged one; then each flagged one's flags, 4 bytes, little-endian. A lookup is two reads. Nothing is added when none has flags, and a record not at a sprite's top left is left out: how many sprites have flags, or -1 (no such PNG, or no room: none added, and the log says how much it needs) |
 | `pc.imageFlag(path, name) -> Int` | a flag's bit, by the name the notes give it: 0 if none has that name |
 
 ```rio
@@ -281,9 +281,13 @@ log(pc.imageWrite("/save/demo3/tiles.png", {pixels = pic[], size = {16, 8}},
                   {notes = "sprite 8x8\nflag 0 solid\nflag 2 ladder\n", flags = records[]}))
 solid := pc.imageFlag("/save/demo3/tiles.png", "solid")
 ladder := pc.imageFlag("/save/demo3/tiles.png", "ladder")
-tileFlags: Blob[..16]  # (8 bytes for each sprite with flags: x, y, its flags)
+tileFlags: Blob[..10]  # (an index, a byte for each of its 2 sprites; then 4 bytes for each flagged)
 log(pc.imageSpriteFlags("/save/demo3/tiles.png", 8, 8, tileFlags))
-log(tileFlags.getInt(4, 32) & solid != 0, tileFlags.getInt(4, 32) & ladder != 0, tileFlags.getInt(12, 32) & ladder != 0)
+flagsOf :: proc(s: Int) -> Int
+  if tileFlags[s] == 0 do return 0
+  return tileFlags.getInt(2 + (tileFlags[s] - 1) * 4, 32)
+end
+log(flagsOf(0) & solid != 0, flagsOf(0) & ladder != 0, flagsOf(1) & ladder != 0)
 log(pc.fileDelete("/save/demo3"))
 ```
 

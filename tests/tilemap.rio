@@ -164,9 +164,9 @@ assert(pc.imageWrite("/save/tf.png", {pixels = flagPixels[], size = {16, 8}}, {n
 fSheets: [1]tilemap.Sheet
 fLayers: [1]tilemap.Layer
 fRoom: Blob[40]
-fPixels: Blob[..16 * 8 + 2 * 8] # (the picture's rows as they come, (16 + 1) * 8; then its 2 sprites' flags' records, 8 bytes each)
+fPixels: Blob[..16 * 8 + 2 + 2 * 4] # (its pixels; then its flags: an index, a byte for each of its 2 sprites, and 4 bytes each flagged)
 f := tilemap.Map{sheets = fSheets[], layers = fLayers[], room = fRoom[], pixels = fPixels}
-assert(f.start({3, 1}, "/save/tf.png", {8, 8}) and f.readSheets() and f.sheets[0].size == {16, 8} and f.sheets[0].flagCount == 16, "its sheet read: its picture and its sprites' flags (2 records)")
+assert(f.start({3, 1}, "/save/tf.png", {8, 8}) and f.readSheets() and f.sheets[0].size == {16, 8} and f.sheets[0].flagCount == 10, "its sheet read: its picture and its sprites' flags (an index of 2, then 4 bytes each)")
 assert(f.flag(0, "solid") == 1 and f.flag(0, "deep") == 0x100 and f.flag(0, "lava") == 0, "a flag's bit, by name (the 9th too)")
 f.set(0, {0, 0}, {1, 0})
 f.set(0, {1, 0}, {0, 0})

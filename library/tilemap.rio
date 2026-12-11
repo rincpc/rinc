@@ -42,8 +42,11 @@ Sheet* :: struct
   sprite: [2]Int          # its sprites' size, in pixels
   at: Int                 # read (readSheets): its pixels, from here in the map's pixels
   size: [2]Int            # and its picture's size ({0, 0}: not read)
-  flagsAt: Int            # then its sprites' flags, from here: a record for each sprite with any (x, y, its 32 flags: 8 bytes), flagCount bytes
-  flagCount: Int
+  flagsAt: Int            # then its sprites' flags, from here, flagCount bytes: an index, flagWide bytes a sprite (0: none;
+  flagCount: Int          # k: the k-th flagged one's), then each flagged one's 32 flags, 4 bytes (two reads a lookup)
+  flagWide: Int           # (1; 2 with more than 255 flagged; 0 with none)
+  flagGrid: [2]Int        # its sprites across and down, and where its flags' values start (less 4): worked out
+  flagValues: Int         # once, as it's read, so a lookup does no dividing
 end
 Layer* :: struct
   name: Blob[..15]

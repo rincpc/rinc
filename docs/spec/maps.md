@@ -100,7 +100,10 @@ Sheet* :: struct
   sprite: [2]Int     # its sprites' size, in pixels
   at: Int            # read (readSheets): its pixels, from here in the map's pixels
   size: [2]Int       # and its picture's size ({0, 0}: not read)
-  flagsAt: Int       # then its sprites' flags: a record (8 bytes) for each sprite with any, flagCount bytes of them
+  flagsAt: Int       # then its sprites' flags, flagCount bytes: an index, flagWide bytes a sprite, then 4 bytes each flagged
+  flagWide: Int      # (1; 2 with more than 255 flagged; 0 with none)
+  flagGrid: [2]Int   # its sprites across and down, and where its flags' values start (less 4): worked out
+  flagValues: Int    # once, as it's read, so a lookup does no dividing
   flagCount: Int
 end
 Layer* :: struct
@@ -157,7 +160,7 @@ A layer's cells are where its `start` says: a layer moved (`moveLayer`) moves no
 | `m.cell(layer, p) -> Int`, `m.setCell(layer, p, c)`, `tilemap.packed(t) -> Int`, `tilemap.unpacked(c) -> [2]Int` | for editors: a cell's tile packed as the room keeps it, column + row * 256 (`tilemap.NO_TILE`, 65535, for none), and set so; a tile packed, and back |
 | `m.tile(layer) -> [2]Int`, `m.sheetPath(layer) -> String` | a layer's sheet: its sprites' size, its path |
 | `m.spriteAt(layer, t) -> [2]Int` | sprite `t`'s (`{column, row}`) top left in the layer's sheet, in pixels |
-| `m.readSheets() -> Bool` | each sheet's picture, then its sprites' flags (8 bytes for each sprite with any, as Paint sets them: [apps](apps.md#sprite-flags)), into the map's `pixels`; `load` does it, for a map given `pixels`. False if one can't be read, or there's no room (the log says) |
+| `m.readSheets() -> Bool` | each sheet's picture, then its sprites' flags (an index, then 4 bytes for each sprite with any, as Paint sets them: [apps](apps.md#sprite-flags)), into the map's `pixels`; `load` does it, for a map given `pixels`. False if one can't be read, or there's no room (the log says) |
 | `m.flag(layer, name) -> Int`, `m.flagsAt(layer, p) -> Int` | a flag's bit, by its name in the layer's sheet (0: none of that name); the flags of cell `p`'s tile (0 for an empty cell, or past the edges). A game asks a flag's bit once (`solid := m.flag(ground, "solid")`) and tests `m.flagsAt(ground, cell) & solid` |
 | `m.sprite(layer, t, p)` | sprite `t` of the layer's sheet (the map's own) drawn with its top left at the screen's `p` |
 | `m.thingIn(layer, p) -> ?Thing` | the thing of a things layer whose top left is in cell `p` (counted in its tiles, from its offset), or nil |
