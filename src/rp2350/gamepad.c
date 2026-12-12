@@ -15,7 +15,7 @@
 enum { rinc_PadKind_none, rinc_PadKind_x360, rinc_PadKind_xone, rinc_PadKind_hid }; /* (hid: a HID gamepad, keyboard.c's, read below) */
 typedef struct {
   uint8_t dev, itf, kind, ep_in, ep_out, seq; uint16_t in_size;
-  uint16_t buttons; int16_t axes[6]; uint8_t guide;
+  uint16_t buttons; int16_t axes[6]; uint8_t guide, heard; /* (heard: a report's come, noted once) */
   CFG_TUH_MEM_ALIGN uint8_t in[64], out[64];
 } rinc_Pad;
 CFG_TUH_MEM_SECTION static rinc_Pad rinc_pads[rinc_PADS];
@@ -51,6 +51,8 @@ static const uint16_t rinc_xoneMap[16] = {0, 0, rinc_Button_start, rinc_Button_b
 static uint16_t rinc_mapped(uint16_t bits, const uint16_t *map) { uint16_t b = 0; int i; for (i = 0; i < 16; i++) if (bits >> i & 1) b |= map[i]; return b; }
 
 static void rinc_input(rinc_Pad *p, const uint8_t *r, uint32_t n) {
+  if (p->heard < 2 && n && r[0] == 0x00 && p->kind == rinc_PadKind_x360) { p->heard = 2; rinc_NOTE("[usb] device %u: buttons heard (%u bytes)\r\n", p->dev, (unsigned)n, 0); }
+  if (!p->heard) { p->heard = 1; rinc_NOTE("[usb] device %u: its first report, %u bytes, kind %02x\r\n", p->dev, (unsigned)n, n ? r[0] : 0); }
   if (p->kind == rinc_PadKind_x360 && n >= 14 && r[0] == 0x00) {
     uint16_t bits = (uint16_t)(r[2] | r[3] << 8);
     p->buttons = rinc_mapped(bits, rinc_x360Map); p->guide = bits >> 10 & 1;
@@ -249,7 +251,8 @@ static bool rinc_padSetConfig(uint8_t dev, uint8_t itf) {
     if (p->kind == rinc_PadKind_x360) { const uint8_t led[] = {0x01, 0x03, (uint8_t)(0x06 + (p - rinc_pads))}; rinc_send(p, led, sizeof led); } /* (the ring: its player's, 1 to 4) */
     rinc_receive(p);
     rinc_padCount++;
-  }
+    rinc_NOTE("[usb] device %u: player %u\r\n", dev, (unsigned)(p - rinc_pads), 0);
+  } else rinc_NOTE("[usb] device %u: configured, interface %u not a pad's\r\n", dev, itf, 0);
   usbh_driver_set_config_complete(dev, itf);
   return true;
 }
@@ -265,7 +268,10 @@ static bool rinc_padXfer(uint8_t dev, uint8_t ep, xfer_result_t result, uint32_t
 static void rinc_padClose(uint8_t dev) {
   int k;
   for (k = 0; k < rinc_PADS; k++)
-    if (rinc_pads[k].kind && rinc_pads[k].kind != rinc_PadKind_hid && rinc_pads[k].dev == dev) { rinc_pads[k].kind = rinc_PadKind_none; rinc_padCount--; }
+    if (rinc_pads[k].kind && rinc_pads[k].kind != rinc_PadKind_hid && rinc_pads[k].dev == dev) {
+      rinc_pads[k].kind = rinc_PadKind_none; rinc_padCount--;
+      rinc_NOTE("[usb] device %u: gone (player %u)\r\n", dev, (unsigned)k, 0);
+    }
 }
 static const usbh_class_driver_t rinc_driver = {
   .name = "XBOX", .init = rinc_padInit, .deinit = rinc_padDeinit, .open = rinc_padOpen, .set_config = rinc_padSetConfig,

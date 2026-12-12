@@ -64,7 +64,16 @@ recommendation for the user to settle. Highest risk first.
   code there too, and a program that won't fit the board fails on every platform, saying how much more.
   The JIT's code and its emulated tests (qemu) already check it's the same code; a test compiles the
   corpus' native procs both ways and compares sizes.
-- **Private fields, by their type (the user's idea).** Fields stay public: a struct's data is usually
+- **Classes for what's internal (the user, 2026-12-12: preferred to the plan below).** `Box* :: class`, as
+  C++'s: a value type like a struct (copied, by value, no references), but its fields private unless
+  marked `*`, and only its own module making one with its fields (a literal); outside, code gets one from
+  the module's procs, copies it, and calls its exported methods. Structs stay as they are: data, fields
+  public. Questions: a class's zero value (`b: lib.Box`, a field or an array of them) allowed outside, so
+  it can be held (yes, I'd say: zero values, copies and passing, but no literal); `class` read by people
+  from Java, C# or Swift as a reference type (the docs say value, as C++'s); a word taken as a name today?
+  (contextual after `::`, as `enum` and `union` are, so no). Then Sheet and Song could be classes, their
+  working fields private.
+- **Private fields, by their type (the user's first idea).** Fields stay public: a struct's data is usually
   meant to be read. A field whose type isn't exported (a private struct, or a private alias as a marker:
   `Pos :: [2]Int` without `*`) is private too: outside its module, it can't be named, read or set, and a
   literal leaves it at its zero. Today that compiles (`b.hidden.n` and `b.key` read from outside), so it's

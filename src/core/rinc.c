@@ -2685,7 +2685,7 @@ int rinc_game, rinc_showLog;
    rinc_LOG bytes (whole lines). Held here as it comes, and written at most a second apart while it does
    (rinc_logTick, each frame), and when the app stops or another starts (rinc_logStart): the log app shows
    it (Sys+O) */
-#define rinc_LOG 4096
+#define rinc_LOG 3072
 static char rinc_log[rinc_LOG], rinc_logApp[40];
 static int rinc_logLen, rinc_logDirty;
 static double rinc_logAt;

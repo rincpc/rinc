@@ -1274,6 +1274,14 @@ Grouped into chunks; their order isn't decided yet.
   releases). The site: rincpc.com built by CI from the Studio repository too, with all of Studio's docs
   (each app noted as Studio's), screenshots in the docs where they help, and demos (Paint and Sound, say;
   a whole Rinc Studio under an unlisted path, to try and share).
+- **Controllers (the user, 2026-12-12).** An Xbox 360 controller beside two SNES ones didn't register:
+  the board's USB log names it ("an Xbox 360 controller", 045e:028e) but no player, and shows only one of
+  the SNES pads as a player; to look into with the user at the board, working by Christmas. Found (2026-12-12): four HID interfaces
+  weren't enough (a keyboard takes three), now eight, paid for with the log's buffer (4 KB to 3 KB); all three
+  work when plugged in before starting. Still open: the Xbox 360 pad plugged in after starting isn't seen at
+  all (no device enumerated; its unplugging is): a debug build logging TinyUSB's enumeration next. Haptics:
+  `pc.rumble(player, low, high, ms)` (an addition, nothing where a controller can't: Xbox pads on the board,
+  SDL's rumble on the desktop, the Gamepad API's on the web), decided before `pc` is frozen.
 - **Moving between apps.** Alt+Tab as well as Sys+Tab (familiar; the host's own Alt+Tab on the desktop
   wins when focused?); Ctrl+N the same in every app (and asking only when there's something unsaved);
   pickers (sounds for Songs, sheets for Maps) starting in the current file's folder; what "the current

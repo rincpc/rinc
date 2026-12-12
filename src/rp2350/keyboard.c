@@ -184,9 +184,18 @@ void rinc_keyboardStart(void) { rinc_padNotes(rinc_note); if (!tuh_inited()) tuh
 /* what's plugged in: kept, since it happens before a serial terminal can be there to see it */
 static char rinc_events[640];
 static int rinc_nevents;
-static void rinc_note(const char *fmt, unsigned a, unsigned b, unsigned c) {
-  int n = snprintf(rinc_events + rinc_nevents, sizeof rinc_events - (size_t)rinc_nevents, fmt, a, b, c);
-  if (n > 0 && rinc_nevents + n < (int)sizeof rinc_events) rinc_nevents += n;
+static void rinc_note(const char *fmt, unsigned a, unsigned b, unsigned c) { /* (the latest kept: when it's full, its older half goes) */
+  char line[96];
+  int n = snprintf(line, sizeof line, fmt, a, b, c);
+  if (n <= 0) return;
+  if (n >= (int)sizeof line) n = (int)sizeof line - 1;
+  if (rinc_nevents + n >= (int)sizeof rinc_events) {
+    int half = rinc_nevents / 2;
+    memmove(rinc_events, rinc_events + half, (size_t)(rinc_nevents - half));
+    rinc_nevents -= half;
+  }
+  memcpy(rinc_events + rinc_nevents, line, (size_t)n);
+  rinc_nevents += n;
 }
 const char *rinc_keyboardEvents(void) { rinc_events[rinc_nevents] = 0; return rinc_events; }
 void tuh_mount_cb(uint8_t dev) {
