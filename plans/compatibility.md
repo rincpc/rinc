@@ -46,6 +46,36 @@ recommendation for the user to settle. Highest risk first.
    not on the board. Once the desktop counts it too, programs that ran there could stop. Recommend: the
    Thumb-2 size count on the desktop before sharing.
 
+## Plans for review (2026-12-12)
+
+- **Libraries and their names, done:** `maps` and `songs` (the app is Songs now), imported in games as
+  `import maps as m` and `import songs as s`; the editors keep `ma` and `sg` (their own `m` and `s` are
+  the map and a sound). Songs' clipboard kind is "songs".
+- **The firmware's RAM reserve.** SRAM: 256 KB the app space, 150 KB the two screen buffers (kept: one is
+  shown while the other's drawn, no racing the beam), the rest the firmware's, 44 bytes spare. Plan: free
+  about 8 KB as a reserve, then a build check that fails if what's spare drops under it, so a feature
+  later pays for its RAM in the same change. Where from (sizes from the board's build): the log, 4 KB to
+  2 KB; the console's log (rinc_nestLog), 2 KB to 1 KB; the app names (2.2 KB) and help folders (1.5 KB)
+  read when wanted, not kept; the source paths (1.4 KB) and a 1 KB text buffer shared with something
+  that's never at the same time; the FFI slots (16 bytes each, 122 in each of two VMs: 3.9 KB) cut with
+  plans/host-procs.md's merges. Not the screen buffers, the compile stack (6 KB) or USB's pool.
+- **Thumb-2 size counted on the desktop.** jit.c's code generator is plain C: on the desktop it runs into
+  a counting buffer (written, never run), so the survey and the layout know each native proc's machine
+  code there too, and a program that won't fit the board fails on every platform, saying how much more.
+  The JIT's code and its emulated tests (qemu) already check it's the same code; a test compiles the
+  corpus' native procs both ways and compares sizes.
+- **Private fields, by their type (the user's idea).** Fields stay public: a struct's data is usually
+  meant to be read. A field whose type isn't exported (a private struct, or a private alias as a marker:
+  `Pos :: [2]Int` without `*`) is private too: outside its module, it can't be named, read or set, and a
+  literal leaves it at its zero. Today that compiles (`b.hidden.n` and `b.key` read from outside), so it's
+  a change before 1.0; it breaks only code naming such fields from outside, rare now. A Sheet's flag
+  bookkeeping would then be `flagsAt: Offset` with `Offset :: Int` private.
+- **i18n of an app's title and description.** Now its main file's first comment line (`# Title: what it
+  does`), one language. Plan: the first line stays the default; lines after it, `#es: Título: qué hace`,
+  one per language (a code and a colon), the launcher and Files picking the one for the language set. An
+  app without them shows the default, so it's an addition; decided before sharing so apps can carry them.
+- **Music's rhythm:** studio/plans/songs-rhythm.md (a meter line, a start within a step: both optional).
+
 ## Medium risk
 
 6. **`pc.imageSpriteFlags`' layout.** If flags are shared by value (4 above), what it returns changes:

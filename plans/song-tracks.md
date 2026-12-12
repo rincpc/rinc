@@ -45,7 +45,7 @@ songs library's `sound(-1, n)` takes one this way.
 
 ## The file
 
-`rinc music 3` when a song has more than one track: after `songs` (track 1's uses), `track 2`, its uses,
+`rinc music 3` when a song has more than one track: after `song` (track 1's uses), `track 2`, its uses,
 and so on (`track N`, then its use lines, as now). One track: still written as `rinc music 2`, so older
 Rincs read it. Both read.
 

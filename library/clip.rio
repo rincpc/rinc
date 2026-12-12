@@ -1,7 +1,7 @@
 # clip: the clipboard every app shares (docs/spec/apps.md#the-clipboard). On the card, in Rinc's own
 # stash (/stash/rinc/clip), so it's there in another app and after a restart. The last KEEP things
 # copied are kept, the newest pasted (back: 1 the one before it, and so on, for a list of them to pick
-# from). Each has a kind: "text" (any app pastes it) or an app's own ("maps", "music", "paint": what only
+# from). Each has a kind: "text" (any app pastes it) or an app's own ("maps", "songs", "paint": what only
 # it reads), with text beside it, maybe, for the apps that take text (Rio, say). Each has a number, too,
 # so an app can tell its own copy (the editor's whole lines, pasted above the cursor's line).
 #
