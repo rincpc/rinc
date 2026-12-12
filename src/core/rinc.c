@@ -2776,12 +2776,12 @@ static const char *rinc_srcPath(const rinc_Reader *r) { return rinc_srcPaths + r
 static void rinc_srcReset(void) { rinc_srcPathsUsed = 1; rinc_srcPaths[0] = 0; } /* (a compile's start: the pool empty) */
 static void rinc_readerDrop(void) { if (rinc_readerOpen) { rinc_fs->close(); rinc_readerOpen = 0; } } /* (it opens again where it was, as it's next read) */
 static int rinc_srcCount, rinc_srcLost; /* (lost: more than were noted) */
+static double rinc_readTook; /* (a start's: its source read, compiling; none in a Rinc that runs images only) */
 #ifdef rio_NO_COMPILER
 static int rinc_loader(void *ud, const char *path, int kind, rio_Source *out) { (void)ud; (void)path; (void)kind; (void)out; return 1; } /* (images only) */
 #else
 int (*rinc_hostRead)(const char *path, char *buf, uint32_t at, uint32_t n);
 char rinc_hostFolder[rinc_HOST_FOLDER];
-static double rinc_readTook; /* (a start's: its source read, compiling) */
 static int rinc_readAtHere(void *ud, char *buf, uint32_t at, uint32_t n);
 static int rinc_readAt(void *ud, char *buf, uint32_t at, uint32_t n) {
   double t = rinc_clock();
@@ -2899,6 +2899,7 @@ int rinc_start(rio_Vm *vm, void *mem, uint32_t memsize, void (*put)(const char *
   rinc_initPalette();
   rinc_themeLoad(); /* (each start: a change of theme shows in the next app) */
   if (rio_init(vm, mem, memsize, 0, 0)) return -1; /* no code buffer: the code goes in mem too */
+  if (rinc_nativeSetup && rinc_nativeSetup(vm)) return -1; /* (native procs as machine code, compiling or loading) */
   rinc_audioReset();
   rio_setLog(vm, rinc_logLine, 0);
   rio_setLoader(vm, rinc_loader, 0);
@@ -3644,10 +3645,10 @@ void rinc_appLeave(rio_Vm *vm) {
 }
 static void rinc_cmdReset(void); /* (below: the command list closed, for an app starting) */
 static double rinc_beganAt, rinc_startTook; /* (an app's start: from its launch to its first frame, compiling included) */
-static double rinc_phase[5], rinc_phaseShown[6]; /* (its phases' ends: hashed, compiled, saved, native made, run (top level)) */
+static double rinc_phase[5], rinc_phaseShown[6]; /* (its phases' ends: hashed, compiled, saved, loaded (its cached image), run (top level)) */
 static void rinc_phaseAt(int k) { rinc_phase[k] = rinc_clock(); }
 int rinc_appBegin(rio_Vm *vm, void *space, uint32_t size, const char *name, void (*put)(const char *s, int n)) {
-  if (vm != &rinc_nest) { rinc_beganAt = rinc_clock(); rinc_readTook = 0; memset(rinc_phase, 0, sizeof rinc_phase); }
+  if (vm != &rinc_nest) { rinc_beganAt = rinc_clock(); rinc_readTook = 0; memset(rinc_phase, 0, sizeof rinc_phase); memset(&rinc_usage, 0, sizeof rinc_usage); }
   rinc_appLeave(vm);
   rinc_audioReset(); /* (its sound stops now, not after the next app's compiled: none heard between) */
   rinc_cmdReset(); /* (a list left open, say by Ctrl-C over serial opening the console: not over the next app) */
@@ -3676,6 +3677,7 @@ int (*rinc_native)(rio_Vm *vm) = rinc_meterApp; /* (here, what the board would c
 #else
 int (*rinc_native)(rio_Vm *vm);
 #endif
+int (*rinc_nativeSetup)(rio_Vm *vm);
 /* an app compiled (its source in memory, else read from path: host, the host's), or its image loaded:
    0, or -1 (said why) */
 static int rinc_appLoad(rio_Vm *vm, void *space, uint32_t size, const char *name, const char *src, uint32_t len, const void *image, const char *path, int host) {
@@ -4164,10 +4166,14 @@ static int rinc_framesOf; /* (the app start they're of: rinc_appStarts) */
 /* how long the app's frames took since it started or this was last asked (the firmware console's frame;
    rinc -board's, as it ends): a line, and the counts begun again */
 void rinc_frameSummary(char *said, size_t cap) {
-  int n = rinc_startTook > 0 ? snprintf(said, cap, "start: %lu ms, launch to first frame (hash %lu, compile %lu of which reading %lu, image saved %lu, native %lu, top level %lu)\r\n",
+  int n = rinc_startTook > 0 ? snprintf(said, cap, "start: %lu ms, launch to first frame (hash %lu, compile %lu of which reading %lu, image saved %lu, image loaded %lu, top level %lu)\r\n",
                                         (unsigned long)(rinc_startTook * 1e3), (unsigned long)(rinc_phaseShown[0] * 1e3), (unsigned long)(rinc_phaseShown[1] * 1e3), (unsigned long)(rinc_phaseShown[5] * 1e3),
                                         (unsigned long)(rinc_phaseShown[2] * 1e3), (unsigned long)(rinc_phaseShown[3] * 1e3), (unsigned long)(rinc_phaseShown[4] * 1e3)) : 0;
   said += n; cap -= (size_t)n;
+  if (rinc_startTook > 0 && rinc_usage.tables) { /* (compiled, this start: its memory, running) */
+    n = snprintf(said, cap, "memory: %lu bytes free running, native code %lu\r\n", (unsigned long)rinc_usage.free, (unsigned long)rinc_usage.native);
+    said += n; cap -= (size_t)n;
+  }
   if (!rinc_framesTimed) snprintf(said, cap, "frame: none timed yet\r\n");
   else
     snprintf(said, cap, "frame: update %lu us (at most %lu), draw %lu us (at most %lu), over %lu frames, %lu slow; frames at most %lu us apart\r\n",
@@ -4580,18 +4586,18 @@ static int rinc_command(rinc_Repl *r) {
     return 1;
   }
   if (w == 5 && n == 5 && !memcmp(s, "frame", 5)) { /* how long the app's frames take, since last asked (a frame is 16.7 ms at 60 a second) */
-    char said[320];
+    char said[448];
     rinc_frameSummary(said, sizeof said);
     if (rinc_bigStackSize) { int n = (int)strlen(said); while (n && (said[n - 1] == '\r' || said[n - 1] == '\n')) n--; snprintf(said + n, sizeof said - (size_t)n, "; big stack (compiling, checks) at most %d of %d bytes\r\n", rinc_bigStackMost, rinc_bigStackSize); }
     rinc_replSay(r, said);
     if (rinc_crashText[0]) rinc_replSay(r, rinc_crashText);
     return 1;
   }
-  if (w == 3 && (n == 6 || n == 7) && !memcmp(s, "jit", 3)) { /* jit off, jit on: apps started from now on without native code, or with (tools/boardspeed.py times both) */
+  if (w == 3 && (n == 6 || n == 7) && !memcmp(s, "jit", 3)) { /* jit off, jit on: apps started from now on with their native procs as bytecode, or as machine code (tools/boardspeed.py times both) */
     static int (*kept)(rio_Vm *vm);
-    if (n == 7 && !memcmp(s + 4, "off", 3) && rinc_native) { kept = rinc_native; rinc_native = 0; }
-    if (n == 6 && !memcmp(s + 4, "on", 2) && kept) { rinc_native = kept; kept = 0; }
-    rinc_replSay(r, rinc_native ? "jit: on\r\n" : "jit: off\r\n");
+    if (n == 7 && !memcmp(s + 4, "off", 3) && rinc_nativeSetup) { kept = rinc_nativeSetup; rinc_nativeSetup = 0; }
+    if (n == 6 && !memcmp(s + 4, "on", 2) && kept) { rinc_nativeSetup = kept; kept = 0; }
+    rinc_replSay(r, rinc_nativeSetup ? "jit: on\r\n" : "jit: off\r\n");
     return 1;
   }
   if (w == 2 && n == 2 && !memcmp(s, "ls", 2)) {

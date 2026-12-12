@@ -255,8 +255,11 @@ int rinc_appRunHost(rio_Vm *vm, void *space, uint32_t size, const char *name, co
 /* or, for an app by name (after rinc_appBegin): from storage, else the bundle, through its cached
    compiled image while that's still its source's (rinc_appRun's the rest). 0, or -1 */
 int rinc_appStart(rio_Vm *vm, void *space, uint32_t size, const char *name);
-/* the platform's: native code for an app, once it's loaded (the Fruit Jam's: rio_jit), or NULL. 0 or
-   more, or -1 if it can't */
+/* the platform's: an app's vm set to make its native procs machine code as it compiles (and to load an
+   image's), before it does (the Fruit Jam's: rio_jit), or NULL (native procs stay bytecode). 0, or -1 */
+extern int (*rinc_nativeSetup)(rio_Vm *vm);
+/* and once it's loaded, what else it needs (the desktop's: rinc_meterApp, counting what the board runs
+   as machine code), or NULL. 0 or more, or -1 if it can't */
 extern int (*rinc_native)(rio_Vm *vm);
 /* cached images: rinc_cacheTrust 1 on a Rinc whose storage changes only through Rinc while it runs
    (then an app's checked once a start, not each time it's opened); the platform calls

@@ -1,0 +1,35 @@
+# a file read again starts from its start, however far the last read went (2026-12-12: the board kept a
+# file read before, for compiles, and opened it again where it was left: Edit read a file in pieces to its
+# end, then whole, and got nothing). Runs on the desktop (ctest) and on the board (it says on its screen)
+PATH :: "/save/reopen.txt"
+fails := 0
+check :: proc(ok: Bool, what: String)
+  if not ok
+    log("FAIL", what)
+    fails += 1
+  end
+end
+text: Blob[..3000]
+for i in 0..<3000 do _ = text.push('a' + i % 26)
+check(pc.fileWrite(PATH, text.asString()) == 0, "written")
+piece: Blob[..512]
+at := 0
+for at < 3000 # (in pieces, to its end)
+  piece.clear()
+  n := pc.fileReadAt(PATH, at, piece)
+  if n < 0 or piece.len() == 0 do break
+  at += piece.len()
+end
+check(at == 3000, "read in pieces to its end")
+whole: Blob[..3000]
+check(pc.fileRead(PATH, whole) == 3000 and whole.len() == 3000 and whole[0] == 'a', "then whole: from its start")
+again: Blob[..10]
+check(pc.fileRead(PATH, again) == 3000 and again.len() == 10 and again[0] == 'a', "and again, part of it: from its start")
+_ = pc.fileDelete(PATH)
+said := "reopen: all ok"
+if fails > 0 do said = "reopen: FAILED"
+log(said)
+draw* :: proc()
+  pc.cls(1)
+  pc.print(said, {4, 4}, 7)
+end

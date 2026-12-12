@@ -1,7 +1,9 @@
 /* The Fruit Jam's microSD card, over SPI (SPI0: clock GPIO 34, out 35, in 36; chip select 39 as a plain
    GPIO; card detect 33), as FatFs's disk (the diskio functions it calls), and through FatFs as Rinc's
    files (rinc_fs). The card is set up the usual way (CMD0, CMD8, ACMD41 until ready, CMD58 for its
-   addressing) at 400 kHz, then run at 25 MHz; blocks are 512 bytes, read and written one at a time.
+   addressing) at 400 kHz, then run at 25 MHz; blocks are 512 bytes, written one at a time, read so or,
+   for a run of them, with one command (CMD18): the card's wait before each command (a third of a
+   millisecond, measured) is most of a block's time.
    The filesystem is mounted when first used, so a card can go in after starting.
    And the stick (plans/drives.md): a thumb drive on the USB-A ports, through TinyUSB's mass storage
    host, as FatFs's drive 1, at /stick. */
@@ -64,16 +66,31 @@ static int rinc_cardInit(void) {
   return 1;
 }
 
-static int rinc_readBlock(uint8_t *buf, uint32_t n) {
-  absolute_time_t until; uint8_t t;
-  if (rinc_command(17, rinc_blocks ? n : n * 512) != 0) { rinc_cs(0); return 0; }
-  until = make_timeout_time_ms(200);
-  while ((t = rinc_xfer(0xFF)) == 0xFF) if (time_reached(until)) { rinc_cs(0); return 0; }
-  if (t != 0xFE) { rinc_cs(0); return 0; }
+/* a block's data, selected: its start token waited for, then its 512 bytes and CRC */
+static int rinc_blockData(uint8_t *buf) {
+  absolute_time_t until = make_timeout_time_ms(200); uint8_t t;
+  while ((t = rinc_xfer(0xFF)) == 0xFF) if (time_reached(until)) return 0;
+  if (t != 0xFE) return 0;
   memset(buf, 0xFF, 512); spi_read_blocking(rinc_SD_SPI, 0xFF, buf, 512);
   rinc_xfer(0xFF); rinc_xfer(0xFF); /* (its CRC) */
-  rinc_cs(0);
   return 1;
+}
+/* count blocks from block n: one (CMD17), or a run (CMD18; then CMD12, still selected, stops it: its
+   stuff byte, its response, and the card busy a while) */
+static int rinc_readBlocks(uint8_t *buf, uint32_t n, uint32_t count) {
+  static const uint8_t stop[6] = {0x40 | 12, 0, 0, 0, 0, 0x01};
+  uint32_t k;
+  int ok = 1, i;
+  if (rinc_command(count > 1 ? 18 : 17, rinc_blocks ? n : n * 512) != 0) { rinc_cs(0); return 0; }
+  for (k = 0; k < count && ok; k++) ok = rinc_blockData(buf + k * 512);
+  if (count > 1) {
+    spi_write_blocking(rinc_SD_SPI, stop, 6);
+    rinc_xfer(0xFF);
+    for (i = 0; i < 10 && (rinc_xfer(0xFF) & 0x80); i++) {}
+    if (!rinc_waitReady(500)) ok = 0;
+  }
+  rinc_cs(0);
+  return ok;
 }
 static int rinc_writeBlock(const uint8_t *buf, uint32_t n) {
   uint8_t r;
@@ -93,8 +110,10 @@ static uint8_t rinc_mscDev; static volatile int rinc_mscDone, rinc_mscOk;
 static int rinc_mscDirty; static uint64_t rinc_mscWrote, rinc_mscFlushed; /* (written to since the stick's cache was last flushed, and when) */
 static FATFS rinc_stickVolume; static int rinc_stickMounted;
 void tuh_msc_mount_cb(uint8_t dev) { if (!rinc_mscDev && tuh_msc_get_block_size(dev, 0) == 512) rinc_mscDev = dev; }
+static void rinc_keptDrop(void); /* (below: the files kept open, dropped) */
 void tuh_msc_umount_cb(uint8_t dev) {
   if (dev != rinc_mscDev) return;
+  rinc_keptDrop(); /* (the stick's among them, gone) */
   rinc_mscDev = 0;
   if (rinc_stickMounted) f_mount(0, "1:", 0);
   rinc_stickMounted = 0;
@@ -156,8 +175,7 @@ DSTATUS disk_initialize(BYTE drive) {
 DRESULT disk_read(BYTE drive, BYTE *buf, LBA_t sector, UINT count) {
   if (drive == 1) return rinc_mscIo(0, buf, sector, count);
   if (drive || !rinc_ready) return RES_NOTRDY;
-  for (; count; count--, sector++, buf += 512) if (!rinc_readBlock(buf, (uint32_t)sector)) return RES_ERROR;
-  return RES_OK;
+  return rinc_readBlocks(buf, (uint32_t)sector, count) ? RES_OK : RES_ERROR;
 }
 DRESULT disk_write(BYTE drive, const BYTE *buf, LBA_t sector, UINT count) {
   if (drive == 1) return rinc_mscIo(1, (BYTE *)buf, sector, count);
@@ -177,15 +195,37 @@ DRESULT disk_ioctl(BYTE drive, BYTE cmd, void *buf) {
   return RES_PARERR;
 }
 
-/* Rinc's files, through FatFs: one file open at a time */
-static FATFS rinc_volume; static FIL rinc_file; static int rinc_mounted, rinc_isOpen;
+/* Rinc's files, through FatFs: one file open at a time. A file read, when another is opened, is kept as it
+   is (FatFs's state for it: where it is, its cluster), a few of them, so opening it again finds it
+   without looking it up, and reading on from where it was needs no walk along its clusters: a compile goes
+   back and forth between an app's files and the library's dozens of times. Anything written, removed or
+   renamed, or the card mounted again, drops them all (a file kept is one nothing's changed since) */
+static FATFS rinc_volume; static FIL rinc_file; static int rinc_mounted, rinc_isOpen, rinc_isRead;
+#define rinc_KEPT 4
+static struct { uint64_t path; FIL file; } rinc_kept[rinc_KEPT]; /* (path: its hash, 0 for none) */
+static int rinc_keptNext;
+static uint64_t rinc_pathHash(const char *p) { uint64_t x = 0xcbf29ce484222325ull; while (*p) x = (x ^ (uint8_t)*p++) * 0x100000001b3ull; return x | 1; }
+static void rinc_keptDrop(void) { int k; for (k = 0; k < rinc_KEPT; k++) rinc_kept[k].path = 0; }
+static uint64_t rinc_openPath; /* (the file open's, when it's read) */
+/* the file open let go of: kept, if it was read; else closed */
+static void rinc_fileDone(void) {
+  if (!rinc_isOpen) return;
+  if (rinc_isRead && rinc_openPath) {
+    int k;
+    for (k = 0; k < rinc_KEPT && rinc_kept[k].path != rinc_openPath; k++) {}
+    if (k == rinc_KEPT) k = rinc_keptNext, rinc_keptNext = (rinc_keptNext + 1) % rinc_KEPT;
+    rinc_kept[k].path = rinc_openPath;
+    rinc_kept[k].file = rinc_file; /* (a file only read needs no closing: FatFs keeps nothing of it elsewhere) */
+  } else f_close(&rinc_file);
+  rinc_isOpen = 0;
+}
 /* mounted again after a failure, which may be another card, or this one changed elsewhere: what Rinc
    checked of it goes (rinc_storageChanged). Only a real failure unmounts: a file that isn't there doesn't */
 static int rinc_mount(void) {
-  if (!rinc_mounted && (rinc_mounted = f_mount(&rinc_volume, "", 1) == FR_OK)) rinc_storageChanged("/rinc/apps/");
+  if (!rinc_mounted && (rinc_mounted = f_mount(&rinc_volume, "", 1) == FR_OK)) { rinc_storageChanged("/rinc/apps/"); rinc_keptDrop(); }
   return rinc_mounted;
 }
-static int rinc_failed(FRESULT r) { if (r != FR_NO_FILE && r != FR_NO_PATH) rinc_mounted = 0; return -1; }
+static int rinc_failed(FRESULT r) { if (r != FR_NO_FILE && r != FR_NO_PATH) rinc_mounted = 0, rinc_keptDrop(); return -1; }
 /* a path as FatFs takes it: the stick's (/stick/...) on drive 1 ("1:/..."), mounted as it's first wanted;
    the card's as it is. 0: the stick's, and none's in */
 static const char *rinc_fat(const char *path, char *buf, size_t cap) {
@@ -209,10 +249,22 @@ static int rinc_mkdirs(const char *path) { /* every directory along path (its la
 static int rinc_fsOpen(const char *path, int how) {
   char fat[128];
   BYTE mode = how == rinc_READ ? FA_READ : how == rinc_UPDATE ? FA_READ | FA_WRITE | FA_OPEN_ALWAYS : FA_WRITE | FA_CREATE_ALWAYS;
-  if (rinc_isOpen) { f_close(&rinc_file); rinc_isOpen = 0; }
+  uint64_t key = how == rinc_READ ? rinc_pathHash(path) : 0;
+  int k;
+  rinc_fileDone();
   if (!rinc_mount()) { rinc_mounted = 0; return -1; }
   if (!(path = rinc_fat(path, fat, sizeof fat))) return -1;
-  if (how != rinc_READ) rinc_storageChanged(path);
+  if (how != rinc_READ) { rinc_storageChanged(path); rinc_keptDrop(); }
+  for (k = 0; key && k < rinc_KEPT; k++) /* (read before, and kept: as it was) */
+    if (rinc_kept[k].path == key) { /* (from its start, as an open is: where it was left is the last reader's) */
+      rinc_file = rinc_kept[k].file;
+      if (f_lseek(&rinc_file, 0) != FR_OK) { rinc_kept[k].path = 0; break; }
+      rinc_isOpen = rinc_isRead = 1;
+      rinc_openPath = key;
+      return 0;
+    }
+  rinc_isRead = how == rinc_READ;
+  rinc_openPath = key;
   { FRESULT r = f_open(&rinc_file, path, mode);
     if (r == FR_NO_PATH && how != rinc_READ) { /* (its folders made only when they aren't there: not each write, a lookup each over a thumb drive's USB) */
       if (!rinc_mkdirs(path)) return -1;
@@ -226,7 +278,11 @@ static int rinc_fsRead(char *buf, int n) { UINT got = 0; if (!rinc_isOpen || f_r
 static int rinc_fsSeek(uint32_t at) { return rinc_isOpen && f_lseek(&rinc_file, (FSIZE_t)at) == FR_OK ? 0 : -1; } /* (its end at most: reading, FatFs stops there; writing, the caller sees to it) */
 static int32_t rinc_fsSize(void) { return rinc_isOpen ? (int32_t)f_size(&rinc_file) : -1; }
 static int rinc_fsWrite(const char *buf, int n) { UINT put = 0; if (!rinc_isOpen || f_write(&rinc_file, buf, (UINT)n, &put) != FR_OK || (int)put != n) return -1; return n; }
-static int rinc_fsClose(void) { int ok = rinc_isOpen && f_close(&rinc_file) == FR_OK; rinc_isOpen = 0; return ok ? 0 : -1; }
+static int rinc_fsClose(void) { /* (a file read: kept) */
+  int ok = rinc_isOpen && (rinc_isRead || f_close(&rinc_file) == FR_OK);
+  rinc_fileDone();
+  return ok ? 0 : -1;
+}
 static int rinc_fsList(const char *dir, void (*each)(const char *name, int dir, void *ud), void *ud) {
   DIR d; FILINFO info; char fat[128];
   FRESULT r;
@@ -240,14 +296,16 @@ static int rinc_fsList(const char *dir, void (*each)(const char *name, int dir, 
 }
 static int rinc_fsRemove(const char *path) {
   char fat[128];
-  if (rinc_isOpen) { f_close(&rinc_file); rinc_isOpen = 0; }
+  rinc_fileDone();
+  rinc_keptDrop();
   rinc_storageChanged(path);
   return rinc_mount() && (path = rinc_fat(path, fat, sizeof fat)) && f_unlink(path) == FR_OK ? 0 : -1;
 }
 static FIL rinc_copyTo; /* (the one file open beside rinc_file: a copy's) */
 static int rinc_fsCopy(const char *from, const char *to) {
   uint8_t buf[512]; UINT got = 0, put = 0; FRESULT r; int bad = 0; char fat[128], fatTo[128];
-  if (rinc_isOpen) { f_close(&rinc_file); rinc_isOpen = 0; }
+  rinc_fileDone();
+  rinc_keptDrop();
   if (!rinc_mount() || !(from = rinc_fat(from, fat, sizeof fat)) || !(to = rinc_fat(to, fatTo, sizeof fatTo))) return -1; /* (either way: the card, the stick) */
   if ((r = f_open(&rinc_file, from, FA_READ)) != FR_OK) return rinc_failed(r);
   if (!rinc_mkdirs(to)) { f_close(&rinc_file); return -1; }
@@ -259,7 +317,8 @@ static int rinc_fsCopy(const char *from, const char *to) {
 }
 static int rinc_fsRename(const char *from, const char *to) {
   FRESULT r; char fat[128], fatTo[128];
-  if (rinc_isOpen) { f_close(&rinc_file); rinc_isOpen = 0; }
+  rinc_fileDone();
+  rinc_keptDrop();
   if (!rinc_mount()) return -1;
   rinc_storageChanged(from); rinc_storageChanged(to);
   if (!(from = rinc_fat(from, fat, sizeof fat)) || !(to = rinc_fat(to, fatTo, sizeof fatTo)) || (from[1] == ':') != (to[1] == ':')) return -1; /* (on one drive) */
@@ -267,6 +326,7 @@ static int rinc_fsRename(const char *from, const char *to) {
 }
 static int rinc_fsMkdir(const char *path) {
   char inside[128], fat[128];
+  rinc_keptDrop();
   if (!rinc_mount() || !(path = rinc_fat(path, fat, sizeof fat)) || snprintf(inside, sizeof inside, "%s/x", path) >= (int)sizeof inside) return -1;
   rinc_storageChanged(path);
   return rinc_mkdirs(inside) ? 0 : -1; /* (it, and those along the way) */

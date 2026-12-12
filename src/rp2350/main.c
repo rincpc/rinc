@@ -4,9 +4,9 @@
    console app there, the firmware's own console (rinc_fwBegin) takes their place.
 
    Memory, of the RP2350's 520 KB of SRAM:
-     app space            256 KB  (Rio: an app's code and data, and its loops compiled to Thumb-2, by
-                                   rio_jit, in what it leaves free; an app's source, read from the SD
-                                   card, sits at its top while it compiles, where its data will be zero)
+     app space            256 KB  (Rio: an app's code and data, its native procs' Thumb-2 machine code
+                                   among its tables, by rio_jit; the compiler's room while it compiles,
+                                   reading its source from the SD card a part at a time)
      screen               150 KB  (drawn into, and the copy being shown)
      rio's interpreter     10 KB  (its loop runs from SRAM: see RINC_RIO_IN_RAM)
      USB, console, stacks  the rest (no heap: nothing calls malloc, and stdout has no buffer) */
@@ -53,9 +53,9 @@ static int rinc_systemKeys(void) {
   return k;
 }
 
-/* an app's native code, once it's loaded: its simple loops compiled to Thumb-2, in the app space it
-   leaves free (after its image is cached, which keeps to bytecode) */
-static int rinc_jitApp(rio_Vm *vm) { return rio_jit(vm, 0, 0); }
+/* an app's native procs as Thumb-2 machine code, made as it compiles (and kept in its cached image), in the
+   app space with its tables */
+static int rinc_jitApp(rio_Vm *vm) { return rio_jit(vm); }
 
 /* an app, by name, started (rinc_appBegin, rinc_appStart): from the SD card, else the firmware's
    bundle, compiled whole (or its cached image, while it's still its source's); its top-level code,
@@ -245,7 +245,7 @@ int main(void) {
   rinc_sdSetup();
   rinc_volumeRead(); /* (as it was last: the volume keys' level, kept) */
 #ifndef RINC_NO_JIT /* (a build without the JIT, to time the bytecode itself: -DRINC_NO_JIT) */
-  rinc_native = rinc_jitApp;
+  rinc_nativeSetup = rinc_jitApp;
 #endif
   rinc_cacheTrust = 1; /* (the card changes only through Rinc while it runs: a remount drops what's checked) */
   rinc_bundleRead(rinc_firmwareBundle, rinc_firmwareBundleSize); /* (none, by default: the apps are on the card; a bundled one gives way to the card's) */

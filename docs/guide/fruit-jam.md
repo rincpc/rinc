@@ -80,8 +80,10 @@ serial: Rio, with `ls`, `save`, `delete`, `home`, and `put path`, any file under
 mixing takes, and `frame` how long the app's frames took since it started or since last asked: update's
 and draw's time (each on average and at most), how many frames ran over a 60th of a second, and the
 longest gap between two frames' starts (`uv run tools/boardplay.py COM3 "con:run paint" wait 5 hold
-right 10 "fw:frame"`: ask once, at the end, as the console leaves the app for home). `jit off` and `jit
-on` start apps from then on without native code, or with it (tools/boardspeed.py times both).
+right 10 "fw:frame"`: ask once, at the end, as the console leaves the app for home); after a start that
+compiled, its memory too (free running, and its native procs' machine code). `jit off` and `jit on`
+start apps from then on with their native procs as bytecode, or as machine code (tools/boardspeed.py
+times both; an app's cached image of the other kind is compiled again).
 
 For working on the board from a PC, tools/ has a few more, each `uv run tools/<name>.py COM3 ...` (their
 first lines say how): `boardput.py` puts files on the card and `boardget.py` brings them back (a second
