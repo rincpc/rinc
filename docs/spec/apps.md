@@ -554,11 +554,7 @@ start can load it instead of compiling again:
 Help, on the Fruit Jam, starts in about 30 ms this way, instead of about 140; breakout in about 12,
 instead of 23.
 
-Beside the image, its compile's hint (`/cache/rinc/apps/help.hint`: Rio's `rio_compileHint`, the
-tables' sizes the compile needed and the procs it never called, under 200 bytes). It's kept when the
-image isn't (a new build, a library changed), so compiling again is one pass, not the three a big app
-otherwise takes (a table filling, a check measuring, the sized try): Music, on the Fruit Jam, 1.8 s
-instead of 4.2. A stale hint (the app changed) costs a pass, and is found out. Sys+Shift+R drops the hint, with the stash.
+Without an image (a new build, a library changed), the app compiles in two passes: Rio's survey of it, then the compile, its tables sized exactly.
 
 **When an image is used.** The header says which source it's from and which Rinc made it:
 

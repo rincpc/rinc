@@ -219,7 +219,7 @@ else()
   # the editor: a new app (Ctrl+N), typed, an undo (Ctrl+Z), then saved as t1 and run (F5); t1 from a run
   # before taken away first (with its compiled image and hint: kept, they changed how quickly it started, and
   # so where the typed keys landed)
-  add_test(NAME app_edit_clean COMMAND ${CMAKE_COMMAND} -E rm -rf ${data}/projects/t1 ${data}/cache/rinc/projects/t1.rioi ${data}/cache/rinc/projects/t1.hint)
+  add_test(NAME app_edit_clean COMMAND ${CMAKE_COMMAND} -E rm -rf ${data}/projects/t1 ${data}/cache/rinc/projects/t1.rioi)
   set_tests_properties(app_edit_clean PROPERTIES DEPENDS install)
   add_test(NAME app_edit COMMAND rinc -data ${data} -app edit -frames 200
     -type "\\e\\x0elog(1)\\x1alog(6 * 7 + 1000)\\x1b[15~t1\\n") # (\x1b[15~: F5, Edit's run)

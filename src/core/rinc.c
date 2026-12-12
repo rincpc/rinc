@@ -2781,7 +2781,15 @@ static int rinc_loader(void *ud, const char *path, int kind, rio_Source *out) { 
 #else
 int (*rinc_hostRead)(const char *path, char *buf, uint32_t at, uint32_t n);
 char rinc_hostFolder[rinc_HOST_FOLDER];
+static double rinc_readTook; /* (a start's: its source read, compiling) */
+static int rinc_readAtHere(void *ud, char *buf, uint32_t at, uint32_t n);
 static int rinc_readAt(void *ud, char *buf, uint32_t at, uint32_t n) {
+  double t = rinc_clock();
+  int got = rinc_readAtHere(ud, buf, at, n);
+  rinc_readTook += rinc_clock() - t;
+  return got;
+}
+static int rinc_readAtHere(void *ud, char *buf, uint32_t at, uint32_t n) {
   rinc_Reader *r = (rinc_Reader *)ud; int got = 0, k;
   if (r->host) {
     static char full[640]; /* (static, as are the loader's: off the stack, small on a board, which an app's check also loads from: pc.checkRio) */
@@ -2951,41 +2959,16 @@ static int rinc_compileSource(rio_Vm *vm, const char *src, uint32_t len, const c
   rinc_onBigStack(rinc_compileOnStack, 0);
   return rinc_compiling.res;
 }
-static int rinc_hintPath(const char *name, char *path, size_t cap);
-#ifndef rio_NO_COMPILER
-/* an app's compile (one with a path: its source in storage, rinc_loadApp's name): its hint read into hint
-   (the compile's own buffer, on its stack), given to Rio, which makes the next one there */
-static void rinc_hintLoad(rio_Vm *vm, const char *path, uint8_t *hint) {
-  char at[96]; int n = 0;
-  rio_setCompileHint(vm, 0, 0, 0);
-  if (!path || !rinc_fs || !rinc_loadApp[0] || !rinc_hintPath(rinc_loadApp, at, sizeof at)) return;
-  if (!rinc_fs->open(at, 0)) {
-    n = rinc_fs->read((char *)hint, rio_HINT_BYTES);
-    rinc_fs->close();
-  }
-  rio_setCompileHint(vm, hint, n > 0 ? (uint32_t)n : 0, rio_HINT_BYTES);
-}
-/* and after it compiled: its hint, for the next (as the image is, but kept past a new build) */
-static void rinc_hintSave(rio_Vm *vm, const char *path, const uint8_t *hint) {
-  char at[96]; uint32_t n = rio_compileHint(vm);
-  rio_setCompileHint(vm, 0, 0, 0);
-  if (!path || !rinc_fs || !rinc_loadApp[0] || !n || !rinc_hintPath(rinc_loadApp, at, sizeof at) || rinc_fs->open(at, 1)) return;
-  (void)rinc_fs->write((const char *)hint, (int)n);
-  rinc_fs->close();
-}
-#endif
 static int rinc_compileSourceHere(rio_Vm *vm, const char *src, uint32_t len, const char *path, int host) {
   int res = -1;
 #ifdef rio_NO_COMPILER
   (void)vm; (void)src; (void)len; (void)path; (void)host;
 #else
-  uint8_t hint[rio_HINT_BYTES]; /* (its compile hint, read and made: on this stack, the big one's on the board) */
   rinc_Reader *top = &rinc_srcFiles[rinc_SRC_FILES]; /* (the main file) */
   rinc_srcCount = rinc_srcLost = 0;
   rinc_srcReset();
   rinc_srcOn = 1;
   rio_setSourceWindow(vm, 2048); /* (every app's compile alike: the window, whether its main file's read so or not) */
-  rinc_hintLoad(vm, path, hint);
   if (!path) res = rio_compile(vm, src, len) ? -1 : 0;
   else {
     if (!rinc_readerStart(top, path, host)) top->path = 0, top->host = 0; /* (not there: Rio says it can't read it) */
@@ -2993,8 +2976,6 @@ static int rinc_compileSourceHere(rio_Vm *vm, const char *src, uint32_t len, con
   }
   rinc_srcOn = 0;
   if (rinc_readerOpen) { rinc_fs->close(); rinc_readerOpen = 0; }
-  if (!res) rinc_hintSave(vm, path, hint); /* (its sources closed: a file at a time) */
-  else rio_setCompileHint(vm, 0, 0, 0);
   rinc_staleLib();
 #endif
   return res;
@@ -3662,7 +3643,11 @@ void rinc_appLeave(rio_Vm *vm) {
   if (fn >= 0) (void)rio_call(vm, fn); /* (what goes wrong there, it's too late to show: the next app starts) */
 }
 static void rinc_cmdReset(void); /* (below: the command list closed, for an app starting) */
+static double rinc_beganAt, rinc_startTook; /* (an app's start: from its launch to its first frame, compiling included) */
+static double rinc_phase[5], rinc_phaseShown[6]; /* (its phases' ends: hashed, compiled, saved, native made, run (top level)) */
+static void rinc_phaseAt(int k) { rinc_phase[k] = rinc_clock(); }
 int rinc_appBegin(rio_Vm *vm, void *space, uint32_t size, const char *name, void (*put)(const char *s, int n)) {
+  if (vm != &rinc_nest) { rinc_beganAt = rinc_clock(); rinc_readTook = 0; memset(rinc_phase, 0, sizeof rinc_phase); }
   rinc_appLeave(vm);
   rinc_audioReset(); /* (its sound stops now, not after the next app's compiled: none heard between) */
   rinc_cmdReset(); /* (a list left open, say by Ctrl-C over serial opening the console: not over the next app) */
@@ -3732,6 +3717,7 @@ static int rinc_appGo(rio_Vm *vm, const char *name) {
     rinc_appFail(name, why);
     return -1;
   }
+  rinc_phaseAt(3);
   rinc_appEpoch = rinc_clock(); /* (pc.appTime from 0) */
   if (rio_run(vm) || ((fn = rio_findProc(vm, "main")) >= 0 && rio_call(vm, fn))) {
     rinc_sayError(vm, name, 0); rinc_back();
@@ -3774,19 +3760,10 @@ static int rinc_cachePath(const char *name, char *path, size_t cap) { /* (a proj
   int n = (int)strlen(name), project = n > 1 && name[n - 1] == rinc_PROJECT;
   return snprintf(path, cap, "/rinc/cache/rinc/%s/%.*s.rioi", project ? "projects" : "apps", project ? n - 1 : n, name) < (int)cap;
 }
-/* its compile's hint (rio_compileHint: its tables' sizes, the procs it never called), beside its image's:
-   kept when the image isn't (a new build, a library changed), so compiling it again is one try, not three */
-static int rinc_hintPath(const char *name, char *path, size_t cap) {
-  size_t n;
-  if (!rinc_cachePath(name, path, cap) || (n = strlen(path)) < 5 || n + 1 > cap) return 0;
-  memcpy(path + n - 5, ".hint", 6); /* (.rioi made .hint) */
-  return 1;
-}
 void rinc_cacheDrop(const char *name) {
   char path[96]; int i;
   for (i = 0; i < rinc_checkedCount && i < (int)(sizeof rinc_checked / sizeof *rinc_checked); i++) if (!strcmp(rinc_checked[i].name, name)) rinc_checked[i].name[0] = 0;
   if (rinc_fs && rinc_cachePath(name, path, sizeof path)) rinc_fs->remove(path);
-  if (rinc_fs && rinc_hintPath(name, path, sizeof path)) rinc_fs->remove(path); /* (afresh: its hint too) */
 }
 static int rinc_readAll(void *ud, void *bytes, uint32_t n) {
   char *p = (char *)bytes; int got;
@@ -3901,6 +3878,7 @@ int rinc_appStart(rio_Vm *vm, void *space, uint32_t size, const char *name) {
       }
 #ifndef rio_NO_COMPILER /* (no compiler: bundled images only) */
   stored = rinc_appPath(name, path, sizeof path) && !rinc_hashFile(path, &len, hash); /* (its source: read through once, to tell its image) */
+  rinc_phaseAt(0);
 #endif
   if (!stored && !(b = rinc_bundled(name))) { rinc_appFail(name, ": no app of this name"); return -1; }
   if (b && b->image) return rinc_appRun(vm, space, size, name, b->data, b->len, b->data);
@@ -3911,11 +3889,13 @@ int rinc_appStart(rio_Vm *vm, void *space, uint32_t size, const char *name) {
   }
   if (res == -1 && rinc_start(vm, space, size, rinc_put)) { rinc_appFail(name, ": can't start rio"); return -1; } /* (a load that failed part way) */
   if (rinc_appLoad(vm, space, size, name, src, len, 0, b ? 0 : path, 0)) return -1;
+  rinc_phaseAt(1);
   if (!b) { /* (its source changed while it compiled: no image of it) */
     const rinc_Reader *m = &rinc_srcFiles[rinc_SRC_FILES];
     if (!m->ended || m->hashed != len || (uint32_t)m->x != hash[0] || (uint32_t)(m->x >> 32) != hash[1]) return rinc_appGo(vm, name);
   }
   rinc_cacheSave(vm, name, len, hash);
+  rinc_phaseAt(2);
   rinc_checkedAdd(name, len, hash);
   return rinc_appGo(vm, name);
 }
@@ -4184,6 +4164,10 @@ static int rinc_framesOf; /* (the app start they're of: rinc_appStarts) */
 /* how long the app's frames took since it started or this was last asked (the firmware console's frame;
    rinc -board's, as it ends): a line, and the counts begun again */
 void rinc_frameSummary(char *said, size_t cap) {
+  int n = rinc_startTook > 0 ? snprintf(said, cap, "start: %lu ms, launch to first frame (hash %lu, compile %lu of which reading %lu, image saved %lu, native %lu, top level %lu)\r\n",
+                                        (unsigned long)(rinc_startTook * 1e3), (unsigned long)(rinc_phaseShown[0] * 1e3), (unsigned long)(rinc_phaseShown[1] * 1e3), (unsigned long)(rinc_phaseShown[5] * 1e3),
+                                        (unsigned long)(rinc_phaseShown[2] * 1e3), (unsigned long)(rinc_phaseShown[3] * 1e3), (unsigned long)(rinc_phaseShown[4] * 1e3)) : 0;
+  said += n; cap -= (size_t)n;
   if (!rinc_framesTimed) snprintf(said, cap, "frame: none timed yet\r\n");
   else
     snprintf(said, cap, "frame: update %lu us (at most %lu), draw %lu us (at most %lu), over %lu frames, %lu slow; frames at most %lu us apart\r\n",
@@ -4271,6 +4255,10 @@ int rinc_frame(rio_Vm *vm) {
   if (vm != &rinc_nest) {
     if (rinc_framesOf != rinc_appStarts) { /* (another app: counted from its first frame, after its loading, the app before's left out) */
       rinc_framesOf = rinc_appStarts;
+      rinc_startTook = rinc_beganAt > 0 ? t0 - rinc_beganAt : 0;
+      { int k; double at = rinc_beganAt; /* (each phase's share; one skipped (a cached image: no compile) counts 0) */
+        for (k = 0; k < 4; k++) { rinc_phaseShown[k] = rinc_phase[k] > 0 ? rinc_phase[k] - at : 0; if (rinc_phase[k] > 0) at = rinc_phase[k]; }
+        rinc_phaseShown[4] = t0 - at; rinc_phaseShown[5] = rinc_readTook; }
       rinc_updSum = rinc_drawSum = rinc_updPeak = rinc_drawPeak = rinc_gapPeak = rinc_lastFrame = 0; rinc_framesTimed = rinc_framesSlow = 0;
     }
     rinc_updSum += t1 - t0; rinc_drawSum += t2 - t1; rinc_framesTimed++;
