@@ -1,4 +1,4 @@
-"""python songtracks.py path/to/rinc work-folder: a song's tracks (rinc's music library and player:
+"""python songtracks.py path/to/rinc work-folder: a song's tracks (rinc's songs library and player:
 plans/song-tracks.md). A song of two tracks read (rinc music 3) and written back the same; a song of one
 still written as rinc music 2. Played: each track's channels on voices after the tracks' before it (the
 first's as its channels say; a later one's just those it uses: a channel 6 alone, one voice); past the song's voices (Song.voices), dropped; the song playing on till
@@ -25,14 +25,14 @@ two = ('rinc music 3\nsounds notes.snd\nlevers 0 8 100\npattern 8 6\n0 0 0 0 8 0
        'pattern 8 6\n0 3 0 0 8 0 0\npattern 8 6\n0 6 0 0 8 0 0\nsong\n0 0 0 8 8 100 1 -\n2 0 0 8 8 100 1 -\ntrack 2\n1 0 0 8 8 100 4 -\ntrack 3\n3 0 0 8 8 100 4 -\n')
 put('game/two.mus', two)
 put('game/game.rio', r'''
-import music as mu
+import songs as sg
 buf: Blob[2000]
-tune := mu.Song{buffer = buf[], voice = 4}
+tune := sg.Song{buffer = buf[], voice = 4}
 log("read", tune.load("two.mus"), tune.tracks, tune.uses, tune.useTrack(0), tune.useTrack(1), tune.useTrack(2), tune.useFlags(2))
-text: Blob[..mu.TEXT]
+text: Blob[..sg.TEXT]
 log("written", tune.write(text), text.asString() == "''' + two.replace('\n', '\\n') + r'''")
 buf1: Blob[2000]
-one := mu.Song{buffer = buf1[]}
+one := sg.Song{buffer = buf1[]}
 fine := one.load("two.mus")
 one.setUseTrack(2, 0)
 one.setUseTrack(3, 0)
@@ -128,9 +128,9 @@ import wave, struct
 panned = 'rinc music 2\nsounds notes.snd\nlevers 0 8 100\npattern 8 6\n0 0 0 0 8 0 0 -8\nsong\n0 0 0 8 8 100 2 0 0 -\n'
 put('pan/notes.snd', open(os.path.join(work, 'game', 'notes.snd'), newline='').read())
 put('pan/song.mus', panned)
-put('pan/pan.rio', 'import music as mu\nbuf: Blob[2000]\nt := mu.Song{buffer = buf[]}\n'
+put('pan/pan.rio', 'import songs as sg\nbuf: Blob[2000]\nt := sg.Song{buffer = buf[]}\n'
     'log("pans", t.load("song.mus"), t.placePan(0), t.usePan(0), t.usePanEnd(0))\n'
-    'text: Blob[..mu.TEXT]\n'
+    'text: Blob[..sg.TEXT]\n'
     'log("pans written", t.write(text), text.asString() == "' + panned.replace('\n', '\\n') + '")\n'
     'fine := t.play(0, false)\n')
 wav = os.path.join(work, 'pan.wav')
@@ -156,14 +156,14 @@ put('banks/notes.snd', open(os.path.join(work, 'game', 'notes.snd'), newline='')
 put('banks/other.snd', other)
 put('banks/song.mus', banked)
 put('banks/gone.mus', banked.replace('other.snd', 'gone.snd'))
-put('banks/banks.rio', 'import music as mu\nbuf: Blob[3000]\nt := mu.Song{buffer = buf[]}\n'
+put('banks/banks.rio', 'import songs as sg\nbuf: Blob[3000]\nt := sg.Song{buffer = buf[]}\n'
     'log("banks", t.load("song.mus"), t.banks, t.patternBank(0), t.patternBank(1), t.bankPath(1), t.bankBase[1], t.bankUsed[1], t.needs(), t.notes.len())\n'
     'log("placed", t.placeSound(1), t.placeOwnSound(1), t.placeBank(1), t.placeSound(2), t.placeOwnSound(2), t.notes[0], t.notes[128], t.notes[3 * 128])\n'
-    'text: Blob[..mu.TEXT]\n'
+    'text: Blob[..sg.TEXT]\n'
     'log("banks written", t.write(text), text.asString() == "' + banked.replace('\n', '\\n') + '")\n'
     'fine := t.play(1, true)\n'
     'log("banks playing", pc.soundPlaying(0), pc.soundPlaying(1))\n'
-    'gone := mu.Song{buffer = buf[]}\n'
+    'gone := sg.Song{buffer = buf[]}\n'
     'goneOk := gone.load("gone.mus")\nlog("gone", goneOk, gone.banks)\n')
 r = subprocess.run([rinc, os.path.join(work, 'banks') + '/', '-data', os.path.join(work, 'data'), '-frames', '3'], capture_output=True, text=True, timeout=60)
 said = (r.stdout + r.stderr).replace('\r', '').split('\n')

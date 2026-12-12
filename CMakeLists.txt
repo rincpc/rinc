@@ -467,7 +467,7 @@ else()
     add_test(NAME help_place COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/helpplace.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/help-place-work)
     add_test(NAME sys_help COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/syshelp.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/sys-help-work)
     add_test(NAME many_helps COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/manyhelps.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/many-helps-work)
-    add_test(NAME music_library COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/song.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/song-library-work)
+    add_test(NAME songs_library COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/song.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/song-library-work)
     # a song's tracks: read and written (rinc music 3), played side by side, their voices shifting; pc.freeVoice
     add_test(NAME song_tracks COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/songtracks.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/song-tracks-work)
     set_tests_properties(song_tracks PROPERTIES PASS_REGULAR_EXPRESSION "song tracks came through")

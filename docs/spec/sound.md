@@ -103,8 +103,8 @@ changes ease in within 64 frames of output. Changing the notes while they play c
 
 ## Songs
 
-Rinc plays a song as studio's Music makes it, on its own once started, so a game calls nothing each
-frame: rinc's `music` library reads the files and calls these, one song at a time.
+Rinc plays a song as studio's Songs makes it, on its own once started, so a game calls nothing each
+frame: rinc's `songs` library reads the files and calls these, one song at a time.
 
 | proc | |
 |---|---|
@@ -113,10 +113,10 @@ frame: rinc's `music` library reads the files and calls these, one song at a tim
 | `pc.songPause(on)` | 1 holds it where it is (its voices silent), 0 goes on |
 | `pc.songLevers(shift, volume, speed)` | semitones (-96 to 96), eighths (0 to 8), percent (1 to 400) over the whole song: shift and volume at once, speed from the next placements on |
 | `pc.songAt() -> [3]Int` | the use playing in the track it was started from, its time round (from 0), and how far into its pattern, in thousandths (that track ended, the others on: its last use, 1000); `{-1, 0, 0}` when none plays |
-| `pc.freeVoice() -> Int` | the first voice not playing and not the song's (-1: none): a game's sounds there, never in the song's way (the music library's `sound(-1, n)` takes one so) |
+| `pc.freeVoice() -> Int` | the first voice not playing and not the song's (-1: none): a game's sounds there, never in the song's way (the songs library's `sound(-1, n)` takes one so) |
 
-`room` is the music library's to lay out, and it changes with the library and Rinc together: an app plays
-songs through the library (`mu.Song`), not by filling a room itself. As it is now, it holds, from its start: the patterns, 6 bytes each (its steps; a step's length, in 120ths of a
+`room` is the songs library's to lay out, and it changes with the library and Rinc together: an app plays
+songs through the library (`s.Song`), not by filling a room itself. As it is now, it holds, from its start: the patterns, 6 bytes each (its steps; a step's length, in 120ths of a
 second; its first placement, 2 bytes, low first; how many it has; 0); then the uses, 11 bytes each (its
 pattern; its shift and its shift at its end, each plus 64; its volume and at its end, in eighths; its
 speed, in percent, 2 bytes, low first; its marks, 1 a loop begins, 2 a loop ends, 4 the song stops, and
@@ -124,7 +124,7 @@ its track times 16, 0 to 7; how many times it's played over; its pan and its pan
 placements, 9 bytes each (its step; its channel, 0 to 7; its sound; its shift plus 64; its volume, in
 eighths; its speed, or 0 for its sound's; its hold, in steps, or 0; its pan; its file of sounds, 0 the
 song's own). Its sound is its number in the row of all the song's sounds: the song's own file's first,
-then each file a pattern picks of its own, just the sounds the song places from it (the music library
+then each file a pattern picks of its own, just the sounds the song places from it (the songs library
 lays them out so, and `notes` holds them in that order). A pan
 is a signed byte, -8 to 8, eighths of the way left or right, 0 the center: a placement's and its use's
 (ramped across its times round, as shift and volume are) added. Then, for each sound the song plays, from 0, its speed and its loop's start and end, 3 bytes.

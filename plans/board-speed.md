@@ -73,13 +73,13 @@ cost each. One check that heavy mixing (16 voices) doesn't slow the first core (
 ## An app's start, measured (2026-12-12)
 
 The firmware console's `frame` says how the last start went: `start: N ms, launch to first frame (hash,
-compile of which reading, image saved, image loaded, top level)`. Compiling Music, Paint or Maps takes
+compile of which reading, image saved, image loaded, top level)`. Compiling Songs, Paint or Maps takes
 3.5 to 4 s on the board:
 
-- **Compute, about half** (Music about 1.9 s; on the desktop about 17 ms): the compiler's code runs from
-  flash through the 16 KB XIP cache, about 4M misses in Music's compile. Making the compiler faster on
+- **Compute, about half** (Songs about 1.9 s; on the desktop about 17 ms): the compiler's code runs from
+  flash through the 16 KB XIP cache, about 4M misses in Songs' compile. Making the compiler faster on
   the desktop (about a third) didn't move the board.
-- **Reading the source, about a quarter** (Music 1.0 to 0.8 s, both passes, about 225 KB with the
+- **Reading the source, about a quarter** (Songs 1.0 to 0.8 s, both passes, about 225 KB with the
   library): the card waits about 0.33 ms before each command, so sd.c reads a run of blocks with one
   (CMD18), and keeps four files read open (their FatFs state; one opened again starts from its start).
 - **Saving the image,** 0.13 to 0.9 s, once per change: the card's own speed varies about 3 times.

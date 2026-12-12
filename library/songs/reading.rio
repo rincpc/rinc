@@ -1,4 +1,4 @@
-# song: reading (part of music.rio, included there, in order: the names it uses are declared before it)
+# song: reading (part of songs.rio, included there, in order: the names it uses are declared before it)
 
 # ---------------------------------------------------------------- reading
 
@@ -361,7 +361,7 @@ end
 Song.counted :: proc(folder: String) -> Bool
   why.clear()
   if nU == 0
-    _ = why.print("not a song of Music's (no patterns used)")
+    _ = why.print("not a song of Songs' (no patterns used)")
     return false
   end
   soundsUsed = 0 # (the row of all its sounds: its own file's, then each other's it places)
@@ -405,7 +405,7 @@ Song.counted :: proc(folder: String) -> Bool
       self.bankPaths[b * 96 + k] = bankNames[b * 96 + k]
     end
   end
-  if not (self.hasSounds and full == self.soundsPath.asString() and self.sounds * SOUND_BYTES >= self.notes.len() and not others) # (read already, as many: Music plays each change this way)
+  if not (self.hasSounds and full == self.soundsPath.asString() and self.sounds * SOUND_BYTES >= self.notes.len() and not others) # (read already, as many: Songs plays each change this way)
     if full.len() > 0 and not self.loadSounds(full) and not self.loadSounds(beside(folder, p))
       self.soundsPath.clear()
       fine = self.soundsPath.pushAll(full) # (kept, though it's not there now)
@@ -469,7 +469,7 @@ Song.filled :: proc() -> Bool
   return true
 end
 
-# a song's text (Music keeps one in its stash): read into it, false if it isn't a song, or it doesn't fit
+# a song's text (Songs keeps one in its stash): read into it, false if it isn't a song, or it doesn't fit
 # (why says); its sounds from the file it names (hasSounds: whether they were)
 # (readSongIn: for a song whose file is in folder, to its last /: a path to its sounds there from that folder)
 Song.readSongIn* :: proc(t: String, folder: String) -> Bool
@@ -486,7 +486,7 @@ Song.readSongIn* :: proc(t: String, folder: String) -> Bool
         end
         if not self.songLine(k, t[at..<e])
           why.clear()
-          _ = why.print("not a song of Music's")
+          _ = why.print("not a song of Songs'")
           return false
         end
         k += 1
@@ -526,7 +526,7 @@ Song.load* :: proc(p: String) -> Bool
       _ = why.print("no such file")
       ok = false
     case not ok or n < 2
-      _ = why.print("not a song of Music's")
+      _ = why.print("not a song of Songs'")
       ok = false
     end
     if ok and pass == 0

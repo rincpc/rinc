@@ -302,7 +302,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x968b53d1u /* (rio_hashText of the source) */
+#define pc_HASH 0x4915aa9cu /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -733,7 +733,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "# on from frame at (on the synth, note at), as it plays\n" \
   "soundSeek* :: host proc(v, at: Int)\n" \
   "audioLoad* :: host proc() -> [2]Int # mixing's share of its time, in percent: on average and at most, since last asked ({-1, -1}: not measured here; the board measures it)\n" \
-  "# a song, played by Rinc (docs/spec/sound.md#songs): rinc's music library's tables in room (patterns,\n" \
+  "# a song, played by Rinc (docs/spec/sound.md#songs): rinc's songs library's tables in room (patterns,\n" \
   "# uses, placements, then its sounds' speeds and loops), its sounds' notes in notes, from use from, its\n" \
   "# channels on voices v on; how: 1 just that use, 2 round again at its end, and from bit 8 on how many\n" \
   "# voices it may take (0: 8). Its uses in tracks (a use's marks, bits 4 to 6), played side by side. One at a time\n" \

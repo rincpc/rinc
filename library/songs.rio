@@ -1,5 +1,5 @@
-# song: songs as studio's Music makes them (a .mus file, and the file of Sound's it names), for games and
-# Music alike: read, played (by Rinc itself: pc.songPlay) on up to 8 of Rinc's 16 voices, and written;
+# song: songs as studio's Songs makes them (a .mus file, and the file of Sound's it names), for games and
+# Songs alike: read, played (by Rinc itself: pc.songPlay) on up to 8 of Rinc's 16 voices, and written;
 # and a file's sounds, one at a time, for a game's sound effects. (The plans: studio/plans/music-
 # patterns.md, rinc/plans/song-player.md.)
 #
@@ -14,13 +14,13 @@
 #
 # All the room is the app's, one Blob (buffer): load puts the sounds' notes there first (SOUND_BYTES a
 # sound, from the first to the last the song plays), then the patterns, uses and placements, and its
-# sounds' speeds and loops (load says how much a song needs when it's short, as Music shows). Or the two
+# sounds' speeds and loops (load says how much a song needs when it's short, as Songs shows). Or the two
 # apart, notes and room (sounds alone, for a game's effects: as many as it likes from the first). Files
 # are read a line at a time (twice: counting, then filling), so a game needs no room for their text.
 #
-#   import music as mu
-#   buffer: Blob[2000]                       (as much as Music says the song needs)
-#   tune := mu.Song{buffer = buffer[], voice = 4} (its voices from 4 on; 0 to 3 the game's)
+#   import songs as s
+#   buffer: Blob[2000]                       (as much as Songs says the song needs)
+#   tune := s.Song{buffer = buffer[], voice = 4} (its voices from 4 on; 0 to 3 the game's)
 #   if tune.load("tune.mus")                 (the song, and its sounds; else the log says why)
 #     _ = tune.play(0, false)                (from its first use, on to its last, or its loops)
 #   end
@@ -55,7 +55,7 @@ PANS* :: 8                # a pan's reach, eighths of the way left (-) or right 
 TOP_PITCH :: 96           # the synth's highest note
 VOICES :: 16              # Rinc's
 LINE :: 166               # a sound's line in its file: 6 hex digits (speed, loop start, loop end), then 5 a note
-TEXT* :: 64000            # a song's text, at most (Music's stash, written whole)
+TEXT* :: 64000            # a song's text, at most (Songs' stash, written whole)
 
 Song* :: struct
   buffer: static Blob     # the app's, one Blob for both (or notes and room, given apart): load puts the
@@ -116,9 +116,9 @@ end
 hexAt :: proc(s: String, k: Int) -> Int do return max(hexDigit(s[k]), 0) * 16 + max(hexDigit(s[k + 1]), 0)
 
 # its parts, in order (each one Edit can open)
-include "music/tables.rio"
-include "music/sounds.rio"
-include "music/voices.rio"
-include "music/reading.rio"
-include "music/writing.rio"
-include "music/play.rio"
+include "songs/tables.rio"
+include "songs/sounds.rio"
+include "songs/voices.rio"
+include "songs/reading.rio"
+include "songs/writing.rio"
+include "songs/play.rio"

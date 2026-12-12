@@ -27,7 +27,7 @@ again each time a track's pattern changes; a note playing on a voice that moves 
 one track whose pattern uses channels 0 and 4 now takes two voices, not five.
 
 Recommended (the user agreed): shift, not "the first to take a voice keeps it", so a song written for
-fewer voices plays as written, the first track's never dropped. Music shows where notes drop (later).
+fewer voices plays as written, the first track's never dropped. Songs shows where notes drop (later).
 
 ## Time
 
@@ -41,11 +41,11 @@ starts the others where they'd be at that time, counted straight along their use
 
 `pc.freeVoice() -> Int`: the first voice that isn't playing and isn't the song's (-1: none). So a game's
 effects needn't keep voices apart from the song's: `v := pc.freeVoice()`, then `pc.synth(v, ...)`. The
-music library's `sound(-1, n)` takes one this way.
+songs library's `sound(-1, n)` takes one this way.
 
 ## The file
 
-`rinc music 3` when a song has more than one track: after `music` (track 1's uses), `track 2`, its uses,
+`rinc music 3` when a song has more than one track: after `songs` (track 1's uses), `track 2`, its uses,
 and so on (`track N`, then its use lines, as now). One track: still written as `rinc music 2`, so older
 Rincs read it. Both read.
 
@@ -54,11 +54,11 @@ Rincs read it. Both read.
 - **A sound bank for each pattern:** small in the file (a pattern's line names its file of sounds, or
   none: the song's), and the room has a spare byte in each placement for which bank. The cost is
   memory: each bank's notes are up to 4 KB (32 sounds of 128 bytes), read in as the song loads, and
-  Music would show which bank a pattern uses.
+  Songs would show which bank a pattern uses.
 - **Patterns from another song:** a pattern's line saying `from other.mus name`, read from that file as
   the song loads (with that song's sounds, so this needs banks too). Loading follows the reference (a
-  missing file or pattern, and cycles, refused, the log saying so); editing it in Music edits the other
-  song, or copies it in. Copying patterns between songs is there already: Ctrl+C on uses in Music puts
+  missing file or pattern, and cycles, refused, the log saying so); editing it in Songs edits the other
+  song, or copies it in. Copying patterns between songs is there already: Ctrl+C on uses in Songs puts
   them and their patterns on the clipboard every app shares, and Ctrl+V in another song pastes them
   (their sounds by number, so the songs should share a file of sounds).
 - Recommended: banks first, then references, with maps' regions and sheets in one design (studio's
@@ -67,7 +67,7 @@ Rincs read it. Both read.
   file of sounds, as now, and costs nothing more. A pattern can choose its own file (Ctrl+T in its roll;
   in the song, Ctrl+T stays the song's), and only then does the song carry it: just the sounds its
   patterns place, to the highest (as `needs` counts now), so a pattern placing sounds 0 to 3 of another
-  file costs 4 x 128 bytes, not 4 KB. Music shows each pattern's file and what it costs, and the Blob at
+  file costs 4 x 128 bytes, not 4 KB. Songs shows each pattern's file and what it costs, and the Blob at
   its top right grows with it, so the choice is seen as it's made. In the room: the placement's spare
   byte says which bank, and each bank's speeds and loops follow the song's.
 
@@ -75,20 +75,20 @@ Rincs read it. Both read.
 
 1. The player (audio.c): tracks from the marks byte, voices shifting, songs ending when all tracks do,
    playing from a use with the others alongside; `pc.freeVoice`. Tests: tests/song.py, rendered.
-2. The library (music.rio): tracks read and written (`rinc music 3`), `useTrack`, `trackCount`; `sound`
+2. The library (songs.rio): tracks read and written (`rinc music 3`), `useTrack`, `trackCount`; `sound`
    with -1. Tests too.
-3. Done (2026-11-23): Music's tracks: a row each, lined up in time (with more than one), T adds one,
+3. Done (2026-11-23): Songs' tracks: a row each, lined up in time (with more than one), T adds one,
    Ctrl+Up and Down move between them, N, D and paste add to the cursor's track, an emptied track goes;
    a use whose notes would be dropped outlined in red; rinc music 3 written with more than one track.
-   Tests: studio's music.py (60, six on tracks).
-4. Done: the spec (sound.md), Music's help; the board (the player's test, and Music as it was).
+   Tests: studio's songs.py (60, six on tracks).
+4. Done: the spec (sound.md), Songs' help; the board (the player's test, and Songs as it was).
 5. Done (2026-11-23): pan (a placement's, a use's and at its end; uses 11 bytes, placements 9; written
    only when a song pans anything), notes starting at their own pan (not eased from the center); a later
    track's voices just the channels it uses. tests/songtracks.py hears it (full left: the right silent).
 6. Done (2026-11-23): a pattern's own file of sounds (up to 3 more a song): a "sounds" line after its
    pattern line (older Rincs skip it: the song's own sounds); the library numbers every sound the song
    places in one row (the song's file's first, then each other's, just those placed), so the player is
-   as it was; a placement's spare byte its file. Music reads each file whole (Song.whole) to pick from,
+   as it was; a placement's spare byte its file. Songs reads each file whole (Song.whole) to pick from,
    shows a game's Blob as the sounds placed; Ctrl+T in a roll picks the pattern's. Tests: songtracks.py
-   (banks), studio's music.py (Ctrl+T with a stand-in Files). Cloudlamp: its bass (track 2) from
+   (banks), studio's songs.py (Ctrl+T with a stand-in Files). Cloudlamp: its bass (track 2) from
    bass.snd, made in Sound on the board.

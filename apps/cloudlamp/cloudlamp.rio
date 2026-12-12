@@ -6,31 +6,31 @@
 # the sheet (cloudlamp.png, Paint's: its rock and cloud flagged solid, which walking can't cross), the
 # map (cloudlamp.map, Maps': ground, the island and the yard side by side, a screen each, and folk, its
 # things, by name), the sounds (cloudlamp.snd, Sound's: a step, a chirp, and the song's) and the song
-# (cloudlamp.mus, Music's: after Satie's Gymnopedie No. 1, 1888). Its dialog is in a font of its own,
+# (cloudlamp.mus, Songs': after Satie's Gymnopedie No. 1, 1888). Its dialog is in a font of its own,
 # dialog.png, drawn in Paint. Made with studio's apps on a Fruit Jam, typed at over its serial port; it
 # needs only rinc (and rinc's library: maps, song, notice) to run.
 
-import maps as ma
-import music as mu
+import maps as m
+import songs as s
 import notice
 
 visitor: [2]Int = {4, 0}               # the sheet's sprite for the visitor: {column, row}
 
 room: Blob[2000]                       # the map's cells, things and names (as Maps says)
 pixels: Blob[..524]                    # its sheet's pixels and flags (as Paint says)
-m := ma.Map{room = room[], pixels = pixels}
-_ = m.load("cloudlamp.map")            # (and its sheet)
-songRoom: Blob[2805]                   # the song's sounds and the song (as Music says)
-tune := mu.Song{buffer = songRoom[], voice = 1}
+level := m.Map{room = room[], pixels = pixels}
+_ = level.load("cloudlamp.map")            # (and its sheet)
+songRoom: Blob[2805]                   # the song's sounds and the song (as Songs says)
+tune := s.Song{buffer = songRoom[], voice = 1}
 _ = tune.loop("cloudlamp.mus")
 pc.screen(.half)                       # 160 by 120: a cell is a sprite's 8 pixels
 dialogRoom: Blob[..3070]               # (its dialog's font, Paint's: its picture, then its letters' widths)
 dialog := pc.fontRead("dialog.png", dialogRoom)
 
-ground := m.layerNamed("ground")
-folk := m.layerNamed("folk")
-solid := m.flag(ground, "solid")
-lamp := m.find("lamp")                 # (its layer and number)
+ground := level.layerNamed("ground")
+folk := level.layerNamed("folk")
+solid := level.flag(ground, "solid")
+lamp := level.find("lamp")                 # (its layer and number)
 at := {3, 7}                           # the visitor, in cells
 lit := false
 said := notice.Notice{font = dialog}   # (at the screen's bottom, for 4 seconds, in its own small font)
@@ -58,9 +58,9 @@ talk :: proc(name: String)
 end
 step :: proc(d: [2]Int)
   to := at + d
-  if t := m.thingIn(folk, to)
+  if t := level.thingIn(folk, to)
     talk(t.name.asString())
-  case m.filled(ground, to) and m.flagsAt(ground, to) & solid == 0
+  case level.filled(ground, to) and level.flagsAt(ground, to) & solid == 0
     at = to
     tune.sound(0, 0)
   end
@@ -74,11 +74,11 @@ end
 draw* :: proc()
   camera := at / {20, 15} * {160, 120} # (the screen the visitor's on: a screen at a time)
   pc.cls(1)
-  m.draw(ground, camera)
+  level.draw(ground, camera)
   if lit                               # (the lamp's light, under it)
-    pc.rect(m.thing(lamp.x, lamp.y).at - camera - 3, {14, 14}, 10)
+    pc.rect(level.thing(lamp.x, lamp.y).at - camera - 3, {14, 14}, 10)
   end
-  m.draw(folk, camera)
-  m.sprite(ground, visitor, at * 8 - camera)
+  level.draw(folk, camera)
+  level.sprite(ground, visitor, at * 8 - camera)
   said.draw()
 end

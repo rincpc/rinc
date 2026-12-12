@@ -1,4 +1,4 @@
-# song: playing (part of music.rio, included there, in order: the names it uses are declared before it)
+# song: playing (part of songs.rio, included there, in order: the names it uses are declared before it)
 
 # ---------------------------------------------------------------- playing
 
@@ -40,7 +40,7 @@ Song.loop* :: proc(path?: String) -> Bool
   end
   return self.start(0, 2)
 end
-# where it's playing, into playing, playUse, playRep and playPart (Music's playhead): only for showing
+# where it's playing, into playing, playUse, playRep and playPart (Songs' playhead): only for showing
 # it, since Rinc plays the song on its own
 Song.tick* :: proc()
   at := pc.songAt()

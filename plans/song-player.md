@@ -2,12 +2,12 @@
 
 Status: done (2026-11-15), as planned, but: the sounds' speeds and loops are a table of their own in
 room (3 bytes a sound the song plays: the notes are 32 notes of 4 bytes, no room for them); songAt
-also says how far into its pattern (Music's playhead); and each Song has an id, so a Song only
+also says how far into its pattern (Songs' playhead); and each Song has an id, so a Song only
 reports and stops what it started (one song at a time).
 
 ## Why
 
-rinc's `music` library plays a song by writing each channel's notes for the next pattern into the app's
+rinc's `songs` library plays a song by writing each channel's notes for the next pattern into the app's
 room, at one speed per channel: the gcd of its sounds' speeds and its placements' start times (in
 120ths of a second), since the synth plays one speed a voice. Speeds that don't divide the step make
 that gcd small: a bass of speed 14 under steps of 100 is 2 ticks a note, and Cloudlamp's first song
@@ -38,11 +38,11 @@ songAt* :: host proc() -> [2]Int                # the use playing and its time r
 ```
 
 One song at a time (a game's music), on voices `v` to `v` plus its channels less 1; sounds of the
-game's own go on the others, as now. `room` holds the tables as `music` lays them out today (6 bytes a
+game's own go on the others, as now. `room` holds the tables as `songs` lays them out today (6 bytes a
 pattern, 9 a use, 8 a placement, their counts and offsets in a head at its start, documented in
-docs/spec/sound.md), and `notes` its sounds, 128 bytes each (`mu.SOUND_BYTES`: 32 notes of 4 bytes,
+docs/spec/sound.md), and `notes` its sounds, 128 bytes each (`s.SOUND_BYTES`: 32 notes of 4 bytes,
 then the speed and loop). The host reads both as it plays, checking every index against their lengths
-(Music changes a song as it plays), and stops when the app ends, as its sounds do.
+(Songs changes a song as it plays), and stops when the app ends, as its sounds do.
 
 ## The sequencer
 
@@ -60,13 +60,13 @@ State, in SRAM: the song's views, the use, its time round, the tick in the patte
 channel the placement playing and its tick left: about 200 bytes. Its code is in flash, but for the
 few lines in the mixer that count ticks (about 4 KB of SRAM is free on the board).
 
-## The library and Music
+## The library and Songs
 
-- `music` keeps reading and writing files (a .mus a line at a time, into the tables in room; the sounds
+- `songs` keeps reading and writing files (a .mus a line at a time, into the tables in room; the sounds
   into notes), `needs` and `roomNeeds` (now just the tables), `sound` (a game's effects), and the
   levers; `play`, `loop`, `stop` call the host; `tick` goes (kept a while as nothing, for old games).
-- The one buffer stays (notes first, then the tables), and Music's top right shows its smaller size.
-- Music plays through it as it does now, and shows where it's playing from `songAt`.
+- The one buffer stays (notes first, then the tables), and Songs' top right shows its smaller size.
+- Songs plays through it as it does now, and shows where it's playing from `songAt`.
 
 ## Tests
 
@@ -74,12 +74,12 @@ few lines in the mixer that count ticks (about 4 KB of SRAM is free on the board
   speeds (two sounds of speeds 14 and 12 on one channel, under steps of 100: the room just the tables),
   a hold, the next placement ending one, ramps across times round, loops and stops, pause and resume,
   levers, and a song changed as it plays (indexes past the ends ignored). Rendered with `-wav`.
-- studio: Music's tests as they are; its "room" display the tables' size.
-- The board: Cloudlamp's song, and Music playing a song while it's edited.
+- studio: Songs' tests as they are; its "room" display the tables' size.
+- The board: Cloudlamp's song, and Songs playing a song while it's edited.
 
 ## Steps
 
 1. The sequencer and the host procs, with tests, on the desktop.
-2. `music` on them (no `tick`), its notes as before; Music and Cloudlamp moved over.
-3. The spec (sound.md: the tables, the procs), Music's help, the library's header.
-4. The board: flash and SRAM measured, Cloudlamp's song heard, Music used on it over serial.
+2. `songs` on them (no `tick`), its notes as before; Songs and Cloudlamp moved over.
+3. The spec (sound.md: the tables, the procs), Songs' help, the library's header.
+4. The board: flash and SRAM measured, Cloudlamp's song heard, Songs used on it over serial.

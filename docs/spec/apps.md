@@ -323,7 +323,7 @@ W) lists them all, then Files' own view of the file's text: Enter opens it in th
 Ctrl+Enter makes it the kind's from now on. A file no app opens shows its text. Rinc's own apps open
 these: the editor `rio`, `md`, `txt`, `json`, `csv` and `cfg` (text that isn't `.rio` is edited as
 plain text: no Rio checking or completing); Help `md` too (read, as help is); Paint `png`; Sound `snd`;
-Maps `map`; Music `mus`.
+Maps `map`; Songs `mus`.
 
 ## Calling an app
 
@@ -475,7 +475,7 @@ and after a restart. The last 8 things copied are kept, and the newest is pasted
 | kind | |
 |---|---|
 | `text` | text: every app that takes text pastes it |
-| an app's own | what only it reads: `paint` (a sprite's pixels), `maps` (tiles, or things), `music` (uses, or sounds placed), `files` (paths, cut or copied) |
+| an app's own | what only it reads: `paint` (a sprite's pixels), `maps` (tiles, or things), `songs` (uses, or sounds placed), `files` (paths, cut or copied) |
 
 An app's own kind can carry text beside it, for the apps that take text: Files' paths, say, which the
 editor pastes as text. An app pasting asks for its kind: it gets the newest's data if it's of that kind,
@@ -502,7 +502,7 @@ again), and `clip.count()` says how many are kept: a list of them to pick from, 
 ### The code to load a file
 
 Studio's Snippet app shows the code a game needs to load a file of studio's, so it's never typed: a map
-(its room and its sheets' pixels, sized as it needs, the `ma.Map`, its load, its layers' numbers by
+(its room and its sheets' pixels, sized as it needs, the `m.Map`, its load, its layers' numbers by
 name and its sheets' flags), a picture (a sprite sheet and its flags, or a font), a song or sounds. Each
 of studio's apps has the command ("Open a code snippet to load it", in Sys+P's list) for the file
 it has open, as saved; Snippet run on its own asks Files for one. The code is written to a file in
@@ -512,11 +512,11 @@ selection; Sys+Q there comes back. A map's layers are an enum, passed to maps's 
 doesn't load (the log says how much it needs).
 
 ```rio fragment
-import maps as ma
+import maps as m
 # cloudlamp.map: its room, its sheets' pixels
 mapRoom: Blob[1247]
 mapPixels: Blob[..520]
-level := ma.Map{room = mapRoom[], pixels = mapPixels}
+level := m.Map{room = mapRoom[], pixels = mapPixels}
 _ = level.load("cloudlamp.map")
 # its layers: level.at(Layer.ground, cell)
 Layer :: enum
@@ -712,7 +712,7 @@ An app can be more files than one, in its folder: `include "parts/a.rio"` makes 
 this one, and `import .shapes` makes a module of `shapes.rio` (or `shapes/shapes.rio`), both from the
 app's own folder; `import tween` is from the library, `/lib` (`tween.rio`, or `tween/tween.rio`),
 shared by every app. Storage's files come first, then the bundle's (`apps/<app>/...`, `lib/...`), then,
-for the library, Rinc's own, built into every Rinc (its `library` folder: `maps`, `music` and `undolog`), so
+for the library, Rinc's own, built into every Rinc (its `library` folder: `maps`, `songs` and `undolog`), so
 those are there with no card, or none installed; a card's own file of the same name wins. An app
 is at most 16 files besides its main one, of any length (they're read a part at a time as it compiles:
 see [memory](memory.md)). Its compiled image notes every file it read (see compiled apps), so a change
@@ -732,24 +732,24 @@ carries all of its folder. The system apps are made this way, each a main file a
 Built into every Rinc (and installed in `/lib` with the system apps, where a newer one can go):
 
 - `maps`: tile maps, read, written and drawn, as studio's Maps makes them ([maps](maps.md)).
-- `music`: songs as studio's Music makes them, and their sounds (Sound's file): read a line at a time,
+- `songs`: songs as studio's Songs makes them, and their sounds (Sound's file): read a line at a time,
   and played by Rinc (`pc.songPlay`, [sound](sound.md#songs)) on up to 8 voices (from its `voice`),
   one song at a time. A song has patterns, each sounds placed in time (at
   a step, on a channel, at a pitch shift, a volume and a speed), and uses them in turn, each use with
   its own shift, volume and speed (shift and volume ramped across it), round its loops; levers over the
   whole song (shift, volume, speed) change as it plays. A sound of the file on its own plays too, for a
-  game's effects. The app gives it room, one Blob (its `buffer`, as big as Music shows): `load` puts
-  the sounds' notes first, 128 bytes a sound (`mu.SOUND_BYTES`), from the first to the last the song
+  game's effects. The app gives it room, one Blob (its `buffer`, as big as Songs shows): `load` puts
+  the sounds' notes first, 128 bytes a sound (`s.SOUND_BYTES`), from the first to the last the song
   plays, then the song's patterns, uses and placements, and its sounds' speeds and loops. (Or the two apart, `notes` and
   `room`: for sounds alone, as many as the app likes from the first, as Sound shows.) `load` logs it
   when there isn't enough. The sounds come from the path the song names, or a file of that name beside
-  the song, so a game keeps its song and sounds together in its folder. Music plays songs with it, so a
-  game plays them just as Music does.
+  the song, so a game keeps its song and sounds together in its folder. Songs plays songs with it, so a
+  game plays them just as Songs does.
 
 ```rio fragment
-import music as mu
-buffer: Blob[1112]                        # its sounds' notes and the song, together (as Music says)
-tune := mu.Song{buffer = buffer[], voice = 4} # voices from 4 on: 0 to 3 the game's own
+import songs as s
+buffer: Blob[1112]                        # its sounds' notes and the song, together (as Songs says)
+tune := s.Song{buffer = buffer[], voice = 4} # voices from 4 on: 0 to 3 the game's own
 _ = tune.loop("tune.mus")                 # read (its sounds too; else the log says why), then round and round
 if tune.load("tune.mus")                  # or read, then
   _ = tune.play(0, false)                 # from its first pattern (true: that one alone)
@@ -859,7 +859,7 @@ draw* :: proc()
   _ = ui.field("&Name", name)             # a line of text, the app's own Blob: true as it changes
   _ = ui.number("&Volume", &volume, 0, 10) # Left and Right, + and -, its digits typed
   _ = ui.choice("&Speed", &speed, "Slow|Normal|Fast")
-  _ = ui.check("&Music", &music)
+  _ = ui.check("&Songs", &music)
   ui.row(2)                               # the next two side by side
   if ui.button("&Save") do save()
   if ui.button("&Reset") do volume = 5
@@ -888,7 +888,7 @@ ui.toast("Saved")                         # a literal, or words that last
   keeps them, groups them (one undo takes back a group), checks them as they're read back, and hands
   each to the app to undo or redo. A log has a head: the library's version, the app's (`version`),
   and what it's about (a file's path, say), so an app before or after this one, or another file, isn't
-  taken on. Studio's Paint, Sound and Music, and the editor, keep their undo with it.
+  taken on. Studio's Paint, Sound and Songs, and the editor, keep their undo with it.
 
 ```rio fragment
 import undolog

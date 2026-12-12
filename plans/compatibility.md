@@ -9,7 +9,7 @@ recommendation for the user to settle. Highest risk first.
 
 - Built-in names can be shadowed (`abs := 5`, a proc named `min`): adding `pi`, `tau` or any later
   builtin breaks no program.
-- Code can't add methods to another module's types (`ma.Map.mine*` is an error): a library adding a
+- Code can't add methods to another module's types (`m.Map.mine*` is an error): a library adding a
   method breaks no app.
 - `pc.key()` already gives Unicode code points for what's typed, after the layout and Shift (keys that
   type nothing from 0x110000): text input in any language fits it as it is.
@@ -29,14 +29,14 @@ recommendation for the user to settle. Highest risk first.
    the FFI slots at 16 bytes each in two VMs), and promise the app space and the compiler's room as
    numbers in the spec.
 3. **Library names and their public parts.** Done (2026-12-12): libraries named as their apps, where the
-   app is the library's editor: `tilemap` is `maps`, `song` is `music` (Paint and Sound stay lower level);
-   code imports them with a short name (`import maps as ma`, `import music as mu`). The music library's
+   app is the library's editor: `tilemap` is `maps`, `song` is `songs` (Paint and Sound stay lower level);
+   code imports them with a short name (`import maps as m`, `import songs as s`). The songs library's
    room layout sizes (PATTERN_BYTES, USE_BYTES, PLACE_BYTES) aren't exported, and sound.md says
    pc.songPlay's room is the library's to lay out. Still open: a struct's fields are all public when the
    struct is (Rio has no private fields), so a Sheet's flag bookkeeping (flagsAt to flagValues) is
    visible; Rio could let a field be private (its name without `*`, as a top-level name is), which would
    break code reading fields now unless fields stay public by default. The layer API (a layer value) too.
-4. **Formats that must change for features already planned.** Music's rhythm (meters, a pattern's beats
+4. **Formats that must change for features already planned.** Songs' rhythm (meters, a pattern's beats
    shown, triplets, holds of any length, notes started within a step) and sprite flags shared by value
    both change what's stored or returned. Recommend: do them now, so the formats shared are these; and
    from then on files only grow by lines and fields an older file lacks (read as their default), so no

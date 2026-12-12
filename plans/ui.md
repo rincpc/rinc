@@ -21,7 +21,7 @@ line or three).
         ui.title("Options")
         ui.field("&Name", name)
         ui.number("&Volume", &volume, 0, 10)
-        ui.check("&Music", &music)
+        ui.check("&Songs", &music)
         ui.choice("&Speed", &speed, ["Slow", "Normal", "Fast"])
         if ui.button("&Save") do save()
         ui.end()

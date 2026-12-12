@@ -2953,7 +2953,7 @@ static void rinc_compileOnStack(void *arg) {
   rinc_compiling.res = rinc_compileSourceHere(rinc_compiling.vm, rinc_compiling.src, rinc_compiling.len, rinc_compiling.path, rinc_compiling.host);
 }
 /* an app compiled: on the board's stack for it, if there's one (an app's compile goes deep: the compiler,
-   and under it the loader, the card's reader and its file system; Music's passed the 4 KB) */
+   and under it the loader, the card's reader and its file system; Songs' passed the 4 KB) */
 static int rinc_compileSource(rio_Vm *vm, const char *src, uint32_t len, const char *path, int host) {
   if (!rinc_onBigStack) return rinc_compileSourceHere(vm, src, len, path, host);
   rinc_compiling.vm = vm; rinc_compiling.src = src; rinc_compiling.len = len; rinc_compiling.path = path; rinc_compiling.host = host;

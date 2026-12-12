@@ -89,13 +89,13 @@ app is a Rio program.
     are found without Alt, so kept when it isn't held).
   - Board speed's measures (apps/speed.rio, tools/boardspeed.py) with only native procs native: each
     timed loop in a native proc for its JIT-on half (the loops in procs of their own are bytecode now).
-  - Done (2026-12-05): Music's song blocks and their words cut at the song's box (pc.clip; Studio's
-    tests/music.py). pc.target(image?), drawing into an 8-bit image, and pc.shade(table?, first?), a colour
+  - Done (2026-12-05): Songs' song blocks and their words cut at the song's box (pc.clip; Studio's
+    tests/songs.py). pc.target(image?), drawing into an 8-bit image, and pc.shade(table?, first?), a colour
     table keyed by the colour drawn and the one under it (256 bytes a colour from first), both drawing
     state as the transform and clip are (reset each frame and app) rather than fields on Shape, Text and
-    Blit: no bigger calls for every app (Maps and Music near their room), one rule for every kind of
+    Blit: no bigger calls for every app (Maps and Songs near their room), one rule for every kind of
     drawing (tests/drawtarget.rio: each kind, 1, 2, 4 and 8 bits a pixel by palette and by Blit's map,
-    plain, scaled, transformed). The user to decide: state, or the fields. The board: Paint and Music
+    plain, scaled, transformed). The user to decide: state, or the fields. The board: Paint and Songs
     draw as before (within 1%), Maps 3% slower (4.1 to 4.2 ms), for drawing speed's pass. Not yet: the
     shapes demo's shading option (a sprite's and a rect's shadow or light over what's there); targets of
     1, 2 or 4 bits a pixel.
@@ -129,7 +129,7 @@ app is a Rio program.
     stepped by a turn (no sin or cos a point): the shapes demo's ring 13.3 to 1.0 ms, its pie 5.2 to 0.5;
     the demo shaded and turning 12.9 ms a frame (at most 29, 120 slow) to 4.2 (at most 7.6, none slow).
     Text and plain blits clipped once a call, not a pixel or row at a time, the target read once: Files
-    2.11 to 1.79 ms, Maps 4.23 to 3.94, Paint 7.75 to 7.47, Music 7.94 to 7.73 (all now as fast as before
+    2.11 to 1.79 ms, Maps 4.23 to 3.94, Paint 7.75 to 7.47, Songs 7.94 to 7.73 (all now as fast as before
     colour tables, or faster). Each change drew the same pixels as before (desktop renders compared; the
     board's by tools/boardmatch.py); a band with more crossings than it keeps falls back a row at a time
     (tests/shapes.py's comb). Next rounds: the desktop's board-speed model brought in line after the
@@ -182,11 +182,11 @@ app is a Rio program.
     a whole screen 0.6 ms down or across (a row's pattern repeated; rows repeating 4 apart), 7.4
     slanted, 10.5 radial. Looked over for more: the per-pixel loops are near their memory's speed; what's
     left is calls (a map's tiles a blit each: a host proc for a layer, roadmapped) and Rio's own work.
-    After it, on the board: Paint 5.8 ms, Music 7.8, Files 1.1; Maps 4.2, 6% over its best (3.9) with
+    After it, on the board: Paint 5.8 ms, Songs 7.8, Files 1.1; Maps 4.2, 6% over its best (3.9) with
     nothing new on its paths but a flag read a call: likely the firmware's layout (its drawing code run
     from flash through a cache, shifted as it grows); to look at in drawing speed's next round (the hot
     paths in RAM, if it pays and there's room).
-  - Studio's Music at the edge of its compile room (2026-12-05: pc's Gradient took it over, run from the
+  - Studio's Songs at the edge of its compile room (2026-12-05: pc's Gradient took it over, run from the
     card as Recent's and Snippet's tests run it); Rio's fixes for it (Rio's ROADMAP) bring it back, the
     Friday compiler's exact sizing the real answer.
   - Tech demos that are nearly games, made with the studio apps (the user, 2026-12-05: made on the
@@ -224,7 +224,7 @@ app is a Rio program.
   - Done (2026-12-06): the ui's focus frames (a view's, a list's marked pick, an area's) drawn as the frame
     ends (ui.done), over what the app drew after the widget (the user: later drawing covered them).
     tests/uifocus.py (ui_focus). Three at most; no clip of their own (a first try kept each one's clip, and
-    its few more instructions put Music, at 98% of its instructions, out of the compiler's room).
+    its few more instructions put Songs, at 98% of its instructions, out of the compiler's room).
   - Done (2026-12-06), Help: pictures in a page (`![what](p.png)`, a line of its own, beside the page:
     help: names with their own extension keep it, help:tutorials/gem-hunt/game.png; rows kept for its
     height, drawn as they scroll past, one read at a time into 20 KB: (w + 1) * h of it, 160 by 120 say;
@@ -276,7 +276,7 @@ app is a Rio program.
     Paint's flags in pages of 8 (PAGE: 4 pages), its undo's flag steps 4 bytes. Doable, a breaking change
     to the file and the library, so before 1.0's freeze, or not at all.
   - F5 from Studio's apps (the user, 2026-12-06): save, then run the active project (Rinc's setting, as
-    Edit's F5 does), so what was just drawn or composed is a key from playing: Paint, Maps, Sound, Music.
+    Edit's F5 does), so what was just drawn or composed is a key from playing: Paint, Maps, Sound, Songs.
   - Help, next: a bookmark finer than a heading (a page without headings keeps one); the search's results
     with the heading each is under. Then: a picture bigger than 20 KB to read, drawn in bands
     (imageRead's from and size); Help, left open, seeing help texts added since (the user had to
@@ -311,7 +311,7 @@ app is a Rio program.
     its switch: one instruction more, and Maps (its compile at its room's edge) no longer fitting; top-level
     code's slots named from a base after the constants (its globals in short forms' reach): code 1 KB
     bigger, its short forms reaching the constants before. Of Paint's wide instructions, those naming a
-    slot out of a short form's reach are all top-level code's (1,753; Music's 1,954), the rest having no
+    slot out of a short form's reach are all top-level code's (1,753; Songs' 1,954), the rest having no
     short form (1,136) or operands too big (170).
   - Done (2026-12-11): Maps on the ui library, layout A, on the board too (compiled there, its procs
     packed as they end: Rio, plans/packed-procs.md); its undo and redo one step's code (applyStep), its
@@ -333,19 +333,19 @@ app is a Rio program.
   - Fuller docs on the Rinc (the user, 2026-12-08): every pc proc's and library's documentation, with
     examples, reachable from Help and from F12/hover in Edit; Help linking into /sys/pc and /lib.
   - Code snippets for where you are: Paint showing the code that blits the picked sprite (its sheet's
-    Blob, its place and size), as Music shows a song's; Maps a map's layer; the snippet app taking them.
+    Blob, its place and size), as Songs shows a song's; Maps a map's layer; the snippet app taking them.
   - Colour tables (below), with the pixel under it: a sprite's colours mapped through a table that also
     sees the colour already there, even for a sprite of 1, 2 or 4 bits (a 1-bit sprite whose map darkens
     what's under it: a shadow; tables chosen per source colour, 256 bytes each), the big tables only for
     the low depths, where the room's small.
-  - Done (2026-12-05): maps.rio and music.rio in parts (library/maps/*.rio, library/music/*.rio, each
+  - Done (2026-12-05): maps.rio and songs.rio in parts (library/maps/*.rio, library/songs/*.rio, each
     under 30 KB), their main files the same names, including them, so an import finds them as before and
     installing writes over a card's older whole one; pc.rio as /sys/pc/<part>.rio (screen, input, data,
     sound, apps, files, rio, field), read only, cut from the firmware's own copy (no room of its own),
     listed in / as sys, in Edit read only too (tests/syspc.rio). Left: Edit going from a pc proc's use to
     its declaration there; Help linking to it. Before:
     Libraries split into parts, as apps are, so Edit can open each (its text holds 32 KB): maps.rio
-    (52 KB), music.rio (37 KB), and pc.rio (42 KB: its parts included from pc.rio, which rinc -H reads
+    (52 KB), songs.rio (37 KB), and pc.rio (42 KB: its parts included from pc.rio, which rinc -H reads
     as Rio does).
   - pc.rio readable on the board (the user, 2026-12-05): the firmware's own copy (pc_host.h is made from
     it) shown read only at a path of the system's, /sys/pc.rio and its parts, not /lib (a copy there
@@ -393,12 +393,12 @@ app is a Rio program.
     Up and Down, Ctrl with the arrows (a word's step: a bigger step, or to the next thing), Ctrl+Home and
     Ctrl+End, in the UI library's lists, grids and areas, and in the apps' own views: Paint's sprite (a
     row's ends, the sprite's corners), its sheet (a row of sprites, a page of them), its colors, Maps'
-    map, Music's roll and song, Sound's lanes. One set of meanings, in the UI library (an area asks for
+    map, Songs' roll and song, Sound's lanes. One set of meanings, in the UI library (an area asks for
     them as it does the arrows), so every app's alike.
   - Saving over a project: Edit saves an installed app's file into its project, made from the app if
     there's none; but if the project's there already, the file's saved into it as it is, over the
     project's own version, which may have moved on. Never save over (the user, 2026-12-04): a new
-    project instead (chord2+, say), or ask whether to make one. Paint, Sound, Music and Maps save through Files: check it asks before
+    project instead (chord2+, say), or ask whether to make one. Paint, Sound, Songs and Maps save through Files: check it asks before
     writing over a file too.
   - The system's libraries guarded: /lib isn't read only in Edit (an installed app's files are), so a
     change there changes every app at once (and the card's copy shadows the built-in one). Read only as
@@ -425,7 +425,7 @@ app is a Rio program.
   2. Close (drop a file from the recent list; Ctrl+W or such, 1b's note) and Ctrl+Tab in every studio app.
      Done (2026-11-23): rinc's recent library (the editor's list and walk, moved out): Ctrl+Tab and
      Ctrl+W (close: out of the list, the one before opened; not saved: again drops the changes) in the
-     editor, Paint, Maps, Music and Sound. Paint and Music had almost no room (372 and ~500 bytes free):
+     editor, Paint, Maps, Songs and Sound. Paint and Songs had almost no room (372 and ~500 bytes free):
      they say the pick's name instead of drawing the list (the compiler leaves draw out); Paint's fill
      stack made 2-byte (2 KB), its flag records sized to a whole sheet of 8s (1,280: 1.4 KB) and its flag
      buffer to 384 bytes. Tests: rinc's editor.py (Ctrl+W), studio's recent.py (each app). Ctrl+W chosen
@@ -512,7 +512,7 @@ app is a Rio program.
      (0) kept; the cost: the core's span writers given a base and a stride instead of the screen's, which
      costs a frame nothing when drawing to the screen.
   The user (2026-11-24): a vector drawing and animation tool, its animations playing with sound and
-     music (linked to Music's songs and Sound's sounds), with text and text styling and animation; maybe
+     music (linked to Songs' songs and Sound's sounds), with text and text styling and animation; maybe
      one with the 3D app, or at least taking 3D models. Paths can get costly: what to speed up first, to
      see when it's nearer (drawing speed's pass, after the transformed blit).
   Fixed 2026-11-24 (the user's raceworld): an app whose update was empty (its lines commented out) hung
@@ -716,7 +716,7 @@ app is a Rio program.
        command list's 3.5 KB overlay, shared with something not used at once; code that rarely runs
        moved back to flash; then the PSRAM (8 MB, unused) for what isn't speed-critical; the second
        screen buffer last.
-     - MIDI keyboards over USB (the user, 2026-11-15: of most interest): playing Sound's and Music's
+     - MIDI keyboards over USB (the user, 2026-11-15: of most interest): playing Sound's and Songs'
        notes from a keyboard plugged in beside the computer keyboard (TinyUSB's MIDI host; under 1 KB).
      - A debugger (the user, 2026-11-15: of most interest): breakpoints, stepping, a look at variables,
        in the editor or the console (a few KB).
@@ -799,7 +799,7 @@ app is a Rio program.
      asked about), so a slip costs little either way. Not decided.
      Done (2026-11-23), the {column, row} way (the user's pick): see below. Was: a map's tile numbers are a sheet's sprites counted across its rows, so a sheet saved
      wider (Paint saves as wide as what's drawn) renumbers them. Maps notes each sheet's across and
-     renumbers when it opens a map (maps's refit), but a game's ma.load doesn't, so the game
+     renumbers when it opens a map (maps's refit), but a game's m.load doesn't, so the game
      shows the wrong tiles until the map is opened in Maps and saved; and Rio code naming sprites by
      number (pc.spr) has nothing to renumber it. Recommended: a sheet's across is set when it's made
      (16 by default, as fonts are: a sprite's number then reads row * 16 + column) and kept in its
@@ -849,9 +849,9 @@ app is a Rio program.
      map's sheets and layers its own, once Rio can keep a view of a struct's own array (Rio's ROADMAP:
      a static lifetime marker), so a game gives just its room; a song's two buffers one.
      - Static views tried (2026-11-14, Rio d2f25c8), where they help and where not:
-       - Done: a song's one buffer (`mu.Song{buffer = ...}`, a `static Blob` field: `load` puts the
-         sounds' notes first, as many as the song plays, then its room; Music shows the one Blob a
-         game gives). Cloudlamp's `say` keeps its literal (`s: static String`, no copy), and Music's
+       - Done: a song's one buffer (`s.Song{buffer = ...}`, a `static Blob` field: `load` puts the
+         sounds' notes first, as many as the song plays, then its room; Songs shows the one Blob a
+         game gives). Cloudlamp's `say` keeps its literal (`s: static String`, no copy), and Songs'
          too (its messages are all literals).
        - Not taken: a thing's name as a view. Maps keeps Things across edits (undo, the clipboard)
          with names from buffers it rewrites, so a view would change under them: static is about how
@@ -864,17 +864,17 @@ app is a Rio program.
          and song's loop(path), Cloudlamp went from 106 lines (87 of code) to 85 (67): its two
          screens one wide map in Maps (a screen at a time by its camera), made on the board.
   3. Copy as Rio, in studio's apps (Paint: an enum of its flags' names and the calls that read them;
-     Maps', Music's likewise), after a clipboard apps share (text at least: below, 3 of 2026-11-13).
+     Maps', Songs' likewise), after a clipboard apps share (text at least: below, 3 of 2026-11-13).
      The order (the user, 2026-11-15): Cloudlamp made as simple as generalizes first, so what's copied
      is what simple looks like. The clipboard (the user, 2026-11-15): one for every app, in Rinc's own
      storage (/rinc/stash/rinc/clipboard, say: not /rinc/clipboard, the editor's, nor each app's own
-     stash "clip", as Maps' and Music's are now), with flavors (text; Rio, a kind of text; an app's own,
+     stash "clip", as Maps' and Songs' are now), with flavors (text; Rio, a kind of text; an app's own,
      sprites or uses, beside text for the rest), and the last few kept, the newest pasted; a fancier
      clipboard view later (the recent ones, picked from).
      The clipboard: done (2026-11-15): rinc's clip library (library/clip.rio, docs/spec/apps.md#the-
      clipboard), in /rinc/stash/rinc/clip, the last 8 kept: kinds text, line, and an app's own (paint,
      maps, music, files: Files' paths beside as text), with text beside for the rest. The editor, Files,
-     Paint (its copy in memory before: lost as Paint closed), Maps and Music (each its own stash before)
+     Paint (its copy in memory before: lost as Paint closed), Maps and Songs (each its own stash before)
      all on it; tested in each, and on the board (one app's copy pasted in the editor). Next: copy as Rio
      (an app's own kind, its Rio beside as text), and a list of the kept ones to pick from (Sys+V, say).
      Copy as Rio: done (2026-11-15), as an explicit command, not beside each copy (the user: what's
@@ -898,7 +898,7 @@ app is a Rio program.
     take folders as the desktop does (tests/devfolder.py).
   4. Cloudlamp as a walkthrough in the docs (8 below), now its code's settled.
      - With it (the user, 2026-11-15: for later): Cloudlamp's setup made of studio's snippets as they
-       come (Maps', Music's, Paint's "Copy a code snippet": docs/spec/apps.md#the-code-to-load-a-file),
+       come (Maps', Songs', Paint's "Copy a code snippet": docs/spec/apps.md#the-code-to-load-a-file),
        so a tutorial can say "paste the snippet" and the game reads the same. That means the snippets'
        names (level, GROUND, FOLK, SOLID: 12 uses in its body renamed, on the board, in the editor) and
        their sizes, exact.
@@ -935,17 +935,17 @@ app is a Rio program.
   9. Sizes: on disk (9b below), Maps' memory (9 below); more fonts, maybe a font mode in Paint (9d).
   10. To decide later: the console back to just Rio typed in (5 below); library versions on the card
      (6 below).
-  - Recommended from Cloudlamp's song (2026-11-14, made in Sound and Music on the board; the user
+  - Recommended from Cloudlamp's song (2026-11-14, made in Sound and Songs on the board; the user
     decides where they go; studio's ROADMAP, "From Cloudlamp's song", has studio's side):
-    - High, after 2: `music`'s room explodes when sounds' speeds don't divide a pattern's step (each
+    - High, after 2: `songs`'s room explodes when sounds' speeds don't divide a pattern's step (each
       channel's notes written at their gcd: 20,951 bytes for a 4-pattern song at speeds 14 and 100);
       render each placement at its own speed.
-    - Medium, with 6: an installed app's files and its project's split: Sound and Music changed
+    - Medium, with 6: an installed app's files and its project's split: Sound and Songs changed
       `/rinc/apps/cloudlamp` in place, while the editor works in `/rinc/projects/cloudlamp` (apps read
       only), which kept the old song. One rule: changes go to the project, installing carries them.
     - Medium: Files: a replace choice when pasting onto a taken name; narrowing the list picks the
       first match (it keeps the row's number now); the picker taking a typed path, as Save does.
-    - Low: desktop `-type` keys typed while an app hands back to its caller (Files to Music) land in
+    - Low: desktop `-type` keys typed while an app hands back to its caller (Files to Songs) land in
       the wrong place; waiting for the switch, as `\w` waits for what's typed.
   - 16 voices, measured (2026-11-15; the user: people would appreciate them, if they fit): a voice's
     sound and synth parts now share their room (244 bytes to 152: 8 voices leave 2,820 bytes of SRAM
@@ -959,18 +959,18 @@ app is a Rio program.
     cheaper synth step first (smoothing and the phaser are the costly parts). To hear on the board
     before deciding: 16 at the top rate.
 - Priorities (2026-11-13), in order (the 2026-11-09 list's 1 to 3 done: Print Screen and buttons held
-  over serial, the music library, Files' save taking a typed path; and Sound's = at a sound's first note):
+  over serial, the songs library, Files' save taking a typed path; and Sound's = at a sound's first note):
   1. Rio's bytecode smaller: done (2026-11-13, Rio f328c2f, lib/rio bumped): 35% off an app's code (Maps
      100 KB to 66), with the JIT as fast as before, bytecode alone 6 to 16% slower on the Fruit Jam
      (rio/plans/smaller-instructions.md has each step's numbers).
-  2. Music (more important than sprite flags, the user said 2026-11-13): a pitch shift on each sound a
+  2. Songs (more important than sprite flags, the user said 2026-11-13): a pitch shift on each sound a
      pattern plays, kept in the song (as every tracker does); the sounds themselves don't change, so
-     Sound isn't needed to make a tune (picking sounds in Music and changing them in Sound was
-     unusable, as the user found). The music library plays the shift with
+     Sound isn't needed to make a tune (picking sounds in Songs and changing them in Sound was
+     unusable, as the user found). The songs library plays the shift with
      pc.synthBend (the synth's own: each note made at the shifted pitch, at the same speed and length,
      not the sound played faster). The user leans to a horizontal piano roll (time across, pitch up and
      down), to see timing better than tracker rows. Up to 8 channels wanted: Rinc mixes 8 voices, and
-     the music library takes 4 (4 to 7; 0 to 3 a game's effects), so an 8-channel song shares voices with
+     the songs library takes 4 (4 to 7; 0 to 3 a game's effects), so an 8-channel song shares voices with
      effects (an effect taking a channel while it plays, as PICO-8's do) or Rinc mixes more voices
      (about 250 bytes of RAM each, and core 1's time, to measure). Decided (2026-11-13):
      - A song takes the voices it wants, up to all 8 (using them all is the maker's choice); more
@@ -986,8 +986,8 @@ app is a Rio program.
      player then needs a stack and a depth limit (no recursion in Rio), cycles to forbid, voices
      counted by flattening, tempo passed down; and the levels that make PICO-8 easy blur. A middle way:
      fixed levels (a sound's notes, a pattern's sounds, the song's patterns), each shown as the same
-     kind of piano roll, so a sound's notes could be edited in Music too. Decided: the middle way;
-     sounds edited in Music later. The data model, for review: studio/plans/music-patterns.md.
+     kind of piano roll, so a sound's notes could be edited in Songs too. Decided: the middle way;
+     sounds edited in Songs later. The data model, for review: studio/plans/music-patterns.md.
   3. Sprite flags, as PICO-8's (fget, fset), and names for them: a sprite's flags are a few classes it
      belongs to (solid, ladder, hurts), a simple ECS-like tag a game asks of a tile. Set in Paint, kept
      with the sheet, read by maps and games. Built (2026-11-14, after a .sheet format of Rinc's own
@@ -998,7 +998,7 @@ app is a Rio program.
      More than 8, if it matters later: a wider record. Then (2026-11-14): maps's readFlags and flagsAt
      (a cell's tile's flags), and Cloudlamp's walls from its sheet's "solid" (tests/cloudlampwalk.py).
      Later (the user, 2026-11-14): a command in studio's apps that shows Rio source to copy into a game,
-     several lines (Paint's: an enum of its flags' names, with the calls that read them; Maps', Music's
+     several lines (Paint's: an enum of its flags' names, with the calls that read them; Maps', Songs'
      likewise). It needs a clipboard shared by apps first (the user, 2026-11-14): text at
      least, so what one app copies another (the editor) pastes; pc has none yet, each app's is its own.
      The thoughts before it (kept for the record):
@@ -1031,7 +1031,7 @@ app is a Rio program.
      call, btn and btnp, sounds and a song played by number), so a small game is PICO-8-short; the
      templates new projects start from; and Rio's own rough edges met in Cloudlamp (one-pass order,
      views returned from procs, logging inside an expression). Style (the user, 2026-11-13): short
-     names for modules, which Rio has already (`import maps as ma`, `import game as g`), in the
+     names for modules, which Rio has already (`import maps as m`, `import game as g`), in the
      docs, examples and templates: a module's name repeats at every use, so short there cuts noise,
      though other names stay long and readable.
   5. Studio: state kept per file, not per app.
@@ -1040,7 +1040,7 @@ app is a Rio program.
   6. A card's stale /rinc/lib copy shown: done (2026-11-13): after a compile, each /rinc/lib file read
      that isn't Rinc's own of that name is said, in the app's log and on the screen (tests/stalelib.py).
      And each app an island (the user): paths relative to the file that names them, not absolute ones.
-     Done for songs' sounds (the music library reads them from the song's folder; Music saves them so)
+     Done for songs' sounds (the songs library reads them from the song's folder; Songs saves them so)
      and maps' sheets (maps reads them from the map's folder; Maps saves them so).
      To think about (the user, 2026-11-13: deferred): a card's newer library copy, an upgrade beyond the
      firmware's, is said the same as an old one (it differs). Ideas: a version in each library file
@@ -1104,7 +1104,7 @@ app is a Rio program.
   `maps`, tile maps read, written and drawn, pure Rio, the app owning its maps' memory (spec/maps.md),
   which studio's Maps uses; and pc.blit a row at a time when it isn't scaled or mirrored across (a screen
   of 8 by 8 tiles, 25 ms on the Fruit Jam before, 9 now). Then (2026-11-09) song, songs as studio's
-  Music plays them; and libraries in the firmware's bundle, for a board with no card and to save apps' memory:
+  Songs plays them; and libraries in the firmware's bundle, for a board with no card and to save apps' memory:
   - Mounted read-only as /rinc/lib (the bundle's lib/ entries, read in place in flash, as its apps are
     now), sources too, so the editor and help can open them; a card's /rinc/lib file of the same name
     wins, so a library can still change without new firmware.
@@ -1264,8 +1264,8 @@ Grouped into chunks; their order isn't decided yet.
 
 - **Compatibility locked first** ([plans/compatibility.md](plans/compatibility.md), 2026-12-12: each
   item for the user to settle): enums from pc and libraries open (or frozen); the board's RAM reserve
-  and the app space promised; libraries named as their apps (`maps`, `music`) and their public parts
-  gone through; Music's rhythm and flags shared by value done now, files growing only by additions
+  and the app space promised; libraries named as their apps (`maps`, `songs`) and their public parts
+  gone through; Songs' rhythm and flags shared by value done now, files growing only by additions
   after (no versions); Thumb-2 size counted on the desktop; Alt+Tab; libraries' words translatable.
 - **Sharing by Christmas: Rinc Studio from itch.io.** The desktop's package
   put together from CI's release binaries for each platform, with Studio, by a local script. The desktop download is the whole Rinc Studio,
@@ -1276,7 +1276,7 @@ Grouped into chunks; their order isn't decided yet.
   a whole Rinc Studio under an unlisted path, to try and share).
 - **Moving between apps.** Alt+Tab as well as Sys+Tab (familiar; the host's own Alt+Tab on the desktop
   wins when focused?); Ctrl+N the same in every app (and asking only when there's something unsaved);
-  pickers (sounds for Music, sheets for Maps) starting in the current file's folder; what "the current
+  pickers (sounds for Songs, sheets for Maps) starting in the current file's folder; what "the current
   project" is for, and using it more; centering on the cursor (a key for it, in every app; Paint's sheet
   scrolling less eagerly, not past the sheet's content); copy and paste with the host's clipboard on the
   desktop and the web; a way to see an app's RAM from inside Rinc (the console, or the command list).
@@ -1453,7 +1453,7 @@ Grouped into chunks; their order isn't decided yet.
   cursor, with the main file after it using the part's names past the cut, no longer fails); Edit's check
   room is 94,208 bytes, its formatted buffer taking the 32 KB its scratch had (the text now moves in
   place: pushAll moves, as memmove does, now in Rio's spec), so Edit's memory is as it was; Maps' and
-  Music's main files split into parts (every studio file under the 32 KB Edit opens). Test: studio's
+  Songs' main files split into parts (every studio file under the 32 KB Edit opens). Test: studio's
   tests/checks.py, every studio app's files checked as Edit checks them, in Edit's room. Then: a part
   being edited takes the main file as declarations only too (rio_checkMainDeclsOnly), its private procs
   kept for its parts. Still to try on the board: a check's time on a big app, and Edit's memory.

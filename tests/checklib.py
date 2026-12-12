@@ -8,9 +8,9 @@ import os, shutil, subprocess, sys
 
 rinc, work = os.path.abspath(sys.argv[1]), sys.argv[2]
 
-GAME = '''import maps as ma
+GAME = '''import maps as m
 
-level: ma.Map
+level: m.Map
 count := 3
 _ = level.load("map.map")
 include "parts/late.rio"
@@ -23,13 +23,13 @@ out: Blob[..8192]
 ep: Blob[..200]
 em: Blob[..200]
 game := "/apps/game/game.rio"
-code :: "import maps as ma\\n\\nlevel: ma.Map\\ncount := 3\\n"
+code :: "import maps as m\\n\\nlevel: m.Map\\ncount := 3\\n"
 r := pc.checkRio(game, game, code, room[])
 e := pc.appError(ep, em, true)
 log("CUT", r, e.line, em.asString())
 n := pc.completeRio("_ = level.", out)
 _ = pc.fileWrite("/save/items.txt", out.asString())
-bad :: "import maps as ma\\n\\nlevel: ma.Map\\ncount: Int = \\"three\\"\\n"
+bad :: "import maps as m\\n\\nlevel: m.Map\\ncount: Int = \\"three\\"\\n"
 r = pc.checkRio(game, game, bad, room[])
 e = pc.appError(ep, em, true)
 log("BAD", r, e.line, em.asString())

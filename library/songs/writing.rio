@@ -1,8 +1,8 @@
-# song: writing (part of music.rio, included there, in order: the names it uses are declared before it)
+# song: writing (part of songs.rio, included there, in order: the names it uses are declared before it)
 
 # ---------------------------------------------------------------- writing
 
-# the song as text (Music saves it): false if out hasn't room. A version 2 file's, with one track (so older
+# the song as text (Songs saves it): false if out hasn't room. A version 2 file's, with one track (so older
 # Rincs read it); version 3's with more: each track's uses after its line, "track N" (the first's, "song")
 Song.write* :: proc(out: Blob[..]) -> Bool
   out.clear()
