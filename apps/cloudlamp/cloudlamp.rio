@@ -8,20 +8,20 @@
 # things, by name), the sounds (cloudlamp.snd, Sound's: a step, a chirp, and the song's) and the song
 # (cloudlamp.mus, Music's: after Satie's Gymnopedie No. 1, 1888). Its dialog is in a font of its own,
 # dialog.png, drawn in Paint. Made with studio's apps on a Fruit Jam, typed at over its serial port; it
-# needs only rinc (and rinc's library: tilemap, song, notice) to run.
+# needs only rinc (and rinc's library: maps, song, notice) to run.
 
-import tilemap
-import song
+import maps as ma
+import music as mu
 import notice
 
 visitor: [2]Int = {4, 0}               # the sheet's sprite for the visitor: {column, row}
 
 room: Blob[2000]                       # the map's cells, things and names (as Maps says)
-pixels: Blob[..528]                    # its sheet's pixels and flags (as Paint says)
-m := tilemap.Map{room = room[], pixels = pixels}
+pixels: Blob[..524]                    # its sheet's pixels and flags (as Paint says)
+m := ma.Map{room = room[], pixels = pixels}
 _ = m.load("cloudlamp.map")            # (and its sheet)
 songRoom: Blob[2805]                   # the song's sounds and the song (as Music says)
-tune := song.Song{buffer = songRoom[], voice = 1}
+tune := mu.Song{buffer = songRoom[], voice = 1}
 _ = tune.loop("cloudlamp.mus")
 pc.screen(.half)                       # 160 by 120: a cell is a sprite's 8 pixels
 dialogRoom: Blob[..3070]               # (its dialog's font, Paint's: its picture, then its letters' widths)

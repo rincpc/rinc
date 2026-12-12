@@ -44,6 +44,11 @@ end
 check(bySprite[0] == 99 and flagOf(bySprite, 1, 8, 0) == 1 and flagOf(bySprite, 1, 8, 1) == 0x81, "the first row's")
 check(flagOf(bySprite, 1, 8, 6) == 0x100 and flagOf(bySprite, 1, 8, 7) == 4, "the second row's, the 9th flag whole")
 check(flagOf(bySprite, 1, 8, 2) == 0 and flagOf(bySprite, 1, 8, 5) == 0, "none for the rest (8, 8's record had none)")
+shared := [4 * 3]Int{0, 0, 1, 8, 0, 1, 16, 0, 2, 24, 0, 1} # (four sprites, three solid: two values, kept once each)
+check(pc.imageWrite("/save/shared.png", pc.Image{pixels = pixels[0..<32 * 8], size = {32, 8}}, {flags = shared[]}) == 0, "shared written")
+same: Blob[..12]
+check(pc.imageSpriteFlags("/save/shared.png", 8, 8, same) == 4 and same.len() == 12, "values shared: an index of 4, then 2 values")
+check(same[0] == same[1] and same[1] == same[3] and same[2] != same[0] and flagOf(same, 0, 4, 3) == 1 and flagOf(same, 0, 4, 2) == 2, "the solid ones one value")
 small: Blob[..23]
 check(pc.imageSpriteFlags(PATH, 8, 8, small) == -1 and small.len() == 0, "no room for them: -1, none added")
 

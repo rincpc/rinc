@@ -432,7 +432,7 @@ void rinc_audioReset(void) {
   rinc_lock(0);
 }
 
-/* the song playing (pc.songPlay: docs/spec/sound.md#songs). Its tables, as rinc's song library lays them
+/* the song playing (pc.songPlay: docs/spec/sound.md#songs). Its tables, as rinc's music library lays them
    out in the app's memory: patterns, 6 bytes each (steps, a step's ticks, its first placement in 2,
    how many); uses, 11 each (pattern, shift + 64, shift at its end + 64, volume, at its end, speed in
    percent in 2, marks and track, times round, pan, pan at its end); placements, 9 each (step, channel,

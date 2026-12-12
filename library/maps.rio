@@ -1,4 +1,4 @@
-# tilemap: tile maps as Rinc keeps them (a .map file, as studio's Maps makes them), for games and
+# maps: tile maps as Rinc keeps them (a .map file, as studio's Maps makes them), for games and
 # editors alike: read and written (a piece at a time, so a map's text needn't fit in memory), looked
 # up and changed, and drawn.
 #
@@ -8,7 +8,7 @@
 # it likes, and reads each new level into the same room. Each sheet's picture is the app's too: it reads it (pc.imageRead) and passes it to draw.
 #
 #   room: Blob[12000]                        (as Maps' top bar says, at least)
-#   level := tilemap.Map{room = room[]}      (its sheets and layers: the library's own, 4 and 8; or the
+#   level := ma.Map{room = room[]}      (its sheets and layers: the library's own, 4 and 8; or the
 #                                             app's, sheets = sheetRoom[], layers = layerRoom[], for more)
 #   if level.load("/save/maps/level1.map") (else the log says why: room it needs, say)
 #     pixels: Blob[..(128 + 1) * 128]        (a 128 by 128 sheet of the palette's: pc.imageRead says)
@@ -43,7 +43,7 @@ Sheet* :: struct
   at: Int                 # read (readSheets): its pixels, from here in the map's pixels
   size: [2]Int            # and its picture's size ({0, 0}: not read)
   flagsAt: Int            # then its sprites' flags, from here, flagCount bytes: an index, flagWide bytes a sprite (0: none;
-  flagCount: Int          # k: the k-th flagged one's), then each flagged one's 32 flags, 4 bytes (two reads a lookup)
+  flagCount: Int          # k: the k-th value), then the values (32 flags), each once, 4 bytes (two reads a lookup)
   flagWide: Int           # (1; 2 with more than 255 flagged; 0 with none)
   flagGrid: [2]Int        # its sprites across and down, and where its flags' values start (less 4): worked out
   flagValues: Int         # once, as it's read, so a lookup does no dividing
@@ -90,11 +90,11 @@ Map.own :: proc()
 end
 
 # its parts, in order (each one Edit can open)
-include "tilemap/cells.rio"
-include "tilemap/sheets.rio"
-include "tilemap/names.rio"
-include "tilemap/things.rio"
-include "tilemap/drawing.rio"
-include "tilemap/layers.rio"
-include "tilemap/file.rio"
-include "tilemap/paths.rio"
+include "maps/cells.rio"
+include "maps/sheets.rio"
+include "maps/names.rio"
+include "maps/things.rio"
+include "maps/drawing.rio"
+include "maps/layers.rio"
+include "maps/file.rio"
+include "maps/paths.rio"

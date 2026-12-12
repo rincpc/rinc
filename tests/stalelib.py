@@ -6,16 +6,16 @@ import os, shutil, subprocess, sys
 
 rinc, work = os.path.abspath(sys.argv[1]), sys.argv[2]
 here = os.path.dirname(os.path.abspath(__file__))
-own = open(os.path.join(here, '..', 'library', 'song.rio'), encoding='utf-8', newline='').read()
-SAID = "(the card's /lib/song.rio isn't Rinc's own: an older or changed copy, used instead)"
+own = open(os.path.join(here, '..', 'library', 'music.rio'), encoding='utf-8', newline='').read()
+SAID = "(the card's /lib/music.rio isn't Rinc's own: an older or changed copy, used instead)"
 
 def run(copy):
   shutil.rmtree(work, ignore_errors=True)
   os.makedirs(os.path.join(work, 'apps', 'game'))
   os.makedirs(os.path.join(work, 'lib'))
   with open(os.path.join(work, 'apps', 'game', 'game.rio'), 'w', newline='') as f:
-    f.write('import song\nlog("SOUNDS", song.SOUNDS)\n')
-  with open(os.path.join(work, 'lib', 'song.rio'), 'w', newline='') as f:
+    f.write('import music as mu\nlog("SOUNDS", mu.SOUNDS)\n')
+  with open(os.path.join(work, 'lib', 'music.rio'), 'w', newline='') as f:
     f.write(copy)
   r = subprocess.run([rinc, '-data', work, '-app', 'game', '-frames', '2'], capture_output=True, text=True, timeout=60)
   return (r.stdout + r.stderr).replace('\r', '').split('\n')

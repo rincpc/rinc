@@ -239,7 +239,7 @@ color number each, row by row, 0 see-through, and its `size`, a `[2]Int`:
 | `pc.imageRead(path, pixels, o?) -> pc.Image` | a PNG (8 bits a color, or indexed at 1 to 8 bits; not interlaced), its pixels added to the builder `pixels`, each color Rinc's nearest (exactly the same, for one `imageWrite` wrote): the picture, its `pixels` viewing them (size `{0, 0}`, and none, if it can't be read). An indexed one of 1, 2 or 4 bits is kept at its depth: its rows packed (`depth` 1, 2 or 4), each pixel an index into its own colors, its palette, which follows its rows in `pixels` (index to Rinc's color, 0 see-through); a font of 1 bit takes an eighth of the room. Drawing takes any depth; `pc.imageAt(image, p)` reads a pixel's color at any depth; an app that reads or edits pixels a byte each asks for them so, `o` a `pc.ImageRead` with `bytes = true`. `o.from` and `o.size` read just that part of it into memory (a font's range of characters, a few sprites), the rest never there: from a sheet saved uncompressed (as Paint saves), its rows read one by one; any other PNG gives none, and the log says why. A part past its edges is what's in it. `pixels` needs room past what it holds for the PNG's rows as they come, each with a byte saying how it's packed: `(w + 1) * h` bytes for one of Rinc's, or any indexed or gray PNG; `(3 * w + 1) * h` for RGB, `(4 * w + 1) * h` with alpha. Without it, the picture has its size but no pixels, and the log says how much room it needs |
 | `pc.imageNotes(path, out) -> Int` | those notes, added to `out`: how many bytes, or -1 (none, or no such PNG) |
 | `pc.imageFlags(path, out) -> Int` | a sprite sheet's flags, as records: x, y and flags for each, 3 `Int`s each in the `[]Int` `out`, as many as fit: how many the PNG has, or -1 (no such PNG) |
-| `pc.imageSpriteFlags(path, w, h, out) -> Int` | the same, by sprite (its sprites `w` by `h`, counted across the rows), added to the `Blob[..]` `out`: an index, a byte for each sprite (2, little-endian, with more than 255 flagged), 0 for none or k for the k-th flagged one; then each flagged one's flags, 4 bytes, little-endian. A lookup is two reads. Nothing is added when none has flags, and a record not at a sprite's top left is left out: how many sprites have flags, or -1 (no such PNG, or no room: none added, and the log says how much it needs) |
+| `pc.imageSpriteFlags(path, w, h, out) -> Int` | the same, by sprite (its sprites `w` by `h`, counted across the rows), added to the `Blob[..]` `out`: an index, a byte for each sprite (2, little-endian, with more than 255 different values), 0 for none or k for the k-th value; then the values, the flags its sprites have, each kept once, 4 bytes, little-endian (a sheet of walls and floors keeps a few). A lookup is two reads. Nothing is added when none has flags, and a record not at a sprite's top left is left out: how many sprites have flags, or -1 (no such PNG, or no room: none added, and the log says how much it needs) |
 | `pc.imageFlag(path, name) -> Int` | a flag's bit, by the name the notes give it: 0 if none has that name |
 
 ```rio
@@ -281,7 +281,7 @@ log(pc.imageWrite("/save/demo3/tiles.png", {pixels = pic[], size = {16, 8}},
                   {notes = "sprite 8x8\nflag 0 solid\nflag 2 ladder\n", flags = records[]}))
 solid := pc.imageFlag("/save/demo3/tiles.png", "solid")
 ladder := pc.imageFlag("/save/demo3/tiles.png", "ladder")
-tileFlags: Blob[..10]  # (an index, a byte for each of its 2 sprites; then 4 bytes for each flagged)
+tileFlags: Blob[..10]  # (an index, a byte for each of its 2 sprites; then its 2 values, 4 bytes each)
 log(pc.imageSpriteFlags("/save/demo3/tiles.png", 8, 8, tileFlags))
 flagsOf :: proc(s: Int) -> Int
   if tileFlags[s] == 0 do return 0
@@ -502,21 +502,21 @@ again), and `clip.count()` says how many are kept: a list of them to pick from, 
 ### The code to load a file
 
 Studio's Snippet app shows the code a game needs to load a file of studio's, so it's never typed: a map
-(its room and its sheets' pixels, sized as it needs, the `tilemap.Map`, its load, its layers' numbers by
+(its room and its sheets' pixels, sized as it needs, the `ma.Map`, its load, its layers' numbers by
 name and its sheets' flags), a picture (a sprite sheet and its flags, or a font), a song or sounds. Each
 of studio's apps has the command ("Open a code snippet to load it", in Sys+P's list) for the file
 it has open, as saved; Snippet run on its own asks Files for one. The code is written to a file in
 Snippet's stash (`/stash/snippet/cloudlamp-map.rio`) and opened in Edit, to copy with Edit's own
-selection; Sys+Q there comes back. A map's layers are an enum, passed to tilemap's calls as they are
+selection; Sys+Q there comes back. A map's layers are an enum, passed to maps's calls as they are
 (an enum goes where an Int is wanted). The sizes are just what the file needs: a byte less, and it
 doesn't load (the log says how much it needs).
 
 ```rio fragment
-import tilemap
+import maps as ma
 # cloudlamp.map: its room, its sheets' pixels
 mapRoom: Blob[1247]
 mapPixels: Blob[..520]
-level := tilemap.Map{room = mapRoom[], pixels = mapPixels}
+level := ma.Map{room = mapRoom[], pixels = mapPixels}
 _ = level.load("cloudlamp.map")
 # its layers: level.at(Layer.ground, cell)
 Layer :: enum
@@ -712,7 +712,7 @@ An app can be more files than one, in its folder: `include "parts/a.rio"` makes 
 this one, and `import .shapes` makes a module of `shapes.rio` (or `shapes/shapes.rio`), both from the
 app's own folder; `import tween` is from the library, `/lib` (`tween.rio`, or `tween/tween.rio`),
 shared by every app. Storage's files come first, then the bundle's (`apps/<app>/...`, `lib/...`), then,
-for the library, Rinc's own, built into every Rinc (its `library` folder: `tilemap`, `song` and `undolog`), so
+for the library, Rinc's own, built into every Rinc (its `library` folder: `maps`, `music` and `undolog`), so
 those are there with no card, or none installed; a card's own file of the same name wins. An app
 is at most 16 files besides its main one, of any length (they're read a part at a time as it compiles:
 see [memory](memory.md)). Its compiled image notes every file it read (see compiled apps), so a change
@@ -731,15 +731,15 @@ carries all of its folder. The system apps are made this way, each a main file a
 
 Built into every Rinc (and installed in `/lib` with the system apps, where a newer one can go):
 
-- `tilemap`: tile maps, read, written and drawn, as studio's Maps makes them ([maps](maps.md)).
-- `song`: songs as studio's Music makes them, and their sounds (Sound's file): read a line at a time,
+- `maps`: tile maps, read, written and drawn, as studio's Maps makes them ([maps](maps.md)).
+- `music`: songs as studio's Music makes them, and their sounds (Sound's file): read a line at a time,
   and played by Rinc (`pc.songPlay`, [sound](sound.md#songs)) on up to 8 voices (from its `voice`),
   one song at a time. A song has patterns, each sounds placed in time (at
   a step, on a channel, at a pitch shift, a volume and a speed), and uses them in turn, each use with
   its own shift, volume and speed (shift and volume ramped across it), round its loops; levers over the
   whole song (shift, volume, speed) change as it plays. A sound of the file on its own plays too, for a
   game's effects. The app gives it room, one Blob (its `buffer`, as big as Music shows): `load` puts
-  the sounds' notes first, 128 bytes a sound (`song.SOUND_BYTES`), from the first to the last the song
+  the sounds' notes first, 128 bytes a sound (`mu.SOUND_BYTES`), from the first to the last the song
   plays, then the song's patterns, uses and placements, and its sounds' speeds and loops. (Or the two apart, `notes` and
   `room`: for sounds alone, as many as the app likes from the first, as Sound shows.) `load` logs it
   when there isn't enough. The sounds come from the path the song names, or a file of that name beside
@@ -747,9 +747,9 @@ Built into every Rinc (and installed in `/lib` with the system apps, where a new
   game plays them just as Music does.
 
 ```rio fragment
-import song
+import music as mu
 buffer: Blob[1112]                        # its sounds' notes and the song, together (as Music says)
-tune := song.Song{buffer = buffer[], voice = 4} # voices from 4 on: 0 to 3 the game's own
+tune := mu.Song{buffer = buffer[], voice = 4} # voices from 4 on: 0 to 3 the game's own
 _ = tune.loop("tune.mus")                 # read (its sounds too; else the log says why), then round and round
 if tune.load("tune.mus")                  # or read, then
   _ = tune.play(0, false)                 # from its first pattern (true: that one alone)

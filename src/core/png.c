@@ -462,22 +462,37 @@ int rinc_pngNotes(const char *path, char *out, uint32_t cap) {
   return rinc_pngBad ? -1 : n;
 }
 
-/* by sprite (w, h given): an index, a byte a sprite (2, with more than 255 flagged), 0 for none or k for the
-   k-th flagged one, then each flagged one's flags, 4 bytes, little-endian: a game's lookup two reads. Counted
-   first (bytes 0: how many, and the room, in *sprites), then laid out */
-static uint32_t rinc_flagSprites, rinc_flagWide;
+/* by sprite (w, h given): an index, a byte a sprite (2, with more than 255 values), 0 for none or k for the
+   k-th of the values, then the values, the flags sprites have, each once, 4 bytes, little-endian (a sheet of
+   walls and floors keeps a few): a game's lookup two reads. Counted first (bytes 0: how many, and the room,
+   in *sprites; the values told apart in the room it'll be laid out in, rinc_flagScratch), then laid out */
+static uint32_t rinc_flagSprites, rinc_flagWide, rinc_flagDistinct, rinc_flagScratchMost;
+static uint8_t *rinc_flagScratch;
+/* flags f's number (from 1) among the *d values at vals, 4 bytes each: added if it isn't there and there's
+   room for another (most); 0 if there isn't */
+static uint32_t rinc_flagValue(uint8_t *vals, uint32_t *d, uint32_t most, int32_t f) {
+  uint32_t k;
+  for (k = 0; k < *d; k++)
+    if ((int32_t)((uint32_t)vals[k * 4] | (uint32_t)vals[k * 4 + 1] << 8 | (uint32_t)vals[k * 4 + 2] << 16 | (uint32_t)vals[k * 4 + 3] << 24) == f) return k + 1;
+  if (*d >= most) return 0;
+  vals[*d * 4] = (uint8_t)f; vals[*d * 4 + 1] = (uint8_t)(f >> 8); vals[*d * 4 + 2] = (uint8_t)(f >> 16); vals[*d * 4 + 3] = (uint8_t)(f >> 24);
+  return ++*d;
+}
 int rinc_pngFlags(const char *path, int32_t *out, uint32_t cap, int w, int h, uint8_t *bytes, uint32_t *sprites) {
-  uint32_t len, type, i, picW = 0, picH = 0, room = cap;
-  int n = 0;
+  uint32_t len, type, i, picW = 0, picH = 0, distinct = 0;
+  int n = 0, over = 0;
   uint8_t sig[8];
   if (sprites) *sprites = 0;
-  if (bytes && w > 0 && h > 0) { /* (its count first: the index's width, the room) */
+  if (bytes && w > 0 && h > 0) { /* (its count first: the values, the index's width, the room) */
     uint32_t need = 0;
-    int c = rinc_pngFlags(path, 0, 0x7fffffff, w, h, 0, &need);
+    int c;
+    rinc_flagScratch = bytes; rinc_flagScratchMost = cap / 4;
+    c = rinc_pngFlags(path, 0, 0x7fffffff, w, h, 0, &need);
+    rinc_flagScratch = 0;
     if (c < 0) return -1;
     if (sprites) *sprites = need;
     if (need > cap) return -1;
-    rinc_flagWide = c > 255 ? 2 : c > 0 ? 1 : 0;
+    rinc_flagWide = rinc_flagDistinct > 255 ? 2 : c > 0 ? 1 : 0;
     if (!c) return 0;
     memset(bytes, 0, rinc_flagSprites * rinc_flagWide);
   }
@@ -504,19 +519,21 @@ int rinc_pngFlags(const char *path, int32_t *out, uint32_t cap, int w, int h, ui
           uint32_t s;
           if (!f || x % w || y % h || (uint32_t)x >= picW / (uint32_t)w * (uint32_t)w || (uint32_t)y >= picH) continue;
           s = (uint32_t)(y / h) * (picW / (uint32_t)w) + (uint32_t)(x / w);
-          if (bytes) { /* (the index's entry, n + 1; the flags, after the index) */
-            uint8_t *r = bytes + rinc_flagSprites * rinc_flagWide + (uint32_t)n * 4;
-            bytes[s * rinc_flagWide] = (uint8_t)(n + 1);
-            if (rinc_flagWide == 2) bytes[s * 2 + 1] = (uint8_t)((n + 1) >> 8);
-            r[0] = (uint8_t)f; r[1] = (uint8_t)(f >> 8); r[2] = (uint8_t)(f >> 16); r[3] = (uint8_t)(f >> 24);
-          }
+          if (bytes) { /* (the index's entry: its value's number; the values after the index) */
+            uint32_t k = rinc_flagValue(bytes + rinc_flagSprites * rinc_flagWide, &distinct, 0xFFFFFFFFu, f);
+            bytes[s * rinc_flagWide] = (uint8_t)k;
+            if (rinc_flagWide == 2) bytes[s * 2 + 1] = (uint8_t)(k >> 8);
+          } else if (rinc_flagScratch && !over && !rinc_flagValue(rinc_flagScratch, &distinct, rinc_flagScratchMost, f))
+            over = 1; /* (no room to tell them apart: counted as all different) */
         } else if ((uint32_t)n * 3 + 3 <= cap) {
           out[n * 3] = x; out[n * 3 + 1] = y; out[n * 3 + 2] = f;
         }
         n++;
       }
-      if (w > 0 && h > 0 && !bytes && sprites && n) /* (counting: the room its index and flags need) */
-        *sprites = rinc_flagSprites * (n > 255 ? 2u : 1u) + (uint32_t)n * 4;
+      if (w > 0 && h > 0 && !bytes) { /* (counting: the room its index and values need) */
+        rinc_flagDistinct = rinc_flagScratch && !over ? distinct : (uint32_t)n;
+        if (sprites && n) *sprites = rinc_flagSprites * (rinc_flagDistinct > 255 ? 2u : 1u) + rinc_flagDistinct * 4;
+      }
       break;
     }
     for (i = 0; i < len + 4; i++) rinc_pngByteIn(); /* (another: skipped, its CRC too) */

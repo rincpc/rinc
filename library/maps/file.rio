@@ -1,4 +1,4 @@
-# tilemap: its file: read and written a piece at a time (part of tilemap.rio, included there, in order: the names it uses are declared before it)
+# maps: its file: read and written a piece at a time (part of maps.rio, included there, in order: the names it uses are declared before it)
 
 # ---------------------------------------------------------------- its file: read and written a piece at a time
 

@@ -18,9 +18,9 @@
 # apart, notes and room (sounds alone, for a game's effects: as many as it likes from the first). Files
 # are read a line at a time (twice: counting, then filling), so a game needs no room for their text.
 #
-#   import song
+#   import music as mu
 #   buffer: Blob[2000]                       (as much as Music says the song needs)
-#   tune := song.Song{buffer = buffer[], voice = 4} (its voices from 4 on; 0 to 3 the game's)
+#   tune := mu.Song{buffer = buffer[], voice = 4} (its voices from 4 on; 0 to 3 the game's)
 #   if tune.load("tune.mus")                 (the song, and its sounds; else the log says why)
 #     _ = tune.play(0, false)                (from its first use, on to its last, or its loops)
 #   end
@@ -47,10 +47,10 @@ EVERY* :: BANKS * SOUNDS  # (its sounds, numbered in one row: its own file's, th
 NOTES* :: 32
 SOUND_BYTES* :: NOTES * 4 # a sound's notes, as pc.synth takes them: pitch, wave, volume, effect each
 ALL_SOUNDS* :: SOUNDS * SOUND_BYTES
-PATTERN_BYTES* :: 6       # the room each takes: a pattern (steps, speed, its first placement: 2 bytes, count, 0)
-USE_BYTES* :: 11          # a use (pattern, shift and shift at end + 64, volume, volume at end, speed %: 2 bytes, flags and track, times, pan, pan at end)
+PATTERN_BYTES :: 6        # the room each takes: a pattern (steps, speed, its first placement: 2 bytes, count, 0)
+USE_BYTES :: 11           # a use (pattern, shift and shift at end + 64, volume, volume at end, speed %: 2 bytes, flags and track, times, pan, pan at end)
 TIMES* :: 99              # a use played over, at most
-PLACE_BYTES* :: 9         # a placement (step, channel, sound, shift + 64, volume, speed, hold, pan, 0: kept for later)
+PLACE_BYTES :: 9          # a placement (step, channel, sound, shift + 64, volume, speed, hold, pan, 0: kept for later)
 PANS* :: 8                # a pan's reach, eighths of the way left (-) or right (+): kept as a signed byte, 0 the center
 TOP_PITCH :: 96           # the synth's highest note
 VOICES :: 16              # Rinc's
@@ -116,9 +116,9 @@ end
 hexAt :: proc(s: String, k: Int) -> Int do return max(hexDigit(s[k]), 0) * 16 + max(hexDigit(s[k + 1]), 0)
 
 # its parts, in order (each one Edit can open)
-include "song/tables.rio"
-include "song/sounds.rio"
-include "song/voices.rio"
-include "song/reading.rio"
-include "song/writing.rio"
-include "song/play.rio"
+include "music/tables.rio"
+include "music/sounds.rio"
+include "music/voices.rio"
+include "music/reading.rio"
+include "music/writing.rio"
+include "music/play.rio"

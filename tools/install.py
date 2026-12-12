@@ -15,7 +15,7 @@ in a reader on this computer, say). The firmware carries none of them (docs/spec
   uv run tools/install.py --demos         the demos (rinc-demo-apps.zip in a release)
   uv run tools/install.py --apps          all the apps, no docs
   uv run tools/install.py --docs          just the docs
-  uv run tools/install.py --lib           just the library (/rinc/lib: tilemap.rio, ...)
+  uv run tools/install.py --lib           just the library (/rinc/lib: maps.rio, ...)
   uv run tools/install.py --to E:         into E:/rinc instead (or any folder), no serial port needed
 
 Over serial, Ctrl-B opens the firmware's own console, whatever is running (it needs no apps on the
@@ -61,7 +61,7 @@ def demoApps():
   return sorted(set(names))
 
 def libFiles():
-  """Rinc's library, for every app to import: lib/tilemap.rio, ..."""
+  """Rinc's library, for every app to import: lib/maps.rio, ..."""
   lib = os.path.join(ROOT, 'library') # (its folders too: lib/ui/ui.rio, lib/ui/parts/frame.rio)
   return [('lib/%s' % os.path.relpath(p, lib).replace(os.sep, '/'), p) for p in sorted(glob.glob(os.path.join(lib, '**', '*.rio'), recursive=True))]
 

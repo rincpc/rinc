@@ -41,11 +41,11 @@ starts the others where they'd be at that time, counted straight along their use
 
 `pc.freeVoice() -> Int`: the first voice that isn't playing and isn't the song's (-1: none). So a game's
 effects needn't keep voices apart from the song's: `v := pc.freeVoice()`, then `pc.synth(v, ...)`. The
-song library's `sound(-1, n)` takes one this way.
+music library's `sound(-1, n)` takes one this way.
 
 ## The file
 
-`rinc music 3` when a song has more than one track: after `song` (track 1's uses), `track 2`, its uses,
+`rinc music 3` when a song has more than one track: after `music` (track 1's uses), `track 2`, its uses,
 and so on (`track N`, then its use lines, as now). One track: still written as `rinc music 2`, so older
 Rincs read it. Both read.
 
@@ -75,7 +75,7 @@ Rincs read it. Both read.
 
 1. The player (audio.c): tracks from the marks byte, voices shifting, songs ending when all tracks do,
    playing from a use with the others alongside; `pc.freeVoice`. Tests: tests/song.py, rendered.
-2. The library (song.rio): tracks read and written (`rinc music 3`), `useTrack`, `trackCount`; `sound`
+2. The library (music.rio): tracks read and written (`rinc music 3`), `useTrack`, `trackCount`; `sound`
    with -1. Tests too.
 3. Done (2026-11-23): Music's tracks: a row each, lined up in time (with more than one), T adds one,
    Ctrl+Up and Down move between them, N, D and paste add to the cursor's track, an emptied track goes;

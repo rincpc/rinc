@@ -61,7 +61,7 @@ Blit* :: struct     # as now, and:
 end
 ```
 
-- Most pictures are only drawn, and drawing takes any depth, so games, tilemap and fonts save memory
+- Most pictures are only drawn, and drawing takes any depth, so games, maps and fonts save memory
   without a change; an app that reads or edits pixels itself (Paint) asks for bytes, or reads with
   `imageAt`. (Why not a second reader: two names for one thing, and every app would have to pick.)
 - `fontRead` is `imageRead` and the font's notes, so a font keeps its sheet's depth too, and `print`
@@ -137,7 +137,7 @@ read as it's drawn.
 - Step 1 done (2026-11-20): `Image.depth` (1, 2, 4; 0 or 8 a byte a pixel), its palette after its rows in
   `pixels` (no field of its own: `Font` stays within what Rio passes by value), `imageRead` at the file's
   depth (`{bytes = true}`: a byte a pixel, Rinc's colors), `imageAt`, `Blit.map`, blit and print reading
-  any depth. Tilemap, Maps and Paint read bytes (tilemap keeping sheets packed: later). `pc.Text.line` went,
+  any depth. Tilemap, Maps and Paint read bytes (maps keeping sheets packed: later). `pc.Text.line` went,
   for `Font.line` (Rinc's own font's too: `{font = {line = 12}}`), to keep `Text` at 16 words.
   tests/depths.py: each depth read, drawn (plain, scaled, mirrored, a part) and mapped as its bytes are, and
   a 1-bit font printed as its 8-bit twin. Fonts save memory once Paint writes low depths (step 2).

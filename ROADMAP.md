@@ -272,7 +272,7 @@ app is a Rio program.
     they fit.
   - 32 flags a sprite, back from 8 (the user, 2026-12-07): the PNG's rnFg records 8 bytes (x, y, flags as
     4), not 5 (a version: old files read as 8 flags); pc.imageFlags and imageSpriteFlags giving 32 bits;
-    the tilemap library's flags room 4 bytes a sprite (its room, a map's, 4 times: 1,280 sprites, 5 KB);
+    the maps library's flags room 4 bytes a sprite (its room, a map's, 4 times: 1,280 sprites, 5 KB);
     Paint's flags in pages of 8 (PAGE: 4 pages), its undo's flag steps 4 bytes. Doable, a breaking change
     to the file and the library, so before 1.0's freeze, or not at all.
   - F5 from Studio's apps (the user, 2026-12-06): save, then run the active project (Rinc's setting, as
@@ -338,14 +338,14 @@ app is a Rio program.
     sees the colour already there, even for a sprite of 1, 2 or 4 bits (a 1-bit sprite whose map darkens
     what's under it: a shadow; tables chosen per source colour, 256 bytes each), the big tables only for
     the low depths, where the room's small.
-  - Done (2026-12-05): tilemap.rio and song.rio in parts (library/tilemap/*.rio, library/song/*.rio, each
+  - Done (2026-12-05): maps.rio and music.rio in parts (library/maps/*.rio, library/music/*.rio, each
     under 30 KB), their main files the same names, including them, so an import finds them as before and
     installing writes over a card's older whole one; pc.rio as /sys/pc/<part>.rio (screen, input, data,
     sound, apps, files, rio, field), read only, cut from the firmware's own copy (no room of its own),
     listed in / as sys, in Edit read only too (tests/syspc.rio). Left: Edit going from a pc proc's use to
     its declaration there; Help linking to it. Before:
-    Libraries split into parts, as apps are, so Edit can open each (its text holds 32 KB): tilemap.rio
-    (52 KB), song.rio (37 KB), and pc.rio (42 KB: its parts included from pc.rio, which rinc -H reads
+    Libraries split into parts, as apps are, so Edit can open each (its text holds 32 KB): maps.rio
+    (52 KB), music.rio (37 KB), and pc.rio (42 KB: its parts included from pc.rio, which rinc -H reads
     as Rio does).
   - pc.rio readable on the board (the user, 2026-12-05): the firmware's own copy (pc_host.h is made from
     it) shown read only at a path of the system's, /sys/pc.rio and its parts, not /lib (a copy there
@@ -799,7 +799,7 @@ app is a Rio program.
      asked about), so a slip costs little either way. Not decided.
      Done (2026-11-23), the {column, row} way (the user's pick): see below. Was: a map's tile numbers are a sheet's sprites counted across its rows, so a sheet saved
      wider (Paint saves as wide as what's drawn) renumbers them. Maps notes each sheet's across and
-     renumbers when it opens a map (tilemap's refit), but a game's tilemap.load doesn't, so the game
+     renumbers when it opens a map (maps's refit), but a game's ma.load doesn't, so the game
      shows the wrong tiles until the map is opened in Maps and saved; and Rio code naming sprites by
      number (pc.spr) has nothing to renumber it. Recommended: a sheet's across is set when it's made
      (16 by default, as fonts are: a sprite's number then reads row * 16 + column) and kept in its
@@ -811,13 +811,13 @@ app is a Rio program.
      digits (`0301`, `----` empty) in `rinc map 4`, still text; never renumbered, on save or anywhere.
      Done (2026-11-23): `rinc map 4` (cells and things' sprites as 4 hex digits, column then row; no
      across on sheet lines); maps 3 and 2 read and made {column, row} with their across, written as 4.
-     tilemap: at() -> [2]Int ({-1, -1}: none), filled(), set(layer, p, {c, r}), clear(); Thing.sprite
+     maps: at() -> [2]Int ({-1, -1}: none), filled(), set(layer, p, {c, r}), clear(); Thing.sprite
      [2]Int; for editors cell()/setCell() packed (column + row * 256, NO_TILE 65535) and
      packed()/unpacked(); flagsAt by {column, row} in the sheet as it is now; refit, renumber, across
      and EMPTY gone; start() and sheetFor() without across. Its work 4224 bytes (a 1024-cell row, 4 KB,
      fits). Maps keeps tiles packed (the fill's mark: 65534, so {254, 255} can't be placed); its undo
      log version 2 and state 5 (older ones dropped, not misread). Cloudlamp: filled(), its visitor
-     {4, 0}, its map converted. Tested: tests/tilemap.py (map 3 across 3 read as {column, row}, map 4
+     {4, 0}, its map converted. Tested: tests/maps.py (map 3 across 3 read as {column, row}, map 4
      round trip, packed limits, flags by place, a 1024 row), studio's maps.py (125, a sheet grown or
      shrunk keeping tiles, a map of before), snippet.py; the board (Cloudlamp from its map 3; Maps on
      the user's raceworld map).
@@ -849,7 +849,7 @@ app is a Rio program.
      map's sheets and layers its own, once Rio can keep a view of a struct's own array (Rio's ROADMAP:
      a static lifetime marker), so a game gives just its room; a song's two buffers one.
      - Static views tried (2026-11-14, Rio d2f25c8), where they help and where not:
-       - Done: a song's one buffer (`song.Song{buffer = ...}`, a `static Blob` field: `load` puts the
+       - Done: a song's one buffer (`mu.Song{buffer = ...}`, a `static Blob` field: `load` puts the
          sounds' notes first, as many as the song plays, then its room; Music shows the one Blob a
          game gives). Cloudlamp's `say` keeps its literal (`s: static String`, no copy), and Music's
          too (its messages are all literals).
@@ -890,7 +890,7 @@ app is a Rio program.
      reads them in place, in the app's memory (no copy: 1.1 KB less), up to 240, and the log says when
      there are more (tests/commands.py: 150 commands, the last picked by name).
      Also: a growable view of part of a Blob works (the editor's paste: got: Blob[..] = formatted[0..<n]),
-     so tilemap's room and pixels could be one Blob after all, as Song's are: worth a look.
+     so maps's room and pixels could be one Blob after all, as Song's are: worth a look.
   - The dev folder: done (2026-11-15): an app is all of its folder but dev/, its maker's (a project's
     own saves, dev/save, moved in from save/ as it first runs; its tests, dev/test.rio, run as
     game+/dev/test); installing, copying as a project, bundles and exports leave it out. files.txt is
@@ -937,7 +937,7 @@ app is a Rio program.
      (6 below).
   - Recommended from Cloudlamp's song (2026-11-14, made in Sound and Music on the board; the user
     decides where they go; studio's ROADMAP, "From Cloudlamp's song", has studio's side):
-    - High, after 2: `song`'s room explodes when sounds' speeds don't divide a pattern's step (each
+    - High, after 2: `music`'s room explodes when sounds' speeds don't divide a pattern's step (each
       channel's notes written at their gcd: 20,951 bytes for a 4-pattern song at speeds 14 and 100);
       render each placement at its own speed.
     - Medium, with 6: an installed app's files and its project's split: Sound and Music changed
@@ -959,18 +959,18 @@ app is a Rio program.
     cheaper synth step first (smoothing and the phaser are the costly parts). To hear on the board
     before deciding: 16 at the top rate.
 - Priorities (2026-11-13), in order (the 2026-11-09 list's 1 to 3 done: Print Screen and buttons held
-  over serial, the song library, Files' save taking a typed path; and Sound's = at a sound's first note):
+  over serial, the music library, Files' save taking a typed path; and Sound's = at a sound's first note):
   1. Rio's bytecode smaller: done (2026-11-13, Rio f328c2f, lib/rio bumped): 35% off an app's code (Maps
      100 KB to 66), with the JIT as fast as before, bytecode alone 6 to 16% slower on the Fruit Jam
      (rio/plans/smaller-instructions.md has each step's numbers).
   2. Music (more important than sprite flags, the user said 2026-11-13): a pitch shift on each sound a
      pattern plays, kept in the song (as every tracker does); the sounds themselves don't change, so
      Sound isn't needed to make a tune (picking sounds in Music and changing them in Sound was
-     unusable, as the user found). The song library plays the shift with
+     unusable, as the user found). The music library plays the shift with
      pc.synthBend (the synth's own: each note made at the shifted pitch, at the same speed and length,
      not the sound played faster). The user leans to a horizontal piano roll (time across, pitch up and
      down), to see timing better than tracker rows. Up to 8 channels wanted: Rinc mixes 8 voices, and
-     the song library takes 4 (4 to 7; 0 to 3 a game's effects), so an 8-channel song shares voices with
+     the music library takes 4 (4 to 7; 0 to 3 a game's effects), so an 8-channel song shares voices with
      effects (an effect taking a channel while it plays, as PICO-8's do) or Rinc mixes more voices
      (about 250 bytes of RAM each, and core 1's time, to measure). Decided (2026-11-13):
      - A song takes the voices it wants, up to all 8 (using them all is the maker's choice); more
@@ -990,12 +990,12 @@ app is a Rio program.
      sounds edited in Music later. The data model, for review: studio/plans/music-patterns.md.
   3. Sprite flags, as PICO-8's (fget, fset), and names for them: a sprite's flags are a few classes it
      belongs to (solid, ladder, hurts), a simple ECS-like tag a game asks of a tile. Set in Paint, kept
-     with the sheet, read by tilemap and games. Built (2026-11-14, after a .sheet format of Rinc's own
+     with the sheet, read by maps and games. Built (2026-11-14, after a .sheet format of Rinc's own
      the day before): flags in the sheet's PNG, 8 a sprite in a chunk of Rinc's own (rnFg), named in its
      notes, read by host calls (pc.imageFlags, imageSpriteFlags, imageFlag: docs/spec/apps.md#sprite-flags),
      so a game needs no library (8 KB more free than the sheet library left); Paint's flags by each
      sprite's top left pixel (stranded ones counted, snapped or taken out): studio/plans/sprite-flags.md.
-     More than 8, if it matters later: a wider record. Then (2026-11-14): tilemap's readFlags and flagsAt
+     More than 8, if it matters later: a wider record. Then (2026-11-14): maps's readFlags and flagsAt
      (a cell's tile's flags), and Cloudlamp's walls from its sheet's "solid" (tests/cloudlampwalk.py).
      Later (the user, 2026-11-14): a command in studio's apps that shows Rio source to copy into a game,
      several lines (Paint's: an enum of its flags' names, with the calls that read them; Maps', Music's
@@ -1031,7 +1031,7 @@ app is a Rio program.
      call, btn and btnp, sounds and a song played by number), so a small game is PICO-8-short; the
      templates new projects start from; and Rio's own rough edges met in Cloudlamp (one-pass order,
      views returned from procs, logging inside an expression). Style (the user, 2026-11-13): short
-     names for modules, which Rio has already (`import tilemap as tm`, `import game as g`), in the
+     names for modules, which Rio has already (`import maps as ma`, `import game as g`), in the
      docs, examples and templates: a module's name repeats at every use, so short there cuts noise,
      though other names stay long and readable.
   5. Studio: state kept per file, not per app.
@@ -1040,16 +1040,16 @@ app is a Rio program.
   6. A card's stale /rinc/lib copy shown: done (2026-11-13): after a compile, each /rinc/lib file read
      that isn't Rinc's own of that name is said, in the app's log and on the screen (tests/stalelib.py).
      And each app an island (the user): paths relative to the file that names them, not absolute ones.
-     Done for songs' sounds (the song library reads them from the song's folder; Music saves them so)
-     and maps' sheets (tilemap reads them from the map's folder; Maps saves them so).
+     Done for songs' sounds (the music library reads them from the song's folder; Music saves them so)
+     and maps' sheets (maps reads them from the map's folder; Maps saves them so).
      To think about (the user, 2026-11-13: deferred): a card's newer library copy, an upgrade beyond the
      firmware's, is said the same as an old one (it differs). Ideas: a version in each library file
      (VERSION*), so only an older copy is said and a newer one just logged; and an app's own copy, in its
      folder, imported as `import .song`, for one app alone (each app an island).
-  7. A read-only tilemap for games (load, at, spriteAt, things), importable on its own: Cloudlamp pays
-     4,350 of its 4,845 instructions for all of tilemap, editing and writing included (less once 1 is
+  7. A read-only maps for games (load, at, spriteAt, things), importable on its own: Cloudlamp pays
+     4,350 of its 4,845 instructions for all of maps, editing and writing included (less once 1 is
      done; still worth it). Likely not needed now (2026-11-13): Rio drops procs nothing calls (its
-     ROADMAP, Done recently), so Cloudlamp keeps only the tilemap it uses: its code 37.4 KB to 23.1 KB
+     ROADMAP, Done recently), so Cloudlamp keeps only the maps it uses: its code 37.4 KB to 23.1 KB
      (59 procs dropped), 16.3 KB more free. The same goes for a `game` library (4): an app pays for what
      it calls. Needs rinc's lib/rio bumped once Rio's commit is in.
   8. Cloudlamp as a walkthrough in the docs ("making a game with studio").
@@ -1096,12 +1096,12 @@ app is a Rio program.
     lines a game shouldn't need.
   - A screen capture over serial (the console's `shot`, as a PNG): the board's screen can't be seen
     from the computer, so testing over serial is blind but for the files an app saves; bug reports too.
-  - A card's /rinc/lib copy wins over the built-in one, and goes stale: the card had an older tilemap.
+  - A card's /rinc/lib copy wins over the built-in one, and goes stale: the card had an older maps.
     Listing /rinc/lib (below) could say when a card's copy is older than the one built in.
 - Next (2026-11-09): /rinc/lib listed in Files and the editor, the library built in shown there (and
   pc.rio, to read); memory for apps, the next big step (code in flash, or a bigger app space: see Later).
 - Rinc's library (library/, as /rinc/lib, installed with the system apps): done (2026-11-08):
-  `tilemap`, tile maps read, written and drawn, pure Rio, the app owning its maps' memory (spec/maps.md),
+  `maps`, tile maps read, written and drawn, pure Rio, the app owning its maps' memory (spec/maps.md),
   which studio's Maps uses; and pc.blit a row at a time when it isn't scaled or mirrored across (a screen
   of 8 by 8 tiles, 25 ms on the Fruit Jam before, 9 now). Then (2026-11-09) song, songs as studio's
   Music plays them; and libraries in the firmware's bundle, for a board with no card and to save apps' memory:
@@ -1113,11 +1113,11 @@ app is a Rio program.
     pc.rio there too, to read.
   - Done (2026-11-09): undolog, undo and redo kept on the card (spec/apps.md: Rinc's library).
   - Compiled once, the bytecode kept in flash and run from there, so an app pays only for the library's
-    data (tilemap: ~17 KB of an app's 256 KB now, 13 KB of it code). Needs from Rio: a module compiled
+    data (maps: ~17 KB of an app's 256 KB now, 13 KB of it code). Needs from Rio: a module compiled
     on its own, its tables kept and copied into each compile (Rio's roadmap, compiler speed), and a
     second, read-only code segment the VM calls into (apps' code is in their memory now). Kept by its
     source's hash, so a card's newer source is compiled as now. Its constants and strings stay in RAM
-    (~3 KB for tilemap) unless the VM can read those from flash too. Check what running from flash, through
+    (~3 KB for maps) unless the VM can read those from flash too. Check what running from flash, through
     the 16 KB cache, costs a library's hot loops and core 1.
 - An app's own files by relative path: in (pc's file procs: a path not starting with / is in the app's
   folder, its project's or as installed; for reading). Next with it: run from the desktop's own files
@@ -1257,6 +1257,48 @@ app is a Rio program.
   - The 8x12 English font already drawn (40 columns, so not the system's: for games, maybe).
   - Proportional fonts: not for the system's UI (its layouts are grids); a library font for games'
     titles and dialogue, with a way to measure text, maybe.
+
+## From working through Gem Hunt (the user, 2026-12-12: notes in /projects/gem/gem.rio)
+
+Grouped into chunks; their order isn't decided yet.
+
+- **Compatibility locked first** ([plans/compatibility.md](plans/compatibility.md), 2026-12-12: each
+  item for the user to settle): enums from pc and libraries open (or frozen); the board's RAM reserve
+  and the app space promised; libraries named as their apps (`maps`, `music`) and their public parts
+  gone through; Music's rhythm and flags shared by value done now, files growing only by additions
+  after (no versions); Thumb-2 size counted on the desktop; Alt+Tab; libraries' words translatable.
+- **Sharing by Christmas: Rinc Studio from itch.io.** The desktop's package
+  put together from CI's release binaries for each platform, with Studio, by a local script. The desktop download is the whole Rinc Studio,
+  run as it comes (no install); if it stays light, it also exports for the web and the desktop's
+  platforms, and sets up an attached board (its firmware and files, perhaps fetching parts from GitHub
+  releases). The site: rincpc.com built by CI from the Studio repository too, with all of Studio's docs
+  (each app noted as Studio's), screenshots in the docs where they help, and demos (Paint and Sound, say;
+  a whole Rinc Studio under an unlisted path, to try and share).
+- **Moving between apps.** Alt+Tab as well as Sys+Tab (familiar; the host's own Alt+Tab on the desktop
+  wins when focused?); Ctrl+N the same in every app (and asking only when there's something unsaved);
+  pickers (sounds for Music, sheets for Maps) starting in the current file's folder; what "the current
+  project" is for, and using it more; centering on the cursor (a key for it, in every app; Paint's sheet
+  scrolling less eagerly, not past the sheet's content); copy and paste with the host's clipboard on the
+  desktop and the web; a way to see an app's RAM from inside Rinc (the console, or the command list).
+- **Edit.** Search and replace (find is there), and F2 rename across files (a stretch); Markdown
+  highlighting, and plain text; Ctrl+Up/Down scrolling past the cursor moving the cursor along (as VS
+  Code does); hiding the bottom bar for a line more; Sys+Tab sometimes typing a Tab into the file (a
+  grace period?).
+- **Help.** Lines cut by the bottom edge drawn clipped, not left out.
+- **Look.** The new logo (projects/raceworld/rinclogo.png, sprite 2,2: bright, a gradient circle, a dark
+  border) as the usual one, the monochrome ones kept; rinc12's square brackets down to the descender
+  pixel (projects/hithere/rinc12.png); large multicolour fonts (do they work?), and vector fonts (in C?).
+- **Gradient lists ("copper lists", another name).** A colour list for what's drawn in colour 0
+  explicitly (pc.cls(0) a background gradient; sprites' 0 stays transparent), at any angle (up to 400
+  RGB565 colours, 800 bytes), or a swatch's few colours interpolated (cost on the fly?); the floor demo's
+  sky (and "fly" as its name?).
+- **A tables app**, which also makes i18n templates (enums generated from its row headings); i18n of
+  an app's title and description.
+- **Board.** Brief hangs (the card?); a state where the keyboard stopped working right (reset needed;
+  the stash kept everything, which was great); drawing's speed estimates on the desktop and the web
+  remeasured.
+- **Thumb-2 native code's size counted on the desktop**, so a program that won't fit the board says so
+  everywhere (Rio's plans/two-pass-compiler.md, open questions).
 
 ## Later
 
@@ -1398,13 +1440,13 @@ app is a Rio program.
 
 - Fixed 2026-11-27, not yet checked on the board (the user's raceworld in Edit: Ctrl+Space after "level."
   listing wrong things): Edit's check (pc.checkRio, which completion and error marks rely on) failed for an
-  app that imports a library of any size ("/tilemap.rio too many fields"), so completion fell back to
+  app that imports a library of any size ("/maps.rio too many fields"), so completion fell back to
   wrong names. Now (Rio): a check takes the files other than the one being edited as declarations only
   (rio_Source's declsOnly, which rinc's check loader sets): their procs' bodies are skipped, so their
   errors aren't marked there (running still reports them); a check whose first sizes are short for one
   table is checked again with more room for it, as a compile is; a check's first shares suit host
   modules as pc (more types, fields and params a symbol); constants filling counts as a table filling.
-  Tests: tests/checklib.py (an app importing tilemap, in Edit's room); Rio's tests/complete.c.
+  Tests: tests/checklib.py (an app importing maps, in Edit's room); Rio's tests/complete.c.
   Then (2026-11-27), for big apps (Maps needed ~90 KB, Paint ~80 KB): an imported module's private procs
   are skipped whole in a check (nothing outside can call them; if top-level code did, the check goes
   again, keeping them); a check ends with the file being edited (rio_Source's endsCheck: a part cut at the

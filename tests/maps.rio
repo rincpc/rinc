@@ -1,17 +1,17 @@
-# tilemap (library/tilemap.rio): a map of two layers on one sheet read, and written back; maps of before
+# maps (library/maps.rio): a map of two layers on one sheet read, and written back; maps of before
 # (rinc map 2 and 3) not read (only rinc map 4: the user, 2026-12-09); one
 # with things, read and written back as it was; things looked up, found, changed, placed and taken out;
 # layers added, moved, named and taken out, their cells and things kept apart; a tiles layer reshaped
 # (its offset moved back), the things after it kept; sheets shared, tiles kept as {column, row}; what a
-# map needs, and maps too big for an app refused (the map as it was). Then drawn: tests/tilemap.py checks
+# map needs, and maps too big for an app refused (the map as it was). Then drawn: tests/maps.py checks
 # the screen (and what load logged). Its sheet's at /save/t.png, and two.map, old.map, big.map and
 # bad.map beside it (the test puts them)
-import tilemap
+import maps as ma
 none: [2]Int = {-1, -1} # (a tile of none: an empty cell)
-sheetRoom: [3]tilemap.Sheet
-layerRoom: [6]tilemap.Layer
+sheetRoom: [3]ma.Sheet
+layerRoom: [6]ma.Layer
 room: Blob[400]
-m := tilemap.Map{sheets = sheetRoom[], layers = layerRoom[], room = room[]}
+m := ma.Map{sheets = sheetRoom[], layers = layerRoom[], room = room[]}
 text: Blob[..2000]
 same :: proc(path: String, want: String) -> Bool
   text.clear()
@@ -43,7 +43,7 @@ three := "rinc map 4\nsheet 1 /save/t.png 8\nsheet 2 /save/my sheets/b.png 8x16\
 threeNow := "rinc map 4\nsheet 1 t.png 8\nsheet 2 my sheets/b.png 8x16\nlayer 1 actors things 1\noffset 0 0\nthing 0100 at 20 30 name player\nthing ---- at -5 7 span 2 3\nthing 0000 at 0 0 span 2 1 name door.1\nlayer 2 ground tiles 2\nsize 2 2\noffset -8 0\n0000----\n----0000\n"
 assert(pc.fileWrite("/save/three.map", three) == 0, "")
 assert(m.load("/save/three.map"), "a map with things, read")
-assert(m.count == 2 and m.sheetCount == 2 and m.sheetPath(1) == "/save/my sheets/b.png" and m.tile(1) == {8, 16} and m.layers[1].kind == tilemap.TILES, "its sheets (a path with a space) and layers")
+assert(m.count == 2 and m.sheetCount == 2 and m.sheetPath(1) == "/save/my sheets/b.png" and m.tile(1) == {8, 16} and m.layers[1].kind == ma.TILES, "its sheets (a path with a space) and layers")
 assert(m.things(0) == 3 and m.things(1) == 0 and m.layerNamed("ground") == 1 and m.layerNamed("x") == -1, "its things, and its layers by name")
 t := m.thing(0, 0)
 assert(t.at == {20, 30} and t.sprite == {1, 0} and t.span == {1, 1} and t.name.asString() == "player", "a thing")
@@ -51,9 +51,9 @@ t1 := m.thing(0, 1)
 assert(t1.at == {-5, 7} and t1.sprite == none and t1.span == {2, 3} and t1.name.len() == 0, "a thing with no sprite, its span, no name")
 assert(m.find("door.1") == {0, 2} and m.find("nope") == {-1, -1}, "found by name")
 assert(m.at(1, {0, 0}) == {0, 0} and m.at(1, {1, 0}) == none and m.at(1, {1, 1}) == {0, 0}, "its tiles layer's cells")
-assert(m.used() == 4 * 2 + 3 * 10 + 7 + 7 and m.needs() == tilemap.Room{bytes = 52, sheets = 2, layers = 2}, "the room it uses: its cells, things and names")
-assert(tilemap.roomIn("/save/three.map") == tilemap.Room{bytes = 52, sheets = 2, layers = 2}, "roomIn: what its file needs")
-assert(tilemap.roomIn("/save/old.map").bytes == -1, "roomIn: not a map")
+assert(m.used() == 4 * 2 + 3 * 10 + 7 + 7 and m.needs() == ma.Room{bytes = 52, sheets = 2, layers = 2}, "the room it uses: its cells, things and names")
+assert(ma.roomIn("/save/three.map") == ma.Room{bytes = 52, sheets = 2, layers = 2}, "roomIn: what its file needs")
+assert(ma.roomIn("/save/old.map").bytes == -1, "roomIn: not a map")
 assert(m.save("/save/three2.map") and same("/save/three2.map", threeNow), "written as a map of now (rinc map 4), its sheets' paths from its folder")
 assert(m.load("/save/three2.map") and m.save("/save/three3.map") and same("/save/three3.map", threeNow), "a map of now: read and written back as it was")
 
@@ -64,28 +64,28 @@ assert(m.change(0, 0, t) and m.find("hero") == {0, 0} and m.find("player") == {-
 assert(m.used() == 52 - 7 + 5, "its old name's room, given back")
 m.takeOut(0, 1)
 assert(m.things(0) == 2 and m.thing(0, 1).name.asString() == "door.1" and m.used() == 50 - 10, "taken out, those after it moved up")
-assert(m.place(0, tilemap.Thing{at = {1, 2}, sprite = {0, 0}, span = {1, 1}}) and m.things(0) == 3 and m.thing(0, 2).at == {1, 2}, "placed, after the others")
-assert(m.placeAt(0, 1, tilemap.Thing{at = {5, 6}, sprite = {1, 1}, span = {1, 1}, name = t.name}) and m.things(0) == 4 and m.thing(0, 1).at == {5, 6} and
+assert(m.place(0, ma.Thing{at = {1, 2}, sprite = {0, 0}, span = {1, 1}}) and m.things(0) == 3 and m.thing(0, 2).at == {1, 2}, "placed, after the others")
+assert(m.placeAt(0, 1, ma.Thing{at = {5, 6}, sprite = {1, 1}, span = {1, 1}, name = t.name}) and m.things(0) == 4 and m.thing(0, 1).at == {5, 6} and
   m.thing(0, 1).name.asString() == "hero" and m.thing(0, 2).name.asString() == "door.1" and m.thing(0, 3).at == {1, 2}, "placed as thing 1: those from it on, one later")
-assert(not m.placeAt(0, 5, tilemap.Thing{span = {1, 1}}) and not m.placeAt(0, -1, tilemap.Thing{span = {1, 1}}), "not past the last, nor before the first")
+assert(not m.placeAt(0, 5, ma.Thing{span = {1, 1}}) and not m.placeAt(0, -1, ma.Thing{span = {1, 1}}), "not past the last, nor before the first")
 m.takeOut(0, 1)
 assert(m.things(0) == 3 and m.thing(0, 1).name.asString() == "door.1" and m.find("hero") == {0, 0}, "taken out again: as it was")
-assert(not m.place(1, tilemap.Thing{span = {1, 1}}), "not in a tiles layer")
-assert(not m.place(0, tilemap.Thing{span = {17, 1}}), "nor one wider than 16 sprites")
+assert(not m.place(1, ma.Thing{span = {1, 1}}), "not in a tiles layer")
+assert(not m.place(0, ma.Thing{span = {17, 1}}), "nor one wider than 16 sprites")
 assert(m.thingOver(0, {3, 3}) == 2 and m.thingOver(0, {12, 3}) == 1 and m.thingOver(0, {21, 31}) == 0 and m.thingOver(0, {100, 100}) == -1, "the one over a pixel: the last drawn of those that are")
 assert(m.at(1, {0, 0}) == {0, 0} and m.at(1, {1, 1}) == {0, 0}, "the cells, as they were")
 
 # layers: added (a things layer, a tiles layer as big as the nearest), moved, named, taken out
-assert(m.addLayer(1, tilemap.THINGS) and m.count == 3 and m.layers[2].kind == tilemap.THINGS and m.things(2) == 0, "a things layer added, last")
-assert(m.place(2, tilemap.Thing{at = {9, 9}, sprite = {1, 0}, span = {1, 1}, name = t.name}) and m.find("hero") == {0, 0}, "a thing placed in it")
-assert(m.addLayer(-1, tilemap.TILES) and m.count == 4 and m.layers[0].size == {2, 2} and m.at(0, {0, 0}) == none, "a tiles layer added first: as big as the one nearest, empty")
+assert(m.addLayer(1, ma.THINGS) and m.count == 3 and m.layers[2].kind == ma.THINGS and m.things(2) == 0, "a things layer added, last")
+assert(m.place(2, ma.Thing{at = {9, 9}, sprite = {1, 0}, span = {1, 1}, name = t.name}) and m.find("hero") == {0, 0}, "a thing placed in it")
+assert(m.addLayer(-1, ma.TILES) and m.count == 4 and m.layers[0].size == {2, 2} and m.at(0, {0, 0}) == none, "a tiles layer added first: as big as the one nearest, empty")
 assert(m.at(2, {0, 0}) == {0, 0} and m.thing(1, 0).name.asString() == "hero" and m.thing(3, 0).at == {9, 9}, "the others' cells and things as they were")
 m.moveLayer(0, 3)
-assert(m.layerNamed("ground") == 1 and m.layers[3].kind == tilemap.TILES and m.at(1, {1, 1}) == {0, 0}, "moved, last: the others down one")
+assert(m.layerNamed("ground") == 1 and m.layers[3].kind == ma.TILES and m.at(1, {1, 1}) == {0, 0}, "moved, last: the others down one")
 assert(m.nameLayer(3, "sky") and m.layerNamed("sky") == 3 and not m.nameLayer(3, "bad name"), "named (not with a space)")
 assert(m.removeLayer(0) and m.count == 3 and m.find("hero") == {1, 0} and m.at(0, {1, 1}) == {0, 0}, "the actors taken out: their things and names gone")
 assert(m.used() == 4 * 2 * 2 + 10 + 5, "their room given back")
-assert(m.addLayer(0, tilemap.TILES, {3, 1}) and m.layers[1].size == {3, 1} and m.at(1, {2, 0}) == none and m.used() == 4 * 2 * 2 + 10 + 5 + 6, "a tiles layer of the size given")
+assert(m.addLayer(0, ma.TILES, {3, 1}) and m.layers[1].size == {3, 1} and m.at(1, {2, 0}) == none and m.used() == 4 * 2 * 2 + 10 + 5 + 6, "a tiles layer of the size given")
 assert(m.removeLayer(1) and m.used() == 4 * 2 * 2 + 10 + 5, "taken out again")
 assert(m.removeLayer(2) and m.removeLayer(1) and not m.removeLayer(0), "the last one left, never")
 
@@ -107,24 +107,24 @@ assert(m.setSheet(1, "/save/t.png", {8, 8}) and m.sheetCount == 1 and m.layers[1
 m.set(1, {1, 0}, {3, 2})
 assert(m.at(1, {1, 0}) == {3, 2} and m.cell(1, {1, 0}) == 3 + 2 * 256, "a tile set: {column, row}, packed in its cell")
 m.clear(1, {0, 0})
-assert(not m.filled(1, {0, 0}) and m.cell(1, {0, 0}) == tilemap.NO_TILE, "cleared")
-m.setCell(1, {0, 0}, tilemap.packed({255, 254}))
+assert(not m.filled(1, {0, 0}) and m.cell(1, {0, 0}) == ma.NO_TILE, "cleared")
+m.setCell(1, {0, 0}, ma.packed({255, 254}))
 assert(m.at(1, {0, 0}) == {255, 254}, "the farthest sprite but one: column 255, row 254")
-assert(tilemap.packed({256, 0}) == tilemap.NO_TILE and tilemap.packed({-1, -1}) == tilemap.NO_TILE and tilemap.unpacked(tilemap.NO_TILE) == none, "packed: none past 255, or for none")
+assert(ma.packed({256, 0}) == ma.NO_TILE and ma.packed({-1, -1}) == ma.NO_TILE and ma.unpacked(ma.NO_TILE) == none, "packed: none past 255, or for none")
 m.set(1, {1, 1}, {300, 0})
 assert(not m.filled(1, {1, 1}), "a tile past 255 across: none")
-assert(m.place(0, tilemap.Thing{at = {0, 0}, sprite = {7, 3}, span = {1, 1}}) and m.thing(0, 3).sprite == {7, 3}, "a thing's sprite, {column, row}")
-assert(not m.place(0, tilemap.Thing{at = {0, 0}, sprite = {256, 0}, span = {1, 1}}), "not one past 255")
+assert(m.place(0, ma.Thing{at = {0, 0}, sprite = {7, 3}, span = {1, 1}}) and m.thing(0, 3).sprite == {7, 3}, "a thing's sprite, {column, row}")
+assert(not m.place(0, ma.Thing{at = {0, 0}, sprite = {256, 0}, span = {1, 1}}), "not one past 255")
 assert(m.save("/save/kept.map") and m.load("/save/kept.map") and m.at(1, {1, 0}) == {3, 2} and m.at(1, {0, 0}) == {255, 254} and m.thing(0, 3).sprite == {7, 3}, "saved and read back as they were")
 
 # load: a file too big for the app's room, or with more sheets or layers; not a map; no file; a line
-# it doesn't know: each refused, the map as it was (tests/tilemap.py checks what the log says)
+# it doesn't know: each refused, the map as it was (tests/maps.py checks what the log says)
 assert(m.load("/save/three.map"), "")
 assert(not m.load("/save/none.map"), "load: no such file")
 assert(not m.load("/save/big.map") and m.count == 2 and m.things(0) == 3, "load: more than its room (the map as it was)")
 assert(not m.load("/save/old.map") and not m.load("/save/bad.map") and not m.load("/save/long.map") and m.count == 2, "load: not a map, a line it doesn't know, a line longer than work")
-oneRoom: [1]tilemap.Layer
-one := tilemap.Map{sheets = sheetRoom[], layers = oneRoom[], room = room[]}
+oneRoom: [1]ma.Layer
+one := ma.Map{sheets = sheetRoom[], layers = oneRoom[], room = room[]}
 assert(not one.load("/save/three.map"), "load: more layers than the app's room for them")
 
 # a new map, its sheet not picked yet (a path of none): saved and read back
@@ -134,8 +134,8 @@ assert(m.load("/save/new.map") and m.sheetPath(0) == "" and m.layers[0].size == 
 # a map bigger than the pieces it's read and written in (4 KB): rows of 1024 cells (4 KB of text each, the most),
 # across pieces' edges, read back as they were written
 bigRoom: Blob[3 * 1024 * 2 + 100]
-bigLayers: [1]tilemap.Layer
-big := tilemap.Map{sheets = sheetRoom[], layers = bigLayers[], room = bigRoom[]}
+bigLayers: [1]ma.Layer
+big := ma.Map{sheets = sheetRoom[], layers = bigLayers[], room = bigRoom[]}
 assert(big.start({1024, 3}, "/save/t.png", {8, 8}), "")
 for x in 0..<1024
   big.set(0, {x, x % 3}, {x % 256, x / 256})
@@ -149,23 +149,23 @@ for x in 0..<1024
 end
 assert(wideOk, "its cells, as they were")
 
-# drawn: tests/tilemap.py checks two.map's layer 0 at the screen's top left, layer 1 over it, 4 pixels
+# drawn: tests/maps.py checks two.map's layer 0 at the screen's top left, layer 1 over it, 4 pixels
 # right and 16 down; a missing tile (past the sheet) a box; then three.map's things at 160 across (one
 # with no sprite, not drawn), and at 240, at half size
-oldSheets: [2]tilemap.Sheet # (a map of before counts a sheet a layer, the same or not)
-oldLayers: [2]tilemap.Layer
+oldSheets: [2]ma.Sheet # (a map of before counts a sheet a layer, the same or not)
+oldLayers: [2]ma.Layer
 oldRoom: Blob[100]
 # a map given pixels: its sheets' pictures and sprite flags (Paint's, in the PNG) read into them (load does
 # it; readSheets on its own), a flag by name, a cell's tile's flags; one drawn and a sprite from its own sheet
-# (tests/tilemap.py looks at the screen)
+# (tests/maps.py looks at the screen)
 flagPixels: Blob[16 * 8]
 flagRecords := [6]Int{8, 0, 0x101, 0, 0, 4} # (sprite 1: solid, and flag 9, past a byte's; sprite 0: flag 2)
 assert(pc.imageWrite("/save/tf.png", {pixels = flagPixels[], size = {16, 8}}, {notes = "sprite 8x8\nflag 0 solid\nflag 8 deep\n", flags = flagRecords[]}) == 0, "")
-fSheets: [1]tilemap.Sheet
-fLayers: [1]tilemap.Layer
+fSheets: [1]ma.Sheet
+fLayers: [1]ma.Layer
 fRoom: Blob[40]
 fPixels: Blob[..16 * 8 + 2 + 2 * 4] # (its pixels; then its flags: an index, a byte for each of its 2 sprites, and 4 bytes each flagged)
-f := tilemap.Map{sheets = fSheets[], layers = fLayers[], room = fRoom[], pixels = fPixels}
+f := ma.Map{sheets = fSheets[], layers = fLayers[], room = fRoom[], pixels = fPixels}
 assert(f.start({3, 1}, "/save/tf.png", {8, 8}) and f.readSheets() and f.sheets[0].size == {16, 8} and f.sheets[0].flagCount == 10, "its sheet read: its picture and its sprites' flags (an index of 2, then 4 bytes each)")
 assert(f.flag(0, "solid") == 1 and f.flag(0, "deep") == 0x100 and f.flag(0, "lava") == 0, "a flag's bit, by name (the 9th too)")
 f.set(0, {0, 0}, {1, 0})
@@ -178,13 +178,13 @@ f.set(0, {2, 0}, {0, 1})
 assert(f.flagsAt(0, {2, 0}) == 0, "none: a tile past its rows (the flags' end)")
 assert(f.save("/save/tf.map") and f.load("/save/tf.map") and f.flagsAt(0, {0, 0}) == 0x101, "load reads them too")
 small: Blob[..20]
-g := tilemap.Map{sheets = fSheets[], layers = fLayers[], room = fRoom[], pixels = small}
+g := ma.Map{sheets = fSheets[], layers = fLayers[], room = fRoom[], pixels = small}
 assert(not g.load("/save/tf.map") and g.flagsAt(0, {0, 0}) == 0, "no room for its sheet: false (the log says)")
 assert(f.start({1, 1}, "/save/none.png", {8, 8}) and not f.readSheets() and f.flagsAt(0, {0, 0}) == 0, "no sheet: false, no flags")
-old := tilemap.Map{sheets = oldSheets[], layers = oldLayers[], room = oldRoom[]}
+old := ma.Map{sheets = oldSheets[], layers = oldLayers[], room = oldRoom[]}
 assert(old.load("/save/two.map") and m.load("/save/three.map"), "")
 ownRoom: Blob[400] # (no sheets or layers given: the library's own, 4 and 8)
-own := tilemap.Map{room = ownRoom[]}
+own := ma.Map{room = ownRoom[]}
 assert(own.load("/save/two.map") and own.sheets.len() == 4 and own.layers.len() == 8 and own.count == old.count and own.at(0, {0, 0}) == old.at(0, {0, 0}), "a map given no arrays: the library's own")
 old.set(0, {0, 1}, {0, 1}) # (past the sheet's one row: a box)
 pixels: Blob[..1024] # (room for the file's rows as they come, too)
@@ -198,4 +198,4 @@ draw* :: proc()
   m.draw(0, {0, 0}, {sheet = sheet, at = {160, 0}})
   m.draw(0, {0, 0}, {sheet = sheet, at = {240, 0}, shrink = 2})
 end
-log("tilemap came through")
+log("maps came through")

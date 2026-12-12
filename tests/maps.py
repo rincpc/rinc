@@ -1,14 +1,14 @@
-"""python tilemap.py path/to/rinc path/to/library data-folder: library/tilemap.rio, as an app imports it from
-/rinc/lib: tests/tilemap.rio's asserts, then its screen: a map's two layers drawn from their sheet."""
+"""python maps.py path/to/rinc path/to/library data-folder: library/maps.rio, as an app imports it from
+/rinc/lib: tests/maps.rio's asserts, then its screen: a map's two layers drawn from their sheet."""
 import os, shutil, struct, subprocess, sys, zlib
 
 rinc, library, data = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), sys.argv[3]
 here = os.path.dirname(os.path.abspath(__file__))
 shutil.rmtree(data, ignore_errors=True)
 os.makedirs(os.path.join(data, 'lib'))
-shutil.copy(os.path.join(library, 'tilemap.rio'), os.path.join(data, 'lib'))
+shutil.copy(os.path.join(library, 'maps.rio'), os.path.join(data, 'lib'))
 os.makedirs(os.path.join(data, 'apps', 'tilemaptest'))
-shutil.copy(os.path.join(here, 'tilemap.rio'), os.path.join(data, 'apps', 'tilemaptest', 'tilemaptest.rio'))
+shutil.copy(os.path.join(here, 'maps.rio'), os.path.join(data, 'apps', 'tilemaptest', 'tilemaptest.rio'))
 red, green = (0xFF, 0x00, 0x4D), (0x00, 0xE4, 0x36) # (PICO-8's 8 and 11: sprite 0 red, 1 green)
 def png(w, h, color_of):
   def chunk(t, d): return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
@@ -27,7 +27,7 @@ open(os.path.join(data, 'save', 'old.map'), 'w', newline='').write('rinc map 1\n
 shot = os.path.join(data, 'shot.ppm')
 r = subprocess.run([rinc, '-data', data, '-app', 'tilemaptest', '-frames', '3', '-o', shot], capture_output=True, text=True, timeout=60)
 said = (r.stdout + r.stderr).strip()
-if 'tilemap came through' not in said or 'assert' in said or 'error' in said:
+if 'maps came through' not in said or 'assert' in said or 'error' in said:
   sys.exit('FAIL: %s' % said)
 for want in ('/save/none.map: no such file', '/save/big.map: needs Blob[600], 1 sheets, 1 layers (has 400, 3, 6)',
              "/save/old.map: not a map (its first line isn't rinc map 4) (line 1)", "/save/bad.map: a row with a cell that isn't one (line 5)", "/save/long.map: couldn't read it all (line 5)",
@@ -44,4 +44,4 @@ checks = [((2, 2), red, 'layer 0, cell 0,0: sprite 0'), ((10, 2), green, 'cell 1
           ((158, 20), None, 'the thing with no sprite: not drawn'), ((241, 1), red, 'at half size: door.1, sprite 0'), ((245, 1), green, 'and sprite 1, 4 on'), ((250, 15), green, 'player, at 10, 15')]
 bad = [(name, pixel(*at)) for at, want, name in checks if (want is None and (near(pixel(*at), red) or near(pixel(*at), green))) or (want is not None and not near(pixel(*at), want))]
 if bad: sys.exit('FAIL: drawn: %s' % bad)
-print('tilemap came through')
+print('maps came through')

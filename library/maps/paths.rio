@@ -1,4 +1,4 @@
-# tilemap: paths: each map an island (part of tilemap.rio, included there, in order: the names it uses are declared before it)
+# maps: paths: each map an island (part of maps.rio, included there, in order: the names it uses are declared before it)
 
 # ---------------------------------------------------------------- paths: each map an island
 # A map's file names its sheets by paths from its own folder (written so; read so, and from there made
