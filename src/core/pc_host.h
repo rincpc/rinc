@@ -302,7 +302,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x4915aa9cu /* (rio_hashText of the source) */
+#define pc_HASH 0x4140f857u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -551,12 +551,14 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "end\n" \
   "# the next key typed, or -1: what's typed, a character (its code point, as Unicode has it: 'a', 'A', '\\u{E9}')\n" \
   "# at a time, after the keyboard's layout and Shift; 13 Enter, 8 Backspace, 9 Tab, 27 Esc; the keys that\n" \
-  "# type nothing, named below, from 0x110000 (past Unicode's); Ctrl with a letter as the letter ('s' | CTRL), and Alt's ('s' | ALT); a\n" \
+  "# type nothing, named below, from 0x110000 (past Unicode's); any character with Ctrl or Alt as the\n" \
+  "# character typed without them, with their bits ('s' | CTRL, '=' | CTRL, '1' | ALT; a letter small, with\n" \
+  "# SHIFT too: 'z' | CTRL | SHIFT; another as Shift makes it, without SHIFT: Ctrl+Shift+= is '+' | CTRL); a\n" \
   "# key that isn't a character with the modifiers held added on (bits 22 to 24: SHIFT, CTRL, ALT; Enter and\n" \
   "# Backspace without Shift); and COMMAND + n, a command of the app's own picked from its list (Command, below)\n" \
   "key* :: host proc() -> Int\n" \
   "# keys, as key() gives them (and keyHeld takes them), by name: k == pc.ENTER, k == pc.UP | pc.SHIFT, and\n" \
-  "# Ctrl with a letter: k == 's' | pc.CTRL\n" \
+  "# Ctrl or Alt with a character: k == 's' | pc.CTRL, k == '-' | pc.CTRL\n" \
   "BACKSPACE* :: 8\n" \
   "TAB* :: 9\n" \
   "ENTER* :: 13\n" \
@@ -571,20 +573,20 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "PAGE_UP* :: 0x110007\n" \
   "PAGE_DOWN* :: 0x110008\n" \
   "F1* :: 0x11000C  # (F1 to F12: F1 + 0 to 11; where the Rinc gets them: a browser keeps some, F11 is the desktop's whole display)\n" \
-  "SHIFT* :: 0x400000  # the modifiers, added on to a key that isn't a character (modsHeld's too)\n" \
+  "SHIFT* :: 0x400000  # the modifiers, added on to a key that isn't a character, and Ctrl's and Alt's to any (modsHeld's too)\n" \
   "CTRL* :: 0x800000\n" \
   "ALT* :: 0x1000000\n" \
   "MODS* :: 0x1C00000  # (all three: c & ~MODS is the key without them)\n" \
   "COMMAND* :: 0x2000000 # (COMMAND + n: the app's own command n, picked from its list)\n" \
   "# a key without its modifiers, for an app's switch of its keys: a letter small, either case (Caps Lock\n" \
-  "# the same as not: an app's plain letters work either way, switched on keyBase); but Ctrl with a letter\n" \
-  "# kept as itself (Ctrl+S is 's' | CTRL, not s, which is typed). For Shift and a letter as a key of its\n" \
-  "# own, shifted\n" \
+  "# the same as not: an app's plain letters work either way, switched on keyBase); but a character with\n" \
+  "# Ctrl or Alt kept so (Ctrl+S is 's' | CTRL, not s, which is typed; Ctrl+0 is '0' | CTRL, not 0). For\n" \
+  "# Shift and a letter as a key of its own, shifted\n" \
   "keyBase* :: proc(c: Int) -> Int\n" \
   "  k := c & ~MODS\n" \
   "  if k >= 'A' and k <= 'Z' do k += 32\n" \
-  "  if k >= 'a' and k <= 'z' and c & CTRL != 0\n" \
-  "    return k | CTRL\n" \
+  "  if k >= ' ' and k < LEFT and k != 127\n" \
+  "    return k | (c & (CTRL | ALT))\n" \
   "  end\n" \
   "  return k\n" \
   "end\n" \

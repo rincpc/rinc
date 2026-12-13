@@ -1224,10 +1224,8 @@ static int rinc_locks;
 static int rinc_locked(int c) {
   int lowered = c >= 'A' && c <= 'Z' ? c + 32 : c;
   if (!rinc_locks || c == 27) return c;
-  if (lowered >= 'a' && lowered <= 'z' && c < 128) {
-    if (rinc_locks & (rinc_Mod_ctrl | rinc_Mod_alt)) return lowered | rinc_locks; /* (Ctrl or Alt locked: the letter with it, as Ctrl or Alt held gives it) */
-    return rinc_locks & rinc_Mod_shift ? lowered - 32 : c;
-  }
+  if ((rinc_locks & (rinc_Mod_ctrl | rinc_Mod_alt)) && rinc_modded(c, rinc_locks)) return rinc_modded(c, rinc_locks); /* (Ctrl or Alt locked: a character with it, as Ctrl or Alt held gives it) */
+  if (lowered >= 'a' && lowered <= 'z' && c < 128) return rinc_locks & rinc_Mod_shift ? lowered - 32 : c;
   if (c >= 32 && c < rinc_Key_base) return c; /* (other characters: as typed) */
   if ((c & rinc_KEY_MASK) == 13 || (c & rinc_KEY_MASK) == 8) return c | (rinc_locks & ~rinc_Mod_shift);
   return c | rinc_locks;
@@ -1245,6 +1243,14 @@ static int rinc_dequeue(rinc_Text *t) {
   return c;
 }
 int rinc_textMods(int shift, int ctrl, int alt) { return (shift ? rinc_Mod_shift : 0) | (ctrl ? rinc_Mod_ctrl : 0) | (alt ? rinc_Mod_alt : 0); }
+/* a character typed with Ctrl or Alt (not AltGr's, whose characters are typed), as key() gives it: the
+   character as typed without them, with their bits; a letter small, with Shift's bit too (Ctrl+Shift+Z:
+   'z' | Ctrl | Shift), any other as Shift made it, without Shift's (Ctrl+Shift+=: '+' | Ctrl). 0: not a character */
+int rinc_modded(int ch, int mods) {
+  if (ch >= 'A' && ch <= 'Z') ch += 32;
+  if (ch < 32 || ch == 127 || (ch >= 0x80 && ch < 0xA0) || ch >= rinc_Key_base || (ch >= 0xD800 && ch <= 0xDFFF)) return 0;
+  return ch | (ch >= 'a' && ch <= 'z' ? mods : mods & ~rinc_Mod_shift);
+}
 /* a terminal's bytes: ESC [ (or ESC O) and a letter, or numbers and ~, is an editing key. Numbers are
    separated by ; and a key's modifiers are its second (1 + 1 Shift, 2 Alt, 4 Ctrl), as xterm sends
    them: ESC [ 1 ; 5 C is Ctrl+right, ESC [ 3 ; 2 ~ Shift+Delete, and ESC [ 27 ; m ; k ~ key k (Tab,
@@ -1284,10 +1290,13 @@ void rinc_textPush(int c) {
       if (c == 'u') { if (n >= 'a' && n <= 'z') rinc_queue(t, n); return; }
     }
     if (c == 'u') { k = n; n = 27; c = '~'; } /* (kitty's ESC [ code ; m u: as xterm's ESC [ 27 ; m ; code ~, below) */
-    if (c == '~' && n == 27) { /* (xterm's modifyOtherKeys) */
-      if (k >= 'A' && k <= 'Z') k += 32;
-      c = k == 9 || k == 13 || k == 27 || k == 32 || k == '/' ? k : k == 8 || k == 127 ? 8 : k >= 'a' && k <= 'z' && (mods & (rinc_Mod_ctrl | rinc_Mod_alt)) ? k : 0;
-      if ((c == 32 || c == '/') && !(mods & rinc_Mod_ctrl)) c = 0; /* (Ctrl+Space and Ctrl+/: 32 or 47 with Ctrl's bit, nothing else) */
+    if (c == '~' && n == 27) { /* (xterm's modifyOtherKeys: a key with its modifiers) */
+      c = k == 9 || k == 13 || k == 27 ? k : k == 8 || k == 127 ? 8 : 0;
+      if (!c && k >= 32 && (k < 0xE000 || k > 0xF8FF)) { /* (a character: with Ctrl or Alt, as rinc_modded has it; else typed. Not kitty's keys of its own, in the private use area) */
+        if (mods & (rinc_Mod_ctrl | rinc_Mod_alt)) c = rinc_modded(k, mods);
+        else c = (mods & rinc_Mod_shift) && k >= 'a' && k <= 'z' ? k - 32 : k;
+        mods = 0;
+      }
     } else
       c = c == 'A' ? rinc_Key_up : c == 'B' ? rinc_Key_down : c == 'C' ? rinc_Key_right : c == 'D' ? rinc_Key_left :
           c == 'H' ? rinc_Key_home : c == 'F' ? rinc_Key_end : c == 'Z' ? 9 | rinc_Mod_shift : c != '~' ? 0 :

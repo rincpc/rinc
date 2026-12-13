@@ -39,6 +39,14 @@ int main(void) {
     "\033[24~"      /* F12 */
     "\033[27;5;104~" /* Ctrl+H, with its modifier: 'h' with Ctrl (a byte alone, 8, is Backspace) */
     "\033[27;3;115~" /* Alt+S: 's' with Alt (the UI library's Alt letters) */
+    "\033[27;5;61~"  /* Ctrl+=: '=' with Ctrl (any character with Ctrl or Alt: the character, with their bits) */
+    "\033[27;6;43~"  /* Ctrl+Shift+=: '+' with Ctrl, not Shift (the character shows it) */
+    "\033[27;5;48~"  /* Ctrl+0 */
+    "\033[27;5;45~"  /* Ctrl+minus */
+    "\033[49;3u"     /* Alt+1, as kitty sends it */
+    "\033[233;5u"    /* Ctrl with e acute: 233 with Ctrl */
+    "\033[27;2;43~"  /* + with Shift alone: typed, a plain + */
+    "\033[57399;5u"  /* a key of kitty's own (its private-use codes): nothing */
     "\b"            /* Backspace: 8 */
     "\xc3\xa9"      /* e acute, in UTF-8: its code point, 233 */
     "\xe4\xb8\xad"  /* a CJK character, in UTF-8: 20013 */
@@ -49,10 +57,11 @@ int main(void) {
 #define C ((int)rinc_Mod_ctrl)
   static const int wants[] = {(int)rinc_Key_right, (int)rinc_Key_right | C, (int)rinc_Key_left | S, (int)rinc_Key_delete | S | C, 9 | S, 8 | C,
                               'z' | C | S, ' ' | C, '/' | C, 'k' | C | S, 's' | C, '/' | C, 'z' | C, (int)rinc_Key_f1 + 1, ((int)rinc_Key_f1 + 1) | S,
-                              (int)rinc_Key_f1 + 4, (int)rinc_Key_f1 + 11, 'h' | C, 's' | (int)rinc_Mod_alt, 8, 233, 20013, 'a', 13, ' ' | C};
+                              (int)rinc_Key_f1 + 4, (int)rinc_Key_f1 + 11, 'h' | C, 's' | (int)rinc_Mod_alt, '=' | C, '+' | C, '0' | C, '-' | C, '1' | (int)rinc_Mod_alt,
+                              233 | C, '+', 8, 233, 20013, 'a', 13, ' ' | C};
 #undef S
 #undef C
-  static char want[512];
+  static char want[1024];
   const char *p;
   { size_t w; int n = 0; for (w = 0; w < sizeof wants / sizeof wants[0]; w++) n += snprintf(want + n, sizeof want - (size_t)n, "%d\n", wants[w]); }
   if (rinc_start(&vm, space, sizeof space, put) || rinc_compile(&vm, space, sizeof space, app, sizeof app - 1)) {
@@ -123,14 +132,15 @@ int main(void) {
     rinc_systemKey(0, 2, 0, 0); rinc_systemKey(0, 0, 0, 0); /* (Ctrl unlocked) */
     rinc_systemKey(0, 4, 0, 0); rinc_systemKey(0, 0, 0, 0); rinc_systemKey(0, 4, 0, 0); rinc_systemKey(0, 0, 0, 0); /* (Alt locked: d, 'd' with Alt) */
     rinc_textPush('d');
+    rinc_textPush('1'); /* (and 1: '1' with Alt, as any character with Alt held) */
     rinc_systemKey(0, 4, 0, 0); rinc_systemKey(0, 0, 0, 0); /* (Alt unlocked) */
     rinc_systemKey(0, 1, 1, 0); rinc_systemKey(0, 0, 0, 0); rinc_systemKey(0, 1, 0, 0); rinc_systemKey(0, 0, 0, 0); /* (a capital typed: no lock) */
     rinc_textPush('c');
     for (f = 0; f < 60; f++) rinc_systemKey(0, 0, 0, 0);
     if (rio_run(&vm)) { printf("FAIL: %s\n", rio_error(&vm)); return 1; }
     for (p = out; *p; p++) if (*p == '\r') memmove((char *)p, p + 1, strlen(p));
-    { char lockedWant[96]; /* (Shift locked, a: A; Shift and Ctrl locked, b: 'b' with both, and left with both; Alt locked, d: 'd' with Alt; then c, as typed) */
-      snprintf(lockedWant, sizeof lockedWant, "65\n%d\n%d\n%d\n99\n", 'b' | rinc_Mod_ctrl | rinc_Mod_shift, (int)rinc_Key_left | rinc_Mod_ctrl | rinc_Mod_shift, 'd' | rinc_Mod_alt);
+    { char lockedWant[128]; /* (Shift locked, a: A; Shift and Ctrl locked, b: 'b' with both, and left with both; Alt locked, d: 'd' with Alt, 1: '1' with Alt; then c, as typed) */
+      snprintf(lockedWant, sizeof lockedWant, "65\n%d\n%d\n%d\n%d\n99\n", 'b' | rinc_Mod_ctrl | rinc_Mod_shift, (int)rinc_Key_left | rinc_Mod_ctrl | rinc_Mod_shift, 'd' | rinc_Mod_alt, '1' | rinc_Mod_alt);
       if (strcmp(out, lockedWant)) { printf("FAIL: locked keys gave\n%swanted\n%s", out, lockedWant); return 1; } }
     if (rinc_overlayOn) { printf("FAIL: the overlay stays with no locks\n"); return 1; }
   }

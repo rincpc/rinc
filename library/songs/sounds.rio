@@ -102,10 +102,14 @@ Song.needs* :: proc() -> Int
   end
   return most * SOUND_BYTES
 end
-# sound s on voice v (once, or round its loop until stopped): a game's sound effects. v -1: the first voice
-# that's free (not playing, and not the song's: pc.freeVoice), none if none is
+# sound s on voice v (once, or round its loop until stopped, or let go: pc.soundLoop(v, 0, 0), on past its
+# loop's end, its tail played): a game's sound effects. v -1: the first voice that's free (not playing, and
+# not the song's: pc.freeVoice), none if none is
 Song.sound* :: proc(v: Int, s: Int)
   n := self.notesOf(s)
+  for k in n..<NOTES # (its tail, past its loop's end, to its last note heard)
+    if n > 0 and self.notes[s * SOUND_BYTES + k * 4 + 2] > 0 do n = k + 1
+  end
   if v < 0
     v = pc.freeVoice()
   end

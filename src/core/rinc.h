@@ -155,6 +155,7 @@ void rinc_textPush(int c);
 void rinc_textEsc(void);    /* the Esc key itself, for key() (the platform knows it from a terminal escape) */
 void rinc_textKey(int key); /* a key code itself (rinc_Key_*, with rinc_Mod_*), from a platform that knows the key */
 int rinc_textMods(int shift, int ctrl, int alt); /* the rinc_Mod_* bits for these */
+int rinc_modded(int ch, int mods); /* a character typed with Ctrl or Alt, as key() gives it (0: not a character) */
 int rinc_textRoom(void);    /* how many more can wait: a platform reads its serial port no faster */
 enum { rinc_Button_left = 1, rinc_Button_right = 2, rinc_Button_up = 4, rinc_Button_down = 8, rinc_Button_a = 16, rinc_Button_b = 32, rinc_Button_x = 64, rinc_Button_y = 128,
        rinc_Button_lb = 256, rinc_Button_rb = 512, rinc_Button_ls = 1024, rinc_Button_rs = 2048, rinc_Button_start = 4096, rinc_Button_back = 8192 };

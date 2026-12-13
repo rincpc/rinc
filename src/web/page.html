@@ -291,8 +291,10 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
     return first;
   };
   // key(): text typed, a character (its code point) at a time, and the keys that type none (editing keys,
-  // Tab, Enter, Backspace, Ctrl+letter) with the modifiers held, as bits (Enter and Backspace without Shift,
-  // Esc without any), as pc.rio has them; and the keys held, for the system key and the locks
+  // Tab, Enter, Backspace) with the modifiers held, as bits (Enter and Backspace without Shift, Esc without
+  // any), and any character with Ctrl or Alt: the character typed without them, with their bits (a letter
+  // small, with Shift's too; another as Shift makes it, without Shift's), as pc.rio has them; and the keys
+  // held, for the system key and the locks
   const K = 0x110000, SHIFT = 1 << 22, CTRL = 1 << 23, ALT = 1 << 24; // (pc.LEFT on, and pc.SHIFT, pc.CTRL, pc.ALT)
   const editing = { ArrowLeft: K, ArrowRight: K + 1, ArrowUp: K + 2, ArrowDown: K + 3, Home: K + 4, End: K + 5, Delete: K + 6, PageUp: K + 7, PageDown: K + 8, Tab: 9, Enter: 13, Backspace: 8 };
   for (let f = 1; f <= 12; f++) editing["F" + f] = K + 11 + f; // (F1 to F12: pc.F1 + 0 to 11)
@@ -313,11 +315,13 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
       if ((e.key !== "Delete" || mods) && !/^F(11|12)$/.test(e.key)) e.preventDefault(); // (F11, F12: the browser's too, its whole screen, its tools; F5 Rinc's, Edit's run, not a reload, which would lose the work)
       return;
     }
-    if (e.ctrlKey && !altGr && !e.metaKey && (e.key === " " || e.key === "/")) { ex.key(e.key.charCodeAt(0) | mods); e.preventDefault(); return; } // (Ctrl+Space, Ctrl+/: the editor's completion and comments)
-    if (e.ctrlKey && !altGr && !e.metaKey && /^[a-z]$/i.test(e.key)) { ex.key(e.key.toLowerCase().charCodeAt(0) | mods); e.preventDefault(); return; } // (Ctrl with a letter: the letter, with Ctrl's bit)
-    if (e.altKey && !altGr && !e.ctrlKey && !e.metaKey && /^Key[A-Z]$/.test(e.code)) { ex.key(e.code.charCodeAt(3) + 32 | mods); e.preventDefault(); return; } // (Alt with a letter: the letter, with Alt's bit; by the key, as a Mac's Option types another character)
     const c = [...e.key].length === 1 ? e.key.codePointAt(0) : 0; // (a character: one code point, past ASCII too)
-    if (c >= 32 && c !== 127 && (!e.ctrlKey || altGr) && !e.metaKey) ex.typed(c);
+    if ((e.ctrlKey || e.altKey) && !altGr && !e.metaKey) { // (Ctrl or Alt with a character: Ctrl+=, '=' with Ctrl's bit (and not the browser's zoom); a letter or a digit by its key, as a Mac's Option types another character)
+      const ch = /^Key[A-Z]$/.test(e.code) ? e.code.charCodeAt(3) + 32 : /^Digit[0-9]$/.test(e.code) && e.altKey && (c < 32 || c > 126) ? e.code.charCodeAt(5) : c;
+      if (ch >= 32 && ch !== 127) { ex.key(ch | (ch >= 97 && ch <= 122 ? mods : mods & ~SHIFT)); e.preventDefault(); }
+      return;
+    }
+    if (c >= 32 && c !== 127 && !e.metaKey) ex.typed(c);
   });
   addEventListener("keyup", e => { if (e.key === "PrintScreen") ex.shot(); held.delete(e.code); if (heldAs[e.code]) { ex.held(heldAs[e.code], 0); delete heldAs[e.code]; } if (keys[e.code]) buttons &= ~keys[e.code]; if (e.key === "Alt") e.preventDefault(); });
   addEventListener("blur", () => { buttons = 0; held.clear(); for (const c in heldAs) delete heldAs[c]; ex.held(-1, 0); ex.mouseButtons(0); });

@@ -69,11 +69,11 @@ update* :: proc() # (a stopped song's voices fade out a while: each step well af
     tune.voices = 0
     fine = tune.play(0, false) # (track 1: 48 frames; track 2: 4 times round, 96)
   end
-  if frame == 140
+  if frame == 146 # (after track 1's last note's let go, its loop rung out: 12 frames at most)
     tune.tick()
     log("track 1 ended", tune.playing, tune.playUse, (tune.playPart * 1000.0).toInt(), playing(4, 8)) # (track 2 on; from its next time round on, on the first voice)
   end
-  if frame == 185
+  if frame == 195 # (the song ended at 176, its last notes let go: rung out by 191)
     tune.tick()
     log("ended", tune.playing, playing(0, 12))
   end

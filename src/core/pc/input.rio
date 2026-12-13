@@ -33,12 +33,14 @@ dpadp* :: proc() -> [2]Int
 end
 # the next key typed, or -1: what's typed, a character (its code point, as Unicode has it: 'a', 'A', '\u{E9}')
 # at a time, after the keyboard's layout and Shift; 13 Enter, 8 Backspace, 9 Tab, 27 Esc; the keys that
-# type nothing, named below, from 0x110000 (past Unicode's); Ctrl with a letter as the letter ('s' | CTRL), and Alt's ('s' | ALT); a
+# type nothing, named below, from 0x110000 (past Unicode's); any character with Ctrl or Alt as the
+# character typed without them, with their bits ('s' | CTRL, '=' | CTRL, '1' | ALT; a letter small, with
+# SHIFT too: 'z' | CTRL | SHIFT; another as Shift makes it, without SHIFT: Ctrl+Shift+= is '+' | CTRL); a
 # key that isn't a character with the modifiers held added on (bits 22 to 24: SHIFT, CTRL, ALT; Enter and
 # Backspace without Shift); and COMMAND + n, a command of the app's own picked from its list (Command, below)
 key* :: host proc() -> Int
 # keys, as key() gives them (and keyHeld takes them), by name: k == pc.ENTER, k == pc.UP | pc.SHIFT, and
-# Ctrl with a letter: k == 's' | pc.CTRL
+# Ctrl or Alt with a character: k == 's' | pc.CTRL, k == '-' | pc.CTRL
 BACKSPACE* :: 8
 TAB* :: 9
 ENTER* :: 13
@@ -53,20 +55,20 @@ DELETE* :: 0x110006
 PAGE_UP* :: 0x110007
 PAGE_DOWN* :: 0x110008
 F1* :: 0x11000C  # (F1 to F12: F1 + 0 to 11; where the Rinc gets them: a browser keeps some, F11 is the desktop's whole display)
-SHIFT* :: 0x400000  # the modifiers, added on to a key that isn't a character (modsHeld's too)
+SHIFT* :: 0x400000  # the modifiers, added on to a key that isn't a character, and Ctrl's and Alt's to any (modsHeld's too)
 CTRL* :: 0x800000
 ALT* :: 0x1000000
 MODS* :: 0x1C00000  # (all three: c & ~MODS is the key without them)
 COMMAND* :: 0x2000000 # (COMMAND + n: the app's own command n, picked from its list)
 # a key without its modifiers, for an app's switch of its keys: a letter small, either case (Caps Lock
-# the same as not: an app's plain letters work either way, switched on keyBase); but Ctrl with a letter
-# kept as itself (Ctrl+S is 's' | CTRL, not s, which is typed). For Shift and a letter as a key of its
-# own, shifted
+# the same as not: an app's plain letters work either way, switched on keyBase); but a character with
+# Ctrl or Alt kept so (Ctrl+S is 's' | CTRL, not s, which is typed; Ctrl+0 is '0' | CTRL, not 0). For
+# Shift and a letter as a key of its own, shifted
 keyBase* :: proc(c: Int) -> Int
   k := c & ~MODS
   if k >= 'A' and k <= 'Z' do k += 32
-  if k >= 'a' and k <= 'z' and c & CTRL != 0
-    return k | CTRL
+  if k >= ' ' and k < LEFT and k != 127
+    return k | (c & (CTRL | ALT))
   end
   return k
 end

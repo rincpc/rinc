@@ -740,9 +740,24 @@ static uint16_t rinc_readPad(void) {
   return rinc_readOne(rinc_pads[0], rinc_axes);
 }
 
-static int rinc_ctrlText; /* (Ctrl+Space or Ctrl+/, or Alt with a letter, just pressed: the space, / or letter SDL may type with it isn't typed) */
-/* editing keys, Tab, Enter, Backspace, Ctrl+letter and Ctrl+Space, with the modifiers held, for key() (typing
-   arrives as text). (Enter and Backspace don't take Shift: it's too easily held while typing) */
+static int rinc_ctrlText; /* (a character with Ctrl or Alt just pressed: the character SDL may type with it isn't typed) */
+/* SDL's text, one character, as its code point (-1: not one) */
+static int rinc_textChar(const char *t) {
+  const unsigned char *u = (const unsigned char *)t; int c, n, i;
+  if (!u[0]) return -1;
+  if (u[0] < 0x80) return u[1] ? -1 : u[0];
+  n = u[0] >= 0xF0 ? 3 : u[0] >= 0xE0 ? 2 : 1; c = u[0] & (0x3F >> n);
+  for (i = 1; i <= n; i++) { if ((u[i] & 0xC0) != 0x80) return -1; c = c << 6 | (u[i] & 0x3F); }
+  return u[n + 1] ? -1 : c;
+}
+/* the keypad's characters, by key (SDL gives them keycodes of their own) */
+static int rinc_padChar(SDL_Scancode s) {
+  return s == SDL_SCANCODE_KP_MINUS ? '-' : s == SDL_SCANCODE_KP_PLUS ? '+' : s == SDL_SCANCODE_KP_MULTIPLY ? '*' : s == SDL_SCANCODE_KP_DIVIDE ? '/' :
+         s == SDL_SCANCODE_KP_PERIOD ? '.' : s == SDL_SCANCODE_KP_0 ? '0' : s >= SDL_SCANCODE_KP_1 && s <= SDL_SCANCODE_KP_9 ? '1' + (int)(s - SDL_SCANCODE_KP_1) : 0;
+}
+/* editing keys, Tab, Enter and Backspace, and any character with Ctrl or Alt (rinc_modded: the character as
+   typed without them, with their bits), with the modifiers held, for key() (typing arrives as text). (Enter
+   and Backspace don't take Shift: it's too easily held while typing) */
 static void rinc_sdlKey(const SDL_KeyboardEvent *k) {
   SDL_Keycode c = k->key;
   int shift = (k->mod & SDL_KMOD_SHIFT) != 0, ctrl = (k->mod & SDL_KMOD_CTRL) != 0, alt = (k->mod & SDL_KMOD_ALT) != 0;
@@ -752,9 +767,13 @@ static void rinc_sdlKey(const SDL_KeyboardEvent *k) {
              c == SDLK_PAGEUP ? rinc_Key_pageUp : c == SDLK_PAGEDOWN ? rinc_Key_pageDown : c == SDLK_TAB ? 9 :
              c >= SDLK_F1 && c <= SDLK_F12 ? rinc_Key_f1 + (int)(c - SDLK_F1) : 0;
   if (c == SDLK_RETURN || c == SDLK_KP_ENTER || c == SDLK_BACKSPACE) { code = c == SDLK_BACKSPACE ? 8 : 13; shift = 0; }
-  if (!code && (ctrl || alt) && !altGr && c >= SDLK_A && c <= SDLK_Z) code = 'a' + (int)(c - SDLK_A); /* (Ctrl or Alt with a letter: the letter, with its bit) */
-  if (!code && ctrl && (c == SDLK_SPACE || c == SDLK_SLASH)) code = c == SDLK_SPACE ? 32 : '/'; /* (Ctrl+Space, Ctrl+/: 32 or 47 with Ctrl's bit; their text isn't typed) */
-  rinc_ctrlText = code == 32 || code == '/' ? code : code >= 'a' && code <= 'z' && alt && !ctrl ? code : 0; /* (and Alt's letter, where SDL types it too) */
+  rinc_ctrlText = 0;
+  if (!code && (ctrl || alt) && !altGr) { /* (a character, with Ctrl or Alt: as Shift types it, with their bits; its text, where SDL types it too, not typed) */
+    SDL_Keycode t = SDL_GetKeyFromScancode(k->scancode, k->mod & (SDL_KMOD_SHIFT | SDL_KMOD_CAPS), true);
+    int ch = t & SDLK_SCANCODE_MASK ? rinc_padChar(k->scancode) : (int)t;
+    if (rinc_modded(ch, rinc_textMods(shift, ctrl, alt))) { rinc_textKey(rinc_modded(ch, rinc_textMods(shift, ctrl, alt))); rinc_ctrlText = ch; }
+    return;
+  }
   if (code) rinc_textKey(code | rinc_textMods(shift, ctrl, alt));
 }
 
@@ -792,7 +811,7 @@ static int rinc_window(const char *title) {
       if (e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_F11 && !e.key.repeat) { rinc_fullscreen = !rinc_fullscreen; continue; } /* (the window's own: apps get the other F keys) */
       if (rinc_systemHeld() && (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_TEXT_INPUT)) continue; /* (a system combination: not the app's) */
       if (e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_ESCAPE) rinc_textEsc(); /* (Esc is the app's: closing the window quits) */
-      if (e.type == SDL_EVENT_TEXT_INPUT && !(rinc_ctrlText && e.text.text[0] == rinc_ctrlText && !e.text.text[1])) { const char *t = e.text.text; while (*t) rinc_textPush((unsigned char)*t++); } /* (key(): typing) */
+      if (e.type == SDL_EVENT_TEXT_INPUT && !(rinc_ctrlText && rinc_textChar(e.text.text) == rinc_ctrlText)) { const char *t = e.text.text; while (*t) rinc_textPush((unsigned char)*t++); } /* (key(): typing) */
       if (e.type == SDL_EVENT_TEXT_INPUT) rinc_ctrlText = 0;
       if (e.type == SDL_EVENT_KEY_DOWN) rinc_sdlKey(&e.key);
       if (e.type == SDL_EVENT_MOUSE_MOTION || e.type == SDL_EVENT_MOUSE_WHEEL || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_UP) {

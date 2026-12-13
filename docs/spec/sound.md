@@ -15,7 +15,7 @@ Each proc takes a voice number first; a number outside 0 to 15 does nothing (and
 | `pc.sound(v, data, s)` | play `data` from its start, once, full volume, centered, with no loop, in place of whatever `v` was playing, as `s`, a `pc.Sound`, says: `bits` 16, 8 or 4 (0: 16), `channels` 1 or 2 (0: 1), else nothing happens, and `rate` frames a second (0: 16000) |
 | `pc.soundWav(v, data) -> Int` | play a WAV file's sound data at the file's own rate, as `sound` would; 1 if it could, 0 if the file isn't one it plays |
 | `pc.soundSet(v, setting, value)` | one of `v`'s settings, a `pc.SoundSetting` (below), from now on: `pc.soundSet(v, .volume, 0.5)` |
-| `pc.soundLoop(v, start, stop)` | on reaching frame `stop`, go on from frame `start`; `stop` past the end is the end; `stop` 0 or less, or `start` not before `stop`, ends any loop |
+| `pc.soundLoop(v, start, stop)` | on reaching frame `stop`, go on from frame `start`; `stop` past the end is the end; `stop` 0 or less, or `start` not before `stop`, ends any loop: a sound held round its loop let go, it carries on past the loop's end and plays its tail to its end (on the synth, the notes after the loop, when they were given) |
 | `pc.soundStop(v)` | stops (on the synth, fading out, as after its last note) |
 | `pc.soundSeek(v, at)` | on from frame `at` (on the synth, note `at`), as it plays; past the end, the last |
 | `pc.audioLoad() -> [2]Int` | how much of its time mixing takes, in percent: on average and at most, since last asked; `{-1, -1}` where it isn't measured (the board measures it: it mixes on its second core, with the HDMI, so its share is that core's, not the app's) |
@@ -143,8 +143,12 @@ voices is dropped (silent). So the first track's are never dropped.
 Time goes in ticks of 1/120 s, kept by the mixer. At its step (and its part of a step past it: 40 of 120
 a third of the way into the step, so the next tick at or after that) a placement starts on its channel's voice
 as `pc.synth` would play its sound, its notes as long as its speed (scaled by its use's speed and the
-speed lever), to its loop's end or its last note heard, round its loop, until its hold is up, the next
-placement on its channel starts, or its pattern ends (its hold counted from where it starts). Its pitch moves by its shift, its use's (ramped
+speed lever), to its last note heard, round its loop, until its hold is up, the next placement on its
+channel starts, or its pattern ends (its hold counted from where it starts). As its hold is up, or its
+pattern ends, a sound with a loop is let go: on reaching the loop's end it carries on past it, its tail
+(the notes after the loop) played to its end, its channel free meanwhile (a sound with no loop, and any
+sound as the next placement on its channel starts, fades out at once). Stopping the song, pausing it or
+playing one, hushes the tails ringing too. Its pitch moves by its shift, its use's (ramped
 across all its times round) and the shift lever's; its volume is its own times its use's (ramped) times
 the volume lever's. At a pattern's end, the next time round, or the next use: after a loop's end, back to
 the use where it began; after a stop, or the last use, the song ends (or, as `how` 2 says, starts

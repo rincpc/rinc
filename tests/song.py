@@ -220,5 +220,24 @@ step = 48000 * 100 // 120 # (a step: 100 ticks, 40,000 frames)
 near = len(starts) == 4 and all(abs(starts[k] - starts[0] - k * step) <= 600 for k in range(4)) # (a tick: 400 frames, and the attack's rise)
 if 'timing true 59' not in said or not near:
   bad.append('timing: room 59, starts a step (40,000 frames) apart: %r %r' % (said.strip(), starts))
+
+# a held note let go (pc.songPlay's hold): a sound with a loop (note 0, quiet) and a tail after it (notes 1 and
+# 2, loud), held 3 steps of 12 ticks: its loop round till 0.3 s, then on past the loop's end, its tail heard
+# (0.33 to 0.48 s), then nothing; played again at 1 s and stopped at 1.33 s, in its tail: the tail hushed too.
+# Then the same sound as a game's (Song.sound, at 1.67 s), let go at 2 s (pc.soundLoop(v, 0, 0)): its tail
+put('release/notes.snd', 'rinc sound 1\n' + sound(12, [(24, 0, 3, 0), (36, 0, 7, 0), (36, 0, 7, 0)], (0, 1)) + '\n' + (sound(1, []) + '\n') * 31)
+put('release/held.mus', 'rinc music 2\nsounds notes.snd\nlevers 0 8 100\npattern 8 12\n0 0 0 0 8 0 3\nsong\n0 0 0 8 8 100 1 s\n')
+put('release/release.rio', 'import songs as s\nbuffer: Blob[400]\nt := s.Song{buffer = buffer[]}\nfine := t.load("held.mus") and t.play(0, false)\nframe := 0\n'
+    'update* :: proc()\n  frame += 1\n  if frame == 60 do fine = t.play(0, false)\n  if frame == 80 do t.stop()\n  if frame == 100 do t.sound(0, 0)\n  if frame == 120 do pc.soundLoop(0, 0, 0)\nend\n')
+wav = os.path.join(work, 'release.wav')
+r = subprocess.run([rinc, os.path.join(work, 'release') + '/', '-data', os.path.join(work, 'data'), '-frames', '140', '-wav', wav], capture_output=True, text=True, timeout=60)
+def loudest(start, end):
+  if not os.path.exists(wav): return -1
+  w = wave.open(wav); w.setpos(int(start * 48000)); raw = w.readframes(int((end - start) * 48000))
+  return max(abs(v) for v in struct.unpack('<%dh' % (len(raw) // 2), raw))
+held, tail, after, again, hushed = loudest(0.05, 0.25), loudest(0.33, 0.48), loudest(0.65, 0.95), loudest(1.05, 1.25), loudest(1.42, 1.5)
+effect, effectTail = loudest(1.7, 1.95), loudest(2.08, 2.25) # (a game's sound round its loop, let go: its tail too)
+if not (1000 < held < 6000 and tail > 8000 and after < 100 and again > 1000 and hushed < 100 and 1000 < effect < 6000 and effectTail > 8000):
+  bad.append('a held note let go: its loop, then its tail, then quiet; stopped, hushed; a sound let go: %d %d %d %d %d %d %d %r' % (held, tail, after, again, hushed, effect, effectTail, (r.stdout + r.stderr).strip()))
 if bad: sys.exit('the songs library: missing %r in:\n%s' % (bad, out))
 print('the songs library read, played and looped songs, each placement on its step')

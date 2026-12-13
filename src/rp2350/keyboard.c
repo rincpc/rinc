@@ -31,7 +31,8 @@ static void rinc_push(int c) {
 /* editing keys, as xterm sends them, with the modifiers held (m: 1 + 1 Shift, 2 Alt, 4 Ctrl): ESC [ and a
    letter (arrows, Home, End: ESC [ 1 ; m C with modifiers), or n ~ (Delete, Page Up and Down: n ; m ~).
    And the keys a terminal sends no differently with modifiers: Shift+Tab as ESC [ Z, and Tab, Enter,
-   Backspace and Ctrl+letter with other modifiers, and Ctrl+Space and Ctrl+/, as ESC [ 27 ; m ; key ~ */
+   Backspace and Ctrl+letter with other modifiers, and any other character with Ctrl or Alt (as Shift
+   types it: Ctrl+Shift+= is + with Ctrl), as ESC [ 27 ; m ; key ~ */
 static int rinc_editing(uint8_t key, uint8_t mods) {
   int shift = (mods & (KEYBOARD_MODIFIER_LEFTSHIFT | KEYBOARD_MODIFIER_RIGHTSHIFT)) != 0;
   int ctrl = (mods & (KEYBOARD_MODIFIER_LEFTCTRL | KEYBOARD_MODIFIER_RIGHTCTRL)) != 0;
@@ -51,8 +52,8 @@ static int rinc_editing(uint8_t key, uint8_t mods) {
   else if (key == HID_KEY_BACKSPACE && (ctrl || alt)) k = 8;
   else if (key >= HID_KEY_A && key <= HID_KEY_Z && ((ctrl && (shift || alt || key == HID_KEY_H || key == HID_KEY_I || key == HID_KEY_M)) || (alt && !ctrl)))
     k = 'a' + key - HID_KEY_A; /* (and Ctrl+H, I and M alone: a byte would be Backspace, Tab and Enter; and Alt with a letter) */
-  else if (key == HID_KEY_SPACE && ctrl) k = 32;
-  else if (key == HID_KEY_SLASH && ctrl) k = '/';
+  else if ((ctrl || alt) && !(key >= HID_KEY_A && key <= HID_KEY_Z) && key < 128 && rinc_ascii[key][0] >= 32 && rinc_ascii[key][0] < 127)
+    k = rinc_ascii[key][shift]; /* (a digit, a mark, Space, the keypad's: as Shift types it) */
   if (letter == 'Z') snprintf(seq, sizeof seq, "[Z");
   else if (letter && m > 1) snprintf(seq, sizeof seq, "[1;%d%c", m, letter);
   else if (letter) snprintf(seq, sizeof seq, "[%c", letter);

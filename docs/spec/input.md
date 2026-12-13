@@ -76,28 +76,40 @@ to type) it gets what came since. An app reading keys each frame keeps all that'
 | `pc.COMMAND` + n | one of the app's own commands, picked from the command list (see [its commands](apps.md#its-commands)) |
 
 The keys that type nothing start at `pc.LEFT`, 0x110000, past Unicode's last code point, so no character
-can be one. A key that isn't a character (all but what's typed, and Esc) also says which modifiers were
-held with it, as bits added on: `pc.SHIFT`, `pc.CTRL`, `pc.ALT`, together `pc.MODS`. Ctrl+Right is `pc.RIGHT |
-pc.CTRL`, Shift+Tab `pc.TAB | pc.SHIFT`. Ctrl with a letter is the letter, small, with Ctrl's bit: Ctrl+S is
-`'s' | pc.CTRL`, and Ctrl+Shift+Z `'z' | pc.CTRL | pc.SHIFT`. Where Ctrl and Alt together are AltGr (Windows'),
-and it types a character, the character is what comes, not the key with Ctrl and Alt. (A terminal sends
-Ctrl+letter as one byte, 1 to 26, which Rinc reads so; but its Ctrl+H, Ctrl+I and Ctrl+M are the bytes of
-Backspace, Tab and Enter, so from a terminal they're those, unless it sends keys with their modifiers, as
-xterm's and kitty's ways do.) Enter and Backspace don't take Shift, as it's easily still held from typing.
-So `c & ~pc.MODS` is the key without its modifiers, and an app that doesn't care about them can use that;
-`pc.keyBase(c)` is the same, but keeps Ctrl on a letter (`'s' | pc.CTRL`, not `'s'`, which is typed), for
-an app's switch of its keys; `pc.isText(c)` says whether it's a character typed.
+can be one. Every key says which modifiers were held with it, as bits added on: `pc.SHIFT`, `pc.CTRL`,
+`pc.ALT`, together `pc.MODS`. A key that isn't a character (all but what's typed, and Esc) takes all three:
+Ctrl+Right is `pc.RIGHT | pc.CTRL`, Shift+Tab `pc.TAB | pc.SHIFT`. A character with Ctrl or Alt held is the
+character as it's typed without them, with their bits: a letter small, with Shift's bit too (Ctrl+S is
+`'s' | pc.CTRL`, Ctrl+Shift+Z `'z' | pc.CTRL | pc.SHIFT`, Alt+B `'b' | pc.ALT`); any other as Shift makes it,
+without Shift's bit, since the character says it already (Ctrl+= is `'=' | pc.CTRL`, Ctrl+Shift+= `'+' |
+pc.CTRL`, Ctrl+0 `'0' | pc.CTRL`, Alt+1 `'1' | pc.ALT`, Ctrl+Space `' ' | pc.CTRL`; the keypad's too). Such a
+key isn't typed as well: what's typed comes with no Ctrl or Alt. Where Ctrl and Alt together are AltGr
+(Windows'), and it types a character, the character is what comes, not the key with Ctrl and Alt. (A
+terminal sends Ctrl+letter as one byte, 1 to 26, which Rinc reads so; but its Ctrl+H, Ctrl+I and Ctrl+M are
+the bytes of Backspace, Tab and Enter, its Ctrl with a digit or a mark a byte of its own or none, and its Alt
+an Esc before the key, which Rinc can't tell from Esc and then the key; so from a terminal they're those,
+unless it sends keys with their modifiers, as xterm's and kitty's ways do: `ESC [ 27 ; 5 ; 61 ~` is Ctrl+=.)
+Enter and Backspace don't take Shift, as it's easily still held from typing. So `c & ~pc.MODS` is the key
+without its modifiers, and an app that doesn't care about them can use that; `pc.keyBase(c)` is the same,
+but keeps Ctrl and Alt on a character (`'s' | pc.CTRL`, not `'s'`, which is typed; `'0' | pc.CTRL`, not
+`'0'`), for an app's switch of its keys, so `case '0'` is never Ctrl+0; `pc.isText(c)` says whether it's a
+character typed.
+
+A zoom is the same in every app that has one: Ctrl+minus zooms out, Ctrl+plus (Ctrl+= or Ctrl+Shift+=) in,
+Ctrl+0 back to as it starts; and `-` and `+` alone too, where the app has no other use for them.
 
 The names are constants, so a key with its modifiers is one too, in a command list as anywhere:
 
 ```rio
 log(pc.ENTER, pc.UP | pc.SHIFT == pc.UP + pc.SHIFT, 's' | pc.CTRL == pc.keyBase('s' | pc.CTRL | pc.SHIFT))
 log(pc.keyBase(pc.UP | pc.SHIFT) == pc.UP, pc.keyBase('s'), pc.isText('\u{E9}'), pc.isText(pc.UP), pc.isText('s' | pc.CTRL))
+log(pc.keyBase('0' | pc.CTRL) == '0', pc.keyBase('0' | pc.CTRL) == '0' | pc.CTRL, pc.keyBase('B' | pc.ALT) == 'b' | pc.ALT, pc.isText('=' | pc.CTRL))
 ```
 
 ```output
 13 true true
 true 115 true false false
+false true true false
 ```
 
 `pc.modsHeld() -> Int` says which modifiers are held now, with the same bits: `pc.CTRL` while Ctrl is down,
