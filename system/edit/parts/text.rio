@@ -148,11 +148,11 @@ mergedDel := 0         # what a run of Backspace has taken out (64 at most, a gr
 forgetAll :: proc()
   u.start("undo", path[0..<path.len()].asString())
   merging = 0
-  savedAt = u.at
+  savedAt = u.position()
 end
 
 modified :: proc() -> Bool
-  return u.at != savedAt
+  return u.position() != savedAt
 end
 # where undo was when it was saved, kept with its log (as leaving, the app goes)
 savedText: Blob[..12]
@@ -224,14 +224,14 @@ edit :: proc(a, b: Int, s: String, kind: Int) -> Bool
     say("Too many lines: 4096 at most", errorColor)
     return false
   end
-  goesOn := kind > 0 and kind == merging and u.at == mergeAt and
+  goesOn := kind > 0 and kind == merging and u.position() == mergeAt and
     ((kind == 1 and a == b and lastPos + lastIns == a) or (kind == 2 and s.len() == 0 and lastIns == 0 and b == lastPos and mergedDel < 64) or
      (kind == 3 and s.len() == 0 and lastIns == 0 and a == lastPos))
   if not goesOn
     u.group()
     mergedDel = 0
   end
-  if savedAt > u.at # (what could be redone, gone: where it was saved with it)
+  if savedAt > u.position() # (what could be redone, gone: where it was saved with it)
     savedAt = -1
   end
   logEdit(a, b, s)
@@ -245,7 +245,7 @@ edit :: proc(a, b: Int, s: String, kind: Int) -> Bool
   anchor = cursor
   wantCol = -1
   merging = kind
-  mergeAt = u.at
+  mergeAt = u.position()
   return ok
 end
 

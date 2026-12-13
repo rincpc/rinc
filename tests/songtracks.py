@@ -157,7 +157,7 @@ put('banks/other.snd', other)
 put('banks/song.mus', banked)
 put('banks/gone.mus', banked.replace('other.snd', 'gone.snd'))
 put('banks/banks.rio', 'import songs as sg\nbuf: Blob[3000]\nt := sg.Song{buffer = buf[]}\n'
-    'log("banks", t.load("song.mus"), t.banks, t.patternBank(0), t.patternBank(1), t.bankPath(1), t.bankBase[1], t.bankUsed[1], t.needs(), t.notes.len())\n'
+    'log("banks", t.load("song.mus"), t.banks, t.patternBank(0), t.patternBank(1), t.bankPath(1), t.placeSound(1) - t.placeOwnSound(1), t.needs() / sg.SOUND_BYTES - 1, t.needs(), t.notes.len())\n'
     'log("placed", t.placeSound(1), t.placeOwnSound(1), t.placeBank(1), t.placeSound(2), t.placeOwnSound(2), t.notes[0], t.notes[128], t.notes[3 * 128])\n'
     'text: Blob[..sg.TEXT]\n'
     'log("banks written", t.write(text), text.asString() == "' + banked.replace('\n', '\\n') + '")\n'

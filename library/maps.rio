@@ -37,11 +37,11 @@ THING :: 10               # a thing's bytes in the room: x, y (2 each, signed), 
                           # less 1 (a byte: 4 bits across, 4 down), a byte kept for later, its name (2:
                           # how far from the room's end it is, 0 for none)
 
-Sheet* :: struct
-  path: Blob[..96]
-  sprite: [2]Int          # its sprites' size, in pixels
+Sheet* :: class
+  path*: Blob[..96]
+  sprite*: [2]Int         # its sprites' size, in pixels
   at: Int                 # read (readSheets): its pixels, from here in the map's pixels
-  size: [2]Int            # and its picture's size ({0, 0}: not read)
+  size*: [2]Int           # and its picture's size ({0, 0}: not read)
   flagsAt: Int            # then its sprites' flags, from here, flagCount bytes: an index, flagWide bytes a sprite (0: none;
   flagCount: Int          # k: the k-th value), then the values (32 flags), each once, 4 bytes (two reads a lookup)
   flagWide: Int           # (1; 2 with more than 255 flagged; 0 with none)
@@ -68,16 +68,16 @@ Room* :: struct           # what a map needs: its room's bytes, and its sheets a
   sheets: Int
   layers: Int
 end
-Map* :: struct
-  sheets: []Sheet         # the app's: as many as it has room for (none given: the library's own, 4)
-  sheetCount: Int
-  layers: []Layer         # the app's, as many as it has room for (none given: the library's own, 8)
-  count: Int              # layers
-  room: Blob              # the app's: the cells (from the start), then the things, and the names (at its end)
+Map* :: class
+  sheets*: []Sheet        # the app's: as many as it has room for (none given: the library's own, 4)
+  sheetCount*: Int
+  layers*: []Layer        # the app's, as many as it has room for (none given: the library's own, 8)
+  count*: Int             # layers
+  room*: Blob             # the app's: the cells (from the start), then the things, and the names (at its end)
   cells: Int              # in all its tiles layers
   thingCount: Int         # things, in all its things layers
   names: Int              # their bytes, at the room's end
-  pixels: Blob[..]        # the app's, if it gives one: its sheets' pictures and flags, read as it loads (readSheets)
+  pixels*: Blob[..]       # the app's, if it gives one: its sheets' pictures and flags, read as it loads (readSheets)
 end
 
 # the library's own sheets and layers, for a map given none (a game's one map, each level read into it):

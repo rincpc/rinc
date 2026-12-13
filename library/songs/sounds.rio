@@ -94,6 +94,9 @@ Song.notesOf* :: proc(s: Int) -> Int
   end
   return last
 end
+# sound s's speed (120ths of a second a note), and its loop: {from, to} in its notes ({0, 0}: none)
+Song.soundSpeed* :: proc(s: Int) -> Int do return self.speeds[s]
+Song.soundLoop* :: proc(s: Int) -> Range do return self.loopAs[s]..<self.loopBs[s] # (its notes looped: back to the first on reaching the last's next; empty: none)
 # the room a song's sounds need in notes: SOUND_BYTES for each, to the last one it places
 Song.needs* :: proc() -> Int
   most := 0

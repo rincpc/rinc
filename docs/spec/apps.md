@@ -888,7 +888,8 @@ ui.toast("Saved")                         # a literal, or words that last
   keeps them, groups them (one undo takes back a group), checks them as they're read back, and hands
   each to the app to undo or redo. A log has a head: the library's version, the app's (`version`),
   and what it's about (a file's path, say), so an app before or after this one, or another file, isn't
-  taken on. Studio's Paint, Sound and Songs, and the editor, keep their undo with it.
+  taken on. Studio's Paint, Sound and Songs, and the editor, keep their undo with it. A `Log` is a
+  class: the app gives `room` and `version`, and reads `about` and `broke`; the rest is its own.
 
 ```rio fragment
 import undolog
@@ -913,6 +914,7 @@ u.flush()                                 # before leaving (leaving*)
 | `u.undo(apply) -> Bool`, `u.redo(apply) -> Bool` | the last group undone (its steps last to first), or the next redone, each through `apply` |
 | `u.rewrite(s)` | in `apply`: the step's bytes made `s` (the same length), for an app that swaps what a step keeps with what's there |
 | `u.retitle(about)` | what it's about, changed (a file saved under another name) |
+| `u.position() -> Int`, `u.length() -> Int` | where it's at in the log's bytes (undone back to here: kept to tell later whether it's moved, saved there, say), and the log's end |
 | `u.tick()`, `u.flush()` | steps onto the card a moment after the last; at once |
 
 ### An app's tests

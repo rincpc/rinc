@@ -84,7 +84,9 @@ end
 Song.pause* :: proc(on: Bool)
   if current == self.id do pc.songPause(on.toInt())
 end
-# the levers, as it plays: shift and volume at once, speed from its next placements
+# the levers, as it plays: shift and volume at once, speed from its next placements; as they are, {shift,
+# volume, speed}
+Song.levers* :: proc() -> Levers do return Levers{shift = self.shift, volume = self.volume, speed = self.speed}
 Song.setShift* :: proc(semitones: Int)
   self.shift = max(-SHIFTS, min(semitones, SHIFTS))
   if current == self.id do pc.songLevers(self.shift, self.volume, self.speed)

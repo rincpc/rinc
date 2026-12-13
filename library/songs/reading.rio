@@ -459,8 +459,10 @@ Song.counted :: proc(folder: String) -> Bool
   end
   return true
 end
-# the room a song needs: its tables, and the speeds and loops of the sounds it plays after them
-Song.roomNeeds* :: proc() -> Int do return self.infoAt + self.needs() / SOUND_BYTES * 3
+# the room a song needs: its tables, and the speeds and loops of the sounds it plays after them (roomFor:
+# with notes bytes of sounds' notes, not needs(): an editor's own count)
+Song.roomFor* :: proc(notes: Int) -> Int do return self.infoAt + notes / SOUND_BYTES * 3
+Song.roomNeeds* :: proc() -> Int do return self.roomFor(self.needs())
 # its sounds' speeds and loops, after its tables, as Rinc's player reads them
 Song.writeInfo :: proc()
   if self.uses == 0 or self.roomNeeds() > self.room.len()

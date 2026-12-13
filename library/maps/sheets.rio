@@ -2,6 +2,8 @@
 
 # ---------------------------------------------------------------- sheets
 
+# the bytes its sprites' flags take in the map's pixels, after its picture, as readSheets read them (0: none)
+Sheet.flagBytes* :: proc() -> Int do return self.flagCount
 # where a things layer's thing j is, in the room's bytes
 Map.thingAt :: proc(layer: Int, j: Int) -> Int do return self.cells * 2 + (self.layers[layer].start + j) * THING
 # the sheet at path, its sprites sprite big: its number in the map's list, added if it isn't there, or -1

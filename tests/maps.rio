@@ -166,7 +166,7 @@ fLayers: [1]ma.Layer
 fRoom: Blob[40]
 fPixels: Blob[..16 * 8 + 2 + 2 * 4] # (its pixels; then its flags: an index, a byte for each of its 2 sprites, and 4 bytes each flagged)
 f := ma.Map{sheets = fSheets[], layers = fLayers[], room = fRoom[], pixels = fPixels}
-assert(f.start({3, 1}, "/save/tf.png", {8, 8}) and f.readSheets() and f.sheets[0].size == {16, 8} and f.sheets[0].flagCount == 10, "its sheet read: its picture and its sprites' flags (an index of 2, then 4 bytes each)")
+assert(f.start({3, 1}, "/save/tf.png", {8, 8}) and f.readSheets() and f.sheets[0].size == {16, 8} and f.sheets[0].flagBytes() == 10, "its sheet read: its picture and its sprites' flags (an index of 2, then 4 bytes each)")
 assert(f.flag(0, "solid") == 1 and f.flag(0, "deep") == 0x100 and f.flag(0, "lava") == 0, "a flag's bit, by name (the 9th too)")
 f.set(0, {0, 0}, {1, 0})
 f.set(0, {1, 0}, {0, 0})
@@ -183,6 +183,11 @@ assert(not g.load("/save/tf.map") and g.flagsAt(0, {0, 0}) == 0, "no room for it
 assert(f.start({1, 1}, "/save/none.png", {8, 8}) and not f.readSheets() and f.flagsAt(0, {0, 0}) == 0, "no sheet: false, no flags")
 old := ma.Map{sheets = oldSheets[], layers = oldLayers[], room = oldRoom[]}
 assert(old.load("/save/two.map") and m.load("/save/three.map"), "")
+blank: ma.Map # (a class's zero, as any app can hold one: no sheets, layers or room)
+assert(blank.count == 0 and blank.sheetCount == 0 and blank.cellCount() == 0 and blank.used() == 0 and blank.layerNamed("a") == -1 and
+  blank.sheetFor("/save/t.png", {8, 8}) == -1, "a zeroed map: empty, no room for a sheet")
+lone := ma.Sheet{sprite = {8, 8}, size = {16, 8}} # (its fields marked *: the rest the library's, at zero)
+assert(lone.sprite == {8, 8} and lone.flagBytes() == 0, "a sheet made outside: no flags read")
 ownRoom: Blob[400] # (no sheets or layers given: the library's own, 4 and 8)
 own := ma.Map{room = ownRoom[]}
 assert(own.load("/save/two.map") and own.sheets.len() == 4 and own.layers.len() == 8 and own.count == old.count and own.at(0, {0, 0}) == old.at(0, {0, 0}), "a map given no arrays: the library's own")

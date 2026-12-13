@@ -154,6 +154,46 @@ the volume lever's. At a pattern's end, the next time round, or the next use: af
 the use where it began; after a stop, or the last use, the song ends (or, as `how` 2 says, starts
 again). Rinc reads both as it plays, an app's changes too, and checks every index against them.
 
+### The songs library's Song
+
+A `Song` (`import songs as s`) is a class
+([Rio's](https://contextfreeinfo.github.io/rio/spec/modules.html#classes)): a game gives and reads the
+fields marked `*`, and the rest (where its tables are in `room`, its sounds' speeds and loops, its files
+of sounds, the levers) are the library's own, read through its procs. A `Song` zeroed, or given only
+its room, has nothing loaded.
+
+```rio fragment
+Song* :: class
+  buffer*: static Blob    # the app's, one Blob for the sounds' notes and the song (or notes and room apart)
+  notes*: Blob            # the app's: the sounds' notes, 128 bytes a sound (s.SOUND_BYTES)
+  room*: Blob             # the app's: patterns, uses, placements, its sounds' speeds and loops
+  voice*: Int             # the first of its voices
+  voices*: Int            # how many it may take, from voice on (0: 8)
+  whole*: Bool            # every file's sounds read whole, 32 each (an editor's, to pick from)
+  tracks*: Int            # as read: its tracks, patterns, uses, placements, channels (the highest, plus one),
+  patterns*: Int          # sounds read, and files of sounds (1 its own, more when a pattern picks its own)
+  uses*: Int
+  places*: Int
+  channels*: Int
+  sounds*: Int
+  banks*: Int
+  hasSounds*: Bool        # its file of sounds read
+  soundsPath*: Blob[..96] # its file of sounds, as the song names it
+  playing*: Bool          # as tick keeps them: playing, round and round (loop), the use playing, its
+  looping*: Bool          # time round (from 0), and how far into its pattern, 0 to 1
+  playUse*: Int
+  playRep*: Int
+  playPart*: Float
+  ...                     # (the library's own)
+end
+```
+
+| | |
+|---|---|
+| `levers() -> s.Levers` | its levers as they are: `shift`, `volume` and `speed` (`setShift`, `setVolume`, `setSpeed` change them) |
+| `soundSpeed(n) -> Int`, `soundLoop(n) -> Range` | sound `n`'s speed (120ths of a second a note), and its loop: its notes looped, `from..<to` (empty, `len()` 0: none) |
+| `roomNeeds() -> Int`, `roomFor(notes) -> Int` | the room it needs after its sounds' notes: its tables, and a speed and loop for each sound it plays (`roomFor`: for `notes` bytes of notes, an editor's own count) |
+
 ### The songs library's timing
 
 A song's file can give each pattern a meter (`meter 3 4`: steps a beat, beats a bar; none: 4 and 4) and a

@@ -31,18 +31,18 @@ WAIT :: 20                # frames after the last step, before it goes onto the 
 
 Apply* :: (proc(step: String, back: Bool) -> Bool)
 
-Log* :: struct
-  room: Blob[..]          # the app's: steps not on the card yet; or, as undo and redo read, the log's bytes from winAt
-  version: Int            # the app's steps' layout (a log of another version isn't read)
+Log* :: class
+  room*: Blob[..]         # the app's: steps not on the card yet; or, as undo and redo read, the log's bytes from winAt
+  version*: Int           # the app's steps' layout (a log of another version isn't read)
   key: Blob[..24]         # the stash's key it's kept under (and its place, under key's name and ".at")
-  about: Blob[..96]       # what it's about (its head: a log about something else isn't read)
+  about*: Blob[..96]      # what it's about (its head: a log about something else isn't read)
   at: Int                 # undone back to here, in the log's bytes (redo goes on from it); the steps waiting too
   upTo: Int               # the log's end
   winAt: Int
   waits: Int              # frames since a step went into room (0: none waiting)
   grouping: Bool          # the next step starts a group
   stepAt: Int             # the step apply has (its bytes' first, in the log): rewrite writes there
-  broke: Bool             # the last undo or redo found a step that didn't fit: the log started again
+  broke*: Bool            # the last undo or redo found a step that didn't fit: the log started again
 end
 
 # the k-th number in s (from 0): 0 if there's none
@@ -188,6 +188,10 @@ Log.retitle* :: proc(about: String)
     _ = pc.fileWriteAt(stashOf(self.key.asString()), 4, headText.asString())
   end
 end
+# where it's at, in the log's bytes: undone back to here (an app keeps it to tell, later, whether it's moved:
+# saved there, say); and the log's end (redo goes on to it)
+Log.position* :: proc() -> Int do return self.at
+Log.length* :: proc() -> Int do return self.upTo
 # the next step starts a group: what one undo takes back
 Log.group* :: proc() do self.grouping = true
 # a step: its bytes, s (false: bigger than room; the app's change, not to be undone)

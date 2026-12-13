@@ -4,6 +4,7 @@
 
 # the room's bytes it uses: what a Blob for it needs to be, at least (with its sheets and layers: needs)
 Map.used* :: proc() -> Int do return self.cells * 2 + self.thingCount * THING + self.names
+Map.cellCount* :: proc() -> Int do return self.cells # (in all its tiles layers)
 Map.needs* :: proc() -> Room do return Room{bytes = self.used(), sheets = self.sheetCount, layers = self.count}
 Map.inside* :: proc(layer: Int, p: [2]Int) -> Bool
   l := &self.layers[layer]

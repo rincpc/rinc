@@ -13,4 +13,11 @@ r = subprocess.run([rinc, '-data', data, '-app', 'undologtest', '-frames', '1'],
 said = (r.stdout + r.stderr).strip()
 if 'undolog came through' not in said or 'assert' in said or 'error' in said:
   sys.exit('FAIL: %s' % said)
+# Log is a class: an app names only its fields marked * (room, version, about, broke); the rest, a compile error
+os.makedirs(os.path.join(data, 'apps', 'private'))
+for name, code in (('at', 'u: undolog.Log\nlog(u.at)\n'), ('key', 'room: Blob[..200]\nu := undolog.Log{room = room, version = 1, key = room}\n')):
+  open(os.path.join(data, 'apps', 'private', 'private.rio'), 'w', newline='').write('import undolog\n' + code)
+  r = subprocess.run([rinc, '-data', data, '-app', 'private', '-frames', '1'], capture_output=True, text=True, timeout=60)
+  if "a field of another module's class, not exported" not in r.stdout + r.stderr:
+    sys.exit('FAIL: %s, outside undolog: not a compile error: %r' % (name, (r.stdout + r.stderr).strip()))
 print('undolog came through')

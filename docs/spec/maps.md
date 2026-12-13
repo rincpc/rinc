@@ -92,19 +92,25 @@ draw* :: proc()
 end
 ```
 
-### Its structs
+### Its types
+
+`Sheet` and `Map` are classes
+([Rio's](https://contextfreeinfo.github.io/rio/spec/modules.html#classes)): a game reads and sets the
+fields marked `*`, and gives them in a literal (`m.Map{room = room[], pixels = pixels}`, the rest
+starting empty); the others are the library's own, out of a game's reach. The rest are structs, all
+theirs.
 
 ```rio fragment
-Sheet* :: struct
-  path: Blob[..96]
-  sprite: [2]Int     # its sprites' size, in pixels
-  at: Int            # read (readSheets): its pixels, from here in the map's pixels
-  size: [2]Int       # and its picture's size ({0, 0}: not read)
-  flagsAt: Int       # then its sprites' flags, flagCount bytes: an index, flagWide bytes a sprite, then each different value once, 4 bytes
-  flagWide: Int      # (1; 2 with more than 255 flagged; 0 with none)
-  flagGrid: [2]Int   # its sprites across and down, and where its flags' values start (less 4): worked out
-  flagValues: Int    # once, as it's read, so a lookup does no dividing
-  flagCount: Int
+Sheet* :: class
+  path*: Blob[..96]
+  sprite*: [2]Int    # its sprites' size, in pixels
+  size*: [2]Int      # its picture's size, as read (readSheets; {0, 0}: not read)
+  at: Int            # (the library's: where its pixels and its sprites' flags are in the map's pixels,
+  flagsAt: Int       # an index, flagWide bytes a sprite, then each different value once, 4 bytes; flagBytes()
+  flagCount: Int     # says how many, and flagsAt(layer, p) reads them)
+  flagWide: Int
+  flagGrid: [2]Int
+  flagValues: Int
 end
 Layer* :: struct
   name: Blob[..15]
@@ -126,16 +132,16 @@ Room* :: struct      # what a map needs (-1s: not a map)
   sheets: Int
   layers: Int
 end
-Map* :: struct
-  sheets: []Sheet    # the app's arrays, as many as it has room for
-  sheetCount: Int
-  layers: []Layer
-  count: Int         # layers
-  room: Blob         # the app's room: the cells, the things and their names
-  cells: Int         # in all its tiles layers
-  thingCount: Int    # in all its things layers
-  names: Int         # their bytes, at the room's end
-  pixels: Blob[..]   # the app's, if it gives one: its sheets' pictures and flags (readSheets, as it loads)
+Map* :: class
+  sheets*: []Sheet   # the app's arrays, as many as it has room for (none given: the library's own)
+  sheetCount*: Int
+  layers*: []Layer
+  count*: Int        # layers
+  room*: Blob        # the app's room: the cells, the things and their names
+  pixels*: Blob[..]  # the app's, if it gives one: its sheets' pictures and flags (readSheets, as it loads)
+  cells: Int         # (the library's: in all its tiles layers, as cellCount() says;
+  thingCount: Int    # in all its things layers;
+  names: Int         # their bytes, at the room's end)
 end
 ```
 
@@ -154,13 +160,13 @@ A layer's cells are where its `start` says: a layer moved (`moveLayer`) moves no
 |---|---|
 | `m.load(path) -> Bool`, `m.loadStash(key) -> Bool` | a map's file (or one kept in the app's stash) read into it: false if it can't be, and it's as it was; the log says why: no such file, not a map (and the line), or the room it needs (`Blob[n]`, sheets, layers) |
 | `m.save(path) -> Bool`, `m.saveStash(key) -> Bool` | written as `rinc map 4`: false if it couldn't be |
-| `m.roomIn(path) -> Room`, `m.needs() -> Room`, `m.used() -> Int` | what a map's file needs, and what this one does; the room's bytes it uses |
+| `m.roomIn(path) -> Room`, `m.needs() -> Room`, `m.used() -> Int`, `m.cellCount() -> Int` | what a map's file needs, and what this one does; the room's bytes it uses; its cells, in all its tiles layers |
 | `m.start(size, path, sprite) -> Bool` | a new map: one tiles layer of `size`, all empty, of the sheet at `path` |
 | `m.at(layer, p) -> [2]Int`, `m.filled(layer, p) -> Bool`, `m.set(layer, p, t)`, `m.clear(layer, p)`, `m.inside(layer, p) -> Bool` | cell `p`'s tile, `{column, row}` in its sheet (`{-1, -1}` for none, and past the layer's edges); whether it has one; changed; emptied; whether it's a cell |
 | `m.cell(layer, p) -> Int`, `m.setCell(layer, p, c)`, `m.packed(t) -> Int`, `m.unpacked(c) -> [2]Int` | for editors: a cell's tile packed as the room keeps it, column + row * 256 (`m.NO_TILE`, 65535, for none), and set so; a tile packed, and back |
 | `m.tile(layer) -> [2]Int`, `m.sheetPath(layer) -> String` | a layer's sheet: its sprites' size, its path |
 | `m.spriteAt(layer, t) -> [2]Int` | sprite `t`'s (`{column, row}`) top left in the layer's sheet, in pixels |
-| `m.readSheets() -> Bool` | each sheet's picture, then its sprites' flags (an index, then 4 bytes for each sprite with any, as Paint sets them: [apps](apps.md#sprite-flags)), into the map's `pixels`; `load` does it, for a map given `pixels`. False if one can't be read, or there's no room (the log says) |
+| `m.readSheets() -> Bool` | each sheet's picture, then its sprites' flags (an index, then 4 bytes for each sprite with any, as Paint sets them: [apps](apps.md#sprite-flags)), into the map's `pixels`; `load` does it, for a map given `pixels`. False if one can't be read, or there's no room (the log says); a sheet's `flagBytes()`: the bytes its flags took there |
 | `m.flag(layer, name) -> Int`, `m.flagsAt(layer, p) -> Int` | a flag's bit, by its name in the layer's sheet (0: none of that name); the flags of cell `p`'s tile (0 for an empty cell, or past the edges). A game asks a flag's bit once (`solid := m.flag(ground, "solid")`) and tests `m.flagsAt(ground, cell) & solid` |
 | `m.sprite(layer, t, p)` | sprite `t` of the layer's sheet (the map's own) drawn with its top left at the screen's `p` |
 | `m.thingIn(layer, p) -> ?Thing` | the thing of a things layer whose top left is in cell `p` (counted in its tiles, from its offset), or nil |

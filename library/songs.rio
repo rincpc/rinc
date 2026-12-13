@@ -61,30 +61,44 @@ VOICES :: 16              # Rinc's
 LINE :: 166               # a sound's line in its file: 6 hex digits (speed, loop start, loop end), then 5 a note
 TEXT* :: 64000            # a song's text, at most (Songs' stash, written whole)
 
-Song* :: struct
-  buffer: static Blob     # the app's, one Blob for both (or notes and room, given apart): load puts the
+# a song: its fields marked * a game's to give (buffer, voice...) or read (uses, playing...); the rest the library's own
+Levers* :: struct        # a song's levers, as Song.levers gives them
+  shift: Int              # semitones (-96 to 96)
+  volume: Int             # eighths (0 to 8)
+  speed: Int              # percent (1 to 400)
+end
+Song* :: class
+  buffer*: static Blob    # the app's, one Blob for both (or notes and room, given apart): load puts the
                           # sounds' notes first, as many as the song plays, and the room after
-  notes: Blob             # the app's: the sounds' notes, SOUND_BYTES a sound, from the first
-  room: Blob              # the app's: patterns, uses, placements, then each channel's notes as it plays
-  voice: Int              # the first of its voices (channel c plays on voice + c; a later track's after the
+  notes*: Blob            # the app's: the sounds' notes, SOUND_BYTES a sound, from the first
+  room*: Blob             # the app's: patterns, uses, placements, then each channel's notes as it plays
+  voice*: Int             # the first of its voices (channel c plays on voice + c; a later track's after the
                           # channels the tracks before it play now: past its voices, dropped)
-  voices: Int             # how many voices it may take, from voice on (0: 8)
-  tracks: Int             # how many tracks (its uses' highest, plus one)
-  patterns: Int           # how many of each
-  uses: Int
-  places: Int
-  channels: Int           # the channels its placements use (the highest, plus one)
+  voices*: Int            # how many voices it may take, from voice on (0: 8)
+  whole*: Bool            # every file's sounds read whole, 32 each (an editor's, to pick from: notes needs EVERY sounds' room)
+  tracks*: Int            # read: how many tracks (its uses' highest, plus one)
+  patterns*: Int          # how many of each
+  uses*: Int
+  places*: Int
+  channels*: Int          # the channels its placements use (the highest, plus one)
+  sounds*: Int            # the file's sounds read (as many as notes has room for)
+  banks*: Int             # its files of sounds: 1 its own, more when a pattern picks its own
+  hasSounds*: Bool        # its file of sounds read
+  soundsPath*: Blob[..96] # its file of sounds (kept, though it isn't there)
+  playing*: Bool          # as tick keeps them, as it plays: whether it is,
+  looping*: Bool          # (loop: from its start again, at its end)
+  playUse*: Int           # the use playing, and which time round (from 0)
+  playRep*: Int
+  playPart*: Float        # how far into its pattern, 0 to 1
   usesAt: Int             # where each table starts in room
   placesAt: Int
   infoAt: Int             # then the speeds and loops of the sounds it plays, 3 bytes each (Rinc's player reads them)
-  shift: Int              # the levers: semitones, eighths of its volume, percent of its speed
+  shift: Int              # the levers (levers, setShift...): semitones, eighths of its volume, percent of its speed
   volume: Int
   speed: Int
-  sounds: Int             # the file's sounds read (as many as notes has room for)
   speeds: Blob[EVERY]     # each sound's speed (120ths of a second a note), and its loop (loopB 0: none)
   loopAs: Blob[EVERY]
   loopBs: Blob[EVERY]
-  banks: Int              # its files of sounds: 1 its own, more when a pattern picks its own
   bankPaths: Blob[BANKS * 96] # (each's path, as the song names it; the first, soundsPath's)
   bankLens: [BANKS]Int
   bankBase: [BANKS]Int    # where each's sounds start in the row of them all (notes, and the placements' sounds)
@@ -92,16 +106,8 @@ Song* :: struct
   patBanks: Blob[PATTERNS] # each pattern's file (0: the song's own)
   bankFulls: Blob[BANKS * 200] # (each's path whole, found from the song's folder)
   bankFullLens: [BANKS]Int
-  whole: Bool             # every file's sounds read whole, 32 each (an editor's, to pick from: notes needs EVERY sounds' room)
-  hasSounds: Bool
-  soundsPath: Blob[..96]  # its file of sounds (kept, though it isn't there)
-  playing: Bool
-  looping: Bool           # (loop: from its start again, at its end)
-  playUse: Int            # the use playing, and which time round (from 0)
-  playRep: Int
   playAlone: Bool         # (just the one)
-  playPart: Float         # how far into its pattern, 0 to 1 (tick keeps these as it plays)
-  id: Int                 # (given as it first plays: Rinc plays one song at a time, the last started)
+  id: Int                 # (given as it first plays: Rinc plays one song at a time, the last started; 0: not yet)
 end
 fine := true
 lastId := 0               # (the Songs given ids so far)

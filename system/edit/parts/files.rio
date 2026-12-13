@@ -271,7 +271,7 @@ load :: proc(p: String) -> Bool
     end
     settle(min(n, CAP))
     if u.resume("undo", p) # (its log, as it was, if it's this file's: the file as saved, where undo is)
-      savedAt = u.at
+      savedAt = u.position()
     end
     if not readOnly()
       sayName("", ": ^S saves, F5 runs", softColor)
@@ -490,7 +490,7 @@ save :: proc() -> Bool
     sayName("Couldn't save ", "", errorColor)
     return false
   end
-  savedAt = u.at
+  savedAt = u.position()
   merging = 0
   if u.about.asString() != here() # (saved as another: its log goes with it)
     u.retitle(here())

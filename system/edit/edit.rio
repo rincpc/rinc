@@ -67,7 +67,7 @@ if callingLen > 0
   if u.resume("undo", here()) # (its log, as it was, and where it was saved)
     savedAt = savedKept()
   else
-    savedAt = u.at
+    savedAt = u.position()
     if (path.len() == 0 and textLen > 0) or (path.len() > 0 and disk != textLen) # (changed from what's saved: shown as changed; a new file, empty, isn't)
       savedAt = -1
     end

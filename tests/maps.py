@@ -33,6 +33,16 @@ for want in ('/save/none.map: no such file', '/save/big.map: needs Blob[600], 1 
              "/save/old.map: not a map (its first line isn't rinc map 4) (line 1)", "/save/bad.map: a row with a cell that isn't one (line 5)", "/save/long.map: couldn't read it all (line 5)",
              '/save/three.map: needs Blob[52], 2 sheets, 2 layers (has 400, 3, 1)'):
   if want not in said: sys.exit('FAIL: load\'s log: wanted %r in %r' % (want, said))
+# Map and Sheet are classes: an app names only their fields marked * (a literal too); the rest, a
+# compile error
+for name, code in (('cells', 'import maps as ma\nroom: Blob[10]\nlevel := ma.Map{room = room[], cells = 3}\n'),
+                   ('thingCount', 'import maps as ma\nlevel: ma.Map\nlog(level.thingCount)\n'),
+                   ('flagCount', 'import maps as ma\nsheets: [1]ma.Sheet\nlog(sheets[0].flagCount)\n')):
+  os.makedirs(os.path.join(data, 'apps', 'private'), exist_ok=True)
+  open(os.path.join(data, 'apps', 'private', 'private.rio'), 'w', newline='').write(code)
+  r = subprocess.run([rinc, '-data', data, '-app', 'private', '-frames', '1'], capture_output=True, text=True, timeout=60)
+  if "a field of another module's class, not exported" not in r.stdout + r.stderr:
+    sys.exit('FAIL: %s, outside maps: not a compile error: %r' % (name, (r.stdout + r.stderr).strip()))
 pixels = open(shot, 'rb').read()[-320 * 240 * 3:]
 def pixel(x, y): return tuple(pixels[(y * 320 + x) * 3:(y * 320 + x) * 3 + 3])
 def near(a, b): return all(abs(p - q) <= 8 for p, q in zip(a, b))
