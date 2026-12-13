@@ -4,7 +4,7 @@
 # patterns.md, rinc/plans/song-player.md.)
 #
 # A song has three levels: sounds (Sound's: 32 notes each, a speed, a loop); patterns, each sounds
-# placed in time (a piano roll: each at a step, on a channel, at a pitch shift, a volume and a speed);
+# placed in time (a piano roll: each at a step, or a part of the way past it, on a channel, at a pitch shift, a volume and a speed);
 # and the song, patterns used in turn, each use with its own shift, volume and speed (shift and volume
 # ramped from its start to its end), played a number of times over (the ramps across them all), and
 # marks: a loop begins, a loop ends (back to where it began), the song stops; its uses in tracks (up to 8),
@@ -28,6 +28,8 @@
 #   tune.setShift(2)                         (the whole song 2 semitones up, at once)
 #   tune.pause(true)                         (held where it is; false: on again)
 #   tune.tick()                              (only to show where it's playing: playUse, playPart)
+#   tune.placeTime(u, i)                     (placement i, in use u: when it's heard, in ticks from the start)
+#   tune.now()                               (the song's time now, in ticks: as placeTime counts)
 
 PATTERNS* :: 64           # a song's, at most
 USES* :: 128              # the song's row: patterns used, at most
@@ -47,10 +49,12 @@ EVERY* :: BANKS * SOUNDS  # (its sounds, numbered in one row: its own file's, th
 NOTES* :: 32
 SOUND_BYTES* :: NOTES * 4 # a sound's notes, as pc.synth takes them: pitch, wave, volume, effect each
 ALL_SOUNDS* :: SOUNDS * SOUND_BYTES
-PATTERN_BYTES :: 6        # the room each takes: a pattern (steps, speed, its first placement: 2 bytes, count, 0)
+PATTERN_BYTES :: 6        # the room each takes: a pattern (steps, speed, its first placement: 2 bytes, count, meter: steps a beat + 16 * beats a bar)
 USE_BYTES :: 11           # a use (pattern, shift and shift at end + 64, volume, volume at end, speed %: 2 bytes, flags and track, times, pan, pan at end)
 TIMES* :: 99              # a use played over, at most
-PLACE_BYTES :: 9          # a placement (step, channel, sound, shift + 64, volume, speed, hold, pan, 0: kept for later)
+PLACE_BYTES :: 9          # a placement (step, channel, sound, shift + 64, volume, speed, hold, pan, its start within its step)
+PARTS* :: 120             # a step's parts: a placement starts that far past its step, 0 to 119 (a triplet's: 40, 80)
+METER* :: 15              # a pattern's meter, steps a beat and beats a bar, at most (only how it's shown: 4 and 4 unless said)
 PANS* :: 8                # a pan's reach, eighths of the way left (-) or right (+): kept as a signed byte, 0 the center
 TOP_PITCH :: 96           # the synth's highest note
 VOICES :: 16              # Rinc's

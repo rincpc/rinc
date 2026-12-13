@@ -1279,7 +1279,11 @@ Grouped into chunks; their order isn't decided yet.
   the SNES pads as a player; to look into with the user at the board, working by Christmas. Found (2026-12-12): four HID interfaces
   weren't enough (a keyboard takes three), now eight, paid for with the log's buffer (4 KB to 3 KB); all three
   work when plugged in before starting. Still open: the Xbox 360 pad plugged in after starting isn't seen at
-  all (no device enumerated; its unplugging is): a debug build logging TinyUSB's enumeration next. Haptics:
+  all (no device enumerated; its unplugging is). TinyUSB's log (2026-12-12): its descriptors are read, then
+  Set Configuration fails, three tries; a full-speed keyboard replugged fails the same, low-speed SNES pads
+  don't, and everything works plugged in at start (so not the drivers, not the hub, not the port). Next: a
+  newer Pico-PIO-USB (lib/Pico-PIO-USB is at 5a37a66) and the SDK's TinyUSB, then PIO-USB's timing with the
+  video running (full speed is the tighter). Haptics:
   `pc.rumble(player, low, high, ms)` (an addition, nothing where a controller can't: Xbox pads on the board,
   SDL's rumble on the desktop, the Gamepad API's on the web), decided before `pc` is frozen.
 - **Moving between apps.** Alt+Tab as well as Sys+Tab (familiar; the host's own Alt+Tab on the desktop

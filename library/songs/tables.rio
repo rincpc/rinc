@@ -9,6 +9,8 @@ Song.patternSteps* :: proc(p: Int) -> Int do return self.pat(p, 0)
 Song.patternSpeed* :: proc(p: Int) -> Int do return self.pat(p, 1)
 Song.patternFirst* :: proc(p: Int) -> Int do return self.pat(p, 2) + self.pat(p, 3) * 256 # (its first placement)
 Song.patternCount* :: proc(p: Int) -> Int do return self.pat(p, 4)                     # (its placements)
+Song.patternBeat* :: proc(p: Int) -> Int do return max(1, self.pat(p, 5) % 16)          # (its meter: steps a beat,
+Song.patternBar* :: proc(p: Int) -> Int do return max(1, self.pat(p, 5) / 16)           # and beats a bar)
 Song.usePattern* :: proc(u: Int) -> Int do return self.use(u, 0)
 Song.useShift* :: proc(u: Int) -> Int do return self.use(u, 1) - 64
 Song.useShiftEnd* :: proc(u: Int) -> Int do return self.use(u, 2) - 64
@@ -29,10 +31,17 @@ Song.placeVolume* :: proc(i: Int) -> Int do return self.place(i, 4)
 Song.placeSpeed* :: proc(i: Int) -> Int do return self.place(i, 5)  # (0: the sound's own)
 Song.placeHold* :: proc(i: Int) -> Int do return self.place(i, 6)   # (0: as long as it plays)
 Song.placePan* :: proc(i: Int) -> Int do return signed(self.place(i, 7)) # (eighths: -8 left, 8 right)
-Song.placeBank* :: proc(i: Int) -> Int do return min(self.place(i, 8), BANKS - 1) # (its file of sounds: 0 the song's own)
+Song.placeOffset* :: proc(i: Int) -> Int do return self.place(i, 8) # (its start past its step, in PARTS of a step)
+Song.patternBank* :: proc(p: Int) -> Int do return min(self.patBanks[p], BANKS - 1)
+# its file of sounds (0 the song's own): its pattern's
+Song.placeBank* :: proc(i: Int) -> Int
+  for p in 0..<self.patterns
+    if i >= self.patternFirst(p) and i < self.patternFirst(p) + self.patternCount(p) do return self.patternBank(p)
+  end
+  return 0
+end
 # its sound as its file numbers it (placeSound: in the row of all the song's sounds)
 Song.placeOwnSound* :: proc(i: Int) -> Int do return self.placeSound(i) - self.bankBase[self.placeBank(i)]
-Song.patternBank* :: proc(p: Int) -> Int do return min(self.patBanks[p], BANKS - 1)
 Song.bankPath* :: proc(b: Int) -> String
   if b == 0
     return self.soundsPath.asString()

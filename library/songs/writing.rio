@@ -20,13 +20,19 @@ Song.write* :: proc(out: Blob[..]) -> Bool
   ok := out.print("rinc music ", 2 + (most > 1).toInt(), "\nsounds ", self.soundsPath.asString(), "\nlevers ", self.shift, " ", self.volume, " ", self.speed, "\n")
   for p in 0..<self.patterns
     ok = ok and out.print("pattern ", self.patternSteps(p), " ", self.patternSpeed(p), "\n")
+    if self.patternBeat(p) != 4 or self.patternBar(p) != 4 # (its meter, unless it's 4 and 4)
+      ok = ok and out.print("meter ", self.patternBeat(p), " ", self.patternBar(p), "\n")
+    end
     if self.patternBank(p) > 0
       ok = ok and out.print("sounds ", self.bankPath(self.patternBank(p)), "\n")
     end
     for i in self.patternFirst(p)..<self.patternFirst(p) + self.patternCount(p)
       ok = ok and out.print(self.placeStep(i), " ", self.placeChannel(i), " ", self.placeOwnSound(i), " ", self.placeShift(i), " ", self.placeVolume(i), " ", self.placeSpeed(i), " ", self.placeHold(i))
-      if pans
+      if pans or self.placeOffset(i) > 0 # (its pan; then its start past its step, if it has one)
         ok = ok and out.print(" ", self.placePan(i))
+      end
+      if self.placeOffset(i) > 0
+        ok = ok and out.print(" ", self.placeOffset(i))
       end
       ok = ok and out.pushAll("\n")
     end

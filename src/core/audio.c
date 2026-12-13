@@ -434,13 +434,14 @@ void rinc_audioReset(void) {
 
 /* the song playing (pc.songPlay: docs/spec/sound.md#songs). Its tables, as rinc's songs library lays them
    out in the app's memory: patterns, 6 bytes each (steps, a step's ticks, its first placement in 2,
-   how many); uses, 11 each (pattern, shift + 64, shift at its end + 64, volume, at its end, speed in
+   how many, its meter: only Songs' to show); uses, 11 each (pattern, shift + 64, shift at its end + 64, volume, at its end, speed in
    percent in 2, marks and track, times round, pan, pan at its end); placements, 9 each (step, channel,
-   sound, shift + 64, volume, speed or 0 for its sound's, hold in steps or 0, pan, 0); a pan a signed
+   sound, shift + 64, volume, speed or 0 for its sound's, hold in steps or 0, pan, its start past its step
+   in 120ths of a step), in each pattern in order of their starts; a pan a signed
    byte, -8 to 8, eighths of the way left or right, 0 the center; then 32 sounds' speed, loop start and end, 3
    bytes each. And its sounds' notes, 128 bytes a sound. Both read as it plays, every index checked
    (an app may change them as it plays), a tick at a time (1/120 s, in the mixer): each placement
-   started on its channel's voice at its step, at its speed, as the synth plays a sound, until its
+   started on its channel's voice at its step (and part), at its speed, as the synth plays a sound, until its
    hold, the next on its channel, or its pattern's end; its shift and volume ramped across its use's
    times round, and the levers' (speed from the next placement on) */
 #define rinc_SONG_CHANNELS 8
@@ -488,6 +489,11 @@ static void rinc_songSilence(int t, int c) { /* (a track's channel c's voice: fa
   if (v >= 0 && rinc_voices[v].on && rinc_voices[v].synth) { rinc_Voice *x = &rinc_voices[v]; x->loop0 = x->loop1 = 0; if (!x->tail) x->tail = x->fade; }
 }
 /* the channels a pattern's placements use, a bit each */
+/* placement i of pattern p's start, in the pattern's ticks: its step, and its part of a step past it */
+static float rinc_songStartOf(int i, int p) {
+  int off = rinc_songPlace(i, 8);
+  return ((float)rinc_songPlace(i, 0) + (float)(off < 120 ? off : 119) / 120.0f) * (float)rinc_songPat(p, 1);
+}
 static int rinc_songMaskOf(int p) {
   int first = rinc_songPat(p, 2) | rinc_songPat(p, 3) << 8, count = rinc_songPat(p, 4), m = 0, i, c;
   for (i = first; i < first + count; i++) { c = rinc_songPlace(i, 1); if (c < rinc_SONG_CHANNELS) m |= 1 << c; }
@@ -547,7 +553,7 @@ static void rinc_songStart(int t, int c, int i) { /* placement i, on a track's c
   if (b > a) { x->loop0 = (uint32_t)a; x->loop1 = (uint32_t)b; }
   x->tempo = rinc_songTempo(r->use); rinc_synthApply(x);
   r->place[c] = i;
-  r->stopAt[c] = (float)((hold ? rinc_songPlace(i, 0) + hold : rinc_songPat(p, 0)) * rinc_songPat(p, 1));
+  r->stopAt[c] = hold ? rinc_songStartOf(i, p) + (float)(hold * rinc_songPat(p, 1)) : (float)(rinc_songPat(p, 0) * rinc_songPat(p, 1));
   rinc_songLevel(t, c);
   x->cgl = x->gl; x->cgr = x->gr; /* (a new note starts at its own pan and volume, not eased from the center) */
 }
@@ -581,7 +587,7 @@ static void rinc_songSeek(int t, float ticks) {
       rinc_songBegin(t, u, rep);
       r->pos = (ticks - (float)rep * one) * rinc_songTempo(u);
       first = rinc_songPat(p, 2) | rinc_songPat(p, 3) << 8; count = rinc_songPat(p, 4);
-      while (r->next < count && (float)(rinc_songPlace(first + r->next, 0) * rinc_songPat(p, 1)) < r->pos) r->next++;
+      while (r->next < count && rinc_songStartOf(first + r->next, p) < r->pos) r->next++;
       return;
     }
     ticks -= all;
@@ -620,9 +626,9 @@ static void rinc_songTick(void) {
       for (c = 0; c < rinc_SONG_CHANNELS; c++) /* (holds done) */
         if (r->place[c] >= 0 && r->pos >= r->stopAt[c]) rinc_songSilence(t, c);
       if (r->pos >= len) { rinc_songNext(t); continue; }
-      while (r->next < count) { /* (the placements starting now, in step order) */
+      while (r->next < count) { /* (the placements starting now, in order of their starts) */
         int i = first + r->next;
-        if ((float)(rinc_songPlace(i, 0) * rinc_songPat(p, 1)) > r->pos) break;
+        if (rinc_songStartOf(i, p) > r->pos) break;
         c = rinc_songPlace(i, 1);
         if (c < rinc_SONG_CHANNELS) rinc_songStart(t, c, i);
         r->next++;

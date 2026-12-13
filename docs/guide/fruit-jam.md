@@ -42,7 +42,12 @@ so later starts are quicker (help: about 30 ms instead of 140). Changing an app'
 again, and system+R starts an app afresh, compiled anew: see [compiled apps](../spec/apps.md#compiled-apps).
 
 Keyboards plug into the USB host ports. Controllers there can be wired Xbox 360 and Xbox One/Series
-ones, recognized by the USB interfaces they offer (`src/rp2350/gamepad.c`).
+ones, recognized by the USB interfaces they offer (`src/rp2350/gamepad.c`), and USB gamepads (SNES-style
+ones and others). Up to four controllers, each a player, in the order they're plugged in.
+
+For now, plug a keyboard or an Xbox controller in before starting the Rinc: plugged in later, it isn't
+taken (a full-speed device; low-speed ones, as most SNES-style pads, can come and go). Restart to pick it
+up. Being fixed: the roadmap has what's known.
 
 What the console shows also goes out the USB serial port, a line at a time, and what's typed there
 goes to the console too:

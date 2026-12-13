@@ -73,16 +73,27 @@ Song.setPattern :: proc(p: Int, steps: Int, speed: Int)
   self.room[o + 2] = nL % 256
   self.room[o + 3] = nL / 256
   self.room[o + 4] = 0
-  self.room[o + 5] = 0
+  self.room[o + 5] = 4 + 4 * 16 # (its meter: 4 steps a beat, 4 beats a bar, unless a meter line says)
 end
-Song.addPlace :: proc(step, c, s, shift, vol, speed, hold, pan: Int)
+# a placement, in its pattern's in order of their starts (as Rinc plays them: a file's in any order, each
+# after those starting with it or before)
+Song.addPlace :: proc(step, c, s, shift, vol, speed, hold, pan, off: Int)
   if nP == 0 or nL >= PLACES or (filling and self.patternCount(nP - 1) >= PER_PATTERN)
     bad = true
     return
   end
   if filling
-    o := self.placesAt + nL * PLACE_BYTES
-    self.room[o] = max(0, min(step, STEPS - 1))
+    step = max(0, min(step, STEPS - 1))
+    off = max(0, min(off, PARTS - 1))
+    at := nL
+    for at > self.patternFirst(nP - 1) and self.placeStep(at - 1) * PARTS + self.placeOffset(at - 1) > step * PARTS + off
+      at -= 1
+    end
+    o := self.placesAt + at * PLACE_BYTES
+    for k in 0..<(nL - at) * PLACE_BYTES # (those after it, along one: from the last)
+      self.room[self.placesAt + nL * PLACE_BYTES + PLACE_BYTES - 1 - k] = self.room[self.placesAt + nL * PLACE_BYTES - 1 - k]
+    end
+    self.room[o] = step
     self.room[o + 1] = max(0, min(c, CHANNELS - 1))
     self.room[o + 2] = baseOf[bankNow] + max(0, min(s, SOUNDS - 1)) # (in the row of all the song's sounds)
     self.room[o + 3] = max(-SHIFTS, min(shift, SHIFTS)) + 64
@@ -90,7 +101,7 @@ Song.addPlace :: proc(step, c, s, shift, vol, speed, hold, pan: Int)
     self.room[o + 5] = max(0, min(speed, 255))
     self.room[o + 6] = max(0, min(hold, 255))
     self.room[o + 7] = (max(-PANS, min(pan, PANS)) + 256) % 256
-    self.room[o + 8] = bankNow
+    self.room[o + 8] = off
     self.room[(nP - 1) * PATTERN_BYTES + 4] = self.patternCount(nP - 1) + 1
   end
   most = max(most, max(0, min(c, CHANNELS - 1)) + 1)
@@ -176,7 +187,7 @@ Song.oldLine :: proc(l: String)
     a := hexDigit(l[c * 3])
     b := hexDigit(l[c * 3 + 1])
     if a >= 0 and b >= 0
-      self.addPlace(0, c, a * 16 + b, 0, 8, 0, 0, 0)
+      self.addPlace(0, c, a * 16 + b, 0, 8, 0, 0, 0, 0)
     end
   end
   self.addUse(nP - 1, 0, 0, 8, 8, 100, 1, flagsOf(l[12..<l.len()]), 0, 0)
@@ -250,6 +261,12 @@ Song.songLine :: proc(k: Int, l: String) -> Bool
     section = 1
     bankNow = 0
     return true
+  case startsWith(l, "meter") and section == 1 and nP > 0 # (its meter: steps a beat, beats a bar)
+    readNumbers(l)
+    if filling and numCount >= 2
+      self.room[(nP - 1) * PATTERN_BYTES + 5] = max(1, min(nums[0], METER)) + max(1, min(nums[1], METER)) * 16
+    end
+    return true
   case startsWith(l, "sounds ") and section == 1 and nP > 0 # (a pattern's own file of sounds: the next of the song's, or one named already)
     n := l[7..<l.len()]
     b := 1
@@ -291,7 +308,11 @@ Song.songLine :: proc(k: Int, l: String) -> Bool
     if numCount >= 8
       pan = nums[7]
     end
-    self.addPlace(nums[0], nums[1], nums[2], nums[3], nums[4], nums[5], nums[6], pan)
+    off := 0 # (a 9th: its start past its step, in PARTS; before, on it)
+    if numCount >= 9
+      off = nums[8]
+    end
+    self.addPlace(nums[0], nums[1], nums[2], nums[3], nums[4], nums[5], nums[6], pan, off)
   case section == 2 and numCount >= 6
     times := 1 # (a 7th number: how many times; before it was written, once)
     if numCount >= 7

@@ -3,7 +3,7 @@ its sounds (Sound's file, read a line at a time) from the path it names, or of t
 when that path isn't there (a game's, its files together); a file that isn't a song refused, the song
 as it was; the room its sounds and its tables need (a load refused and logged when it needs more, or the
 file isn't there or isn't a song); version 1 songs converted (a pattern a line, its step its longest
-sound's speed); version 2's levers, patterns of placements and uses read, written back the same, and
+sound's speed); version 2's levers, patterns of placements (put in step order) and uses read, written back, and
 read again; each channel's notes worked out as hand-figured here (shifts, ramps, a slide's repeat, a
 placement cut by the next and held a step); the uses played in turn, a loop's end going back to its
 start, a stop stopping it; a sounds path from the song's folder (.. and . followed); the song on the voices from its voice on; a sound on its own (a game's
@@ -47,15 +47,15 @@ notes2: Blob[s.ALL_SOUNDS]
 room3: Blob[200]
 tune2 := s.Song{notes = notes2[], room = room3[], voice = 0}
 log("v2", tune2.load("tune2.mus"), tune2.patterns, tune2.uses, tune2.places, tune2.channels, tune2.shift, tune2.volume, tune2.speed, tune2.roomNeeds())
-log("place 3", tune2.placeStep(3), tune2.placeChannel(3), tune2.placeSound(3), tune2.placeShift(3), tune2.placeVolume(3), tune2.placeSpeed(3), tune2.placeHold(3))
+log("place 2", tune2.placeStep(2), tune2.placeChannel(2), tune2.placeSound(2), tune2.placeShift(2), tune2.placeVolume(2), tune2.placeSpeed(2), tune2.placeHold(2)) # (the file's 4th: in step order, the 3rd)
 log("uses", tune2.usePattern(0), tune2.useShift(0), tune2.useShiftEnd(0), tune2.useVolume(0), tune2.useVolumeEnd(0), tune2.useSpeed(0), tune2.useFlags(0), tune2.usePattern(1), tune2.useSpeed(1), tune2.useFlags(1), tune2.useTimes(0), tune2.useTimes(1))
 log("lengths", (tune2.lengthOf(0) * 1000.0).toInt(), (tune2.lengthOf(1) * 1000.0).toInt())
 text: Blob[..s.TEXT]
 wrote := tune2.write(text)
-log("written", wrote, text.asString() == "rinc music 2\nsounds notes.snd\nlevers 2 6 150\npattern 8 6\n0 6 1 5 4 6 0\n0 1 1 0 8 12 0\n6 1 0 0 8 0 0\n2 6 0 -3 8 0 1\npattern 4 3\n0 0 2 0 8 0 0\nsong\n0 0 4 8 0 100 1 b\n1 0 0 8 8 200 2 e\n")
+log("written", wrote, text.asString() == "rinc music 2\nsounds notes.snd\nlevers 2 6 150\npattern 8 6\n0 6 1 5 4 6 0\n0 1 1 0 8 12 0\n2 6 0 -3 8 0 1\n6 1 0 0 8 0 0\npattern 4 3\n0 0 2 0 8 0 0\nsong\n0 0 4 8 0 100 1 b\n1 0 0 8 8 200 2 e\n")
 again: Blob[200]
 tune3 := s.Song{notes = notes2[], room = again[]}
-log("read back", tune3.readSong(text.asString()), tune3.places, tune3.placeShift(3), tune3.useVolumeEnd(0), tune3.shift)
+log("read back", tune3.readSong(text.asString()), tune3.places, tune3.placeShift(2), tune3.useVolumeEnd(0), tune3.shift)
 short: Blob[100]
 tune4 := s.Song{notes = notes2[], room = short[]}
 shortLoad := tune4.load("tune2.mus") # (its log says why, then this)
@@ -169,7 +169,7 @@ want = [
   'small false false false',
   'two sounds true 2 2 0',             # (as many as its room has: the first two)
   'v2 true 2 2 5 7 2 6 150 88',       # (version 2: levers, a pattern's placements, the song's uses)
-  'place 3 2 6 0 -3 8 0 1',
+  'place 2 2 6 0 -3 8 0 1',
   'uses 0 0 4 8 0 100 1 1 200 2 1 2', # (a use's times: none written, once),
   'lengths 266 33',                    # (8 steps of 6 at 150%; 4 of 3 at 200% of 150%)
   'written true true',

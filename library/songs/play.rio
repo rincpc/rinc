@@ -2,11 +2,38 @@
 
 # ---------------------------------------------------------------- playing
 
-# use u's length, in seconds: its pattern's steps at its speed, its use's and the song's
-Song.lengthOf* :: proc(u: Int) -> Float
+# use u's length, once round, in ticks (1/120 s, as Rinc plays it: a fraction, at most speeds): its
+# pattern's steps at its step's length, at its use's speed and the song's
+Song.ticksOf :: proc(u: Int) -> Float
   p := self.usePattern(u)
-  pct := self.useSpeed(u) * self.speed / 100
-  return (self.patternSteps(p) * self.patternSpeed(p)).toFloat() * 100.0 / max(pct, 1).toFloat() / 120.0
+  return (self.patternSteps(p) * self.patternSpeed(p)).toFloat() * 10000.0 / max(self.useSpeed(u) * self.speed, 1).toFloat()
+end
+# use u's length, in seconds (once round)
+Song.lengthOf* :: proc(u: Int) -> Float do return self.ticksOf(u) / 120.0
+# where use u starts, in ticks from the song's start: its track's uses before it, each all its times round,
+# played straight on (a loop's end, gone round, plays its uses again at these same times)
+Song.startOf :: proc(u: Int) -> Float
+  at := 0.0
+  for j in 0..<u
+    if self.useTrack(j) == self.useTrack(u) do at += self.ticksOf(j) * self.useTimes(j).toFloat()
+  end
+  return at
+end
+Song.useStart* :: proc(u: Int) -> Int do return round(self.startOf(u)).toInt()
+# where placement i (one of use u's pattern's) starts as use u plays it, its time round rep (from 0), in ticks
+# from the song's start: as Rinc starts it, at the song's speed now (a game's notes, timed as they're heard)
+Song.placeTime* :: proc(u: Int, i: Int, rep?: Int) -> Int
+  p := self.usePattern(u)
+  into := (self.placeStep(i) * PARTS + self.placeOffset(i)).toFloat() * self.patternSpeed(p).toFloat() / PARTS.toFloat()
+  whole := (self.patternSteps(p) * self.patternSpeed(p)).toFloat()
+  return round(self.startOf(u) + self.ticksOf(u) * (rep.toFloat() + into / max(whole, 1.0))).toInt()
+end
+# the song's time now, in ticks from its start, as placeTime counts (round a loop: back to its start's
+# time), to a thousandth of the use playing's pattern; -1 when it isn't playing
+Song.now* :: proc() -> Int
+  at := pc.songAt()
+  if at[0] < 0 or current != self.id do return -1
+  return round(self.startOf(at[0]) + self.ticksOf(at[0]) * (at[1].toFloat() + at[2].toFloat() / 1000.0)).toInt()
 end
 # the song from use from on, played by Rinc (pc.songPlay), how it says (1 just that use, 2 round again at
 # its end): false with nothing to play

@@ -117,13 +117,15 @@ frame: rinc's `songs` library reads the files and calls these, one song at a tim
 
 `room` is the songs library's to lay out, and it changes with the library and Rinc together: an app plays
 songs through the library (`s.Song`), not by filling a room itself. As it is now, it holds, from its start: the patterns, 6 bytes each (its steps; a step's length, in 120ths of a
-second; its first placement, 2 bytes, low first; how many it has; 0); then the uses, 11 bytes each (its
+second; its first placement, 2 bytes, low first; how many it has; its meter, its steps a beat plus 16 times
+its beats a bar: only Songs' and a game's to read, not the player's); then the uses, 11 bytes each (its
 pattern; its shift and its shift at its end, each plus 64; its volume and at its end, in eighths; its
 speed, in percent, 2 bytes, low first; its marks, 1 a loop begins, 2 a loop ends, 4 the song stops, and
 its track times 16, 0 to 7; how many times it's played over; its pan and its pan at its end); then the
 placements, 9 bytes each (its step; its channel, 0 to 7; its sound; its shift plus 64; its volume, in
-eighths; its speed, or 0 for its sound's; its hold, in steps, or 0; its pan; its file of sounds, 0 the
-song's own). Its sound is its number in the row of all the song's sounds: the song's own file's first,
+eighths; its speed, or 0 for its sound's; its hold, in steps, or 0; its pan; how far past its step it
+starts, in 120ths of a step, 0 to 119), each pattern's in order of their starts (the library puts a file's
+so, whatever order its lines are in). Its sound is its number in the row of all the song's sounds: the song's own file's first,
 then each file a pattern picks of its own, just the sounds the song places from it (the songs library
 lays them out so, and `notes` holds them in that order). A pan
 is a signed byte, -8 to 8, eighths of the way left or right, 0 the center: a placement's and its use's
@@ -138,11 +140,30 @@ track's after the tracks before it, just the channels its pattern uses (a bass o
 one voice), worked out again as a track's pattern changes; a channel past the song's
 voices is dropped (silent). So the first track's are never dropped.
 
-Time goes in ticks of 1/120 s, kept by the mixer. At its step a placement starts on its channel's voice
+Time goes in ticks of 1/120 s, kept by the mixer. At its step (and its part of a step past it: 40 of 120
+a third of the way into the step, so the next tick at or after that) a placement starts on its channel's voice
 as `pc.synth` would play its sound, its notes as long as its speed (scaled by its use's speed and the
 speed lever), to its loop's end or its last note heard, round its loop, until its hold is up, the next
-placement on its channel starts, or its pattern ends. Its pitch moves by its shift, its use's (ramped
+placement on its channel starts, or its pattern ends (its hold counted from where it starts). Its pitch moves by its shift, its use's (ramped
 across all its times round) and the shift lever's; its volume is its own times its use's (ramped) times
 the volume lever's. At a pattern's end, the next time round, or the next use: after a loop's end, back to
 the use where it began; after a stop, or the last use, the song ends (or, as `how` 2 says, starts
 again). Rinc reads both as it plays, an app's changes too, and checks every index against them.
+
+### The songs library's timing
+
+A song's file can give each pattern a meter (`meter 3 4`: steps a beat, beats a bar; none: 4 and 4) and a
+placement a start past its step (a 9th number, in 120ths of a step: 40 and 80 for a triplet's second and
+third in a pattern of 4 steps a beat); both are read as their default when they're absent (studio's Songs'
+help, "A song's file"). The library (`import songs as s`) reads them as `patternBeat(p)`, `patternBar(p)`
+and `placeOffset(i)`, and says when things are heard, in ticks (1/120 s) from the song's start, its uses in
+each track played straight on (round a loop, the uses there are heard again at these same times):
+
+| | |
+|---|---|
+| `useStart(u) -> Int` | use `u`'s start: its track's uses before it, each all its times round, at their speeds and the song's |
+| `placeTime(u, i, rep?) -> Int` | placement `i` (one of use `u`'s pattern's: from `patternFirst(p)`, `patternCount(p)` of them) as use `u` plays it, its time round `rep` (from 0): its step and part of a step, at its step's length, its use's speed and the song's |
+| `now() -> Int` | the song's time now (-1: it isn't playing), as `placeTime` counts it: to a thousandth of the use playing's pattern (`pc.songAt`'s) |
+
+A rhythm game's notes are the placements, each at its `placeTime`, and a press is in time when it's near
+`now()`.

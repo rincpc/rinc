@@ -471,6 +471,10 @@ else()
     # a song's tracks: read and written (rinc music 3), played side by side, their voices shifting; pc.freeVoice
     add_test(NAME song_tracks COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/songtracks.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/song-tracks-work)
     set_tests_properties(song_tracks PROPERTIES PASS_REGULAR_EXPRESSION "song tracks came through")
+    # a song's rhythm: a pattern's meter, a placement's start past its step (read, written, played), placements
+    # put in order of their starts, a placement's time and the song's now, in ticks
+    add_test(NAME song_rhythm COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/songrhythm.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/song-rhythm-work)
+    set_tests_properties(song_rhythm PROPERTIES PASS_REGULAR_EXPRESSION "song rhythm came through")
     add_test(NAME bundle_image COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/bundleimage.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/bundle-image-work)
     set_tests_properties(frame_time PROPERTIES PASS_REGULAR_EXPRESSION "time at frame 120: 120 frames in")
     set_tests_properties(file_parts PROPERTIES PASS_REGULAR_EXPRESSION "file parts came through")
