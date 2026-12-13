@@ -117,6 +117,12 @@ extern void (*rinc_onBigStack)(void (*fn)(void *), void *arg);
    controller's others: 8 LB, 9 RB, 10 left stick, 11 right stick (pressed in), 12 Start, 13 Back.
    Each platform sets them from its keys and controllers before a frame */
 extern uint16_t rinc_buttons;
+/* a press as it arrives, for pc.pressTime: button b (0 to 13, rinc_buttons' bit) of player p, at time
+   when on rinc_time's clock (a key or controller event's own time; the board's USB report's). Kept in a
+   ring of the latest 16; a press the platform doesn't stamp is stamped as the frame finds it held. And
+   rinc_pressesAt: each button in now that wasn't in was (a controller's report) */
+void rinc_pressAt(int b, int p, double when);
+void rinc_pressesAt(unsigned was, unsigned now, int p, double when);
 /* the keys held down, by the key code pc.key gives (without the modifiers; letters lower case): bit k of
    rinc_keysHeld, set by each platform before a frame (rinc_keyHold); rinc_keysKnown 0 where it can't tell */
 extern uint8_t rinc_keysHeld[32];

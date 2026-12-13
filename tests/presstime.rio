@@ -1,0 +1,47 @@
+# pc.pressTime: each button's latest press, at its app time as it came (between frames), not the frame's.
+# rinc tests/presstime.rio -frames 24 -hold "a 5-8, b 9-9, x 12-13, p1y 12-12, a 15-16, lsleft 17-18": -hold
+# stamps each press halfway since the frame before (and a press after another in its frame a little later),
+# as a platform's events are; the stick pushed over (the left arrow) is stamped as the frame finds it
+frame := 0
+was := 0.0 # (the app time the frame before)
+wrong: Blob[..200]
+right := 0
+check :: proc(what: String, ok: Bool)
+  if ok
+    right += 1
+  else
+    _ = wrong.print(" ", what)
+  end
+end
+update* :: proc()
+  now := pc.appTime()
+  a := pc.pressTime(.a)
+  switch frame
+  case 4
+    check("none-yet", a == -1.0)
+  case 5
+    check("a-in-its-frame", a > was and a < now)
+  case 9
+    check("b-after-a", pc.pressTime(.b) > a and pc.pressTime(.b) > was)
+  case 12
+    x := pc.pressTime(.x)
+    y := pc.pressTime(.y, 1)
+    check("x-before-player-1's-y", x > was and x < y and y < now)
+    check("player-0's-y-none", pc.pressTime(.y) == -1.0)
+  case 15
+    check("a-again", a > pc.pressTime(.b) and a > was and a < now)
+  case 17
+    check("the-stick-as-found", pc.pressTime(.left) == now)
+  case 20
+    _ = pc.appTime(true) # (from 0 again: the presses before, -1)
+  case 21
+    check("after-a-reset", a == -1.0)
+    if wrong.len() == 0
+      log("presstime:", right, "right")
+    else
+      log("presstime: wrong:", wrong.asString())
+    end
+  end
+  was = now
+  frame += 1
+end

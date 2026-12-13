@@ -165,9 +165,11 @@ static float rinc_HOT rinc_wave(rinc_Voice *v, int w) {
   case 4: return x < 0.25f ? 0.5f : -0.5f;                                   /* pulse */
   case 5: return (rinc_tri(x) + rinc_tri(rinc_fracf(x * 2)) * 0.5f) * 0.67f; /* organ: and its octave */
   case 6: {                                                                  /* noise: 8 values a cycle */
-    uint32_t e = (uint32_t)(x * 8);
+    float at = x * 8; uint32_t e = (uint32_t)at;
     if (e != v->eighth) { v->eighth = e; v->noise = v->noise * 1664525u + 1013904223u; }
-    return (float)(int32_t)v->noise / 2147483648.0f;
+    float b = (float)(int32_t)v->noise;
+    if (v->smooth) { float a = (float)(int32_t)((v->noise - 1013904223u) * 0xFEE058C5u); b = a + (b - a) * (at - (float)e); } /* (smoothed: from the value before, the generator a step back, in a straight line) */
+    return b * (1.0f / 2147483648.0f);
   }
   case 7: return (rinc_tri(x) + rinc_tri(v->t2)) * 0.5f;                     /* phaser: two a little apart */
   case 0: return rinc_tri(x);                                                /* triangle */
@@ -250,7 +252,7 @@ static void rinc_synthApply(rinc_Voice *v) {
   v->up = rinc_ease(s->attack, r); v->down = rinc_ease(s->release, r);
   v->fade = (uint32_t)(ff > f ? ff : f); /* (at least 50 ms, and long enough for the release) */
   if (v->tail > v->fade) v->tail = v->fade;
-  v->bend = s->bend; v->smooth = s->smooth;
+  v->bend = s->bend; v->smooth = (uint8_t)(s->smooth | (v->smooth & 2)); /* (2: a song's sound smoothed, its own setting) */
   rinc_stepFor(v, r * v->play);
 }
 /* a voice starting on notes (count of them) at speed, with settings set (a voice, or synthMake's) */
@@ -550,7 +552,7 @@ static void rinc_songLevel(int t, int c) {
 static void rinc_songStart(int t, int c, int i) { /* placement i, on a track's channel c's voice (none: dropped) */
   rinc_Track *r = &rinc_song.track[t];
   int v = rinc_songVoiceOf(t, c), s = rinc_songPlace(i, 2), speed = rinc_songPlace(i, 5), hold = rinc_songPlace(i, 6), p = rinc_songUse(r->use, 0);
-  int at = rinc_song.infoAt + s * 3, a = rinc_songByte((uint32_t)at + 1), b = rinc_songByte((uint32_t)at + 2), n, k;
+  int at = rinc_song.infoAt + s * 3, a = rinc_songByte((uint32_t)at + 1) & 127, b = rinc_songByte((uint32_t)at + 2), n, k; /* (a's bit 7: the sound smoothed) */
   const uint8_t *notes;
   rinc_Voice *x;
   if (r->place[c] >= 0) rinc_songSilence(t, c);
@@ -561,6 +563,7 @@ static void rinc_songStart(int t, int c, int i) { /* placement i, on a track's c
   if (n <= 0 || n > 32) return;
   x = &rinc_voices[v];
   rinc_synthStart(x, notes, (uint32_t)n, speed > 0 ? speed : 1, v);
+  if (rinc_songByte((uint32_t)at + 1) & 128) x->smooth |= 2; /* (the sound's own: smoothed, whatever the voice's setting) */
   if (b > a) { x->loop0 = (uint32_t)a; x->loop1 = (uint32_t)b; }
   x->tempo = rinc_songTempo(r->use); rinc_synthApply(x);
   r->place[c] = i;

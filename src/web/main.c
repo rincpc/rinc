@@ -243,6 +243,8 @@ rinc_EXPORT(player) void rinc_webPlayer(int p, int buttons, int lx, int ly, int 
   rinc_playerAxes[p][4] = (int16_t)lt; rinc_playerAxes[p][5] = (int16_t)rt;
 }
 rinc_EXPORT(padsOn) void rinc_webPadsOn(int on) { rinc_padsOn = (uint8_t)on; }
+/* a button pressed (0 to 12, as rinc_buttons' bits) by player p, at when (now's clock: the event's own time), for pc.pressTime */
+rinc_EXPORT(press) void rinc_webPress(int b, int p, double when) { rinc_pressAt(b, p, when); }
 /* the next frames of sound (at most 2048), as 16-bit stereo */
 rinc_EXPORT(mix) int16_t *rinc_webMix(int frames) { rinc_audioMix(rinc_sound, frames < 2048 ? frames : 2048); return rinc_sound; }
 /* the screen as RGBA bytes for a canvas (with the system overlay, while it's up) */

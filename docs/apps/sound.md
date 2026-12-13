@@ -64,7 +64,7 @@ saw[1] = 2                     # saw
 saw[2] = 7
 pc.synth(0, saw[], 30)
 pc.soundSet(0, .synthRate, 48000.0) # samples made a second: cleaner high notes, for 3 times the work
-pc.soundSet(0, .smooth, 1)          # the saw, square and pulse rounded off where they jump: cleaner, cheaply
+pc.soundSet(0, .smooth, 1)          # the saw, square and pulse rounded off where they jump: cleaner, cheaply (and noise softened)
 pc.soundSet(0, .bend, 0.5)          # every pitch up a quarter tone
 pc.soundSet(0, .attack, 0.2)        # notes rise slowly (0.2 seconds)
 pc.soundSet(0, .release, 1.0)       # and fall more slowly still

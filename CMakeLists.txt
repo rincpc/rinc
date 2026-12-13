@@ -271,6 +271,9 @@ else()
   # pc.btnp: a press at once, then again after 15 frames and each 4th; pc.dpadp: one way at a time
   add_test(NAME btnp COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/btnp.rio -frames 30 -hold "a 2-26, right 3-4, down 3-6")
   set_tests_properties(btnp PROPERTIES PASS_REGULAR_EXPRESSION "btnp: 2 17 21 25  steps: .1, 0.")
+  # pc.pressTime: a press's app time as it came, between frames (-hold stamps them so); one the frame finds (a stick's), the frame's; who pressed first
+  add_test(NAME press_time COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/presstime.rio -frames 24 -hold "a 5-8, b 9-9, x 12-13, p1y 12-12, a 15-16, lsleft 17-18")
+  set_tests_properties(press_time PROPERTIES PASS_REGULAR_EXPRESSION "presstime: 8 right")
   # pc.print's layout (pc.Text: wrapped to a width, line spacing) and pc.textSize
   add_test(NAME text COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/text.rio -frames 1)
   set_tests_properties(text PROPERTIES PASS_REGULAR_EXPRESSION "text: all ok")
@@ -475,6 +478,9 @@ else()
     # put in order of their starts, a placement's time and the song's now, in ticks
     add_test(NAME song_rhythm COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/songrhythm.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/song-rhythm-work)
     set_tests_properties(song_rhythm PROPERTIES PASS_REGULAR_EXPRESSION "song rhythm came through")
+    # a sound smoothed (Sound's file: two digits after its notes): read, and played so alone and in a song (noise glides)
+    add_test(NAME sound_smooth COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/soundsmooth.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/sound-smooth-work)
+    set_tests_properties(sound_smooth PROPERTIES PASS_REGULAR_EXPRESSION "smoothed sounds read and played so")
     add_test(NAME bundle_image COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/bundleimage.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/bundle-image-work)
     set_tests_properties(frame_time PROPERTIES PASS_REGULAR_EXPRESSION "time at frame 120: 120 frames in")
     set_tests_properties(file_parts PROPERTIES PASS_REGULAR_EXPRESSION "file parts came through")

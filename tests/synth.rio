@@ -132,6 +132,22 @@ n = make(out[], notes[0..<4], 30)
 assert(crossed(1000, 3990) > plain + 100, "smoothed where it jumps")
 assert(loudest(1000, 3990) <= 5120, "smoothed, no louder")
 pc.soundSet(-1, .smooth, 0.0)
+# smoothed noise glides from each value to the next (middle C, pitch 24: 8 values a cycle, 7.6 samples each), so no step
+# between samples is big; plain, it holds each, and jumps
+jump :: proc(a, b: Int) -> Int # (the biggest change from one sample to the next)
+  most := 0
+  for i in a + 1..<b
+    most = max(most, abs(sample(i) - sample(i - 1)))
+  end
+  return most
+end
+note(0, 24, 6, 7)
+n = make(out[], notes[0..<4], 30)
+assert(jump(1000, 3990) > 8000, "noise, plain: it jumps")
+pc.soundSet(-1, .smooth, 1.0)
+n = make(out[], notes[0..<4], 30)
+assert(jump(1000, 3990) < 3500 and loudest(1000, 3990) > 3000, "noise, smoothed: it glides, still loud")
+pc.soundSet(-1, .smooth, 0.0)
 
 # an app's own wave: a cycle of 4 samples, read in straight lines between them (a triangle)
 cycle: Blob[8]

@@ -58,7 +58,8 @@ METER* :: 15              # a pattern's meter, steps a beat and beats a bar, at 
 PANS* :: 8                # a pan's reach, eighths of the way left (-) or right (+): kept as a signed byte, 0 the center
 TOP_PITCH :: 96           # the synth's highest note
 VOICES :: 16              # Rinc's
-LINE :: 166               # a sound's line in its file: 6 hex digits (speed, loop start, loop end), then 5 a note
+LINE :: 166               # a sound's line in its file: 6 hex digits (speed, loop start, loop end), then 5 a note (then, if it's there, 2: its smoothing, 1 on)
+SMOOTHED :: 128           # (a sound's loop start, its bit: the sound smoothed, as Rinc's player reads it too)
 TEXT* :: 64000            # a song's text, at most (Songs' stash, written whole)
 
 # a song: its fields marked * a game's to give (buffer, voice...) or read (uses, playing...); the rest the library's own
@@ -92,11 +93,11 @@ Song* :: class
   playPart*: Float        # how far into its pattern, 0 to 1
   usesAt: Int             # where each table starts in room
   placesAt: Int
-  infoAt: Int             # then the speeds and loops of the sounds it plays, 3 bytes each (Rinc's player reads them)
+  infoAt: Int             # then the speeds and loops of the sounds it plays, 3 bytes each (Rinc's player reads them; the loop's start + 128: smoothed)
   shift: Int              # the levers (levers, setShift...): semitones, eighths of its volume, percent of its speed
   volume: Int
   speed: Int
-  speeds: Blob[EVERY]     # each sound's speed (120ths of a second a note), and its loop (loopB 0: none)
+  speeds: Blob[EVERY]     # each sound's speed (120ths of a second a note), and its loop (loopB 0: none; loopA's SMOOTHED: the sound smoothed)
   loopAs: Blob[EVERY]
   loopBs: Blob[EVERY]
   bankPaths: Blob[BANKS * 96] # (each's path, as the song names it; the first, soundsPath's)

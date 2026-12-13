@@ -1,6 +1,6 @@
 // node webkeys.mjs page.html: a page made by rinc -web (an app that logs each key it gets), run as a browser
 // would (as webplay.mjs runs one), keys pressed on it as a browser sends them (keydown events: their key,
-// code and modifiers); what it logged printed, and each key the page left to the browser (not prevented)
+// code and modifiers; an arrow, its time too); what it logged printed, and each key the page left to the browser (not prevented)
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
@@ -50,4 +50,11 @@ for (const [key, code, ctrl, alt, shift] of keys) {
   frames(1);
 }
 frames(5);
+{ // (an arrow pressed 5 ms before it's handled, between frames, as its event's own time says: pc.pressTime)
+  const e = { key: "ArrowRight", code: "ArrowRight", ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, repeat: false, timeStamp: performance.now() - 5,
+              getModifierState: () => false, preventDefault: noop };
+  for (const f of listeners.keydown || []) f(e);
+  for (const f of listeners.keyup || []) f(e);
+  frames(3);
+}
 console.log(logged + (free ? "left to the browser: " + free : "") + (errEl.hidden ? "" : "error: " + errEl.textContent));

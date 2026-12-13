@@ -34,7 +34,7 @@ A voice's settings, each a `Float`, the value given (outside its range: the near
 | `.synthRate` | samples the synth makes a second, from 8,000 to 48,000 (16,000 to start) |
 | `.bend` | every pitch moved by that many semitones, from -96 to 96 (0 to start) |
 | `.attack`, `.release` | seconds the volume heard takes to rise, and to fall, about 2/3 of the way to a note's: from 0 (at once) to 10 (0.0062 to start) |
-| `.smooth` | more than 0: the saw, square and pulse smoothed where they jump; 0: not (to start) |
+| `.smooth` | more than 0: the saw, square and pulse smoothed where they jump, and the noise gliding from each value to the next (softer: a "shh"); 0: not (to start) |
 
 The synth's settings (`.synthRate` to `.smooth`) are a voice's own, kept from one `synth` to the
 next, and a voice playing on the synth changes as they're set. Voice -1's are `synthMake`'s. An app
@@ -95,7 +95,8 @@ over 50 ms or 5 releases, whichever is longer, and stops.
 An app's wave is read where the cycle is, in a straight line between its two nearest samples (after
 the last, the first). Smoothing (`.smooth`) is PolyBLEP: within a sample's step either side of a
 jump, the wave is rounded off, so the jump's overtones too high for the rate mostly don't come back as
-false tones lower down.
+false tones lower down. On the noise, it's a straight line from each of its values to the next, in
+place of holding each: softer, its highs taken off.
 
 On a synth voice, `soundLoop`'s `start` and `stop` are notes, `.rate` speeds it up or slows it
 down as a whole (16,000 is as it is, at any `.synthRate`), and the rest are the same. Volume and pan
@@ -129,7 +130,7 @@ so, whatever order its lines are in). Its sound is its number in the row of all 
 then each file a pattern picks of its own, just the sounds the song places from it (the songs library
 lays them out so, and `notes` holds them in that order). A pan
 is a signed byte, -8 to 8, eighths of the way left or right, 0 the center: a placement's and its use's
-(ramped across its times round, as shift and volume are) added. Then, for each sound the song plays, from 0, its speed and its loop's start and end, 3 bytes.
+(ramped across its times round, as shift and volume are) added. Then, for each sound the song plays, from 0, its speed and its loop's start and end, 3 bytes (the start plus 128: the sound smoothed, played so whatever its voice's `.smooth`).
 `notes` holds the sounds' notes, 128 bytes a sound (32 notes of 4 bytes, as the synth takes them).
 
 A song's uses are in tracks, played side by side (a drum beat in one, the melody's patterns in another):
@@ -192,6 +193,7 @@ end
 |---|---|
 | `levers() -> s.Levers` | its levers as they are: `shift`, `volume` and `speed` (`setShift`, `setVolume`, `setSpeed` change them) |
 | `soundSpeed(n) -> Int`, `soundLoop(n) -> Range` | sound `n`'s speed (120ths of a second a note), and its loop: its notes looped, `from..<to` (empty, `len()` 0: none) |
+| `soundSmooth(n) -> Bool` | whether sound `n` is smoothed (Sound's Smooth: its noise glides, its saw, square and pulse are rounded where they jump), as it plays, alone (`sound`, which sets its voice's `.smooth` so) or in a song |
 | `roomNeeds() -> Int`, `roomFor(notes) -> Int` | the room it needs after its sounds' notes: its tables, and a speed and loop for each sound it plays (`roomFor`: for `notes` bytes of notes, an editor's own count) |
 
 ### The songs library's timing

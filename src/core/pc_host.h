@@ -146,6 +146,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_textSize_SIG "s" pc_Text_LAYOUT ">ii"
 #define pc_btn_SIG "Enum{left,right,up,down,a,b,x,y,lb,rb,ls,rs,start,back}i>i"
 #define pc_btnp_SIG "Enum{left,right,up,down,a,b,x,y,lb,rb,ls,rs,start,back}i>i"
+#define pc_pressTime_SIG "Enum{left,right,up,down,a,b,x,y,lb,rb,ls,rs,start,back}i>f"
 #define pc_key_SIG ">i"
 #define pc_modsHeld_SIG ">i"
 #define pc_keyHeld_SIG "i>i"
@@ -237,6 +238,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(textSize, pc_textSize_SIG) \
   X(btn, pc_btn_SIG) \
   X(btnp, pc_btnp_SIG) \
+  X(pressTime, pc_pressTime_SIG) \
   X(key, pc_key_SIG) \
   X(modsHeld, pc_modsHeld_SIG) \
   X(keyHeld, pc_keyHeld_SIG) \
@@ -302,7 +304,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x4140f857u /* (rio_hashText of the source) */
+#define pc_HASH 0x7e5029e7u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -542,6 +544,10 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "# commands): an app doesn't get it. Start is the app's\n" \
   "btn* :: host proc(b: Button, player?: Int) -> Int  # 1 while it's held\n" \
   "btnp* :: host proc(b: Button, player?: Int) -> Int # 1 when it's pressed, and again while it's held (after 15 frames, each 4th), as PICO-8's\n" \
+  "# when b was last pressed, as it came (between frames): its app time, as appTime counts it (seconds since\n" \
+  "# the app started), or -1 if it isn't among the latest 16 presses (any button, any player's) or came\n" \
+  "# before appTime's 0. For a rhythm game's timing, and who pressed first\n" \
+  "pressTime* :: host proc(b: Button, player?: Int) -> Float\n" \
   "dpad* :: proc() -> [2]Int do return {btn(.right) - btn(.left), btn(.down) - btn(.up)} # the arrows held: -1, 0 or 1 each way\n" \
   "# the arrows as btnp has them: a step one way at a time (left or right before up or down), for moving on a grid\n" \
   "dpadp* :: proc() -> [2]Int\n" \

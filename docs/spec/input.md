@@ -243,3 +243,39 @@ end
 as a `Float`, and `pc.appTime(true)` starts it from 0 again (after giving the time), so the microseconds a `Float` keeps are
 there for as long as an app runs, not lost as a board stays on for days. On the desktop and the web, it's
 the board's clock (board speed: what the app's work would have taken on the Fruit Jam), unless `-turbo`.
+
+### When a press came
+
+A frame sees a press only as it starts, so its time is a frame's (a 60th of a second, at best). Rinc keeps
+when each press came, as it came: `pc.pressTime(b)` is the app time (as `pc.appTime()` counts it) of
+button `b`'s latest press, or -1 if it isn't among the latest 16 presses kept (any button's, any player's;
+a key that's a button counts), or came before `appTime`'s 0 (before the app started, or its last reset).
+It takes a player last, as `btn` does. A board stamps each press as its USB report comes (every 1 to 8
+ms), the desktop and the web as their key and controller events came (their own times, on the same
+clock); a press none of them stamps (a stick pushed over, a key typed over serial) has the time of the
+frame that found it held.
+
+A rhythm game judges a hit by it, whatever the frame rate: the song's notes are times from its start,
+in ticks of 1/120 s (the songs library's), and the game notes the app time the song started:
+
+```rio
+NOTE_TICKS :: 480        # (the note to hit: 4 seconds in)
+LATENCY :: 0.0           # (seconds to take off: a setting, measured once)
+songStart := pc.appTime() # (as the song starts)
+said := ""
+update* :: proc()
+  if pc.btnp(.a) == 1
+    hit := pc.pressTime(.a) - (songStart + NOTE_TICKS / 120.0) - LATENCY # (seconds late: - early)
+    said = if abs(hit) < 0.04
+      "perfect"
+    case abs(hit) < 0.1
+      "hit"
+    else
+      "miss"
+    end
+  end
+end
+```
+
+And who pressed first, of two players, is whose time is lower: `pc.pressTime(.a, 0) < pc.pressTime(.a, 1)`
+(each checked not -1 first), however close they came within a frame.

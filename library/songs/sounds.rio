@@ -50,7 +50,8 @@ Song.readInto :: proc(p: String, from: Int, count: Int) -> Bool
     end
     d := line[0..<LINE].asString()
     self.speeds[s] = max(1, hexAt(d, 0))
-    self.loopAs[s] = min(NOTES - 1, hexAt(d, 2))
+    smooth := lineEnd >= LINE + 2 and hexAt(line[0..<lineEnd].asString(), LINE) & 1 != 0 # (its smoothing, after its notes: none, before it was kept)
+    self.loopAs[s] = min(NOTES - 1, hexAt(d, 2)) | smooth.toInt() * SMOOTHED
     self.loopBs[s] = min(NOTES, hexAt(d, 4))
     for n in 0..<NOTES
       j := 6 + n * 5
@@ -94,9 +95,11 @@ Song.notesOf* :: proc(s: Int) -> Int
   end
   return last
 end
-# sound s's speed (120ths of a second a note), and its loop: {from, to} in its notes ({0, 0}: none)
+# sound s's speed (120ths of a second a note), its loop: {from, to} in its notes ({0, 0}: none), and whether
+# it's smoothed (pc.SoundSetting.smooth: its noise glides, its saw, square and pulse are rounded where they jump)
 Song.soundSpeed* :: proc(s: Int) -> Int do return self.speeds[s]
-Song.soundLoop* :: proc(s: Int) -> Range do return self.loopAs[s]..<self.loopBs[s] # (its notes looped: back to the first on reaching the last's next; empty: none)
+Song.soundLoop* :: proc(s: Int) -> Range do return self.loopAs[s] & ~SMOOTHED..<self.loopBs[s] # (its notes looped: back to the first on reaching the last's next; empty: none)
+Song.soundSmooth* :: proc(s: Int) -> Bool do return self.loopAs[s] & SMOOTHED != 0
 # the room a song's sounds need in notes: SOUND_BYTES for each, to the last one it places
 Song.needs* :: proc() -> Int
   most := 0
@@ -119,8 +122,9 @@ Song.sound* :: proc(v: Int, s: Int)
   if n == 0 or v < 0
     return
   end
+  pc.soundSet(v, .smooth, self.soundSmooth(s).toInt().toFloat()) # (as the sound has it, its own)
   pc.synth(v, self.notes[s * SOUND_BYTES..<s * SOUND_BYTES + n * 4], self.speeds[s])
   if self.loopBs[s] > 0
-    pc.soundLoop(v, self.loopAs[s], self.loopBs[s])
+    pc.soundLoop(v, self.loopAs[s] & ~SMOOTHED, self.loopBs[s])
   end
 end

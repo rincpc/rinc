@@ -94,8 +94,11 @@ static void rinc_report(uint8_t dev, uint8_t instance, const hid_keyboard_report
     rinc_keysDown[k >> 3] |= (uint8_t)(1u << (k & 7));
     for (j = 0; j < 6; j++) if (rinc_last.keycode[j] == k) was = 1;
     if (!was && k == HID_KEY_CAPS_LOCK) { rinc_capsLock = !rinc_capsLock; rinc_capsLight(dev, instance); continue; }
-    if (!was) { /* newly pressed: type it, and repeat it if held */
-      int c = rinc_editing(k, r->modifier) ? -1 : rinc_character(k, r->modifier);
+    if (!was) { /* newly pressed: type it, and repeat it if held; a button's, stamped as it came (pc.pressTime) */
+      int c = rinc_editing(k, r->modifier) ? -1 : rinc_character(k, r->modifier), letters = rinc_lettersAsButtons();
+      int b = k == HID_KEY_ARROW_LEFT ? 0 : k == HID_KEY_ARROW_RIGHT ? 1 : k == HID_KEY_ARROW_UP ? 2 : k == HID_KEY_ARROW_DOWN ? 3 :
+              !letters ? -1 : k == HID_KEY_V ? 4 : k == HID_KEY_C ? 5 : k == HID_KEY_X ? 6 : k == HID_KEY_Z ? 7 : -1;
+      if (b >= 0) rinc_pressAt(b, 0, (double)time_us_64() / 1e6);
       if (c >= 0) rinc_push(c);
       rinc_repeatKey = k; rinc_repeatMods = r->modifier; rinc_repeatAt = time_us_64() + rinc_REPEAT_DELAY_US;
     }

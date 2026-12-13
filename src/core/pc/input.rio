@@ -24,6 +24,10 @@ end
 # commands): an app doesn't get it. Start is the app's
 btn* :: host proc(b: Button, player?: Int) -> Int  # 1 while it's held
 btnp* :: host proc(b: Button, player?: Int) -> Int # 1 when it's pressed, and again while it's held (after 15 frames, each 4th), as PICO-8's
+# when b was last pressed, as it came (between frames): its app time, as appTime counts it (seconds since
+# the app started), or -1 if it isn't among the latest 16 presses (any button, any player's) or came
+# before appTime's 0. For a rhythm game's timing, and who pressed first
+pressTime* :: host proc(b: Button, player?: Int) -> Float
 dpad* :: proc() -> [2]Int do return {btn(.right) - btn(.left), btn(.down) - btn(.up)} # the arrows held: -1, 0 or 1 each way
 # the arrows as btnp has them: a step one way at a time (left or right before up or down), for moving on a grid
 dpadp* :: proc() -> [2]Int

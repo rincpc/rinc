@@ -2652,6 +2652,52 @@ static void rinc_hostAppTime(rio_Vm *v, rio_Val *a) { /* (reset: from 0 again, a
   if (rinc_meterOut) rinc_meterWrite("time");
 #endif
 }
+/* pc.pressTime's ring: the latest 16 presses, newest first, each its time (microseconds on rinc_clock's
+   clock, wrapping: only an age is taken from it), its button (bit 7: a frame has found it held) and its
+   player (255: none). 96 bytes */
+#define rinc_PRESSES 16
+static uint32_t rinc_pressUs[rinc_PRESSES];
+static uint8_t rinc_pressButton[rinc_PRESSES], rinc_pressPlayer[rinc_PRESSES];
+static uint32_t rinc_usOf(double t) { return (uint32_t)(uint64_t)(t > 0 ? t * 1e6 : 0); }
+static void rinc_pressesClear(void) { memset(rinc_pressPlayer, 255, sizeof rinc_pressPlayer); }
+static void rinc_pressAdd(int b, int p, double t, int seen) {
+  memmove(rinc_pressUs + 1, rinc_pressUs, (rinc_PRESSES - 1) * sizeof rinc_pressUs[0]);
+  memmove(rinc_pressButton + 1, rinc_pressButton, rinc_PRESSES - 1); memmove(rinc_pressPlayer + 1, rinc_pressPlayer, rinc_PRESSES - 1);
+  rinc_pressUs[0] = rinc_usOf(t); rinc_pressButton[0] = (uint8_t)(b | (seen ? 128 : 0)); rinc_pressPlayer[0] = (uint8_t)p;
+}
+static int rinc_pressFind(int b, int p) { /* (its latest: -1, none) */
+  int k;
+  for (k = 0; k < rinc_PRESSES; k++) if (rinc_pressPlayer[k] == p && (rinc_pressButton[k] & 127) == b) return k;
+  return -1;
+}
+void rinc_pressAt(int b, int p, double when) { /* (Back, the command list's, is never an app's) */
+  double now = rinc_time ? rinc_time() : when;
+  if (b < 0 || b >= 13 || p < 0 || p >= rinc_PLAYERS || rinc_systemHeld() || rinc_cmdOn) return;
+  rinc_pressAdd(b, p, rinc_clock() - (now > when ? now - when : 0), 0); /* (put on the app's clock: board speed's too) */
+}
+void rinc_pressesAt(unsigned was, unsigned now, int p, double when) {
+  int b;
+  for (b = 0; b < 13; b++) if ((now & ~was) >> b & 1) rinc_pressAt(b, p, when);
+}
+/* as a frame finds button b newly held: the press stamped as it came, or (none: a stick pushed over, a
+   key typed over serial, a press no platform stamps) now */
+static void rinc_pressSeen(int b, int p, double now) {
+  int k = rinc_pressFind(b, p);
+  if (k >= 0 && !(rinc_pressButton[k] & 128)) rinc_pressButton[k] |= 128;
+  else rinc_pressAdd(b, p, now, 1);
+}
+/* pressTime(b, player) -> Float: the app time of b's latest press in the ring, or -1 (none; or before the
+   app's time 0) */
+static void rinc_hostPressTime(rio_Vm *v, rio_Val *a) {
+  int p = rinc_playerAt(a[1].i), k = a[0].u < 16 && p >= 0 ? rinc_pressFind(a[0].i, p) : -1;
+  double now = rinc_clock(), t; uint32_t age;
+  (void)v;
+  if (k < 0) { a[0].f = -1; return; }
+  age = rinc_usOf(now) - rinc_pressUs[k];
+  if (age > 0x80000000u) age = 0; /* (a moment after now, rounded: now) */
+  t = now - rinc_appEpoch - age / 1e6;
+  a[0].f = t < 0 ? -1.0f : (float)t;
+}
 /* fromHex(out, text): bytes from hex digits (pairs; anything else between them, such as spaces and
    line breaks, is skipped) added to out, until it's full. Returns how many. For binary data typed into an
    app: sound, pictures */
@@ -3618,7 +3664,7 @@ static int rinc_pcSource(rio_Vm *vm) {
 }
 int rinc_hostProcs(rio_Vm *vm) {
   return rio_addFfi(vm, "pc.cls", pc_cls_SIG, rinc_hostCls) || rio_addFfi(vm, "pc.clip", pc_clip_SIG, rinc_hostClip) || rio_addFfi(vm, "pc.gradient", pc_gradient_SIG, rinc_hostGradient) || rio_addFfi(vm, "pc.blitRows", pc_blitRows_SIG, rinc_hostBlitRows) || rio_addFfi(vm, "pc.target", pc_target_SIG, rinc_hostTarget) || rio_addFfi(vm, "pc.shade", pc_shade_SIG, rinc_hostShade) || rio_addFfi(vm, "pc.pset", pc_pset_SIG, rinc_hostPset) || rio_addFfi(vm, "pc.pget", pc_pget_SIG, rinc_hostPget) || rio_addFfi(vm, "pc.appsFor", pc_appsFor_SIG, rinc_hostAppsFor) || rio_addFfi(vm, "pc.showCommands", pc_showCommands_SIG, rinc_hostShowCommands) || rio_addFfi(vm, "pc.rgb", pc_rgb_SIG, rinc_hostRgb) ||
-         rio_addFfi(vm, "pc.rect", pc_rect_SIG, rinc_hostRect) || rio_addFfi(vm, "pc.line", pc_line_SIG, rinc_hostLine) || rio_addFfi(vm, "pc.ellipse", pc_ellipse_SIG, rinc_hostEllipse) || rio_addFfi(vm, "pc.triangle", pc_triangle_SIG, rinc_hostTriangle) || rio_addFfi(vm, "pc.curve", pc_curve_SIG, rinc_hostCurve) || rio_addFfi(vm, "pc.polygon", pc_polygon_SIG, rinc_hostPolygon) || rio_addFfi(vm, "pc.path", pc_path_SIG, rinc_hostPath) || rio_addFfi(vm, "pc.transform", pc_transform_SIG, rinc_hostTransform) || rio_addFfi(vm, "pc.blit", pc_blit_SIG, rinc_hostBlit) || rio_addFfi(vm, "pc.print", pc_print_SIG, rinc_hostPrint) || rio_addFfi(vm, "pc.textSize", pc_textSize_SIG, rinc_hostTextSize) || rio_addFfi(vm, "pc.btn", pc_btn_SIG, rinc_hostBtn) || rio_addFfi(vm, "pc.btnp", pc_btnp_SIG, rinc_hostBtnp) || rio_addFfi(vm, "pc.screen", pc_screen_SIG, rinc_hostScreen) || rio_addFfi(vm, "pc.screenSize", pc_screenSize_SIG, rinc_hostScreenSize) || rio_addFfi(vm, "pc.holdFrame", pc_holdFrame_SIG, rinc_hostHoldFrame) || rinc_audioProcs(vm) || rio_addFfi(vm, "pc.appTime", pc_appTime_SIG, rinc_hostAppTime) || 
+         rio_addFfi(vm, "pc.rect", pc_rect_SIG, rinc_hostRect) || rio_addFfi(vm, "pc.line", pc_line_SIG, rinc_hostLine) || rio_addFfi(vm, "pc.ellipse", pc_ellipse_SIG, rinc_hostEllipse) || rio_addFfi(vm, "pc.triangle", pc_triangle_SIG, rinc_hostTriangle) || rio_addFfi(vm, "pc.curve", pc_curve_SIG, rinc_hostCurve) || rio_addFfi(vm, "pc.polygon", pc_polygon_SIG, rinc_hostPolygon) || rio_addFfi(vm, "pc.path", pc_path_SIG, rinc_hostPath) || rio_addFfi(vm, "pc.transform", pc_transform_SIG, rinc_hostTransform) || rio_addFfi(vm, "pc.blit", pc_blit_SIG, rinc_hostBlit) || rio_addFfi(vm, "pc.print", pc_print_SIG, rinc_hostPrint) || rio_addFfi(vm, "pc.textSize", pc_textSize_SIG, rinc_hostTextSize) || rio_addFfi(vm, "pc.btn", pc_btn_SIG, rinc_hostBtn) || rio_addFfi(vm, "pc.btnp", pc_btnp_SIG, rinc_hostBtnp) || rio_addFfi(vm, "pc.pressTime", pc_pressTime_SIG, rinc_hostPressTime) || rio_addFfi(vm, "pc.screen", pc_screen_SIG, rinc_hostScreen) || rio_addFfi(vm, "pc.screenSize", pc_screenSize_SIG, rinc_hostScreenSize) || rio_addFfi(vm, "pc.holdFrame", pc_holdFrame_SIG, rinc_hostHoldFrame) || rinc_audioProcs(vm) || rio_addFfi(vm, "pc.appTime", pc_appTime_SIG, rinc_hostAppTime) || 
          rio_addFfi(vm, "pc.fromHex", pc_fromHex_SIG, rinc_hostFromhex) || rio_addFfi(vm, "pc.formatRio", pc_formatRio_SIG, rinc_hostFormatrio) || rio_addFfi(vm, "pc.moduleSource", pc_moduleSource_SIG, rinc_hostModulesource) || rio_addFfi(vm, "pc.sticks", pc_sticks_SIG, rinc_hostSticks) || rio_addFfi(vm, "pc.controllers", pc_controllers_SIG, rinc_hostControllers) ||
          rio_addFfi(vm, "pc.key", pc_key_SIG, rinc_hostKey) || rio_addFfi(vm, "pc.modsHeld", pc_modsHeld_SIG, rinc_hostModsHeld) || rio_addFfi(vm, "pc.keyHeld", pc_keyHeld_SIG, rinc_hostKeyHeld) || rio_addFfi(vm, "pc.launch", pc_launch_SIG, rinc_hostLaunch) ||
          rio_addFfi(vm, "pc.boot", pc_boot_SIG, rinc_hostBoot) ||
@@ -3675,6 +3721,7 @@ int rinc_appBegin(rio_Vm *vm, void *space, uint32_t size, const char *name, void
   rinc_recentAdd(name);
   rinc_tmReset(); rinc_drawReset(); /* (a new app: plain, on the screen) */
   rinc_startButtons = rinc_buttons; memcpy(rinc_startOthers, rinc_playerButtons, sizeof rinc_startOthers); memcpy(rinc_startKeys, rinc_keysHeld, sizeof rinc_startKeys); /* (what's held as it starts, the key that started it, say: not the app's, till let go) */
+  rinc_pressesClear(); /* (pc.pressTime: none of the app before's) */
   rinc_pointerMode = 0; rinc_scrolled[0] = rinc_scrolled[1] = 0; rinc_scrollSteps[0] = rinc_scrollSteps[1] = 0; /* (a game's, until it says) */
   return 0;
 }
@@ -4237,10 +4284,11 @@ int rinc_frame(rio_Vm *vm) {
     for (i = 1; i < rinc_PLAYERS; i++) rinc_startOthers[i] &= rinc_playerButtons[i];
   }
   if (vm != &rinc_nest) { /* (btnp's: each player's buttons, the frames each has been held, counted as each frame starts) */
-    int i, p;
+    int i, p; double now = rinc_clock();
     for (p = 0; p < rinc_PLAYERS; p++) {
       uint16_t b = p ? rinc_playerButtons[p] : rinc_buttons;
       for (i = 0; i < 16; i++) rinc_heldFor[p][i] = b >> i & 1 ? (uint16_t)(rinc_heldFor[p][i] < 60000 ? rinc_heldFor[p][i] + 1 : 60000) : 0;
+      for (i = 0; i < 13; i++) if (rinc_heldFor[p][i] == 1 && (rinc_playerHeld(p) >> i & 1) && !rinc_cmdOn) rinc_pressSeen(i, p, now); /* (pc.pressTime's: not one held as the app started) */
     }
   }
   if (u < 0 && d < 0) return 1;

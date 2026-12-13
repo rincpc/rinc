@@ -517,6 +517,24 @@ static uint16_t rinc_held(int frame) {
   return bits;
 }
 
+/* -hold's presses, stamped as a platform's events are (pc.pressTime): each button whose run starts in this
+   frame, as if it came halfway since the frame before, and each after it in the list a thousandth of a
+   frame later (so a test can order presses within a frame) */
+static void rinc_heldPresses(int frame) {
+  static const char *names[13] = {"left", "right", "up", "down", "a", "b", "x", "y", "lb", "rb", "ls", "rs", "start"};
+  const char *s = rinc_holding; int order = 0;
+  while (s && *s) {
+    char name[12]; int first, last, n = 0, k, p = 0;
+    while (*s == ' ' || *s == ',') s++;
+    if (!*s || sscanf(s, "%11[a-z0-9] %d-%d%n", name, &first, &last, &n) != 3) break;
+    s += n;
+    if (frame != first) continue;
+    if (name[0] == 'p' && name[1] >= '1' && name[1] <= '3') p = name[1] - '0'; /* (another player's) */
+    for (k = 0; k < 13; k++)
+      if (!strcmp(name + (p ? 2 : 0), names[k])) rinc_pressAt(k, p, (frame - 0.5 + order++ / 1000.0) / 60.0);
+  }
+}
+
 /* storage (files.c) */
 const char *rinc_storageStart(const char *name);
 const char *rinc_storageAt(const char *dir);
@@ -708,27 +726,36 @@ static double rinc_sdlNow(void) { return (double)SDL_GetTicksNS() / 1e9; }
    sticks and triggers as axes. Player 0's, given back, joins the keyboard's (rinc_axes its axes); the
    others' are rinc_playerButtons and rinc_playerAxes */
 static SDL_Gamepad *rinc_pads[rinc_PLAYERS];
+static const struct { int sdl; uint16_t rinc; } rinc_padMap[] = {
+  {SDL_GAMEPAD_BUTTON_DPAD_LEFT, rinc_Button_left}, {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, rinc_Button_right}, {SDL_GAMEPAD_BUTTON_DPAD_UP, rinc_Button_up},
+  {SDL_GAMEPAD_BUTTON_DPAD_DOWN, rinc_Button_down}, {SDL_GAMEPAD_BUTTON_SOUTH, rinc_Button_a}, {SDL_GAMEPAD_BUTTON_EAST, rinc_Button_b},
+  {SDL_GAMEPAD_BUTTON_WEST, rinc_Button_x}, {SDL_GAMEPAD_BUTTON_NORTH, rinc_Button_y}, {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, rinc_Button_lb},
+  {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, rinc_Button_rb}, {SDL_GAMEPAD_BUTTON_LEFT_STICK, rinc_Button_ls}, {SDL_GAMEPAD_BUTTON_RIGHT_STICK, rinc_Button_rs},
+  {SDL_GAMEPAD_BUTTON_START, rinc_Button_start}, {SDL_GAMEPAD_BUTTON_BACK, rinc_Button_back}};
+/* SDL's button as Rinc's (its bit; 0: none). A face button as its letter says, as the board and the web
+   have it: a Nintendo pad's A on the right; a shape's, or none known, by its place */
+static uint16_t rinc_padBit(SDL_Gamepad *pad, int sdl) {
+  size_t i;
+  for (i = 0; i < sizeof rinc_padMap / sizeof rinc_padMap[0]; i++)
+    if (rinc_padMap[i].sdl == sdl) {
+      uint16_t r = rinc_padMap[i].rinc;
+      if (r & (rinc_Button_a | rinc_Button_b | rinc_Button_x | rinc_Button_y)) {
+        SDL_GamepadButtonLabel l = SDL_GetGamepadButtonLabel(pad, (SDL_GamepadButton)sdl);
+        r = l == SDL_GAMEPAD_BUTTON_LABEL_A ? rinc_Button_a : l == SDL_GAMEPAD_BUTTON_LABEL_B ? rinc_Button_b : l == SDL_GAMEPAD_BUTTON_LABEL_X ? rinc_Button_x :
+            l == SDL_GAMEPAD_BUTTON_LABEL_Y ? rinc_Button_y : r;
+      }
+      return r;
+    }
+  return 0;
+}
 static uint16_t rinc_readOne(SDL_Gamepad *pad, int16_t *out) {
-  static const struct { int sdl; uint16_t rinc; } map[] = {
-    {SDL_GAMEPAD_BUTTON_DPAD_LEFT, rinc_Button_left}, {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, rinc_Button_right}, {SDL_GAMEPAD_BUTTON_DPAD_UP, rinc_Button_up},
-    {SDL_GAMEPAD_BUTTON_DPAD_DOWN, rinc_Button_down}, {SDL_GAMEPAD_BUTTON_SOUTH, rinc_Button_a}, {SDL_GAMEPAD_BUTTON_EAST, rinc_Button_b},
-    {SDL_GAMEPAD_BUTTON_WEST, rinc_Button_x}, {SDL_GAMEPAD_BUTTON_NORTH, rinc_Button_y}, {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, rinc_Button_lb},
-    {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, rinc_Button_rb}, {SDL_GAMEPAD_BUTTON_LEFT_STICK, rinc_Button_ls}, {SDL_GAMEPAD_BUTTON_RIGHT_STICK, rinc_Button_rs},
-    {SDL_GAMEPAD_BUTTON_START, rinc_Button_start}, {SDL_GAMEPAD_BUTTON_BACK, rinc_Button_back}};
   static const int axes[6] = {SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY,
     SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER};
   uint16_t b = 0; size_t i;
   memset(out, 0, 6 * sizeof out[0]);
   if (!pad) return 0;
-  for (i = 0; i < sizeof map / sizeof map[0]; i++) {
-    uint16_t r = map[i].rinc;
-    if (r & (rinc_Button_a | rinc_Button_b | rinc_Button_x | rinc_Button_y)) { /* (a face button: as its letter says, as the board and the web have it: a Nintendo pad's A on the right; a shape's, or none known, by its place) */
-      SDL_GamepadButtonLabel l = SDL_GetGamepadButtonLabel(pad, (SDL_GamepadButton)map[i].sdl);
-      r = l == SDL_GAMEPAD_BUTTON_LABEL_A ? rinc_Button_a : l == SDL_GAMEPAD_BUTTON_LABEL_B ? rinc_Button_b : l == SDL_GAMEPAD_BUTTON_LABEL_X ? rinc_Button_x :
-          l == SDL_GAMEPAD_BUTTON_LABEL_Y ? rinc_Button_y : r;
-    }
-    if (SDL_GetGamepadButton(pad, (SDL_GamepadButton)map[i].sdl)) b |= r;
-  }
+  for (i = 0; i < sizeof rinc_padMap / sizeof rinc_padMap[0]; i++)
+    if (SDL_GetGamepadButton(pad, (SDL_GamepadButton)rinc_padMap[i].sdl)) b |= rinc_padBit(pad, rinc_padMap[i].sdl);
   for (i = 0; i < 6; i++) { int v = SDL_GetGamepadAxis(pad, (SDL_GamepadAxis)axes[i]); out[i] = (int16_t)(v < -32767 ? -32767 : v); }
   return b;
 }
@@ -814,6 +841,16 @@ static int rinc_window(const char *title) {
       if (e.type == SDL_EVENT_TEXT_INPUT && !(rinc_ctrlText && rinc_textChar(e.text.text) == rinc_ctrlText)) { const char *t = e.text.text; while (*t) rinc_textPush((unsigned char)*t++); } /* (key(): typing) */
       if (e.type == SDL_EVENT_TEXT_INPUT) rinc_ctrlText = 0;
       if (e.type == SDL_EVENT_KEY_DOWN) rinc_sdlKey(&e.key);
+      if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) { /* (a key that's a button, as it came: pc.pressTime) */
+        SDL_Scancode c = e.key.scancode; int letters = rinc_lettersAsButtons();
+        int b = c == SDL_SCANCODE_LEFT ? 0 : c == SDL_SCANCODE_RIGHT ? 1 : c == SDL_SCANCODE_UP ? 2 : c == SDL_SCANCODE_DOWN ? 3 :
+                !letters ? -1 : c == SDL_SCANCODE_V ? 4 : c == SDL_SCANCODE_C ? 5 : c == SDL_SCANCODE_X ? 6 : c == SDL_SCANCODE_Z ? 7 : -1;
+        if (b >= 0) rinc_pressAt(b, 0, (double)e.key.timestamp / 1e9);
+      }
+      if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) { /* (a controller's, as it came, its player's: pc.pressTime) */
+        int k; for (k = 0; k < rinc_PLAYERS; k++)
+          if (rinc_pads[k] && SDL_GetGamepadID(rinc_pads[k]) == e.gbutton.which) rinc_pressesAt(0, rinc_padBit(rinc_pads[k], e.gbutton.button), k, (double)e.gbutton.timestamp / 1e9);
+      }
       if (e.type == SDL_EVENT_MOUSE_MOTION || e.type == SDL_EVENT_MOUSE_WHEEL || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_UP) {
         int held; /* the mouse: in screen pixels (Rinc draws the pointer, not the desktop) */
         SDL_ConvertEventToRenderCoordinates(r, &e);
@@ -1078,6 +1115,7 @@ int main(int argc, char **argv) {
         rinc_modsHeld = -1; /* (-type's modifiers come with its keys: whether one's held, it can't tell) */
       }
       rinc_frameNow = i;
+      rinc_heldPresses(i); /* (as they'd come, between frames: pc.pressTime) */
       if (rinc_ctrlFrames || rinc_shiftFrames || rinc_altFrames) rinc_modsHeld = (i < rinc_ctrlFrames ? 2 : 0) | (i < rinc_shiftFrames ? 1 : 0) | (i < rinc_altFrames ? 4 : 0);
       if (rinc_gameFrame(&rinc_vm) < 0) return 1; /* (it said why) */
       if (out) rinc_keepShown();

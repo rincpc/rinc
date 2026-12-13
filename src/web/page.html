@@ -267,7 +267,7 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
     const vp = v ? v[1] + ":" + v[2] : at.slice(0, 9);
     return /nintendo|switch|snes|super famicom|joy-con/.test(at) || nintendoIds.some(k => vp.startsWith(k)) ? nintendoBits : padBits;
   };
-  const pad = { back: false, guide: false }, slots = [null, null, null, null];
+  const pad = { back: false, guide: false }, slots = [null, null, null, null], padsWere = [0, 0, 0, 0];
   const gamepad = () => {
     const all = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.mapping === "standard");
     slots.forEach((at, k) => { if (at !== null && !all.some(g => g.index === at)) slots[k] = null; });
@@ -280,6 +280,8 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
       let b = 0;
       const bits = p ? bitsFor(p.id) : padBits;
       if (p) p.buttons.forEach((x, i) => { if (x.pressed && bits[i]) b |= bits[i]; });
+      const pressed = b & ~padsWere[k]; padsWere[k] = b; // (each newly pressed, as of the controller's last report: pc.pressTime)
+      for (let i = 0; i < 13 && pressed && ex.press; i++) if (pressed >> i & 1) ex.press(i, k, ((p.timestamp || performance.now()) - t0) / 1000);
       const a = p ? [s(p.axes[0]), s(p.axes[1]), s(p.axes[2]), s(p.axes[3]), s(p.buttons[6] && p.buttons[6].value), s(p.buttons[7] && p.buttons[7].value)] : [0, 0, 0, 0, 0, 0];
       if (p) on |= 1 << k;
       if (k === 0) {
@@ -305,7 +307,10 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
     held.add(e.code); tapped.add(e.code);
     const k = e.key === "Escape" ? 27 : editing[e.key] || (e.key.length === 1 && e.key.charCodeAt(0) < 127 ? e.key.toLowerCase().charCodeAt(0) : 0);
     if (k && heldAs[e.code] !== k) { heldAs[e.code] = k; ex.held(k, 1); }
-    if (keys[e.code] && (keys[e.code] < 16 || ex.letters())) { buttons |= keys[e.code]; e.preventDefault(); } // (letters: a game's buttons, a pointer app's typing)
+    if (keys[e.code] && (keys[e.code] < 16 || ex.letters())) { // (letters: a game's buttons, a pointer app's typing)
+      buttons |= keys[e.code]; e.preventDefault();
+      if (!e.repeat && ex.press) ex.press(Math.log2(keys[e.code]), 0, (e.timeStamp - t0) / 1000); // (as it came, its own time: pc.pressTime)
+    }
     if (e.key === "Alt") { e.preventDefault(); return; } // (Alt is Rinc's: tapped twice, a lock; not the browser's menus)
     const altGr = e.getModifierState && e.getModifierState("AltGraph"); // (AltGr types text: as Ctrl+Alt on Windows, it isn't them)
     const mods = (e.shiftKey ? SHIFT : 0) | (e.ctrlKey && !altGr ? CTRL : 0) | (e.altKey && !altGr ? ALT : 0);
