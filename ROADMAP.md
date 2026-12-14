@@ -1286,6 +1286,11 @@ Grouped into chunks; their order isn't decided yet.
   video running (full speed is the tighter). Haptics:
   `pc.rumble(player, low, high, ms)` (an addition, nothing where a controller can't: Xbox pads on the board,
   SDL's rumble on the desktop, the Gamepad API's on the web), decided before `pc` is frozen.
+- **Starting faster while editing (the user, 2026-12-13; after the rhythm tutorial).** Saving a compiled
+  image costs 0.1 to 0.9 s each time source changes, wasted while editing (Edit's F5 over and over). Cache
+  only on the second run of unchanged source: the first run of new source notes its hash and saves no
+  image; run again unchanged, it saves one. Edit's runs never pay; apps that are just used are cached from
+  their second start. No setting to remember.
 - **Moving between apps.** Alt+Tab as well as Sys+Tab (familiar; the host's own Alt+Tab on the desktop
   wins when focused?); Ctrl+N the same in every app (and asking only when there's something unsaved);
   pickers (sounds for Songs, sheets for Maps) starting in the current file's folder; what "the current

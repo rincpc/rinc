@@ -3797,7 +3797,11 @@ int rinc_appRunHost(rio_Vm *vm, void *space, uint32_t size, const char *name, co
    It's used only while it's still its source's: the source is read and hashed to tell (cheaper by far
    than compiling it), except on a Rinc that trusts what it's checked (rinc_cacheTrust: one where
    storage changes only through Rinc while it runs), which does that once an app, until something
-   under /rinc/apps or /rinc/lib changes (rinc_storageChanged) or it starts again */
+   under /rinc/apps or /rinc/lib changes (rinc_storageChanged) or it starts again.
+   An image is saved on the second start of the same source, not the first: the first writes the header
+   alone (its image's length 0), and a start that finds that header saves the image. Source being edited
+   and run again and again never pays for saving an image (0.1 to 0.9 s on the board); an app that's just
+   used is cached from its second start (the user, 2026-12-13) */
 #define rinc_CACHE_MAGIC "RINCIMG2"
 enum { rinc_CACHE_HEAD = 8 + 32 + 4 * 5 }; /* magic, build, source length, its hash (2 words), the image's length, how many files more */
 /* After the header, each other file the compile read from storage (the app's own, the library's), to
@@ -3863,6 +3867,7 @@ static int rinc_cacheLoad(rio_Vm *vm, const char *name, uint32_t len, const uint
   rinc_cacheHead(want, len, hash, 0);
   if (rinc_readAll(0, head, sizeof head) || memcmp(head, want, rinc_CACHE_HEAD - 8)) { rinc_fs->close(); return -2; }
   memcpy(&imageLen, head + rinc_CACHE_HEAD - 8, 4);
+  if (!imageLen) { rinc_fs->close(); return -3; } /* (this source seen once already: no image yet) */
   memcpy(&files, head + rinc_CACHE_HEAD - 4, 4);
   for (i = 0; i < files; i++) { /* (each other file: noted, in scratch) */
     uint8_t n;
@@ -3883,6 +3888,14 @@ static int rinc_cacheLoad(rio_Vm *vm, const char *name, uint32_t len, const uint
   res = rio_readImage(vm, rinc_readAll, 0, imageLen);
   rinc_fs->close();
   return res ? -1 : 0;
+}
+/* this source seen: its header alone (no image), so a start of it again saves its image */
+static void rinc_cacheSeen(const char *name, uint32_t len, const uint32_t *hash) {
+  char path[96]; uint8_t head[rinc_CACHE_HEAD];
+  if (!rinc_fs || !rinc_cachePath(name, path, sizeof path) || rinc_fs->open(path, 1)) return;
+  rinc_cacheHead(head, len, hash, 0);
+  memset(head + rinc_CACHE_HEAD - 4, 0, 4); /* (no files more) */
+  if (rinc_writeAll(0, head, sizeof head) | rinc_fs->close()) rinc_fs->remove(path);
 }
 /* the app just compiled, its image cached: or none (a half-written one taken away) */
 static void rinc_cacheSave(rio_Vm *vm, const char *name, uint32_t len, const uint32_t *hash) {
@@ -3952,7 +3965,8 @@ int rinc_appStart(rio_Vm *vm, void *space, uint32_t size, const char *name) {
     const rinc_Reader *m = &rinc_srcFiles[rinc_SRC_FILES];
     if (!m->ended || m->hashed != len || (uint32_t)m->x != hash[0] || (uint32_t)(m->x >> 32) != hash[1]) return rinc_appGo(vm, name);
   }
-  rinc_cacheSave(vm, name, len, hash);
+  if (res == -3) rinc_cacheSave(vm, name, len, hash); /* (started before, unchanged: its image kept) */
+  else rinc_cacheSeen(name, len, hash);
   rinc_phaseAt(2);
   rinc_checkedAdd(name, len, hash);
   return rinc_appGo(vm, name);

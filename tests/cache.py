@@ -1,6 +1,7 @@
 """python cache.py path/to/rinc folder: an app's compiled image is cached (docs/spec/apps.md#compiled-apps),
 used while it's still its source's (an image changed by hand shows it's what ran), and made again when
-the source changes, or when it's another build's."""
+the source changes, or when it's another build's. Saved on the second start of the same source: the first
+writes its header alone (source being edited and run never pays for saving)."""
 import os, shutil, subprocess, sys
 
 rinc, data = os.path.abspath(sys.argv[1]), sys.argv[2]
@@ -19,7 +20,9 @@ def run(want, why):
 shutil.rmtree(data, ignore_errors=True)
 source('log("one")\n')
 run('one', 'compiled')
-if not os.path.exists(img): sys.exit('FAIL: no image cached')
+if not os.path.exists(img) or os.path.getsize(img) != 60: sys.exit('FAIL: the first start: its header alone, no image (%r bytes)' % (os.path.getsize(img) if os.path.exists(img) else None))
+run('one', 'started again, unchanged: compiled, its image saved')
+if os.path.getsize(img) <= 60: sys.exit('FAIL: the second start of the same source: no image saved')
 image(lambda b: b.replace(b'one', b'uno'))
 run('uno', 'the cached image')
 source('log("two")\n')
@@ -32,6 +35,7 @@ run('two', 'a cut-short image, compiled again')
 source('f :: callback proc(x: Int) -> Int do return x + 1\ng: proc(x: Int) -> Int = f\nlog("three", g(1))\ndraw* :: proc() do pc.cls(0)\n')
 os.remove(img)
 run('three 2', 'no image: compiled')
+run('three 2', 'started again: its image saved')
 # Sys+R, this app afresh: its stash dropped, its image kept (used only while it's its source's and this
 # build's, it's as fresh as compiling again, and quicker): the image as it was, untouched
 when = os.path.getmtime(img)

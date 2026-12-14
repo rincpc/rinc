@@ -543,8 +543,11 @@ drawing.
 
 ## Compiled apps
 
-An app starts from its source, compiled whole. Rinc keeps what that makes, its Rio image, so the next
-start can load it instead of compiling again:
+An app starts from its source, compiled whole. Rinc keeps what that makes, its Rio image, so later
+starts can load it instead of compiling again. It keeps it from the second start of the same source: the
+first notes the source (the image file's header alone), and a start that finds the source unchanged since
+saves the image. Code being edited and run, again and again, never waits for an image to be written (0.1
+to 0.9 s on the Fruit Jam); an app that's just used loads its image from its third start on:
 
 ```
 /apps/help/help.rio              the source (or the firmware's, for an app built in)
