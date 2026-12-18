@@ -561,7 +561,9 @@ Song.load* :: proc(p: String) -> Bool
   end
   ok = ok and self.filled()
   if ok and not self.hasSounds
-    ok = false # (why: loadSounds')
+    why.clear()
+    _ = why.print("its sounds file, not read (no such file, or not in the app's own folder)")
+    ok = false
   case ok and self.needs() > self.notes.len()
     why.clear()
     _ = why.print("its sounds need notes Blob[", self.needs(), "] (has ", self.notes.len(), ")")

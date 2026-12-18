@@ -250,6 +250,15 @@ r = subprocess.run([rinc, os.path.join(work, 'fields') + '/', '-data', os.path.j
 said = (r.stdout + r.stderr).replace('\r', '')
 if 'fields 2 3 0 false 0 0 false 0 false' not in said or 'loaded 2 2 6 150 1 3' not in said:
   bad.append('a Song given its fields marked *, and a zeroed one: %r' % said)
+# a song whose sounds file can't be read (a project's song naming another project's sounds): load false,
+# and the reason said, not left empty (2026-12-18: a game's song silent, nothing saying why)
+put('nosounds/nosounds.rio', 'import songs as s\nbuffer: Blob[4000]\nt := s.Song{buffer = buffer[], voice = 1}\n'
+    'log("load", t.load("lost.mus"), t.reason())\n')
+put('nosounds/lost.mus', open(os.path.join(work, 'game', 'tune2.mus'), newline='').read().replace('sounds notes.snd', 'sounds ../elsewhere/notes.snd'))
+r = subprocess.run([rinc, os.path.join(work, 'nosounds') + '/', '-data', os.path.join(work, 'data'), '-frames', '1'], capture_output=True, text=True, timeout=60)
+said = (r.stdout + r.stderr).replace('\r', '')
+if ' false its sounds file, not read' not in said:
+  bad.append('a song whose sounds file can\'t be read: false, and why: %r' % said)
 for name, code in (('id', 't := s.Song{id = 1}\n'), ('speeds', 't: s.Song\nlog(t.speeds[0])\n'), ('shift', 't: s.Song\nt.shift = 2\n')):
   put('private/private.rio', 'import songs as s\n' + code)
   r = subprocess.run([rinc, os.path.join(work, 'private') + '/', '-data', os.path.join(work, 'data'), '-frames', '1'], capture_output=True, text=True, timeout=60)

@@ -1291,6 +1291,27 @@ Grouped into chunks; their order isn't decided yet.
   only on the second run of unchanged source: the first run of new source notes its hash and saves no
   image; run again unchanged, it saves one. Edit's runs never pay; apps that are just used are cached from
   their second start. No setting to remember.
+- **From trying Mountain King (the user, 2026-12-18: notes in /projects/mk/mk.rio on the board).**
+  - **High (before sharing):** a stall every 4 seconds or so: holding Space in Sound repeats a sound with
+    gaps, the screen pausing too (not the card, it seems: find what runs every few seconds: the log's
+    flush, stash saves, the USB host, the cache); Sys+Tab sometimes types a Tab into Edit before switching
+    (a grace period, or Sys taken first); file extensions settled before sharing (`.mus` though the app is
+    Songs; maybe ones unique in the wider world, as files go into git elsewhere: `.rns` for songs, `.rnm`
+    for maps, or others) as it's a format change after.
+  - Ctrl+Q shouldn't delete an app's stash, only take its file off the recent list; Ctrl+W the same for a
+    file (Sys+Shift+R, or deleting, still wipe a stash).
+  - Keys without F1 to F12 for everything (keyboards without that row; small ones), even if awkward.
+  - Logging in a tight loop: does it flood the card or the log's buffer? Some limit (a line's repeats
+    counted, say).
+  - Edit: Ctrl+/ toggling a comment on an empty or blank line; `case` dedenting backward past where it
+    belongs; completion for enum values in an array literal (`[4]pc.Button{.left`...), and fuzzy matching
+    (`.patC` finding `.patternCount`).
+  - Help: tables drawn as tables (now only aligned text reads well).
+  - pc.print aligned in a box: left, centred, right.
+  - Voice synthesis (vocaloid-like singing): how hard? Later, if ever.
+  - A screen of 320 by 180 (16:9) as a mode of its own, `pc.screen(.wide)`, an addition: 720p out of
+    HSTX clocked from the USB PLL (372 MHz) with USB's clock from the system PLL, so flash and the card
+    aren't overclocked; an experiment after sharing (the user, 2026-12-18).
 - **Moving between apps.** Alt+Tab as well as Sys+Tab (familiar; the host's own Alt+Tab on the desktop
   wins when focused?); Ctrl+N the same in every app (and asking only when there's something unsaved);
   pickers (sounds for Songs, sheets for Maps) starting in the current file's folder; what "the current

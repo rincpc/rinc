@@ -69,6 +69,8 @@ Song.loadSounds* :: proc(p: String) -> Bool
   self.sounds = 0
   room := min(SOUNDS, self.notes.len() / SOUND_BYTES)
   if not self.readInto(p, 0, room)
+    why.clear() # (said: a song whose sounds can't be had otherwise fails with no reason)
+    _ = why.print("its sounds, ", p, ": not read (no such file, or not in the app's own folder)")
     return false
   end
   self.sounds = room
