@@ -4,7 +4,7 @@
 
 # a file of Sound's, read a line at a time: as many of its sounds as notes has room for; false if it
 # isn't one (hasSounds false)
-line: Blob[..LINE + 8]
+line: Blob[..LINE + 32]   # (a sound's line, its smoothing and name too; or a song's)
 lineEnd := 0
 # the line of file p that starts at byte at, into line (to lineEnd, its break left off): where the next
 # starts, or -1 (none: the file's end, or no such file)
@@ -25,6 +25,22 @@ lineAt :: proc(p: String, at: Int) -> Int
   end
   lineEnd = line.len() # (the last, with no break)
   return at + line.len()
+end
+# a name's character: a letter, a digit or _
+nameChar :: proc(c: Int) -> Bool do return (c >= 'a' and c <= 'z') or (c >= 'A' and c <= 'Z') or (c >= '0' and c <= '9') or c == '_'
+# sound s's name, kept in its notes: in the high 4 bits of each note's effect byte (Rinc's synth reads its low
+# 3), a character's two halves in two notes, high half first, then 0s; up to its first character that can't
+# be in a name, SOUND_NAME at most
+Song.keepName :: proc(s: Int, name: String)
+  e := 0
+  for e < min(name.len(), SOUND_NAME) and nameChar(name[e]) do e += 1
+  for n in 0..<NOTES
+    c := 0
+    if n / 2 < e do c = name[n / 2]
+    if n % 2 == 0 do c = c >> 4
+    k := s * SOUND_BYTES + n * 4 + 3
+    self.notes[k] = self.notes[k] & 15 | (c & 15) << 4
+  end
 end
 why: Blob[..160]          # why the last load failed (it logs it)
 # file p's first count sounds, into the row of them from at (notes, speeds and loops): false if it isn't one
@@ -49,8 +65,9 @@ Song.readInto :: proc(p: String, from: Int, count: Int) -> Bool
       return true # (no room for more: as many as there is)
     end
     d := line[0..<LINE].asString()
+    rest := line[LINE..<lineEnd].asString() # (after its notes: its smoothing, 2 digits, then a space and its name; each there or not)
     self.speeds[s] = max(1, hexAt(d, 0))
-    smooth := lineEnd >= LINE + 2 and hexAt(line[0..<lineEnd].asString(), LINE) & 1 != 0 # (its smoothing, after its notes: none, before it was kept)
+    smooth := rest.len() >= 2 and rest[0] != ' ' and hexAt(rest, 0) & 1 != 0 # (none: before it was kept)
     self.loopAs[s] = min(NOTES - 1, hexAt(d, 2)) | smooth.toInt() * SMOOTHED
     self.loopBs[s] = min(NOTES, hexAt(d, 4))
     for n in 0..<NOTES
@@ -61,8 +78,31 @@ Song.readInto :: proc(p: String, from: Int, count: Int) -> Bool
       self.notes[k + 2] = max(hexDigit(d[j + 3]), 0) % 8
       self.notes[k + 3] = max(hexDigit(d[j + 4]), 0) % 8
     end
+    gap := 0 # (its name: after the space)
+    for gap < rest.len() and rest[gap] != ' ' do gap += 1
+    self.keepName(s, rest[min(gap + 1, rest.len())..<rest.len()])
   end
   return true
+end
+nameRoom: Blob[..SOUND_NAME]
+# sound s's name, as Sound gave it ("": none, or s not read): good until the next call (copy it to keep it)
+Song.soundName* :: proc(s: Int) -> String
+  nameRoom.clear()
+  if s < 0 or s >= self.sounds do return ""
+  for j in 0..<SOUND_NAME
+    k := s * SOUND_BYTES + j * 8 + 3
+    c := (self.notes[k] >> 4) * 16 + (self.notes[k + 4] >> 4)
+    if c == 0 do break
+    fine = nameRoom.push(c)
+  end
+  return nameRoom.asString()
+end
+# the first sound with that name, by its number (as sound takes it); -1: none
+Song.soundNamed* :: proc(name: String) -> Int
+  for s in 0..<self.sounds
+    if name.len() > 0 and self.soundName(s) == name do return s
+  end
+  return -1
 end
 Song.loadSounds* :: proc(p: String) -> Bool
   self.hasSounds = false

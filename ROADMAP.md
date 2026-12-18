@@ -1293,8 +1293,10 @@ Grouped into chunks; their order isn't decided yet.
   their second start. No setting to remember.
 - **From trying Mountain King (the user, 2026-12-18: notes in /projects/mk/mk.rio on the board).**
   - **High (before sharing):** a stall every 4 seconds or so: holding Space in Sound repeats a sound with
-    gaps, the screen pausing too (not the card, it seems: find what runs every few seconds: the log's
-    flush, stash saves, the USB host, the cache); Sys+Tab sometimes types a Tab into Edit before switching
+    gaps, the screen pausing too (measured 2026-12-18: in Sound, Space typed over and over, 3 updates of
+    about 83 ms in 12 s; Sound idle, none; a plain app replaying a sound 10 times a second while Space is
+    typed, none: so it's Sound's own handling of Space, perhaps the ui library's keys or undo's timer: next,
+    time Sound's update in parts); Sys+Tab sometimes types a Tab into Edit before switching
     (a grace period, or Sys taken first); file extensions settled before sharing (`.mus` though the app is
     Songs; maybe ones unique in the wider world, as files go into git elsewhere: `.rns` for songs, `.rnm`
     for maps, or others) as it's a format change after.
