@@ -202,6 +202,7 @@ static inline int rinc_pointerKeys(int buttons) {
   return (buttons & 1 ? rinc_SysKey_left : 0) | (buttons & 2 ? rinc_SysKey_right : 0) | (buttons & 4 ? rinc_SysKey_up : 0) |
          (buttons & 8 ? rinc_SysKey_down : 0) | (buttons & 16 ? rinc_SysKey_a : 0) | (buttons & 32 ? rinc_SysKey_b : 0);
 }
+extern int rinc_altTabs; /* (set: Alt+Tab switches apps, as Sys+Tab: the board's) */
 int rinc_systemKey(int sysDown, int mods, int otherDown, int keys);
 extern int rinc_modsHeld; /* the mods rinc_systemKey last had (-1: none yet, or a host that can't tell): pc.modsHeld */
 /* a mouse's, from the platform: where it is in screen pixels (fractions as they come), the buttons held

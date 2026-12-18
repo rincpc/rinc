@@ -189,16 +189,18 @@ static float rinc_HOT rinc_wave(rinc_Voice *v, int w) {
 #define rinc_LOW (-12)
 #define rinc_HIGH 95
 static float rinc_pitchOf(const uint8_t *n) { return n[0] > rinc_HIGH - rinc_LOW ? (float)rinc_HIGH : (float)(n[0] + rinc_LOW); }
-/* the frequency at pitch p (from C2: -12 to 95; past them, the nearer): from a table of the semitones,
-   in a straight line between them (within a cent of 2^(p / 12), for much less than working that out
-   each sample) */
-static float rinc_semitones[rinc_HIGH - rinc_LOW + 2];
+/* the frequency at pitch p (from C2: -12 to 95; past them, the nearer): from a table of the lowest
+   octave's semitones, each octave up twice the one below (ldexpf: its exponent, no multiplying), in a
+   straight line between them (within a cent of 2^(p / 12), for much less than working that out each
+   sample; an octave's 12, not all 108, as the board's RAM is short) */
+static float rinc_semitones[12];
+static float rinc_semitone(int i) { int k = i - rinc_LOW; return ldexpf(rinc_semitones[k % 12], k / 12); }
 static float rinc_HOT rinc_hzOf(float p) {
   int i;
-  if (!(p > rinc_LOW)) return rinc_semitones[0];
+  if (!(p > rinc_LOW)) return rinc_semitone(rinc_LOW);
   i = p >= 0 ? (int)p : (int)floorf(p);
-  if (i >= rinc_HIGH) return rinc_semitones[rinc_HIGH - rinc_LOW];
-  return rinc_semitones[i - rinc_LOW] + (rinc_semitones[i + 1 - rinc_LOW] - rinc_semitones[i - rinc_LOW]) * (p - (float)i);
+  if (i >= rinc_HIGH) return rinc_semitone(rinc_HIGH);
+  { float a = rinc_semitone(i), b = rinc_semitone(i + 1); return a + (b - a) * (p - (float)i); }
 }
 /* the next sample (16-bit), the synth a sample on; at its end, off */
 static int32_t rinc_HOT rinc_synthNext(rinc_Voice *v) {
@@ -260,9 +262,31 @@ static void rinc_synthApply(rinc_Voice *v) {
   rinc_stepFor(v, r * v->play);
 }
 /* a voice starting on notes (count of them) at speed, with settings set (a voice, or synthMake's) */
+/* what voices were playing as they started again, as heard (left, right), faded out beside what they play
+   next, by a 64th a frame (all but gone in 4 ms). A song starts each note on its channel's voice, and a game
+   a sound on a voice in use: cut, the step to nothing in a sample clicks. One for all the voices: fading
+   alike, theirs add up */
+static int32_t rinc_ghostL, rinc_ghostR;
+static void rinc_ghost(const rinc_Voice *v) {
+  if (v->on && v->synth) {
+    int32_t x = v->sa + ((v->sb - v->sa) * (int32_t)(v->frac >> 17) >> 15);
+    rinc_ghostL += x * v->cgl >> 15; rinc_ghostR += x * v->cgr >> 15;
+  }
+}
+static void rinc_HOT rinc_mixGhost(int n) {
+  int32_t *out = rinc_sums, l = rinc_ghostL, r = rinc_ghostR; int f;
+  for (f = 0; f < n && (l || r); f++, out += 2) {
+    out[0] += l; out[1] += r;
+    l -= l >> 6; r -= r >> 6;
+    if (l > -64 && l < 64) l = 0; /* (the last of it: gone, not left as a step it never reaches) */
+    if (r > -64 && r < 64) r = 0;
+  }
+  rinc_ghostL = l; rinc_ghostR = r;
+}
 static void rinc_synthStart(rinc_Voice *v, const uint8_t *notes, uint32_t count, int speed, int set) {
   int k;
-  if (!rinc_semitones[1]) for (k = rinc_LOW; k < rinc_HIGH + 2; k++) rinc_semitones[k - rinc_LOW] = 65.406f * exp2f((float)k / 12); /* (from C2) */
+  if (!rinc_semitones[1]) for (k = 0; k < 12; k++) rinc_semitones[k] = 65.406f * exp2f((float)(k + rinc_LOW) / 12); /* (from C2: C1's octave) */
+  rinc_ghost(v);
   memset(v, 0, sizeof *v);
   v->synth = 1; v->notes = notes; v->frames = count; v->set = (uint8_t)set;
   v->speed = (uint32_t)(speed < 1 ? 1 : speed > 255 ? 255 : speed);
@@ -409,6 +433,7 @@ void rinc_HOT rinc_audioMix(int16_t *out, int frames) {
       else if (v->bits == 16 && !((uintptr_t)v->data & 1)) rinc_mixPcm16(v, n);
       else rinc_mixVoice(v, n);
     }
+    if (rinc_ghostL | rinc_ghostR) rinc_mixGhost(n);
     if (rinc_master != 32768) { int32_t m = rinc_master; for (f = 0; f < n * 2; f++) rinc_sums[f] = (int32_t)((int64_t)rinc_sums[f] * m >> 15); }
     if (rinc_sleeping) memset(rinc_sums, 0, (size_t)n * 2 * sizeof rinc_sums[0]); /* (asleep: silent, the voices going on) */
     for (f = 0; f < n * 2; f++) out[f] = (int16_t)(rinc_sums[f] < -32768 ? -32768 : rinc_sums[f] > 32767 ? 32767 : rinc_sums[f]);

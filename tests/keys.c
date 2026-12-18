@@ -156,6 +156,20 @@ int main(void) {
     if (go || !rinc_systemHeld()) { printf("FAIL: no switcher\n"); return 1; }
     if (!rinc_systemKey(0, 0, 1, rinc_SysKey_enter) || strcmp(rinc_launchName, "a")) { printf("FAIL: the switcher didn't go to a\n"); return 1; }
     rinc_appBegin(&vm, space, sizeof space, "b", put); /* (b again, the latest) */
+    /* Alt+Tab, where the platform has it (the board's): the switcher, as Sys+Tab's, Alt held as the system
+       key; letting go of Alt goes to the pick, a. Without it (a desktop's, whose own Alt+Tab leaves the
+       window), nothing */
+    for (f = 0; f < 60; f++) rinc_systemKey(0, 0, 0, 0);
+    rinc_altTabs = 0;
+    if (rinc_systemKey(0, 4, 1, rinc_SysKey_tab) || rinc_systemHeld()) { printf("FAIL: Alt+Tab switched where the platform doesn't have it\n"); return 1; }
+    rinc_systemKey(0, 4, 0, 0); rinc_systemKey(0, 0, 0, 0);
+    for (f = 0; f < 60; f++) rinc_systemKey(0, 0, 0, 0);
+    rinc_altTabs = 1;
+    go = rinc_systemKey(0, 4, 1, rinc_SysKey_tab) | rinc_systemKey(0, 4, 0, 0);
+    if (go || !rinc_systemHeld()) { printf("FAIL: Alt+Tab: no switcher\n"); return 1; }
+    if (!rinc_systemKey(0, 0, 0, 0) || strcmp(rinc_launchName, "a")) { printf("FAIL: Alt let go: didn't go to a\n"); return 1; }
+    rinc_altTabs = 0;
+    rinc_appBegin(&vm, space, sizeof space, "b", put); /* (b again, the latest) */
     rinc_systemKey(0, 0, 0, 0); rinc_systemKey(0, 3, 0, 0); rinc_systemKey(0, 0, 0, 0);
     if (!rinc_systemKey(0, 0, 1, rinc_SysKey_q) || strcmp(rinc_launchName, "a")) { printf("FAIL: Sys+Q didn't go back to a\n"); return 1; }
     rinc_appBegin(&vm, space, sizeof space, "a", put);

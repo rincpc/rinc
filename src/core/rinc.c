@@ -3481,8 +3481,10 @@ static int rinc_hasHelp(const char *app) {
 int rinc_modsHeld = -1;
 static int rinc_sysDo(int pressed, int mods, int held); /* (below) */
 static int rinc_forgetting; /* (this app, forgotten as it gives way: no leaving*, rinc_appLeave) */
+int rinc_altTabs; /* (Alt+Tab switches apps as Sys+Tab does: the board's, where nothing else takes it; a desktop's
+                     own Alt+Tab leaves its window, which mustn't switch Rinc's apps too) */
 int rinc_systemKey(int sysDown, int mods, int otherDown, int keys) {
-  static int now, down, seen, spoiled, startAt, lastTap, lastTapAt, again, wasKeys, wasOther;
+  static int now, down, seen, spoiled, startAt, lastTap, lastTapAt, again, wasKeys, wasOther, altSwitch;
   int pressed = keys & ~wasKeys, otherPressed = otherDown && !wasOther, go = 0, strip;
   now++;
   rinc_modsHeld = mods;
@@ -3501,6 +3503,10 @@ int rinc_systemKey(int sysDown, int mods, int otherDown, int keys) {
   wasKeys = keys;
   wasOther = otherDown;
   mods &= 7; /* (1 Shift, 2 Ctrl, 4 Alt) */
+  if (rinc_altTabs && !rinc_switching && !sysDown && !rinc_sysLock && (mods & 6) == 4 && (pressed & rinc_SysKey_tab) && rinc_recentCount > 1)
+    altSwitch = 1; /* (Alt+Tab: as Sys+Tab, Alt held as the system key, till the switch) */
+  if (altSwitch && !rinc_switching && !(mods & 4)) altSwitch = 0;
+  if (altSwitch) sysDown = sysDown || (mods & 4);
   if (mods && !down) { down = 1; seen = spoiled = 0; startAt = now; again = lastTap && now - lastTapAt <= 24; }
   if (down) {
     seen |= mods;

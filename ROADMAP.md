@@ -1316,8 +1316,8 @@ Grouped into chunks; their order isn't decided yet.
   - A screen of 320 by 180 (16:9) as a mode of its own, `pc.screen(.wide)`, an addition: 720p out of
     HSTX clocked from the USB PLL (372 MHz) with USB's clock from the system PLL, so flash and the card
     aren't overclocked; an experiment after sharing (the user, 2026-12-18).
-- **Moving between apps.** Alt+Tab as well as Sys+Tab (familiar; the host's own Alt+Tab on the desktop
-  wins when focused?); Ctrl+N the same in every app (and asking only when there's something unsaved);
+- **Moving between apps.** Alt+Tab as well as Sys+Tab: done on the board (2026-12-18); the desktop's
+  own Alt+Tab leaves its window, so not there; Ctrl+N the same in every app (and asking only when there's something unsaved);
   pickers (sounds for Songs, sheets for Maps) starting in the current file's folder (2026-12-18: Paint's
   swatches now do; Maps' sheets did, a map always having one; Songs' sounds to check); what "the current
   project" is for, and using it more; centering on the cursor (a key for it, in every app; Paint's sheet

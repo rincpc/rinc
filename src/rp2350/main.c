@@ -48,6 +48,7 @@ static int rinc_systemKeys(void) {
                               rinc_DOWN(HID_KEY_ARROW_UP) * rinc_Button_up | rinc_DOWN(HID_KEY_ARROW_DOWN) * rinc_Button_down |
                               rinc_DOWN(HID_KEY_V) * rinc_Button_a | rinc_DOWN(HID_KEY_C) * rinc_Button_b); /* (the pointer's) */
   for (k = 0; k < 32; k++) if (k != (0xE0 >> 3)) other |= rinc_keysDown[k]; /* (all but the modifiers) */
+  rinc_altTabs = 1; /* (Alt+Tab as Sys+Tab: nothing else on the board takes it) */
   k = rinc_systemKey(rinc_DOWN(HID_KEY_GUI_LEFT) || rinc_DOWN(HID_KEY_GUI_RIGHT) || rinc_padGuide, mods, other, keys);
   rinc_videoSleep(rinc_sleeping); /* (Sys+L: the monitor's signal stopped, until it wakes) */
   return k;

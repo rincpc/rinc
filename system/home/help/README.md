@@ -18,7 +18,7 @@ A controller's left stick moves the pointer, and its d-pad picks apps, as the ar
 
 From any app, the system key with Esc comes back here: the Windows key (on a Fruit Jam), a controller's
 guide button, or Ctrl and Shift tapped together, and then Esc. The system key with Tab switches among the apps used
-lately, with Q goes back to the app before (this one off that list, what it kept kept), with R starts
+lately (on a Fruit Jam, Alt+Tab too), with Q goes back to the app before (this one off that list, what it kept kept), with R starts
 this one again (with Shift+R, from scratch: without what it kept of where it was), and with H shows its
 help. With the arrows it moves the
 pointer, and V and C click.
