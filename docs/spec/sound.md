@@ -131,7 +131,9 @@ then each file a pattern picks of its own, just the sounds the song places from 
 lays them out so, and `notes` holds them in that order). A pan
 is a signed byte, -8 to 8, eighths of the way left or right, 0 the center: a placement's and its use's
 (ramped across its times round, as shift and volume are) added. Then, for each sound the song plays, from 0, its speed and its loop's start and end, 3 bytes (the start plus 128: the sound smoothed, played so whatever its voice's `.smooth`).
-`notes` holds the sounds' notes, 128 bytes a sound (32 notes of 4 bytes, as the synth takes them).
+`notes` holds the sounds' notes, 128 bytes a sound (32 notes of 4 bytes, as the synth takes them; the
+songs library keeps each sound's name in its notes' effect bytes' high 4 bits, which the synth doesn't
+read: below).
 
 A song's uses are in tracks, played side by side (a drum beat in one, the melody's patterns in another):
 each track its uses in the table's order, in turn, as below, with its own loops; a stop mark in any
@@ -194,7 +196,34 @@ end
 | `levers() -> s.Levers` | its levers as they are: `shift`, `volume` and `speed` (`setShift`, `setVolume`, `setSpeed` change them) |
 | `soundSpeed(n) -> Int`, `soundLoop(n) -> Range` | sound `n`'s speed (120ths of a second a note), and its loop: its notes looped, `from..<to` (empty, `len()` 0: none) |
 | `soundSmooth(n) -> Bool` | whether sound `n` is smoothed (Sound's Smooth: its noise glides, its saw, square and pulse are rounded where they jump), as it plays, alone (`sound`, which sets its voice's `.smooth` so) or in a song |
+| `soundName(n) -> String` | sound `n`'s name, as Sound gave it (`""`: none, or `n` not read), good until the next call |
+| `soundNamed(name) -> Int` | the first sound read with that name, by its number, as `sound` takes it (-1: none) |
 | `roomNeeds() -> Int`, `roomFor(notes) -> Int` | the room it needs after its sounds' notes: its tables, and a speed and loop for each sound it plays (`roomFor`: for `notes` bytes of notes, an editor's own count) |
+
+### Sounds' names
+
+Sound names a sound (`kick`, `lead2`: up to 15 letters, digits and `_`, `s.SOUND_NAME`), at the end of its
+line in its file, after its smoothing: a space, then the name. The library keeps each name in the sound's
+own notes, as it reads them, in the high 4 bits of each note's effect byte (the synth reads the low 3): a
+character's high half, then its low half, in two notes, then 0s; so names take no room of their own, a
+song's as a game's sounds. A game finds a sound by its name as it runs, or says it in its code with an
+enum (Snippet gives one, its values the sounds' numbers):
+
+```rio fragment
+import songs as s
+fxNotes: Blob[512]                     # (sounds 0 to 3)
+fx := s.Song{notes = fxNotes[]}
+_ = fx.loadSounds("fx.snd")
+kick := fx.soundNamed("kick")          # (-1: none named so)
+fx.sound(-1, kick)                     # (on a free voice)
+log(fx.soundName(kick))
+Sounds :: enum                         # (Snippet's, for fx.snd)
+  kick
+  sound1                               # (one without a name: its number's)
+  lead
+end
+fx.sound(-1, Sounds.lead)
+```
 
 ### The songs library's timing
 
