@@ -28,23 +28,10 @@ lineAt :: proc(p: String, at: Int) -> Int
 end
 # a name's character: a letter, a digit or _
 nameChar :: proc(c: Int) -> Bool do return (c >= 'a' and c <= 'z') or (c >= 'A' and c <= 'Z') or (c >= '0' and c <= '9') or c == '_'
-# sound s's name, kept in its notes: in the high 4 bits of each note's effect byte (Rinc's synth reads its low
-# 3), a character's two halves in two notes, high half first, then 0s; up to its first character that can't
-# be in a name, SOUND_NAME at most
-Song.keepName :: proc(s: Int, name: String)
-  e := 0
-  for e < min(name.len(), SOUND_NAME) and nameChar(name[e]) do e += 1
-  for n in 0..<NOTES
-    c := 0
-    if n / 2 < e do c = name[n / 2]
-    if n % 2 == 0 do c = c >> 4
-    k := s * SOUND_BYTES + n * 4 + 3
-    self.notes[k] = self.notes[k] & 15 | (c & 15) << 4
-  end
-end
 why: Blob[..160]          # why the last load failed (it logs it)
 # file p's first count sounds, into the row of them from at (notes, speeds and loops): false if it isn't one
 Song.readInto :: proc(p: String, from: Int, count: Int) -> Bool
+  self.nameAt = 0 # (soundName from the file's top, next)
   at := lineAt(p, 0)
   why.clear()
   if at < 0
@@ -65,7 +52,7 @@ Song.readInto :: proc(p: String, from: Int, count: Int) -> Bool
       return true # (no room for more: as many as there is)
     end
     d := line[0..<LINE].asString()
-    rest := line[LINE..<lineEnd].asString() # (after its notes: its smoothing, 2 digits, then a space and its name; each there or not)
+    rest := line[LINE..<lineEnd].asString() # (after its notes: its smoothing, 2 digits, then a space and its name, read by soundName; each there or not)
     self.speeds[s] = max(1, hexAt(d, 0))
     smooth := rest.len() >= 2 and rest[0] != ' ' and hexAt(rest, 0) & 1 != 0 # (none: before it was kept)
     self.loopAs[s] = min(NOTES - 1, hexAt(d, 2)) | smooth.toInt() * SMOOTHED
@@ -73,27 +60,64 @@ Song.readInto :: proc(p: String, from: Int, count: Int) -> Bool
     for n in 0..<NOTES
       j := 6 + n * 5
       k := s * SOUND_BYTES + n * 4
-      self.notes[k] = min(63, hexAt(d, j))
+      self.notes[k] = min(TOP_NOTE, hexAt(d, j))
       self.notes[k + 1] = max(hexDigit(d[j + 2]), 0) % 8
       self.notes[k + 2] = max(hexDigit(d[j + 3]), 0) % 8
       self.notes[k + 3] = max(hexDigit(d[j + 4]), 0) % 8
     end
-    gap := 0 # (its name: after the space)
-    for gap < rest.len() and rest[gap] != ' ' do gap += 1
-    self.keepName(s, rest[min(gap + 1, rest.len())..<rest.len()])
   end
   return true
 end
+# sound s's file (its path) and which of that file's sounds it is (into lineOf): "" none
+lineOf := 0
+bankOf := 0
+Song.fileOf :: proc(s: Int) -> String
+  if s < 0 or s >= self.sounds do return ""
+  for b in 1..<min(self.banks, BANKS)
+    if s >= self.bankBase[b] and s < self.bankBase[b] + self.bankUsed[b]
+      lineOf = s - self.bankBase[b]
+      bankOf = b
+      return self.bankFulls[b * 200..<b * 200 + self.bankFullLens[b]].asString()
+    end
+  end
+  lineOf = s
+  bankOf = 0
+  return self.soundsPath.asString()
+end
 nameRoom: Blob[..SOUND_NAME]
-# sound s's name, as Sound gave it ("": none, or s not read): good until the next call (copy it to keep it)
+# sound s's name, as Sound gave it ("": none, or s not read), read from its file as it's asked for, a
+# line at a time (on from the last one asked, when it's after it): slow, so a game says its sounds by
+# Snippet's enum. Good until the next call (copy it to keep it)
 Song.soundName* :: proc(s: Int) -> String
   nameRoom.clear()
-  if s < 0 or s >= self.sounds do return ""
-  for j in 0..<SOUND_NAME
-    k := s * SOUND_BYTES + j * 8 + 3
-    c := (self.notes[k] >> 4) * 16 + (self.notes[k + 4] >> 4)
-    if c == 0 do break
-    fine = nameRoom.push(c)
+  p := self.fileOf(s)
+  if p.len() == 0 do return ""
+  at := self.nameAt
+  n := self.nameNext
+  if at == 0 or self.nameBank != bankOf or n > lineOf # (from the top: past its first line)
+    at = lineAt(p, 0)
+    n = 0
+  end
+  for at >= 0 and n < lineOf
+    at = lineAt(p, at)
+    n += 1
+  end
+  next := -1
+  if at >= 0 do next = lineAt(p, at)
+  if next < 0 or lineEnd < LINE
+    self.nameAt = 0
+    return ""
+  end
+  self.nameBank = bankOf
+  self.nameNext = lineOf + 1
+  self.nameAt = next
+  rest := line[LINE..<lineEnd].asString() # (its smoothing, then a space and its name)
+  gap := 0
+  for gap < rest.len() and rest[gap] != ' ' do gap += 1
+  from := min(gap + 1, rest.len())
+  for k in from..<min(rest.len(), from + SOUND_NAME) # (up to its first character that can't be in a name)
+    if not nameChar(rest[k]) do break
+    fine = nameRoom.push(rest[k])
   end
   return nameRoom.asString()
 end

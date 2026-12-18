@@ -98,6 +98,8 @@ static void rinc_report(uint8_t dev, uint8_t instance, const hid_keyboard_report
       int c = rinc_editing(k, r->modifier) ? -1 : rinc_character(k, r->modifier), letters = rinc_lettersAsButtons();
       int b = k == HID_KEY_ARROW_LEFT ? 0 : k == HID_KEY_ARROW_RIGHT ? 1 : k == HID_KEY_ARROW_UP ? 2 : k == HID_KEY_ARROW_DOWN ? 3 :
               !letters ? -1 : k == HID_KEY_V ? 4 : k == HID_KEY_C ? 5 : k == HID_KEY_X ? 6 : k == HID_KEY_Z ? 7 : -1;
+      if (r->modifier & (KEYBOARD_MODIFIER_LEFTGUI | KEYBOARD_MODIFIER_RIGHTGUI)) continue; /* (with the system key: the system's,
+        not typed: it's seen a frame later, so a key typed now got to the app first, Sys+Tab a Tab in Edit) */
       if (b >= 0) rinc_pressAt(b, 0, (double)time_us_64() / 1e6);
       if (c >= 0) rinc_push(c);
       rinc_repeatKey = k; rinc_repeatMods = r->modifier; rinc_repeatAt = time_us_64() + rinc_REPEAT_DELAY_US;

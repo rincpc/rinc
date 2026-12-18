@@ -84,8 +84,14 @@ key :: proc(k: Int)
     end
     if alt
       moveLines(step)
-    case ctrl
+    case ctrl # (the view a line along; the cursor kept in it, moved along at its edge)
       top = max(0, min(top + step, lineCount - 1))
+      l := lineOf(cursor)
+      if l < top
+        moveToLine(top, shift)
+      case l >= top + ROWS
+        moveToLine(top + ROWS - 1, shift)
+      end
     else
       moveToLine(lineOf(cursor) + step, shift)
     end

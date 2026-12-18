@@ -121,7 +121,13 @@ highlight :: proc(a: Int, e: Int)
   end
 end
 
+measuring := false # (inline measuring a table's cell: counted, not kept)
+measured := 0
 emit :: proc(c: Int, s: Int)
+  if measuring
+    measured += 1
+    return
+  end
   if outLen < OUT
     out[outLen] = c
     sty[outLen] = s
@@ -226,7 +232,7 @@ inline :: proc(a: Int, b: Int, base: Int)
           emit(c, base)
           i += 1
         else
-          if linkCount < LINKS and targetsLen + (t - e - 2) <= 8192
+          if not measuring and linkCount < LINKS and targetsLen + (t - e - 2) <= 8192
             linkFrom[linkCount] = outLen
             targetAt[linkCount] = targetsLen
             for k in e + 2..<t
@@ -242,7 +248,7 @@ inline :: proc(a: Int, b: Int, base: Int)
             end
             k += 1
           end
-          if linkCount < LINKS
+          if not measuring and linkCount < LINKS
             linkTo[linkCount] = outLen
             linkCount += 1
           end
@@ -324,6 +330,45 @@ ruleRow :: proc(a: Int, e: Int) -> Bool
     end
   end
   return true
+end
+
+# a table's columns: each one's width, its widest cell's as rendered, over the table's rows from the
+# line at a; and where its last one starts, its rows wrapped under it (0: too wide to line up, its
+# cells joined by | as they come)
+TABLE_COLS :: 8
+colW: [8]Int
+cols := 0
+lastColAt := 0
+tableColumns :: proc(a: Int)
+  cols = 0
+  for k in 0..<TABLE_COLS do colW[k] = 0
+  l := a
+  for l < srcLen
+    e := trimEnd(l, lineEnd(l))
+    s := l + spaces(l, e)
+    if s >= e or src[s] != '|' do break
+    if not ruleRow(s, e)
+      col := 0
+      k := s + 1
+      for k < e and col < TABLE_COLS
+        c := find('|', k, e)
+        if c < 0 do c = e
+        from := k + spaces(k, c)
+        measuring = true
+        measured = 0
+        inline(from, trimEnd(from, c), PLAIN)
+        measuring = false
+        colW[col] = max(colW[col], measured)
+        col += 1
+        k = c + 1
+      end
+      cols = max(cols, col)
+    end
+    l = lineEnd(l) + 1
+  end
+  lastColAt = 0
+  for k in 0..<cols - 1 do lastColAt += colW[k] + 2
+  if cols < 2 or lastColAt > COLS - 12 do lastColAt = 0
 end
 
 # the rendered lines as rows on the screen, each wrapped at a space to fit
@@ -483,14 +528,23 @@ render :: proc()
       addHead(from)
       blank()
       inPara = false
-    case src[s] == '|' # a table's row: its cells, a | between
+    case src[s] == '|' # a table's row: its cells in columns (the last wrapped under its start), or if
+                       # they're too wide for that, a | between
       if tableRow == 0
         blank()
+        tableColumns(a)
       end
       if not ruleRow(s, e)
-        newLine(2, 0)
+        if lastColAt > 0
+          newLine(lastColAt, 0)
+        else
+          newLine(2, 0)
+        end
+        rowFrom := outLen
         k := s + 1
         first := true
+        col := 0
+        colAt := 0
         for k < e
           c := find(124, k, e)
           if c < 0
@@ -498,19 +552,26 @@ render :: proc()
           end
           from := k + spaces(k, c)
           to := trimEnd(from, c)
-          if from < to
+          style := PLAIN
+          if tableRow == 0
+            style = BOLD
+          end
+          if lastColAt > 0 and col < TABLE_COLS
+            if col > 0
+              for outLen - rowFrom < colAt do emit(' ', PLAIN)
+            end
+            inline(from, to, style)
+            colAt += colW[col] + 2
+          case from < to
             if not first
               emit(' ', DIM)
               emit(124, DIM)
               emit(' ', DIM)
             end
-            style := PLAIN
-            if tableRow == 0
-              style = BOLD
-            end
             inline(from, to, style)
             first = false
           end
+          col += 1
           k = c + 1
         end
         tableRow += 1

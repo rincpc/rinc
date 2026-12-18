@@ -2745,13 +2745,20 @@ static char rinc_log[rinc_LOG], rinc_logApp[40];
 static int rinc_logLen, rinc_logDirty;
 static double rinc_logAt;
 static void rinc_readerDrop(void); /* (below: a source file being read, let go of, as storage has one file open at a time) */
+/* a line logged again and again (an app logging each frame, in a loop) is kept once and counted, so it
+   doesn't push all else out of it: its count kept when another line comes, or the app stops
+   (rinc_logRepeats), and in the log's file meanwhile. Printed (rinc_put) each time all the same */
+static char rinc_logLast[120];
+static int rinc_logLastLen = -1, rinc_logMore;
+static int rinc_logRepeatsText(char *out, int size) { return rinc_logMore ? snprintf(out, (size_t)size, "(the line above, %d time%s more)", rinc_logMore, rinc_logMore == 1 ? "" : "s") : 0; }
 static void rinc_logFlush(void) {
-  char path[64];
+  char path[64], more[48]; int n = rinc_logRepeatsText(more, sizeof more);
   if (!rinc_logDirty || !rinc_logApp[0] || !rinc_fs || snprintf(path, sizeof path, "/rinc/cache/%s/log", rinc_logApp) >= (int)sizeof path) return;
   rinc_logDirty = 0;
   rinc_readerDrop();
   if (rinc_fs->open(path, 1)) return;
   rinc_fs->write(rinc_log, rinc_logLen);
+  if (n) { more[n++] = '\n'; rinc_fs->write(more, n); } /* (counted so far: in the file, not yet the log) */
   rinc_fs->close();
 }
 static void rinc_logAdd(const char *s, int n) {
@@ -2774,8 +2781,11 @@ static void rinc_logTick(void) {
   double t = rinc_time ? rinc_time() : 0;
   if (rinc_logDirty && t - rinc_logAt >= 1) { rinc_logFlush(); rinc_logAt = t; }
 }
+static void rinc_logRepeats(void);
 static void rinc_logStart(const char *app) { /* (the last app's written; this one's read back, then a line saying it's started) */
   char path[64]; uint32_t total = 0;
+  rinc_logRepeats();
+  rinc_logLastLen = -1;
   rinc_logFlush();
   snprintf(rinc_logApp, sizeof rinc_logApp, "%s", app);
   rinc_logLen = 0;
@@ -2808,7 +2818,21 @@ void rinc_noHomeShow(void (*put)(const char *s, int n), const char *how) {
   rinc_noHome(text, sizeof text, how);
   rinc_say(text);
 }
-static void rinc_logLine(void *ud, const char *s, int n) { (void)ud; rinc_out(s, n); rinc_out("\r\n", 2); }
+static void rinc_logRepeats(void) { /* (a line's repeats, counted: kept in the log, and the count started again) */
+  char more[48]; int n = rinc_logRepeatsText(more, sizeof more);
+  rinc_logMore = 0;
+  if (n) { more[n++] = '\n'; rinc_logAdd(more, n); }
+}
+static void rinc_logLine(void *ud, const char *s, int n) { /* (printed each time, as logged; kept in the log once, counted) */
+  (void)ud;
+  rinc_put(s, n); rinc_put("\r\n", 2);
+  if (rinc_showLog) { rinc_consolePut(s, n); rinc_consolePut("\r\n", 2); }
+  if (n == rinc_logLastLen && !memcmp(s, rinc_logLast, (size_t)n)) { rinc_logMore++; rinc_logDirty = 1; return; }
+  rinc_logRepeats();
+  rinc_logLastLen = n <= (int)sizeof rinc_logLast ? n : -1; /* (a longer line isn't counted) */
+  if (rinc_logLastLen >= 0) memcpy(rinc_logLast, s, (size_t)n);
+  rinc_logAdd(s, n); rinc_logAdd("\n", 1);
+}
 /* the way home: on the screen (it's for whoever's looking at it), not in what's printed */
 static void rinc_back(void) { static const char s[] = "\r\n(Sys+Esc: back home)\r\n"; if (rinc_showLog) rinc_consolePut(s, (int)sizeof s - 1); }
 
@@ -3527,20 +3551,17 @@ static int rinc_sysDo(int pressed, int mods, int held) {
       rinc_switching = 1; rinc_pick = back ? rinc_recentCount - 1 : 1;
       rinc_switchHeld = held;
     } else if ((pressed & rinc_SysKey_q) && (!strcmp(rinc_appRef, "home") || !strcmp(rinc_appRef, rinc_appFor("home")))) {
-      /* at home (nothing before it to go back to): as anywhere, its stash dropped and it fresh, without
-         leaving* (forgotten); and the recent apps forgotten too, rinc's stash of them, home starting them again */
-      rinc_stashDrop(rinc_appNow);
-      rinc_forgetting = 1;
+      /* at home (nothing before it to go back to): the recent apps forgotten, rinc's stash of them, home
+         starting again (its own stash kept, as anywhere) */
       rinc_recentLoad();
       rinc_recentCount = 0;
       rinc_recentKeep();
       rinc_noticeSay("Recent apps forgotten", "");
       snprintf(rinc_launchName, sizeof rinc_launchName, "home");
       go = 1;
-    } else if (pressed & rinc_SysKey_q) { /* back to the app before, this one forgotten, its stash too */
+    } else if (pressed & rinc_SysKey_q) { /* back to the app before, this one off the recent list; left as ever
+                                             (its leaving*, its stash kept: Sys+Shift+R is what wipes a stash) */
       rinc_recentLoad();
-      rinc_stashDrop(rinc_appNow);
-      rinc_forgetting = 1;
       rinc_recentDrop(0);
       rinc_recentKeep();
       snprintf(rinc_launchName, sizeof rinc_launchName, "%s", rinc_recentCount ? rinc_recent[0] : "home");
@@ -3689,6 +3710,7 @@ int rinc_hostProcs(rio_Vm *vm) {
    part at a time from its file, or its image loaded). Whatever goes wrong goes on the screen, with the way home
    (and, when it ran out of something, how near each limit it came) */
 static rio_Usage rinc_usage;
+static uint32_t rinc_memFree, rinc_memNative; static int rinc_memKnown; /* (the running app's memory, as compiled, or as its cached image says: Sys+P's) */
 /* the app running, about to give way to another (docs/spec/apps.md#leaving): its leaving*, if it has
    one, to keep where it is in its stash. Not when it's being forgotten (the system key with Q or R: its
    stash dropped, and staying so) */
@@ -3703,7 +3725,7 @@ static double rinc_beganAt, rinc_startTook; /* (an app's start: from its launch 
 static double rinc_phase[5], rinc_phaseShown[6]; /* (its phases' ends: hashed, compiled, saved, loaded (its cached image), run (top level)) */
 static void rinc_phaseAt(int k) { rinc_phase[k] = rinc_clock(); }
 int rinc_appBegin(rio_Vm *vm, void *space, uint32_t size, const char *name, void (*put)(const char *s, int n)) {
-  if (vm != &rinc_nest) { rinc_beganAt = rinc_clock(); rinc_readTook = 0; memset(rinc_phase, 0, sizeof rinc_phase); memset(&rinc_usage, 0, sizeof rinc_usage); }
+  if (vm != &rinc_nest) { rinc_beganAt = rinc_clock(); rinc_readTook = 0; memset(rinc_phase, 0, sizeof rinc_phase); memset(&rinc_usage, 0, sizeof rinc_usage); rinc_memKnown = 0; }
   rinc_appLeave(vm);
   rinc_audioReset(); /* (its sound stops now, not after the next app's compiled: none heard between) */
   rinc_cmdReset(); /* (a list left open, say by Ctrl-C over serial opening the console: not over the next app) */
@@ -3749,6 +3771,7 @@ static int rinc_appLoad(rio_Vm *vm, void *space, uint32_t size, const char *name
     res = path ? rinc_compileFile(vm, space, size, path, host) : rinc_compile(vm, space, size, src, len);
 #endif
   }
+  if (!res && !image && rinc_usage.tables && vm != &rinc_nest) { rinc_memFree = rinc_usage.free; rinc_memNative = rinc_usage.native; rinc_memKnown = 1; }
   if (res) {
     rinc_sayError(vm, name, image != 0);
 #ifndef rio_NO_COMPILER
@@ -3802,8 +3825,10 @@ int rinc_appRunHost(rio_Vm *vm, void *space, uint32_t size, const char *name, co
    alone (its image's length 0), and a start that finds that header saves the image. Source being edited
    and run again and again never pays for saving an image (0.1 to 0.9 s on the board); an app that's just
    used is cached from its second start (the user, 2026-12-13) */
-#define rinc_CACHE_MAGIC "RINCIMG2"
-enum { rinc_CACHE_HEAD = 8 + 32 + 4 * 5 }; /* magic, build, source length, its hash (2 words), the image's length, how many files more */
+#define rinc_CACHE_MAGIC "RINCIMG3"
+enum { rinc_CACHE_HEAD = 8 + 32 + 4 * 7, rinc_CACHE_KEY = 8 + 32 + 4 * 3 }; /* magic, build, source length, its hash (2 words) (the
+  key: what's compared), the app's memory free running and its native code's (as compiled: a start from the
+  image knows them too), the image's length, how many files more */
 /* After the header, each other file the compile read from storage (the app's own, the library's), to
    check too: its length and hash (3 words), then its path (/rinc/ left off), a byte for its length then
    the path, padded to whole words. Then Rio's image */
@@ -3838,7 +3863,7 @@ static int rinc_readAll(void *ud, void *bytes, uint32_t n) {
 }
 static int rinc_writeAll(void *ud, const void *bytes, uint32_t n) { (void)ud; return n && rinc_fs->write((const char *)bytes, (int)n) != (int)n; }
 static void rinc_cacheHead(uint8_t *head, uint32_t len, const uint32_t *hash, uint32_t imageLen) {
-  uint32_t w[5]; w[0] = len; w[1] = hash[0]; w[2] = hash[1]; w[3] = imageLen; w[4] = (uint32_t)rinc_srcCount;
+  uint32_t w[7]; w[0] = len; w[1] = hash[0]; w[2] = hash[1]; w[3] = rinc_memFree; w[4] = rinc_memNative; w[5] = imageLen; w[6] = (uint32_t)rinc_srcCount;
   memset(head, 0, rinc_CACHE_HEAD);
   memcpy(head, rinc_CACHE_MAGIC, 8);
   memcpy(head + 8, rinc_buildId, strlen(rinc_buildId) < 32 ? strlen(rinc_buildId) : 32);
@@ -3865,7 +3890,7 @@ static int rinc_cacheLoad(rio_Vm *vm, const char *name, uint32_t len, const uint
   if (!rinc_fs || !rinc_cachePath(name, path, sizeof path) || rinc_fs->open(path, 0)) return -2;
   rinc_srcCount = 0;
   rinc_cacheHead(want, len, hash, 0);
-  if (rinc_readAll(0, head, sizeof head) || memcmp(head, want, rinc_CACHE_HEAD - 8)) { rinc_fs->close(); return -2; }
+  if (rinc_readAll(0, head, sizeof head) || memcmp(head, want, rinc_CACHE_KEY)) { rinc_fs->close(); return -2; }
   memcpy(&imageLen, head + rinc_CACHE_HEAD - 8, 4);
   if (!imageLen) { rinc_fs->close(); return -3; } /* (this source seen once already: no image yet) */
   memcpy(&files, head + rinc_CACHE_HEAD - 4, 4);
@@ -3887,6 +3912,7 @@ static int rinc_cacheLoad(rio_Vm *vm, const char *name, uint32_t len, const uint
   }
   res = rio_readImage(vm, rinc_readAll, 0, imageLen);
   rinc_fs->close();
+  if (!res) { memcpy(&rinc_memFree, head + rinc_CACHE_KEY, 4); memcpy(&rinc_memNative, head + rinc_CACHE_KEY + 4, 4); rinc_memKnown = 1; }
   return res ? -1 : 0;
 }
 /* this source seen: its header alone (no image), so a start of it again saves its image */
@@ -4015,6 +4041,7 @@ static const struct { const char *label, *keys; int bit; } rinc_sysCommands[] = 
   {"This app again, as it was left", "Sys+R", rinc_SysKey_r}, {"This app from scratch: what it kept dropped", "Sys+Shift+R", rinc_SysKey_r | rinc_SYS_SHIFT},
   {"Performance strip, shown or not", "Sys+M", rinc_SysKey_m},
   {"Sleep: the display rests", "Sys+L", rinc_SysKey_l}, {"The whole display, or not", "Sys+Enter", rinc_SysKey_enter},
+  {"This app's memory: how much is free", "", -3},
   {"The stick: a new, empty one", "", -1}, {"The stick: download it, as a zip", "", -2}}; /* (the stick's: last, where the platform has rinc_stickSave) */
 #define rinc_SYS_COMMANDS ((int)(sizeof rinc_sysCommands / sizeof rinc_sysCommands[0])) /* (all: the stick's two shown only with rinc_stickSave) */
 void (*rinc_stickSave)(const uint8_t *zip, uint32_t size, const char *name);
@@ -4022,6 +4049,13 @@ void (*rinc_stickStats)(char *said, size_t cap);
 /* the stick's commands (plans/drives.md): 1 a new, empty one; 2 it, downloaded as a zip */
 static void rinc_stickCommand(int which) {
   uint32_t size; uint8_t *zip; const char *name = rinc_stickIn();
+  if (which == 3) { /* (not the stick's: the app's memory, free running, as compiled) */
+    char said[64];
+    if (!rinc_memKnown) { rinc_noticeSay("Memory: not known for ", rinc_appRef); return; }
+    snprintf(said, sizeof said, "%lu bytes free, native %lu", (unsigned long)rinc_memFree, (unsigned long)rinc_memNative);
+    rinc_noticeSay("Memory: ", said);
+    return;
+  }
   if (which == 1) { rinc_stickNew("stick.zip"); rinc_noticeSay("A new, empty stick: ", "/stick"); return; }
   if (!name) { rinc_noticeSay("No stick in", ""); return; }
   if (!(zip = rinc_stickZipped(&size))) { rinc_noticeSay("Can't make the stick's zip", ""); return; }
@@ -4240,8 +4274,8 @@ void rinc_frameSummary(char *said, size_t cap) {
                                         (unsigned long)(rinc_startTook * 1e3), (unsigned long)(rinc_phaseShown[0] * 1e3), (unsigned long)(rinc_phaseShown[1] * 1e3), (unsigned long)(rinc_phaseShown[5] * 1e3),
                                         (unsigned long)(rinc_phaseShown[2] * 1e3), (unsigned long)(rinc_phaseShown[3] * 1e3), (unsigned long)(rinc_phaseShown[4] * 1e3)) : 0;
   said += n; cap -= (size_t)n;
-  if (rinc_startTook > 0 && rinc_usage.tables) { /* (compiled, this start: its memory, running) */
-    n = snprintf(said, cap, "memory: %lu bytes free running, native code %lu\r\n", (unsigned long)rinc_usage.free, (unsigned long)rinc_usage.native);
+  if (rinc_memKnown) { /* (as compiled, this start or its cached image's: its memory, running) */
+    n = snprintf(said, cap, "memory: %lu bytes free running, native code %lu\r\n", (unsigned long)rinc_memFree, (unsigned long)rinc_memNative);
     said += n; cap -= (size_t)n;
   }
   if (!rinc_framesTimed) snprintf(said, cap, "frame: none timed yet\r\n");

@@ -1,7 +1,7 @@
 """python leaving.py path/to/rinc path/to/system data-folder: an app about to give way to another (the
 system key: Esc, home, here), or Rinc about to stop (the desktop's window closed, or -frames run out),
 has its leaving* called, to keep where it is in its stash (docs/spec/apps.md#leaving); not when it's
-forgotten (the system key with Q: its stash dropped, and staying so). And the editor, left with changes
+started again from scratch (the system key with Shift+R: its stash dropped, and staying so; Sys+Q only takes it off the recent list). And the editor, left with changes
 not saved, has them again on coming back."""
 import os, shutil, subprocess, sys
 
@@ -34,7 +34,10 @@ said = run('stay', 'abc\\se')
 check(get('stash/stay/typed') == 'abc', 'the system key with Esc: leaving* called first, its stash written (%r %s)' % (get('stash/stay/typed'), said))
 shutil.rmtree(os.path.join(data, 'stash'), ignore_errors=True)
 said = run('stay', 'abc\\sq')
-check(get('stash/stay/typed') is None, 'the system key with Q: not called, the stash stays dropped (%r %s)' % (get('stash/stay/typed'), said))
+check(get('stash/stay/typed') == 'abc', 'the system key with Q: off the recent list, but left as ever: leaving* called, its stash kept (%r %s)' % (get('stash/stay/typed'), said))
+shutil.rmtree(os.path.join(data, 'stash'), ignore_errors=True)
+said = run('stay', 'abc\\sR')
+check(get('stash/stay/typed') is None, 'the system key with Shift+R: not called, the stash dropped (%r %s)' % (get('stash/stay/typed'), said))
 
 # the editor: a file opened, typed in, left (not saved), come back to and saved: what was typed is in it
 put('save/notes/t.txt', 'plain\n')

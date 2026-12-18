@@ -33,9 +33,9 @@ next := 0
 held := 0
 last := "ADPCM"
 
-# the synth's chord: A3, C4, E4, A4 (semitones over 65.4 Hz), each a note that fades out (effect 5),
+# the synth's chord: A3, C4, E4, A4 (semitones over C1, 32.7 Hz), each a note that fades out (effect 5),
 # strummed 3 frames apart, as the samples' notes start 50 ms apart
-synthPitches := [4]Int{21, 24, 28, 33}
+synthPitches := [4]Int{33, 36, 40, 45}
 qualityNames := [4]String{"16K", "16K SMOOTH", "24K SMOOTH", "48K SMOOTH"}
 qualityRates := [4]Float{16000.0, 16000.0, 24000.0, 48000.0}
 quality := 3

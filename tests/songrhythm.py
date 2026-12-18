@@ -16,7 +16,7 @@ def put(path, text):
 def sound(speed, notes, loop=(0, 0)):
   line = '%02x%02x%02x' % (speed, loop[0], loop[1]) + ''.join('%02x%x%x%x' % n for n in notes)
   return line + '00000' * (32 - len(notes))
-notes = 'rinc sound 1\n' + ''.join(s + '\n' for s in [sound(6, [(24, 0, 5, 0)] * 4)] + [sound(1, [])] * 31)
+notes = 'rinc sound 1\n' + ''.join(s + '\n' for s in [sound(6, [(36, 0, 5, 0)] * 4)] + [sound(1, [])] * 31)
 # pattern 0: 12 steps of 10 ticks, 3 steps a beat, its placements out of order (step 4 first; at step 1,
 # one 40 parts in, then one on it); used twice round. Pattern 1: 8 steps of 6 (4 and 4: its meter line, when
 # written, left out), at 200%

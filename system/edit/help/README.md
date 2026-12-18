@@ -32,10 +32,11 @@ with what's active (another app can pick one for it), else the file it had last,
 | Ctrl+X, Ctrl+C, Ctrl+V | cut, copy, paste (the whole line, with nothing selected), on the clipboard every app shares: text another app copied pastes here too |
 | Ctrl+A, Ctrl+L | select all, select the line (and the next, again) |
 | Tab, Shift+Tab | indent, outdent (the selected lines) |
+| Ctrl+Up, Ctrl+Down | scroll a line, the cursor kept in view |
 | Alt+Up, Alt+Down, Ctrl+Shift+K | move the lines up or down, delete them |
 | Ctrl+Shift+J | join the next line onto this one (or the selected lines) |
 | Ctrl+Space | complete the word |
-| Ctrl+/ | comment the lines (the selected ones, or the cursor's), or uncomment them |
+| Ctrl+/ | comment the lines (the selected ones, or the cursor's), or uncomment them; on a blank line, start a comment |
 | Ctrl+Backspace, Ctrl+Delete | delete a word |
 | Ctrl+F, Ctrl+G | find (Enter finds the next), go to a line |
 | Esc | let go of the selection, or close the bar at the bottom |
@@ -57,7 +58,8 @@ color of their own.
 Ctrl+Space offers what could finish the word at the cursor, as Rio sees it there: the names in
 scope (the proc's own parameters and locals first), with what each is (a variable's type, a proc's
 parameters), and Rio's words that fit (a statement's, an expression's, `and`, `or` and `is` after a
-value); then the file's own words. With just one, it's put in. After a dot, it's what's before the
+value); then the file's own words. Names starting with what's typed come first, then ones with its
+letters in order (`patC` finds `patternCount`). With just one, it's put in. After a dot, it's what's before the
 dot has: a value's fields and methods (`len` and `push` too, where its kind has them), a type's
 values and static procs (`pc.Rect.`), a module's names (`pc.`). The list opens only for Ctrl+Space,
 never by itself, so typing is never held up: Rio's view of the file comes from checking it, up to the

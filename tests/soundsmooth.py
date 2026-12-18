@@ -13,7 +13,7 @@ def put(path, text):
 def sound(speed, notes, loop=(0, 0), smooth=''): # (notes: pitch, wave, volume, effect each; to 32 with silence)
   line = '%02x%02x%02x' % (speed, loop[0], loop[1]) + ''.join('%02x%x%x%x' % n for n in notes)
   return line + '00000' * (32 - len(notes)) + smooth
-noise = [(24, 6, 7, 0)] * 8 # (middle C's noise: 8 values a cycle, 7.6 synth samples each)
+noise = [(36, 6, 7, 0)] * 8 # (middle C's noise: 8 values a cycle, 7.6 synth samples each)
 lines = [sound(30, noise), sound(30, noise, (1, 3), '01'), sound(30, noise, smooth='00')]
 text = 'rinc sound 1\n' + ''.join(s + '\n' for s in lines + [sound(1, [])] * (32 - len(lines)))
 bad = []

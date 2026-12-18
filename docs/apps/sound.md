@@ -31,13 +31,13 @@ The voice reads the bytes as it plays, so they have to stay put: keep sound in g
 
 ## Notes, on the synth
 
-A voice can play notes instead, made into sound as it goes: 4 bytes a note, its pitch (0 is C0, and a
-semitone a step), wave, volume (0 to 7) and effect, as Sound (`studio/sound`) keeps them.
+A voice can play notes instead, made into sound as it goes: 4 bytes a note, its pitch (0 is C1, and a
+semitone a step: 36 is middle C, C4), wave, volume (0 to 7) and effect, as Sound (`studio/sound`) keeps them.
 
 ```rio
 tune: Blob[16]
 for i in 0..<4
-  tune[i * 4] = 24 + i * 4  # pitch: C2, E2, G#2, C3
+  tune[i * 4] = 36 + i * 4  # pitch: C4, E4, G#4, C5
   tune[i * 4 + 1] = 3       # square
   tune[i * 4 + 2] = 5       # volume
 end

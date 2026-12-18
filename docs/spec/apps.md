@@ -443,7 +443,7 @@ at a time, for a stash too big to hold at once (an undo log, say).
 | `pc.boot() -> Int` | how many times this Rinc has started (kept in `/save/rinc/boot`; 0 without storage): to tell a restart from being opened again |
 
 Rinc keeps an app's stash when the app changes (a newer one installed, a project edited), so its drafts
-aren't lost; Sys+Q and Sys+Shift+R are what drop it. So an app that stashes something in a layout of its own,
+aren't lost; Sys+Shift+R is what drops it (Sys+Q only takes the app off the recent list). So an app that stashes something in a layout of its own,
 in bytes especially (an undo log, say), starts it with that layout's version, and checks it as it reads
 it back: one it doesn't know, from a version of the app before or after it, it leaves be and starts
 again. Checking what it reads as it goes (Maps' undo checks each step against the map) also catches a
@@ -535,8 +535,10 @@ What an app can always make again (thumbnails, an index, a download) goes in its
 slower.
 
 Rinc keeps each app's log there too, as `log`: what the app logged lately and what Rinc said about it
-(a runtime error, an `imageRead` that needs more room), the newest 4 KB of it, with a `-- started` line
+(a runtime error, an `imageRead` that needs more room), the newest 3 KB of it, with a `-- started` line
 each time the app starts. It's written as it comes, at most a second apart, and whenever the app stops.
+A line logged again and again (each frame, in a loop) is kept once, then `(the line above, 499 times
+more)`, so it doesn't push out everything else.
 The system key with O opens it in the Log app, at this app's log, and Esc there comes back; Tab goes
 through the other apps' logs. On a board, that's the one place to see what an app logged once it's
 drawing.

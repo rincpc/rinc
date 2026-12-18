@@ -176,6 +176,12 @@ for text, want in (('s := pc.sticks()\ns.', 's := pc.sticks()\ns.left'), ('pc.so
   put('save/edit/last', '/projects/cpl/cpl.rio %d 0 %d 0' % (len(text), len(text)))
   typing(CTRL_SPACE + '\\n' + SAVE)
   check(get('projects/cpl/cpl.rio') == want, 'completed as expected: %r' % get('projects/cpl/cpl.rio'))
+# fuzzy: the letters typed in order, from the name's first (2026-12-18: only names starting with them)
+text = 'patternCount :: 1\npatterns :: 2\nlog(patC'
+put('projects/cpl/cpl.rio', text)
+put('save/edit/last', '/projects/cpl/cpl.rio %d 0 %d 0' % (len(text), len(text)))
+typing(CTRL_SPACE + SAVE)
+check(get('projects/cpl/cpl.rio') == 'patternCount :: 1\npatterns :: 2\nlog(patternCount', 'completed, fuzzily: %r' % get('projects/cpl/cpl.rio'))
 # undo kept on the card (rinc's undolog, the stash's "undo"): typed and saved in one run, undone (and
 # saved) in the next, redone in the one after; an edit left unsaved (a draft) undone after coming back;
 # a paste bigger than a step (2000 bytes: in pieces, one group) undone at once, in the next run
@@ -230,4 +236,36 @@ shutil.rmtree(os.path.join(data, 'stash'), ignore_errors=True)
 if os.path.exists(os.path.join(data, 'settings', 'active')): os.remove(os.path.join(data, 'settings', 'active')) # (none: the last file's the one before)
 typing('\\x0e\\w\\sr\\w\\f\\f\\f\\fx' + SAVE, 150)
 check(get('projects/old/old.rio') == 'log(1)\n', 'a new file left and come back to: still the new file: %r' % get('projects/old/old.rio'))
+# each case below in a folder of its own: the editor fresh, as after an install, opened on one file
+def typedInto(name, text, keys, frames=200):
+  global data
+  data = base + '-' + name
+  shutil.rmtree(data, ignore_errors=True)
+  for app in ('edit', 'files'):
+    shutil.copytree(os.path.join(system, app), os.path.join(data, 'apps', app))
+  put('projects/notes/' + name, text)
+  put('apps/opener/opener.rio', 'out: Blob[..8]\nif pc.result(out) < 0\n  pc.call("edit", "open /projects/notes/' + name + '")\nend\n')
+  subprocess.run([rinc, '-data', data, '-app', 'opener', '-frames', str(frames), '-type', keys + SAVE], capture_output=True, text=True, timeout=60)
+  return get('projects/notes/' + name)
+base = data
+
+# Ctrl+/ on a blank line: a comment started there, "# " after its indent, the cursor after it (2026-12-18:
+# it did nothing); on code, still the code made a comment
+COMMENT = '\\x1b[27;5;47~'
+got = typedInto('notes.rio', '\n    \nx := 1\n', COMMENT + 'hi' + DOWN + COMMENT + 'yo' + DOWN + COMMENT)
+check(got == '# hi\n# yo\n# x := 1\n', 'Ctrl+/ on blank lines, then code: %r' % got)
+# a switch typed out (in a text file: a .rio is formatted as it's saved, which would put its indents
+# right): its cases in line with it, each case's body a step in, and end back out
+got = typedInto('a.txt', '', 'f :: proc()\\nswitch x\\ncase 1\\nlog(1)\\ncase 2\\nlog(2)\\nend\\nend')
+want = 'f :: proc()\n  switch x\n  case 1\n    log(1)\n  case 2\n    log(2)\n  end\nend'
+check(got in (want, want + '\n'), 'a switch typed: %r' % got)
+# one-line cases (the user's Mountain King, 2026-12-18: the first case after `return switch` went a step
+# back past it): each case, else and end in line with the switch
+got = typedInto('b.txt', '', 'f :: proc() -> Int\\nreturn switch\\ncase x <= 1 do 0\\ncase x <= 3 do 1\\nelse do 3\\nend\\nend')
+want = 'f :: proc() -> Int\n  return switch\n  case x <= 1 do 0\n  case x <= 3 do 1\n  else do 3\n  end\nend'
+check(got in (want, want + '\n'), 'one-line cases typed: %r' % got)
+# Ctrl+Down past the cursor: it moves along, kept on the view's top line (2026-12-18: left above it, out
+# of view, so what was typed went where it couldn't be seen)
+got = typedInto('c.txt', ''.join('l%d\n' % i for i in range(60)), '\\x1b[1;5B' * 3 + 'X')
+check(got.split('\n')[3] == 'Xl3', 'Ctrl+Down: the cursor along: %r' % got[:40])
 print('the editor came through')

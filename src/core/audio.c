@@ -125,7 +125,7 @@ static uint32_t rinc_adpcmFrames(uint32_t n, uint32_t block, int stereo) {
 static int32_t rinc_sums[rinc_CHUNK * 2];
 
 /* the synth: notes made into samples (docs/spec/sound.md#the-synth), as it plays them: each note speed
-   120ths of a second (133 samples a speed at 16 kHz, Sound's rate), C0 (65.4 Hz) at pitch 0 */
+   120ths of a second (133 samples a speed at 16 kHz, Sound's rate), C1 (32.7 Hz) at pitch 0 */
 #define rinc_SYNTH_RATE 16000
 #define rinc_SYNTH_TICK 133
 #define rinc_SYNTH_EASE 0.0062187f /* seconds the volume takes to ease about 2/3 of the way: 1% a sample at 16 kHz */
@@ -184,17 +184,21 @@ static float rinc_HOT rinc_wave(rinc_Voice *v, int w) {
   }
   }
 }
-static float rinc_pitchOf(const uint8_t *n) { return n[0] > 95 ? 95.0f : (float)n[0]; }
-/* the frequency at pitch p (0 to 95; past them, the nearer): from a table of the semitones, in a
-   straight line between them (within a cent of 2^(p / 12), for much less than working that out each
-   sample) */
-static float rinc_semitones[97];
+/* a note's pitch, worked in semitones from C2: its pitch less 12, from -12 (C1, pitch 0) to 95 (B9, 107,
+   the highest), so a note sounds to the bit as it did 12 lower, when pitch 0 was C2 (tools/pitches.py) */
+#define rinc_LOW (-12)
+#define rinc_HIGH 95
+static float rinc_pitchOf(const uint8_t *n) { return n[0] > rinc_HIGH - rinc_LOW ? (float)rinc_HIGH : (float)(n[0] + rinc_LOW); }
+/* the frequency at pitch p (from C2: -12 to 95; past them, the nearer): from a table of the semitones,
+   in a straight line between them (within a cent of 2^(p / 12), for much less than working that out
+   each sample) */
+static float rinc_semitones[rinc_HIGH - rinc_LOW + 2];
 static float rinc_HOT rinc_hzOf(float p) {
   int i;
-  if (!(p > 0)) return rinc_semitones[0];
-  i = (int)p;
-  if (i >= 95) return rinc_semitones[95];
-  return rinc_semitones[i] + (rinc_semitones[i + 1] - rinc_semitones[i]) * (p - (float)i);
+  if (!(p > rinc_LOW)) return rinc_semitones[0];
+  i = p >= 0 ? (int)p : (int)floorf(p);
+  if (i >= rinc_HIGH) return rinc_semitones[rinc_HIGH - rinc_LOW];
+  return rinc_semitones[i - rinc_LOW] + (rinc_semitones[i + 1 - rinc_LOW] - rinc_semitones[i - rinc_LOW]) * (p - (float)i);
 }
 /* the next sample (16-bit), the synth a sample on; at its end, off */
 static int32_t rinc_HOT rinc_synthNext(rinc_Voice *v) {
@@ -208,7 +212,7 @@ static int32_t rinc_HOT rinc_synthNext(rinc_Voice *v) {
   }
   if (v->tail && !--v->tail) { v->on = 0; return 0; }
   n = v->notes + v->note * 4;
-  p = rinc_pitchOf(n); target = (float)(n[2] & 7) / 7; e = n[3] & 7;
+  p = rinc_pitchOf(n); target = (float)(n[2] & 7) / 7; e = n[3]; /* (an effect past 7: none, kept for effects to come) */
   u = v->k < v->len ? (float)v->k / (float)v->len : 1;
   switch (e) {
   case 1: { /* slide: from the note before, its pitch and volume */
@@ -218,7 +222,7 @@ static int32_t rinc_HOT rinc_synthNext(rinc_Voice *v) {
     break;
   }
   case 2: p += 0.5f * rinc_tri(rinc_fracf(v->sec * 7.5f)); break; /* vibrato: a quarter tone either way */
-  case 3: p *= 1 - u; break;                                      /* drop */
+  case 3: if (p >= 0) p *= 1 - u; else p = rinc_LOW + (p - rinc_LOW) * (1 - u); break; /* drop: to C2 (C1 from below it) */
   case 4: target *= u; break;                                     /* fade in, and out */
   case 5: target *= 1 - u; break;
   case 6: case 7: { /* an arpeggio: the four notes of its group in turn, 30 a second (fast) or 15 */
@@ -258,7 +262,7 @@ static void rinc_synthApply(rinc_Voice *v) {
 /* a voice starting on notes (count of them) at speed, with settings set (a voice, or synthMake's) */
 static void rinc_synthStart(rinc_Voice *v, const uint8_t *notes, uint32_t count, int speed, int set) {
   int k;
-  if (!rinc_semitones[1]) for (k = 0; k < 97; k++) rinc_semitones[k] = 65.406f * exp2f((float)k / 12);
+  if (!rinc_semitones[1]) for (k = rinc_LOW; k < rinc_HIGH + 2; k++) rinc_semitones[k - rinc_LOW] = 65.406f * exp2f((float)k / 12); /* (from C2) */
   memset(v, 0, sizeof *v);
   v->synth = 1; v->notes = notes; v->frames = count; v->set = (uint8_t)set;
   v->speed = (uint32_t)(speed < 1 ? 1 : speed > 255 ? 255 : speed);

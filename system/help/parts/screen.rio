@@ -18,7 +18,8 @@ draw* :: proc()
   pc.cls(backColor)
   y := TOP_Y
   pictured := -1
-  for r in top..<top + fits(top)
+  area := pc.clip(pc.Rect.of({0, TOP_Y - 1}, {320, AREA})) # (the row after the last that fits, drawn cut at the area's edge)
+  for r in top..<min(rowCount, top + fits(top) + 1)
     h := rowH(r)
     if rowBack[r] >= PICTURE # (a picture's: drawn whole at its first row shown, from its top)
       i := rowBack[r] - PICTURE
@@ -68,6 +69,7 @@ draw* :: proc()
     end
     y += h
   end
+  _ = pc.clip(area)
   if maxTop > 0 # (a scroll bar, at the right: how much of the text is shown, and where)
     n := fits(top)
     h := max(AREA * n / rowCount, 6)

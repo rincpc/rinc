@@ -59,10 +59,29 @@ startsTyped :: proc(s: String) -> Bool
   return true
 end
 
-# a name offered, s (kind 0: one of the text's words, kept in pool), if it starts with what's typed and
+# s fits what's typed: it starts with it, or has its letters in order from its first (any case: `patC`
+# finds patternCount), offered after the ones that start with it
+fitsTyped :: proc(s: String) -> Bool
+  if startsTyped(s)
+    return true
+  end
+  n := cursor - wordFrom
+  if n == 0 or s.len() == 0 or lower(s[0]) != lower(text[wordFrom])
+    return false
+  end
+  k := 1
+  for c in s[1..<s.len()]
+    if k < n and lower(c) == lower(text[wordFrom + k])
+      k += 1
+    end
+  end
+  return k == n
+end
+
+# a name offered, s (kind 0: one of the text's words, kept in pool), if it fits what's typed and
 # isn't offered already (the nearer rank stays). Full, the farthest gives way to a nearer one
 offer :: proc(kind, at, n, sigAt, sigLen, rank: Int, s: String)
-  if not startsTyped(s)
+  if not fitsTyped(s)
     return
   end
   for i in 0..<offers
@@ -309,8 +328,13 @@ typedExactly :: proc(s: String) -> Bool
   return s.len() >= n and s[0..<n] == text[wordFrom..<cursor].asString()
 end
 
-# offer a goes after offer b: by rank, then the ones typed in their case, then by name
+# offer a goes after offer b: the ones starting with what's typed first, then by rank, then the ones typed
+# in their case, then by name
 after :: proc(a, b: Int) -> Bool
+  sa := startsTyped(offerText(a))
+  if sa != startsTyped(offerText(b))
+    return not sa
+  end
   if offerRank[a] != offerRank[b]
     return offerRank[a] > offerRank[b]
   end
@@ -321,11 +345,11 @@ after :: proc(a, b: Int) -> Bool
   return offerText(a) > offerText(b)
 end
 
-# the offers that start with what's typed, in order (after)
+# the offers that fit what's typed, in order (after)
 narrowOffers :: proc()
   shownCount = 0
   for i in 0..<offers
-    if startsTyped(offerText(i))
+    if fitsTyped(offerText(i))
       j := shownCount # (in place: the ones after it, along)
       for j > 0 and after(shown[j - 1], i)
         shown[j] = shown[j - 1]

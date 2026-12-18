@@ -304,7 +304,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x7e5029e7u /* (rio_hashText of the source) */
+#define pc_HASH 0xb65fc669u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -726,10 +726,10 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "soundLoop* :: host proc(v, start, stop: Int)        # from frame stop, back to start (stop 0: no loop)\n" \
   "soundStop* :: host proc(v: Int)                     # (on the synth, fading out, as after its last note)\n" \
   "soundPlaying* :: host proc(v: Int) -> Int\n" \
-  "# the synth: play notes on voice v, 4 bytes each: pitch (0 is C0, 65.4 Hz; a semitone a step), wave (0\n" \
-  "# triangle, tilted, saw, square, pulse, organ, noise, 7 phaser; 8 to 15 the app's, from synthWave),\n" \
-  "# volume (0 to 7) and effect (0 none, slide, vibrato, drop, fade in, fade out, fast arpeggio, 7 slow),\n" \
-  "# each speed 120ths of a second. The sound procs above work on it too: its loop's start and stop are\n" \
+  "# the synth: play notes on voice v, 4 bytes each: pitch (0 is C1, 32.7 Hz, 12 C2, 36 C4, 45 A4, 440 Hz:\n" \
+  "# a semitone a step, to 107), wave (0 triangle, tilted, saw, square, pulse, organ, noise, 7 phaser; 8 to\n" \
+  "# 15 the app's, from synthWave), volume (0 to 7) and effect (0 none, slide, vibrato, drop, fade in, fade\n" \
+  "# out, fast arpeggio, 7 slow; past 7 none, kept for more), each speed 120ths of a second. The sound procs above work on it too: its loop's start and stop are\n" \
   "# notes (and its own settings: soundSet's synthRate and on)\n" \
   "synth* :: host proc(v: Int, notes: Blob, speed: Int)\n" \
   "# the notes made instead, added to out, as 16-bit samples at voice -1's rate (16000 a second unless set),\n" \

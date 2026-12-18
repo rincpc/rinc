@@ -1292,23 +1292,25 @@ Grouped into chunks; their order isn't decided yet.
   image; run again unchanged, it saves one. Edit's runs never pay; apps that are just used are cached from
   their second start. No setting to remember.
 - **From trying Mountain King (the user, 2026-12-18: notes in /projects/mk/mk.rio on the board).**
-  - **High (before sharing):** a stall every 4 seconds or so: holding Space in Sound repeats a sound with
-    gaps, the screen pausing too (measured 2026-12-18: in Sound, Space typed over and over, 3 updates of
-    about 83 ms in 12 s; Sound idle, none; a plain app replaying a sound 10 times a second while Space is
-    typed, none: so it's Sound's own handling of Space, perhaps the ui library's keys or undo's timer: next,
-    time Sound's update in parts); Sys+Tab sometimes types a Tab into Edit before switching
-    (a grace period, or Sys taken first); file extensions settled before sharing (`.mus` though the app is
+  - Done (2026-12-18): the stall every few seconds in Sound: each Space (play, stop) marked Sound changed,
+    and the stash's save 3 s later took 50 to 60 ms on the board (now Space marks nothing).
+  - Fixed, to try on the board (2026-12-18): Sys+Tab typing a Tab into Edit: a key pressed with the
+    system key (the GUI key) was queued as typed before the system saw it; now it isn't (keyboard.c).
+  - **High (before sharing):** file extensions settled before sharing (`.mus` though the app is
     Songs; maybe ones unique in the wider world, as files go into git elsewhere: `.rns` for songs, `.rnm`
     for maps, or others) as it's a format change after.
-  - Ctrl+Q shouldn't delete an app's stash, only take its file off the recent list; Ctrl+W the same for a
-    file (Sys+Shift+R, or deleting, still wipe a stash).
+  - Done (2026-12-18): Sys+Q keeps an app's stash (its leaving* called), only taking it off the recent
+    list; Sys+Shift+R still wipes it. Edit's Ctrl+W already only closed the file.
   - Keys without F1 to F12 for everything (keyboards without that row; small ones), even if awkward.
-  - Logging in a tight loop: does it flood the card or the log's buffer? Some limit (a line's repeats
-    counted, say).
-  - Edit: Ctrl+/ toggling a comment on an empty or blank line; `case` dedenting backward past where it
-    belongs; completion for enum values in an array literal (`[4]pc.Button{.left`...), and fuzzy matching
-    (`.patC` finding `.patternCount`).
-  - Help: tables drawn as tables (now only aligned text reads well).
+  - Done (2026-12-18): logging in a tight loop: the card was never flooded (the newest 3 KB, written at
+    most a second apart), but one line pushed all else out: a line repeated is now kept once and counted.
+  - Done (2026-12-18): Edit's Ctrl+/ on a blank line starts a comment; `case` no longer steps back past a
+    switch (its first case, after `return switch`; one-line cases).
+  - Done (2026-12-18): Edit's completion fuzzy (`.patC` finding `.patternCount`, after the names that
+    start with what's typed).
+  - Edit: completion for enum values in an array literal (`[4]pc.Button{.left`...).
+  - Done (2026-12-18): Help draws tables in columns, the last wrapped under its start (too wide for
+    that: joined by | as before).
   - pc.print aligned in a box: left, centred, right.
   - Voice synthesis (vocaloid-like singing): how hard? Later, if ever.
   - A screen of 320 by 180 (16:9) as a mode of its own, `pc.screen(.wide)`, an addition: 720p out of
@@ -1316,15 +1318,16 @@ Grouped into chunks; their order isn't decided yet.
     aren't overclocked; an experiment after sharing (the user, 2026-12-18).
 - **Moving between apps.** Alt+Tab as well as Sys+Tab (familiar; the host's own Alt+Tab on the desktop
   wins when focused?); Ctrl+N the same in every app (and asking only when there's something unsaved);
-  pickers (sounds for Songs, sheets for Maps) starting in the current file's folder; what "the current
+  pickers (sounds for Songs, sheets for Maps) starting in the current file's folder (2026-12-18: Paint's
+  swatches now do; Maps' sheets did, a map always having one; Songs' sounds to check); what "the current
   project" is for, and using it more; centering on the cursor (a key for it, in every app; Paint's sheet
   scrolling less eagerly, not past the sheet's content); copy and paste with the host's clipboard on the
   desktop and the web; a way to see an app's RAM from inside Rinc (the console, or the command list).
 - **Edit.** Search and replace (find is there), and F2 rename across files (a stretch); Markdown
-  highlighting, and plain text; Ctrl+Up/Down scrolling past the cursor moving the cursor along (as VS
-  Code does); hiding the bottom bar for a line more; Sys+Tab sometimes typing a Tab into the file (a
-  grace period?).
-- **Help.** Lines cut by the bottom edge drawn clipped, not left out.
+  highlighting, and plain text; Ctrl+Up/Down scrolling past the cursor moving the cursor along (done
+  2026-12-18); hiding the bottom bar for a line more; Sys+Tab sometimes typing a Tab into the file (fixed,
+  to try on the board: above).
+- **Help.** Done (2026-12-18): lines cut by the bottom edge drawn clipped, not left out.
 - **Look.** The new logo (projects/raceworld/rinclogo.png, sprite 2,2: bright, a gradient circle, a dark
   border) as the usual one, the monochrome ones kept; rinc12's square brackets down to the descender
   pixel (projects/hithere/rinc12.png); large multicolour fonts (do they work?), and vector fonts (in C?).

@@ -7,8 +7,8 @@ sound's speed); version 2's levers, patterns of placements (put in step order) a
 read again; each channel's notes worked out as hand-figured here (shifts, ramps, a slide's repeat, a
 placement cut by the next and held a step); the uses played in turn, a loop's end going back to its
 start, a stop stopping it; a sounds path from the song's folder (.. and . followed); the song on the voices from its voice on; a sound on its own (a game's
-effects); the levers set as it plays; its sounds' names (Sound's: soundName, soundNamed), kept in their notes, heard
-as before."""
+effects); the levers set as it plays; its sounds' names (Sound's: soundName, soundNamed), read from their files
+when asked, none kept in their notes, heard as before."""
 import os, shutil, subprocess, sys
 
 rinc, work = os.path.abspath(sys.argv[1]), sys.argv[2]
@@ -20,7 +20,7 @@ def put(path, text):
 def sound(speed, notes, loop=(0, 0)): # (notes: pitch, wave, volume, effect each; to 32 with silence)
   line = '%02x%02x%02x' % (speed, loop[0], loop[1]) + ''.join('%02x%x%x%x' % n for n in notes)
   return line + '00000' * (32 - len(notes))
-sounds = [sound(6, [(24, 0, 5, 0)] * 4), sound(3, [(30, 3, 7, 1), (31, 2, 6, 0)]), sound(9, [(12, 6, 4, 0)] * 3, (1, 3))]
+sounds = [sound(6, [(36, 0, 5, 0)] * 4), sound(3, [(42, 3, 7, 1), (43, 2, 6, 0)]), sound(9, [(24, 6, 4, 0)] * 3, (1, 3))]
 put('game/notes.snd', 'rinc sound 1\r\n' + ''.join(s + '\r\n' for s in sounds + [sound(1, [])] * (32 - len(sounds))))
 put('game/loops.mus', 'rinc music 1\nsounds /save/sound/elsewhere/notes.snd\n00 01 -- 02 -\n00 -- -- -- b\n01 -- -- -- e\n')
 put('game/stops.mus', 'rinc music 1\r\nsounds notes.snd\r\n00 -- -- -- -\r\n01 -- -- -- s\r\n00 -- -- -- -\r\n')
@@ -162,7 +162,7 @@ want = [
   'loops true 3 true notes.snd 384', # (its sounds: not at the path it names, but beside it; sounds 0 to 2 its patterns')
   'converted 3 3 5 4 4 6 2 3 0 1 2 105', # (version 1: a pattern a line, its step its longest sound's speed)
   'places 0 0 1 1 3 2',
-  'sound 1 3 4 2 3 1 3 30 3 7 1',
+  'sound 1 3 4 2 3 1 3 42 3 7 1',
   'not a song false false 3',
   'loops.mus: its sounds need notes Blob[384] (has 256)', # (the log says why, room too small)
   'none.mus: no such file',
@@ -226,7 +226,7 @@ if 'timing true 59' not in said or not near:
 # 2, loud), held 3 steps of 12 ticks: its loop round till 0.3 s, then on past the loop's end, its tail heard
 # (0.33 to 0.48 s), then nothing; played again at 1 s and stopped at 1.33 s, in its tail: the tail hushed too.
 # Then the same sound as a game's (Song.sound, at 1.67 s), let go at 2 s (pc.soundLoop(v, 0, 0)): its tail
-put('release/notes.snd', 'rinc sound 1\n' + sound(12, [(24, 0, 3, 0), (36, 0, 7, 0), (36, 0, 7, 0)], (0, 1)) + '\n' + (sound(1, []) + '\n') * 31)
+put('release/notes.snd', 'rinc sound 1\n' + sound(12, [(36, 0, 3, 0), (48, 0, 7, 0), (48, 0, 7, 0)], (0, 1)) + '\n' + (sound(1, []) + '\n') * 31)
 put('release/held.mus', 'rinc music 2\nsounds notes.snd\nlevers 0 8 100\npattern 8 12\n0 0 0 0 8 0 3\nsong\n0 0 0 8 8 100 1 s\n')
 put('release/release.rio', 'import songs as s\nbuffer: Blob[400]\nt := s.Song{buffer = buffer[]}\nfine := t.load("held.mus") and t.play(0, false)\nframe := 0\n'
     'update* :: proc()\n  frame += 1\n  if frame == 60 do fine = t.play(0, false)\n  if frame == 80 do t.stop()\n  if frame == 100 do t.sound(0, 0)\n  if frame == 120 do pc.soundLoop(0, 0, 0)\nend\n')
@@ -260,15 +260,17 @@ r = subprocess.run([rinc, os.path.join(work, 'nosounds') + '/', '-data', os.path
 said = (r.stdout + r.stderr).replace('\r', '')
 if ' false its sounds file, not read' not in said:
   bad.append('a song whose sounds file can\'t be read: false, and why: %r' % said)
-# its sounds' names (Sound's: a space and the name after a sound's notes, and its smoothing if it has it), kept
-# in their notes (each effect's high 4 bits: no room of their own), each read as Sound gave it (15 characters
-# at most, to its first that can't be in a name); found by name; the effects as they were; a song's sounds
-# (those it reads: the song's file's, then a pattern's own file's after them) named too; a sound not read,
-# none. Played, a named sound is heard just as it is without its name
-named = [sound(6, [(24, 0, 5, 3)] * 2) + ' kick', sound(3, [(30, 3, 7, 1)]) + '01 lead_2', sound(4, [(12, 6, 4, 0)]),
-         sound(4, [(12, 6, 4, 7)] * 32) + ' abcdefghijklmnopq', sound(4, [(12, 6, 4, 0)]) + ' hi-hat']
+# its sounds' names (Sound's: a space and the name after a sound's notes, and its smoothing if it has it), read
+# from the file as they're asked for (in any order: on from the line read last, or from the top again), none
+# kept in their notes (their effect bytes as the file has them, high bits clear: free for effects to come),
+# each as Sound gave it (15 characters at most, to its first that can't be in a name); found by name; a song's
+# sounds (those it reads: the song's file's, then a pattern's own file's after them) named too; a sound not
+# read, none; the file changed after it's read, the names as it says now. Played, a named sound is heard just
+# as it is without its name
+named = [sound(6, [(36, 0, 5, 3)] * 2) + ' kick', sound(3, [(42, 3, 7, 1)]) + '01 lead_2', sound(4, [(24, 6, 4, 0)]),
+         sound(4, [(24, 6, 4, 7)] * 32) + ' abcdefghijklmnopq', sound(4, [(24, 6, 4, 0)]) + ' hi-hat', sound(4, [(75, 0, 4, 0), (80, 0, 4, 0)])]
 put('names/named.snd', 'rinc sound 1\r\n' + ''.join(l + '\r\n' for l in named + [sound(1, [])] * (32 - len(named))))
-put('names/other.snd', 'rinc sound 1\n' + sound(6, [(24, 0, 5, 0)]) + ' bell\n' + (sound(1, []) + '\n') * 31)
+put('names/other.snd', 'rinc sound 1\n' + sound(6, [(36, 0, 5, 0)]) + ' bell\n' + (sound(1, []) + '\n') * 31)
 put('names/two.mus', 'rinc music 2\nsounds named.snd\nlevers 0 8 100\npattern 4 6\n0 0 1 0 8 0 0\npattern 4 6\nsounds other.snd\n0 0 0 0 8 0 0\nsong\n0 0 0 8 8 100 1 -\n1 0 0 8 8 100 1 -\n')
 put('names/names.rio', '''import songs as s
 notes: Blob[s.ALL_SOUNDS]
@@ -276,7 +278,9 @@ sfx := s.Song{notes = notes[]}
 fine := sfx.loadSounds("named.snd")
 log("names", sfx.soundName(0), sfx.soundName(1), sfx.soundName(2).len(), sfx.soundName(3), sfx.soundName(4), sfx.soundName(40).len(), sfx.soundName(-1).len())
 log("named", sfx.soundNamed("kick"), sfx.soundNamed("lead_2"), sfx.soundNamed("hi"), sfx.soundNamed("abcdefghijklmno"), sfx.soundNamed("nothing"), sfx.soundNamed(""))
-log("effects", notes[3] & 7, notes[7] & 7, notes[128 + 3] & 7, notes[3 * 128 + 31 * 4 + 3] & 7, notes[2 * 128 + 3])
+log("effects", notes[3], notes[7], notes[128 + 3], notes[3 * 128 + 31 * 4 + 3], notes[2 * 128 + 3], notes[4 * 128 + 3])
+log("top", notes[5 * 128], notes[5 * 128 + 4], s.TOP_NOTE) # (D#7, Sound's highest: past it, it)
+log("any order", sfx.soundName(4), sfx.soundName(1), sfx.soundName(0), sfx.soundName(3), sfx.soundName(1))
 buffer: Blob[2000]
 tune := s.Song{buffer = buffer[]}
 log("song", tune.load("two.mus"), tune.sounds, tune.soundName(1), tune.soundName(2), tune.soundNamed("bell"), tune.soundName(3).len())
@@ -284,15 +288,19 @@ few: Blob[s.SOUND_BYTES]
 one := s.Song{notes = few[]}
 fine = one.loadSounds("named.snd")
 log("few", one.soundName(0), one.soundName(1).len(), one.soundNamed("lead_2"))
+fine = pc.fileWrite("save:n.snd", "rinc sound 1\\n''' + sound(6, [(36, 0, 5, 0)]) + ''' first\\n") == 0 and one.loadSounds("save:n.snd")
+was := one.soundName(0)
+fine = pc.fileWrite("save:n.snd", "rinc sound 1\\n''' + sound(6, [(36, 0, 5, 0)]) + ''' second\\n") == 0
+log("changed", was, one.soundName(0))
 ''')
 r = subprocess.run([rinc, os.path.join(work, 'names') + '/', '-data', os.path.join(work, 'data'), '-frames', '1'], capture_output=True, text=True, timeout=60)
 said = (r.stdout + r.stderr).replace('\r', '')
-for w in ('names kick lead_2 0 abcdefghijklmno hi 0 0', 'named 0 1 4 3 -1 -1', 'effects 3 3 1 7 0', 'song true 3 lead_2 bell 2 0', 'few kick 0 -1'):
+for w in ('names kick lead_2 0 abcdefghijklmno hi 0 0', 'named 0 1 4 3 -1 -1', 'effects 3 3 1 7 0 0', 'top 75 75 75', 'any order hi lead_2 kick abcdefghijklmno lead_2', 'song true 3 lead_2 bell 2 0', 'few kick 0 -1', 'changed first second'):
   if w not in said.split('\n'):
     bad.append('names: %r in %r' % (w, said))
 heard = []
 for k, tail in enumerate(('', ' kick')):
-  put('heard%d/n.snd' % k, 'rinc sound 1\n' + sound(6, [(24, 2, 6, 2), (31, 3, 7, 5), (28, 6, 5, 6), (40, 1, 4, 3)]) + tail + '\n' + (sound(1, []) + '\n') * 31)
+  put('heard%d/n.snd' % k, 'rinc sound 1\n' + sound(6, [(36, 2, 6, 2), (43, 3, 7, 5), (40, 6, 5, 6), (52, 1, 4, 3)]) + tail + '\n' + (sound(1, []) + '\n') * 31)
   put('heard%d/heard%d.rio' % (k, k), 'import songs as s\nnotes: Blob[s.SOUND_BYTES]\nt := s.Song{notes = notes[]}\nfine := t.loadSounds("n.snd")\nt.sound(0, 0)\n')
   wav = os.path.join(work, 'heard%d.wav' % k)
   subprocess.run([rinc, os.path.join(work, 'heard%d' % k) + '/', '-data', os.path.join(work, 'data'), '-frames', '30', '-wav', wav], capture_output=True, timeout=60)

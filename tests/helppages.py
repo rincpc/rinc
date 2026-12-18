@@ -146,5 +146,24 @@ _, end = shot('pages/long', '\\x1b[F')
 px = lambda rgb, y: rgb[(y * 320 + 317) * 3:(y * 320 + 317) * 3 + 3]
 check(px(start, 14) != px(start, 224) and px(end, 224) == px(start, 14) and px(end, 14) == px(start, 224),
       "a long text's scroll bar: its thumb where the text shown is", '%r %r %r %r' % (px(start, 14), px(start, 224), px(end, 14), px(end, 224)))
+# a table's cells in columns (2026-12-18: joined by | as they came): the last row's second cell starts
+# where its column does, 10 characters in (aaaaaaaa's 8, and 2 between), nothing between it and c
+put('help/tab/README.md', '# Tab\n\n| A | B |\n|---|---|\n| aaaaaaaa | b |\n| c | d |\n')
+said, px = shot('tab/README')
+W = 320
+bg = px[(100 * W + 2) * 3:(100 * W + 2) * 3 + 3]
+def lit(x, y): return px[(y * W + x) * 3:(y * W + x) * 3 + 3] != bg
+rows = [y for y in range(14, 220) if any(lit(x, y) for x in range(4, 100))]
+last = [y for y in rows if y > rows[-1] - 9] # (the last row's pixels: c and d)
+cols = [x for x in range(4, 100) if any(lit(x, y) for y in last)]
+check(cols and min(cols) < 12 and not [x for x in cols if 12 <= x < 64] and [x for x in cols if 64 <= x < 72],
+      'a table in columns', 'lit at %r' % cols)
+# the row cut by the area's bottom edge drawn, clipped (2026-12-18: left out, a gap there): a tutorial's
+# text rows 12 high and code's 9, so they don't fill the area evenly; the code's background shows to its
+# last pixel row, just over the keys' bar
+put('help/tutorials/cut.md', 'Intro.\n\n```\n' + ''.join('code %d\n' % i for i in range(40)) + '```\n')
+said, px = shot('tutorials/cut')
+edge = (12 - 1 + 216 - 1) * W + 160
+check(px[edge * 3:edge * 3 + 3] != bg, 'the row cut at the bottom, drawn clipped', 'its last pixel row the page\'s background')
 print('the help pages came through' if not failed else '%d failed' % failed)
 sys.exit(1 if failed else 0)

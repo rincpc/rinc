@@ -190,6 +190,14 @@ dedent :: proc()
     if indentEnd(k) - lineAt[k] < p - lineAt[l] and not opensBlock(k)
       return # (already dedented, unless the block is empty: if x, then end)
     end
+    if indentEnd(k) - lineAt[k] == p - lineAt[l]
+      if (startsWord(k, "case") or startsWord(k, "else")) and lineHas(k, " do ")
+        return # (after a one-line case: the next case, else or end in line with it already)
+      end
+      if lineHas(k, "switch") and not startsWord(l, "end")
+        return # (a switch's first case, `return switch` too: in line with it already)
+      end
+    end
   end
   c := cursor
   ok := edit(lineAt[l], lineAt[l] + 2, "", 0)
@@ -286,9 +294,19 @@ end
 
 # Ctrl+/: the selected lines (or the cursor's) made comments, "# " at the least indent of them, or if
 # they're all comments already, code again (each one's # and a space after it taken off). Blank lines
-# stay as they are
+# stay as they are; the cursor's line blank, nothing selected: a comment started there, "# " after its
+# indent
 toggleComment :: proc()
   selectedLines()
+  if cursor == anchor and indentEnd(first) == lineEnd(first)
+    at := lineEnd(first)
+    merging = 0
+    if edit(at, at, "# ", 0)
+      cursor = at + 2
+      anchor = cursor
+    end
+    return
+  end
   least := -1
   all := true
   for l in first..=lastLine

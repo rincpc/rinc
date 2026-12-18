@@ -7,7 +7,7 @@
 # share of its own core shown each second (pc.audioLoad; over serial, the firmware console's audio too)
 notes: Blob[16]
 for k in 0..<4
-  notes[k * 4] = 24 + k * 5 # (C2 and up: a pitch, a saw, the loudest, vibrato)
+  notes[k * 4] = 36 + k * 5 # (C4 and up: a pitch, a saw, the loudest, vibrato)
   notes[k * 4 + 1] = 2
   notes[k * 4 + 2] = 7
   notes[k * 4 + 3] = 2

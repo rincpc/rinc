@@ -76,10 +76,15 @@ On the synth, a voice plays notes: 4 bytes each, the same as Sound's (`studio/so
 
 | byte | |
 |---|---|
-| pitch | 0 is C0 (65.406 Hz), and each step a semitone up: `65.406 * 2^(pitch / 12)` Hz (above 95: 95) |
+| pitch | 0 is C1 (32.703 Hz), and each step a semitone up: `32.703 * 2^(pitch / 12)` Hz, so 12 is C2, 36 C4 (middle C, 261.63 Hz), 45 A4 (440 Hz), up to 107, B9 (above it: 107; bent below 0: 0). Sound's notes go from 0 to 75, D#7 |
 | wave | 0 triangle, 1 tilted (a triangle up slowly, down fast), 2 saw, 3 square, 4 pulse (a quarter up), 5 organ (a triangle and its octave), 6 noise (a new value 8 times a cycle), 7 phaser (two triangles 0.7% apart), 8 to 15 the app's own (`synthWave`); only the low 4 bits count |
 | volume | 0 (silent) to 7 (full); only the low 3 bits count |
-| effect | 0 none, 1 slide (from the note before, its pitch and volume, across the note), 2 vibrato (a quarter tone either way, 7.5 times a second), 3 drop (the pitch down to 0 across the note), 4 fade in, 5 fade out, 6 a fast arpeggio (the four notes of its group of 4, 30 a second), 7 a slow one (15 a second); only the low 3 bits count |
+| effect | 0 none, 1 slide (from the note before, its pitch and volume, across the note), 2 vibrato (a quarter tone either way, 7.5 times a second), 3 drop (the pitch down to 12, C2, across the note; from a note below it, to 0), 4 fade in, 5 fade out, 6 a fast arpeggio (the four notes of its group of 4, 30 a second), 7 a slow one (15 a second); 8 and up none, kept for effects to come |
+
+Pitch 0 was C2 (65.406 Hz) until 2026-12, Sound and Songs calling it C0: an app that writes notes'
+pitches itself adds 12 to what it wrote for them to sound as they did. Sound's files (`.snd`) are
+converted once each by `tools/pitches.py`, which adds 12 to every note's pitch; songs (`.mus`)
+don't change, a placement's pitch being a shift from its sound's main note.
 
 It makes `rate` samples a second (`.synthRate`), as it plays, and they're mixed as any sound's at that
 rate. A note lasts `speed * 133 * rate / 16000` samples, so the same time at any rate (a note partway
@@ -131,9 +136,7 @@ then each file a pattern picks of its own, just the sounds the song places from 
 lays them out so, and `notes` holds them in that order). A pan
 is a signed byte, -8 to 8, eighths of the way left or right, 0 the center: a placement's and its use's
 (ramped across its times round, as shift and volume are) added. Then, for each sound the song plays, from 0, its speed and its loop's start and end, 3 bytes (the start plus 128: the sound smoothed, played so whatever its voice's `.smooth`).
-`notes` holds the sounds' notes, 128 bytes a sound (32 notes of 4 bytes, as the synth takes them; the
-songs library keeps each sound's name in its notes' effect bytes' high 4 bits, which the synth doesn't
-read: below).
+`notes` holds the sounds' notes, 128 bytes a sound (32 notes of 4 bytes, as the synth takes them).
 
 A song's uses are in tracks, played side by side (a drum beat in one, the melody's patterns in another):
 each track its uses in the table's order, in turn, as below, with its own loops; a stop mark in any
@@ -196,25 +199,25 @@ end
 | `levers() -> s.Levers` | its levers as they are: `shift`, `volume` and `speed` (`setShift`, `setVolume`, `setSpeed` change them) |
 | `soundSpeed(n) -> Int`, `soundLoop(n) -> Range` | sound `n`'s speed (120ths of a second a note), and its loop: its notes looped, `from..<to` (empty, `len()` 0: none) |
 | `soundSmooth(n) -> Bool` | whether sound `n` is smoothed (Sound's Smooth: its noise glides, its saw, square and pulse are rounded where they jump), as it plays, alone (`sound`, which sets its voice's `.smooth` so) or in a song |
-| `soundName(n) -> String` | sound `n`'s name, as Sound gave it (`""`: none, or `n` not read), good until the next call |
-| `soundNamed(name) -> Int` | the first sound read with that name, by its number, as `sound` takes it (-1: none) |
+| `soundName(n) -> String` | sound `n`'s name, as Sound gave it (`""`: none, or `n` not read), read from its file as it's asked for: good until the next call |
+| `soundNamed(name) -> Int` | the first sound read with that name, by its number, as `sound` takes it (-1: none), read from the files the same way |
 | `roomNeeds() -> Int`, `roomFor(notes) -> Int` | the room it needs after its sounds' notes: its tables, and a speed and loop for each sound it plays (`roomFor`: for `notes` bytes of notes, an editor's own count) |
 
 ### Sounds' names
 
 Sound names a sound (`kick`, `lead2`: up to 15 letters, digits and `_`, `s.SOUND_NAME`), at the end of its
-line in its file, after its smoothing: a space, then the name. The library keeps each name in the sound's
-own notes, as it reads them, in the high 4 bits of each note's effect byte (the synth reads the low 3): a
-character's high half, then its low half, in two notes, then 0s; so names take no room of their own, a
-song's as a game's sounds. A game finds a sound by its name as it runs, or says it in its code with an
-enum (Snippet gives one, its values the sounds' numbers):
+line in its file, after its smoothing: a space, then the name. The library keeps no names: they take no
+room, a song's or a game's sounds. `soundName` and `soundNamed` read them from the sounds' files when
+they're called, a line at a time (on from the last line read, when the next asked for is after it), so
+they're slow: a game says its sounds in its code with an enum (Snippet gives one, its values the sounds'
+numbers), and finds one by its name as it runs only now and then:
 
 ```rio fragment
 import songs as s
 fxNotes: Blob[512]                     # (sounds 0 to 3)
 fx := s.Song{notes = fxNotes[]}
 _ = fx.loadSounds("fx.snd")
-kick := fx.soundNamed("kick")          # (-1: none named so)
+kick := fx.soundNamed("kick")          # (-1: none named so; read from fx.snd)
 fx.sound(-1, kick)                     # (on a free voice)
 log(fx.soundName(kick))
 Sounds :: enum                         # (Snippet's, for fx.snd)

@@ -57,11 +57,11 @@ PLACE_BYTES :: 9          # a placement (step, channel, sound, shift + 64, volum
 PARTS* :: 120             # a step's parts: a placement starts that far past its step, 0 to 119 (a triplet's: 40, 80)
 METER* :: 15              # a pattern's meter, steps a beat and beats a bar, at most (only how it's shown: 4 and 4 unless said)
 PANS* :: 8                # a pan's reach, eighths of the way left (-) or right (+): kept as a signed byte, 0 the center
-TOP_PITCH :: 96           # the synth's highest note
+TOP_NOTE* :: 75           # a sound's highest pitch, as Sound's (D#7: 0 is C1, 12 C2, 36 C4, a semitone a step)
 VOICES :: 16              # Rinc's
 LINE :: 166               # a sound's line in its file: 6 hex digits (speed, loop start, loop end), then 5 a note (then, if it's there, 2: its smoothing, 1 on;
                           # then, if it has one, a space and its name)
-SOUND_NAME* :: 15         # a sound's name, at most: letters, digits and _ (kept in its notes: Song.soundName)
+SOUND_NAME* :: 15         # a sound's name, at most: letters, digits and _ (kept in its file only: Song.soundName reads it there)
 SMOOTHED :: 128           # (a sound's loop start, its bit: the sound smoothed, as Rinc's player reads it too)
 TEXT* :: 64000            # a song's text, at most (Songs' stash, written whole)
 
@@ -111,6 +111,9 @@ Song* :: class
   bankFulls: Blob[BANKS * 200] # (each's path whole, found from the song's folder)
   bankFullLens: [BANKS]Int
   playAlone: Bool         # (just the one)
+  nameBank: Int           # (where soundName read last: the file, the sound after it, and that one's line in
+  nameNext: Int           # the file; nameAt 0: none, so the next starts from the file's top)
+  nameAt: Int
   id: Int                 # (given as it first plays: Rinc plays one song at a time, the last started; 0: not yet)
 end
 fine := true

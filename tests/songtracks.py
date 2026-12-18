@@ -17,7 +17,7 @@ def put(path, text):
 def sound(speed, notes, loop=(0, 0)):
   line = '%02x%02x%02x' % (speed, loop[0], loop[1]) + ''.join('%02x%x%x%x' % n for n in notes)
   return line + '00000' * (32 - len(notes))
-held = sound(6, [(24, 0, 5, 0)] * 4, (0, 4)) # (round its loop: heard till its pattern ends)
+held = sound(6, [(36, 0, 5, 0)] * 4, (0, 4)) # (round its loop: heard till its pattern ends)
 put('game/notes.snd', 'rinc sound 1\n' + ''.join(s + '\n' for s in [held] + [sound(1, [])] * 31))
 # patterns of 8 steps of 6 ticks: 48 ticks, 0.4 s, 24 frames. Track 1: pattern 0 (channels 0 and 1), then
 # pattern 2 (channel 3); track 2: pattern 1 (channel 0), four times round
@@ -149,7 +149,7 @@ if 'pans true -8 0 0' not in said or 'pans written true true' not in said or not
 # read after the song's own (only those: to the highest it places), its placements' sounds in that row,
 # written back as that file numbers them; the room its notes need, just so; played; a file that isn't
 # there, logged, the song loading still
-other = 'rinc sound 1\n' + sound(6, [(40, 0, 5, 0)] * 4, (0, 4)) + '\n' + sound(1, []) + '\n' + sound(6, [(50, 0, 5, 0)] * 4, (0, 4)) + '\n' + ''.join(sound(1, []) + '\n' for _ in range(29))
+other = 'rinc sound 1\n' + sound(6, [(52, 0, 5, 0)] * 4, (0, 4)) + '\n' + sound(1, []) + '\n' + sound(6, [(62, 0, 5, 0)] * 4, (0, 4)) + '\n' + ''.join(sound(1, []) + '\n' for _ in range(29))
 banked = ('rinc music 2\nsounds notes.snd\nlevers 0 8 100\npattern 8 6\n0 0 0 0 8 0 0\npattern 8 6\nsounds other.snd\n'
           '0 0 2 0 8 0 0\n0 1 0 0 8 0 0\nsong\n0 0 0 8 8 100 1 -\n1 0 0 8 8 100 1 -\n')
 put('banks/notes.snd', open(os.path.join(work, 'game', 'notes.snd'), newline='').read())
@@ -167,7 +167,7 @@ put('banks/banks.rio', 'import songs as sg\nbuf: Blob[3000]\nt := sg.Song{buffer
     'goneOk := gone.load("gone.mus")\nlog("gone", goneOk, gone.banks)\n')
 r = subprocess.run([rinc, os.path.join(work, 'banks') + '/', '-data', os.path.join(work, 'data'), '-frames', '3'], capture_output=True, text=True, timeout=60)
 said = (r.stdout + r.stderr).replace('\r', '').split('\n')
-for w in ['banks true 2 0 1 other.snd 1 3 512 512', 'placed 3 2 1 1 0 24 40 50', 'banks written true true', 'banks playing 1 1', 'gone true 2']:
+for w in ['banks true 2 0 1 other.snd 1 3 512 512', 'placed 3 2 1 1 0 36 52 62', 'banks written true true', 'banks playing 1 1', 'gone true 2']:
   if w not in said:
     print('FAILED: banks: wanted %r in %r' % (w, said))
     sys.exit(1)

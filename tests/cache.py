@@ -20,9 +20,9 @@ def run(want, why):
 shutil.rmtree(data, ignore_errors=True)
 source('log("one")\n')
 run('one', 'compiled')
-if not os.path.exists(img) or os.path.getsize(img) != 60: sys.exit('FAIL: the first start: its header alone, no image (%r bytes)' % (os.path.getsize(img) if os.path.exists(img) else None))
+if not os.path.exists(img) or os.path.getsize(img) != 68: sys.exit('FAIL: the first start: its header alone, no image (%r bytes)' % (os.path.getsize(img) if os.path.exists(img) else None))
 run('one', 'started again, unchanged: compiled, its image saved')
-if os.path.getsize(img) <= 60: sys.exit('FAIL: the second start of the same source: no image saved')
+if os.path.getsize(img) <= 68: sys.exit('FAIL: the second start of the same source: no image saved')
 image(lambda b: b.replace(b'one', b'uno'))
 run('uno', 'the cached image')
 source('log("two")\n')
@@ -36,6 +36,10 @@ source('f :: callback proc(x: Int) -> Int do return x + 1\ng: proc(x: Int) -> In
 os.remove(img)
 run('three 2', 'no image: compiled')
 run('three 2', 'started again: its image saved')
+# the app's memory (Sys+P's, the board's frame), known from its image too: kept in its header as compiled
+# (2026-12-18: known only when compiled)
+said = subprocess.run([rinc, '-data', data, '-app', 'cached', '-frames', '10', '-board'], capture_output=True, text=True, timeout=30).stderr
+if 'bytes free running' not in said: sys.exit('FAIL: started from its image, its memory known: %r' % said)
 # Sys+R, this app afresh: its stash dropped, its image kept (used only while it's its source's and this
 # build's, it's as fresh as compiling again, and quicker): the image as it was, untouched
 when = os.path.getmtime(img)

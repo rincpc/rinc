@@ -46,4 +46,12 @@ logShot = open(shot, 'rb').read()
 run('calm', 60, None, shot)
 calmShot = open(shot, 'rb').read()
 check(logShot != calmShot, 'Sys+O: the log app shown')
+# a line logged again and again (each frame, in a loop) kept once and counted, so it doesn't push all
+# else out of the log's 3 KB; its count said when another line comes, and in the file while it goes on
+put('apps/chatty/chatty.rio', 'log("first")\nfor i in 0..<500\n  log("again", 7)\nend\nlog("last")\nupdate* :: proc()\n  log("each frame")\nend\n')
+out = run('chatty')
+got = get('cache/chatty/log') or ''
+check(got.count('again 7') == 1 and '(the line above, 499 times more)' in got and 'first' in got and 'last' in got, 'repeats counted: %r' % got[:400])
+check(got.count('each frame') == 1 and '(the line above, ' in got.split('each frame')[1], "a line still repeating, its count in the file: %r" % got[-200:])
+check(out.count('again 7') == 500, 'printed each time all the same: %d' % out.count('again 7'))
 print('logs came through')
