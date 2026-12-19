@@ -424,9 +424,8 @@ static int rinc_pngFromBundle(char *buf, int n) {
   return n;
 }
 static int rinc_pngOpen(const char *path) {
-  const rinc_File *f;
-  if (rinc_fs && !rinc_fs->open(path, 0)) return 0;
-  if (strncmp(path, "/rinc/", 6) || !(f = rinc_bundleFile(path + 6))) return -1;
+  const rinc_File *f = strncmp(path, "/rinc/", 6) ? 0 : rinc_bundleFile(path + 6); /* (the bundle's first, as rinc_readFile's) */
+  if (!f) return rinc_fs && !rinc_fs->open(path, 0) ? 0 : -1;
   rinc_pngBundled = f->data; rinc_pngBundledLeft = f->len;
   rinc_pngReader = rinc_pngFromBundle;
   return 0;

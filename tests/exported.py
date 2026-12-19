@@ -31,6 +31,26 @@ with wave.open(wav) as f:
 quiet = [k for k in range(0, len(samples) - rate * n // 2, rate * n // 2) if max(abs(v) for v in samples[k:k + rate * n // 2]) < 1000]
 if quiet: fail('the program played its song all through: quiet at %s s' % [k / (rate * n) for k in quiet])
 
+# the bundle's own first: an exported app (carried as its source, as it imports appfiles), its part, its
+# own file and the library's module, with older copies of each under the same names in the player's
+# storage (an older install's, say): the bundle's run, imported and read, not storage's
+fresh = os.path.join(work, 'fresh')
+os.makedirs(fresh)
+for f, text in (('fresh.rio', 'import appfiles\ninclude "word.rio"\nout: Blob[..20]\n_ = pc.fileRead("note.txt", out)\nlog("fresh", WORD, out.asString(), appfiles.MOST)\n'),
+                ('word.rio', 'WORD :: "new"\n'), ('note.txt', 'note new')):
+  open(os.path.join(fresh, f), 'w', newline='').write(text)
+stale = os.path.join(work, 'staledata')
+for f, text in (('apps/fresh/fresh.rio', 'log("stale app")\n'), ('apps/fresh/word.rio', 'WORD :: "old"\n'),
+                ('apps/fresh/note.txt', 'note old'), ('lib/appfiles.rio', 'MOST* :: 1\n')):
+  os.makedirs(os.path.dirname(os.path.join(stale, f)), exist_ok=True)
+  open(os.path.join(stale, f), 'w', newline='').write(text)
+freshGame = os.path.join(work, 'fresh' + ('.exe' if os.name == 'nt' else ''))
+r = subprocess.run([rinc, fresh + '/', '-export', freshGame], capture_output=True, text=True, timeout=120)
+if r.returncode or not os.path.exists(freshGame): fail('the export of fresh: ' + r.stdout + r.stderr)
+r = subprocess.run([freshGame, '-frames', '2', '-data', stale], capture_output=True, text=True, timeout=120)
+if 'freshnewnotenew64' not in (r.stdout + r.stderr).replace(' ', '').replace('\t', '') or 'stale' in r.stdout + r.stderr:
+  fail("the bundle's own first, not storage's of the same names: " + (r.stdout + r.stderr).strip())
+
 # a program of 5 MB (bundles have no fixed size: plans/drives.md): its app reads its file's last bytes
 big = os.path.join(work, 'bigapp') # (not big: the program's name, on Linux)
 os.makedirs(big)

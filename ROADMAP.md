@@ -1296,6 +1296,9 @@ Grouped into chunks; their order isn't decided yet.
     and the stash's save 3 s later took 50 to 60 ms on the board (now Space marks nothing).
   - Fixed, to try on the board (2026-12-18): Sys+Tab typing a Tab into Edit: a key pressed with the
     system key (the GUI key) was queued as typed before the system saw it; now it isn't (keyboard.c).
+  - Done (2026-12-18): a bundle's apps, files and library come before storage's of the same names (an
+    older install's in %APPDATA%\rinc stopped Studio's export: Home's old source, pc.apps gone), so an
+    exported game just works; saves and projects are storage's alone (a bundle never carries them).
   - Done (2026-12-18): file extensions settled before sharing: `.rsong`, `.rsound`, `.rmap`, `.rswatch`
     (were `.mus`, `.snd`, `.map`, `.swatch`; `.rns` and `.rnd` taken, Reason's songs and OpenSSL's seed).
   - Done (2026-12-18): Sys+Q keeps an app's stash (its leaving* called), only taking it off the recent

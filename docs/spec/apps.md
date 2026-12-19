@@ -64,7 +64,12 @@ space) with its description in `apps/<name>/<name>.info`. A bundle also names it
 - the `home` setting, if it names an app (see settings);
 - else the app named `home`.
 
-An app on storage of the same name as a bundled one takes its place.
+What a bundle carries comes first: a bundled app, its files, its help and the library built into the
+Rinc carrying it are a set made to go together, so an app, file or library module in storage under the
+same name (an older install's, say) doesn't take their place, and an exported game just works. A bundle
+carries only apps, help and library (`apps/`, `help/`, `lib/`), never `save/` or `projects/`: a player's
+saves and projects are storage's alone. With no bundle (the Fruit Jam's firmware, the desktop), storage's
+library comes before the one built in, so `tools/install.py --lib` updates it.
 
 Every Rinc reads the same format, all numbers little-endian:
 

@@ -1600,11 +1600,14 @@ int rinc_hostOwn(const char *path, char *out, uint32_t cap) {
   return snprintf(out, cap, "%s/%s", rinc_hostFolder, path + 12 + n) < (int)cap;
 #endif
 }
-/* a file, from storage, else the bundle: as much as fits in buf (cap), and its whole length (total) */
+/* a file, from the bundle, else storage: as much as fits in buf (cap), and its whole length (total). The
+   bundle's first: its apps, library and help a set made to go together, so what an older install left in
+   storage under the same names doesn't take their place (an exported game just works) */
 static int rinc_readFile(const char *path, char *buf, uint32_t cap, uint32_t *total) {
   char chunk[256]; int got; int32_t size;
   *total = 0;
-  if (!rinc_fs || rinc_fs->open(path, 0)) return rinc_readBundled(path, buf, cap, total);
+  if (!rinc_readBundled(path, buf, cap, total)) return 0;
+  if (!rinc_fs || rinc_fs->open(path, 0)) return -1;
   if ((size = rinc_fs->size()) >= 0) { /* (its size, from storage: only what fits read, straight into buf; none
                                          read just to be measured, as Files' plans measure every file) */
     uint32_t want = buf ? ((uint32_t)size < cap ? (uint32_t)size : cap) : 0, at = 0;
@@ -1620,17 +1623,17 @@ static int rinc_readFile(const char *path, char *buf, uint32_t cap, uint32_t *to
   rinc_fs->close();
   return got < 0 ? -1 : 0;
 }
-/* a file from byte at on, from storage, else the bundle: as much as fits in buf (cap), how much that was
-   (got), and its whole length, or -1 */
+/* a file from byte at on, from the bundle, else storage (the bundle's first, as rinc_readFile's): as much
+   as fits in buf (cap), how much that was (got), and its whole length, or -1 */
 static int32_t rinc_fileFrom(const char *path, uint32_t at, char *buf, uint32_t cap, uint32_t *got) {
   int32_t size; int k;
+  const rinc_File *f = strncmp(path, "/rinc/", 6) ? 0 : rinc_bundleFile(path + 6);
   *got = 0;
-  if (!rinc_fs || rinc_fs->open(path, rinc_READ)) {
-    const rinc_File *f = strncmp(path, "/rinc/", 6) ? 0 : rinc_bundleFile(path + 6);
-    if (!f) return -1;
+  if (f) {
     if (at < f->len) { *got = f->len - at < cap ? f->len - at : cap; memcpy(buf, f->data + at, *got); }
     return (int32_t)f->len;
   }
+  if (!rinc_fs || rinc_fs->open(path, rinc_READ)) return -1;
   if ((size = rinc_fs->size()) >= 0 && at < (uint32_t)size && cap) {
     if (rinc_fs->seek(at)) size = -1;
     while (size >= 0 && *got < cap && (k = rinc_fs->read(buf + *got, (int)(cap - *got))) != 0) {
@@ -2956,17 +2959,16 @@ static int rinc_loader(void *ud, const char *path, int kind, rio_Source *out) {
     if (kind & rio_LoadKind_file) { if (k) break; snprintf(tryPath, sizeof tryPath, "%s", path); }
     else if (!k) snprintf(tryPath, sizeof tryPath, "%s.rio", path);
     else snprintf(tryPath, sizeof tryPath, "%s/%s.rio", path, last);
-    snprintf(name, sizeof name, "%s%s", base, tryPath);
-    if (!(res = rinc_loadFile(name, out, host))) { out->isDir = k; return 0; }
-    if (res == 2) return 1; /* (too many files: as if it isn't there) */
-    if (host) continue;
-    snprintf(name, sizeof name, "%s%s", bundleBase, tryPath);
-    if (*bundleBase && (f = rinc_bundleFile(name))) { out->src = f->data; out->len = f->len; out->isDir = k; out->name = f->path; return 0; }
-    if (kind & rio_LoadKind_package) { /* (and the library built in: a card's own, or the bundle's, first) */
-      int j;
-      for (j = 0; rinc_library[j].path; j++)
-        if (!strcmp(rinc_library[j].path, tryPath)) { out->src = rinc_library[j].data; out->len = rinc_library[j].len; out->isDir = k; out->name = rinc_library[j].path; return 0; }
+    int j, builtIn = -1;
+    snprintf(name, sizeof name, "%s%s", bundleBase, tryPath); /* (the bundle's first, as rinc_readFile's) */
+    if (!host && *bundleBase && (f = rinc_bundleFile(name))) { out->src = f->data; out->len = f->len; out->isDir = k; out->name = f->path; return 0; }
+    if (!host && (kind & rio_LoadKind_package)) for (j = 0; rinc_library[j].path; j++) if (!strcmp(rinc_library[j].path, tryPath)) builtIn = j;
+    if (builtIn < 0 || !rinc_bundleCount) { /* (the library built in, with a bundle: before a card's, as the runner's own, made to go with it; without one, a card's first, newer, as tools/install.py --lib puts it) */
+      snprintf(name, sizeof name, "%s%s", base, tryPath);
+      if (!(res = rinc_loadFile(name, out, host))) { out->isDir = k; return 0; }
+      if (res == 2) return 1; /* (too many files: as if it isn't there) */
     }
+    if (builtIn >= 0) { out->src = rinc_library[builtIn].data; out->len = rinc_library[builtIn].len; out->isDir = k; out->name = rinc_library[builtIn].path; return 0; }
   }
   return 1;
 }
@@ -3979,11 +3981,12 @@ int rinc_appStart(rio_Vm *vm, void *space, uint32_t size, const char *name) {
         if (res == -1 && rinc_start(vm, space, size, rinc_put)) { rinc_appFail(name, ": can't start rio"); return -1; }
         break;
       }
+  b = rinc_bundled(name); /* (the bundle's first: one in storage of the same name, an older install's, say, doesn't take its place) */
 #ifndef rio_NO_COMPILER /* (no compiler: bundled images only) */
-  stored = rinc_appPath(name, path, sizeof path) && !rinc_hashFile(path, &len, hash); /* (its source: read through once, to tell its image) */
+  if (!b) stored = rinc_appPath(name, path, sizeof path) && !rinc_hashFile(path, &len, hash); /* (its source: read through once, to tell its image) */
   rinc_phaseAt(0);
 #endif
-  if (!stored && !(b = rinc_bundled(name))) { rinc_appFail(name, ": no app of this name"); return -1; }
+  if (!stored && !b) { rinc_appFail(name, ": no app of this name"); return -1; }
   if (b && b->image) return rinc_appRun(vm, space, size, name, b->data, b->len, b->data);
   if (b) { src = b->data; len = rinc_appLen(b); rinc_hash(src, len, hash); }
   if (!(res = rinc_cacheLoad(vm, name, len, hash, (uint8_t *)space, size, 0))) {
