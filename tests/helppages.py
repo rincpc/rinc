@@ -123,6 +123,27 @@ check(got == 'pages/long', "Ctrl+Shift+F, typed, Enter: the texts with it; Enter
 top = topAfter('pages/a', SEARCH + '\\t\\n')
 check(top > 50, 'opened from the search: scrolled to where it is in it', 'top %d' % top)
 
+# back: Alt+Left; Backspace and Esc don't go back (typing to a link or in a search can't by mistake), but
+# Esc leaves the bookmarks or a search's results, back where it was
+def current(typed, page='pages/links'):
+  shot(page, typed, 150)
+  place = open(os.path.join(work, 'stash', 'help', 'place')).read().strip().split('\n')
+  got = place[int(place[0]) + 1].split(' ', 1)
+  return got[1] if len(got) > 1 else '(the contents)'
+for typed, want, what in (('a\\n\\w\\x7f\\w', 'pages/a', 'Backspace on a page: stays'),
+                          ('a\\n\\w\\x1b[27u\\w', 'pages/a', 'Esc on a page: stays'),
+                          ('a\\n\\w\\x1b[1;3D\\w', 'pages/links', 'Alt+Left: back'),
+                          ('a\\n\\w\\x02\\w\\x1b[27u\\w', 'pages/a', 'Esc on the bookmarks: back where it was'),
+                          ('a\\n\\w' + SEARCH + '\\x1b[27u\\w', 'pages/a', "Esc on a search's results: back where it was"),
+                          ('a\\n\\w' + SEARCH + 'zz\\x7f\\x7f\\x7f\\w', '*search', "Backspace on a search's results (typing to a link): stays")):
+  got = current(typed)
+  check(got == want, what, got)
+# the search's results: its words in the title bar
+title = lambda rgb: rgb[0:10 * 960]
+_, needle = shot('pages/a', SEARCH, 150)
+_, noodle = shot('pages/a', SEARCH.replace('needle', 'noodle'), 150)
+check(title(needle) != title(noodle), "a search's results: its words in the title", 'the same title bar for two searches')
+
 # Help's own commands in the system's list (Sys+P): narrowed by what's typed, Enter runs one
 got = landed('\\sp\\wbookmarks', 'pages/a')
 check(got == '*bookmarks', "Sys+P: Help's commands listed (the bookmarks, picked from it)", got)

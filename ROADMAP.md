@@ -1333,6 +1333,10 @@ Grouped into chunks; their order isn't decided yet.
   2026-12-18); hiding the bottom bar for a line more; Sys+Tab sometimes typing a Tab into the file (fixed,
   to try on the board: above).
 - **Help.** Done (2026-12-18): lines cut by the bottom edge drawn clipped, not left out.
+- **Help.** Done (2026-12-19): Backspace and Esc don't go back (typing to a link or in a search can't by
+  mistake): Alt+Left does, and a controller's B, read as itself; Esc leaves the bookmarks or a search's
+  results. A search says "Searching all of Help..." while it looks (it runs a frame after Enter, so that's
+  drawn), and its results' title names it.
 - **Look.** The new logo (projects/raceworld/rinclogo.png, sprite 2,2: bright, a gradient circle, a dark
   border) as the usual one, the monochrome ones kept; rinc12's square brackets down to the descender
   pixel (projects/hithere/rinc12.png); large multicolour fonts (do they work?), and vector fonts (in C?).

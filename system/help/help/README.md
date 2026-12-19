@@ -12,12 +12,13 @@ the contents: a list of the sets of texts, each by its own table of contents.
 | Tab, Shift+Tab | pick the next link, or the one before |
 | letters, digits | pick the next link that starts with what's typed (case aside): `3` the step 3's, `wh` "Where next"; the same letter again, the next with it; a pause, and typing starts afresh; Backspace takes one back |
 | Enter | follow the picked link: to another text, or a heading in one |
-| Backspace, Esc, Alt+Left | back |
+| Alt+Left | back (Backspace and Esc don't go back, so typing to a link or in a search can't by mistake) |
+| Esc | out of the bookmarks, or a search's results: back to where you were |
 | Alt+Right | forward |
 | Alt+Up | up a level: to the contents of the folder a text's in (its SUMMARY, else its README), then the folder above's, then all the contents |
 | Alt+Home, Ctrl+O | all the contents |
 | Ctrl+F | find in the text: type, and it goes to the first place it's in (case aside), from where you are; Enter (or F3) the next, round to the start; Esc done |
-| Ctrl+Shift+F | search all of Help: type, Enter, and a page lists the texts it's in (up to 40), each with the line it's on; Enter on one opens it, found there |
+| Ctrl+Shift+F | search all of Help: type, Enter ("Searching all of Help..." while it looks), and a page lists the texts it's in (up to 40), each with the line it's on; Enter on one opens it, found there |
 | Ctrl+D | a bookmark: the text, and the heading you're under (Ctrl+D there again: taken out). Kept in Help's own saves, so Sys+Shift+R (Help from scratch) keeps them |
 | Ctrl+B | the bookmarks: Enter goes to one, Delete takes the picked one out |
 

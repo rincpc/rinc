@@ -85,7 +85,7 @@ draw* :: proc()
   case doc.asString() == BOOKMARKS
     ok := title.pushAll("Bookmarks")
   case doc.asString() == SEARCH
-    ok := title.pushAll("Search")
+    ok := title.print("Search: ", searchText.asString())
   else
     ok := title.pushAll(doc[0..<min(doc.len(), 40)])
   end

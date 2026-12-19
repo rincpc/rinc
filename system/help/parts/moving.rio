@@ -120,6 +120,7 @@ end
 # round to the start; Esc done
 finding := false
 searching := false     # (Ctrl+Shift+F: what's typed is a search of all of Help, Enter starts it)
+searchSoon := false    # (Enter pressed: the search runs next frame, so "Searching" is shown while it does)
 findText: Blob[..32]
 findAt := -1           # (the match shown: where it starts in out)
 foundAt :: proc(i: Int) -> Bool
@@ -156,11 +157,8 @@ findKey :: proc(c: Int, k: Int)
     searching = false
     searchText.clear()
     fine := searchText.pushAll(findText.asString())
-    say("Searching...")
-    sp: Blob[..12]
-    fine = sp.pushAll(SEARCH)
-    visit(sp[0..<sp.len()], doc[0..<0])
-    message.clear()
+    searchSoon = true
+    say("Searching all of Help...")
   case searching and k == pc.BACKSPACE
     if findText.len() > 0 do _ = findText.pop()
   case searching and c >= ' ' and c < 127 and c & pc.MODS == 0
@@ -179,10 +177,18 @@ findKey :: proc(c: Int, k: Int)
 end
 
 held := 0
+bWas := 0 # (a controller's B, last frame: back as it's pressed. Not a key's: keys aren't buttons here, but the arrows)
 clicked := 0 # (the pointer's buttons, last frame)
 wasShown := 0
 pc.pointer(pc.Pointer.ui)
 update* :: proc()
+  if searchSoon # (the search: its results' page, a frame after Enter, so "Searching" was drawn)
+    searchSoon = false
+    sp: Blob[..12]
+    fine := sp.pushAll(SEARCH)
+    visit(sp[0..<sp.len()], doc[0..<0])
+    message.clear()
+  end
   c := pc.key()
   for c >= 0
     k := pc.keyBase(c)
@@ -234,8 +240,10 @@ update* :: proc()
         fine := findText.pushAll(searchText.asString())
         findFrom(0)
       end
-    case k == pc.BACKSPACE or k == pc.ESC
-      move(-1)
+    case k == pc.ESC and pc.btn(.b) == 0 and (doc.asString() == BOOKMARKS or doc.asString() == SEARCH)
+      move(-1) # (Esc: out of the bookmarks or a search's results; elsewhere nothing, nor Backspace, so
+               # typing to a link or in a search doesn't go back by mistake: Alt+Left goes back. A
+               # controller's B types Esc too: it's read below, as itself)
     case k == 'o' | pc.CTRL # Ctrl+O
       visit(doc[0..<0], doc[0..<0])
     case k == 'f' | pc.CTRL # Ctrl+F: find in the text (with Shift: search all of Help)
@@ -255,6 +263,9 @@ update* :: proc()
     end
     c = pc.key()
   end
+  b := pc.btn(.b)
+  if b == 1 and bWas == 0 and not finding do move(-1)
+  bWas = b
   if typedWait > 0
     typedWait -= 1
     if message.len() == 0 or typedWait == 89
