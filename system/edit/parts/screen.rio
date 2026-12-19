@@ -272,4 +272,5 @@ draw* :: proc()
     drawOffers()
   end
   files.draw() # (Ctrl+Tab's list, while Ctrl's held)
+  if askingNew do recent.drawNewFile(path.asString()) # (Ctrl+N, unsaved: its question)
 end

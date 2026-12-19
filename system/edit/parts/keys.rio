@@ -2,6 +2,13 @@
 
 # ---------------------------------------------------------------- keys
 
+# a new file, the one open left (noted where it was: Ctrl+Tab gets back to it)
+askingNew := false # (Ctrl+N, unsaved: recent's question asked, its keys Enter and Esc)
+newFile :: proc()
+  fresh()
+  path.clear()
+  say("New: F5 runs it, a new project; ^S saves it", softColor)
+end
 key :: proc(k: Int)
   base := pc.keyBase(k)
   shift := k & pc.SHIFT != 0
@@ -21,7 +28,7 @@ key :: proc(k: Int)
     toggleNumbers()
     return
   end
-  if base != 'n' | pc.CTRL and base != 'o' | pc.CTRL and not (base == pc.TAB and ctrl)
+  if base != 'o' | pc.CTRL and not (base == pc.TAB and ctrl)
     confirm = 0 # (a warning stands only until the next key)
   end
   if k >= ' ' and k < 127 # (typed as it came: keyBase's letters are small)
@@ -176,15 +183,11 @@ key :: proc(k: Int)
     end
   case base == 'p' | pc.CTRL and shift # Ctrl+Shift+P: every command
     pc.showCommands()
-  case base == 'n' | pc.CTRL # Ctrl+N
-    if modified() and confirm != 'n' | pc.CTRL
-      say("Unsaved changes: Ctrl+N again drops them", warnColor)
-      confirm = 'n' | pc.CTRL
+  case base == 'n' | pc.CTRL # Ctrl+N (unsaved: asked first)
+    if modified()
+      askingNew = true
     else
-      confirm = 0
-      fresh()
-      path.clear()
-      say("New: F5 runs it, a new project; ^S saves it", softColor)
+      newFile()
     end
   case base == 'f' | pc.CTRL
     if cursor != anchor and selEnd() - selStart() <= 48 # (what's selected, to find)
@@ -332,6 +335,12 @@ update* :: proc()
   if files.released(here()) # (Ctrl let go: Ctrl+Tab's walk is over, its pick opened)
     openPick()
   end
+  if askingNew # (Ctrl+N's question: its answer, from the keys before the ui has them)
+    a := recent.newFileAnswer()
+    if a == 1 do newFile()
+    if a >= 0 do askingNew = false
+  end
+  if askingNew do return
   c := pc.key()
   for c >= 0
     was := cursor

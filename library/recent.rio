@@ -14,6 +14,13 @@
 #   each other key: files.stop() (true for Esc that closed the list: nothing else to do)
 #   in draw, last: files.draw() (the list while Ctrl's held; an app with no room for its code: say
 #   files.pickPath() as step gives 0 instead, the compiler leaving draw out)
+#
+# And Ctrl+N's question, every app's the same, asked when what's open isn't saved (saved, an app starts a
+# new file at once: Ctrl+Tab gets back to the one it left). Small, so the fullest apps have room for it:
+#   case Ctrl+N:              if changed do asking = true else newFile()
+#   while asking, each frame before the keys are read (the ui's: ui.begin):
+#                             a := recent.newFileAnswer(): 1 (Enter) a new file, 0 (Esc) not, -1 neither yet
+#   in draw, while asking:    recent.drawNewFile(path)   ("a.png isn't saved yet." over "Start a new file anyway?")
 
 MOST* :: 8                # files kept, at most
 LINES :: 640              # (their lines' room: a path, a tab, a place, a newline each: about 80 a file)
@@ -276,4 +283,34 @@ Recent.draw* :: proc()
       pc.print(folder, {right - folder.len() * 6, y}, pc.theme(pc.Role.dim))
     end
   end
+end
+
+# Ctrl+N's answer (above), the keys typed read first (before the app's ui, which might take Enter, and
+# the rest let go): Enter (a controller's A) 1, a new file; Esc (B) 0, not; neither yet -1
+newFileAnswer* :: proc() -> Int
+  for
+    c := pc.key()
+    if c < 0 do return -1
+    k := pc.keyBase(c)
+    if k == pc.ENTER do return 1
+    if k == pc.ESC do return 0
+  end
+  return -1
+end
+# Ctrl+N's question, over the screen: path, the file's (empty: never saved)
+drawNewFile* :: proc(path: String)
+  s := path.len() - 1
+  for s >= 0 and path[s] != '/' do s -= 1
+  name := path[s + 1..<path.len()]
+  if name.len() == 0 do name = "This file"
+  name = name[0..<min(name.len(), 30)]
+  screen := pc.screenSize()
+  w := min(max(name.len() + 17, 27) * 6 + 16, screen.x - 8) # (at least the hint line, "Enter new file   Esc cancel")
+  at := (screen - {w, 44}) / 2
+  pc.rect(at - 1, {w + 2, 46}, pc.theme(pc.Role.dim))
+  pc.rect(at, {w, 44}, pc.theme(pc.Role.bar))
+  pc.print(name, at + {8, 6}, pc.theme(pc.Role.accent))
+  pc.print(" isn't saved yet.", at + {8 + name.len() * 6, 6}, pc.theme(pc.Role.text))
+  pc.print("Start a new file anyway?", at + {8, 17}, pc.theme(pc.Role.text))
+  pc.print("Enter new file   Esc cancel", at + {8, 31}, pc.theme(pc.Role.dim))
 end
