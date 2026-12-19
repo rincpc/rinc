@@ -171,7 +171,7 @@ def stats(name, colors):
 # ---------------------------------------------------------------- the preview and the table
 
 def preview(path, rows):
-  """rows of (label, colors): each a strip of 16-pixel swatches"""
+  """rows of (label, colors): each a strip of 16-pixel ramps"""
   W, cell = 16 * 32, 16
   lines = []
   for label, colors in rows:

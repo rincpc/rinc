@@ -2841,8 +2841,8 @@ static void rinc_back(void) { static const char s[] = "\r\n(Sys+Esc: back home)\
 
 /* the modules and files Rinc has for apps (docs/spec/apps.md#more-files): (pc is pc.rio, registered with
    the host procs: rinc_hostProcs) an app's own files, in its folder, for include "parts/a.rio"
-   and import .shapes; and the library's, /rinc/lib, for import tween. Storage's first, else the bundle's
-   (apps/<app>/..., lib/...). Those from storage (and the host's) are read a part at a time, as the
+   and import .shapes; and the library's, /rinc/lib, for import tween. The bundle's first (apps/<app>/...,
+   lib/...), else storage's. Those from storage (and the host's) are read a part at a time, as the
    compiler wants them, and each from storage is noted, for the app's cached image */
 static char rinc_loadApp[rinc_REF]; /* (the app compiling: its folder) */
 static int rinc_srcOn; /* (compiling an app: its other files can be read) */

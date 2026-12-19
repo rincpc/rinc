@@ -243,7 +243,7 @@ app is a Rio program.
     a README): install.py ../studio/tutorials. The board's docs were behind (apps.md without blitRows):
     install.py --docs after docs change, as the search showed.
   - Done (2026-12-06, the user's): Edit runs with F5 alone (Ctrl+E is other apps' edit: Maps' sheet in
-    Paint, Paint's swatches in Swatches); the web page keeps F5 for Rinc (a reload would lose the work),
+    Paint, Paint's ramps in Ramps); the web page keeps F5 for Rinc (a reload would lose the work),
     the browser F11 and F12. Sys+R starts the app again as it was left (its stash kept); Sys+Shift+R from
     scratch (its stash dropped: harder to press by mistake), both in the system's list. Help: its own
     commands in the system's list (Sys+P); bookmarks with no room of their own (read from their file into
@@ -289,7 +289,7 @@ app is a Rio program.
     character) drawn inverted in a rounded box, as a controller's buttons look, so they read as the
     abstract buttons, on the keyboard (V, C, X and Z now) or a controller alike, from context; a markup
     for it (in a help page's text and a hint's: [A], say), the ui library and Help both drawing it.
-  - The ui's hint line: an app's hint too long for it (Swatches', 66 characters) dropped for the ui's own
+  - The ui's hint line: an app's hint too long for it (Ramps', 66 characters) dropped for the ui's own
     (Arrows move, Tab next), silently; cut where a word ends instead (as hints too long are already),
     or said, so it's seen while the app's made.
   - A full 3D library (the user, 2026-12-05), beyond ground: models, a camera anywhere, triangles sorted
@@ -1299,8 +1299,11 @@ Grouped into chunks; their order isn't decided yet.
   - Done (2026-12-18): a bundle's apps, files and library come before storage's of the same names (an
     older install's in %APPDATA%\rinc stopped Studio's export: Home's old source, pc.apps gone), so an
     exported game just works; saves and projects are storage's alone (a bundle never carries them).
-  - Done (2026-12-18): file extensions settled before sharing: `.rsong`, `.rsound`, `.rmap`, `.rswatch`
+  - Done (2026-12-18): file extensions settled before sharing: `.rsong`, `.rsound`, `.rmap`, `.rramp`
     (were `.mus`, `.snd`, `.map`, `.swatch`; `.rns` and `.rnd` taken, Reason's songs and OpenSSL's seed).
+  - Done (2026-12-19): Swatches renamed Ramps (pixel art's word for a row of colors, light to dark, and a
+    gradient's): the app, its files (`.rramp`, "rinc ramp 1") and every mention; Paint's color chip drawer
+    is `chip`.
   - Done (2026-12-18): Sys+Q keeps an app's stash (its leaving* called), only taking it off the recent
     list; Sys+Shift+R still wipes it. Edit's Ctrl+W already only closed the file.
   - Keys without F1 to F12 for everything (keyboards without that row; small ones), even if awkward.
@@ -1321,7 +1324,7 @@ Grouped into chunks; their order isn't decided yet.
 - **Moving between apps.** Alt+Tab as well as Sys+Tab: done on the board (2026-12-18); the desktop's
   own Alt+Tab leaves its window, so not there; Ctrl+N the same in every app (and asking only when there's something unsaved);
   pickers (sounds for Songs, sheets for Maps) starting in the current file's folder (2026-12-18: Paint's
-  swatches now do; Maps' sheets did, a map always having one; Songs' sounds to check); what "the current
+  ramps now do; Maps' sheets did, a map always having one; Songs' sounds to check); what "the current
   project" is for, and using it more; centering on the cursor (a key for it, in every app; Paint's sheet
   scrolling less eagerly, not past the sheet's content); copy and paste with the host's clipboard on the
   desktop and the web; a way to see an app's RAM from inside Rinc (the console, or the command list).
@@ -1335,7 +1338,7 @@ Grouped into chunks; their order isn't decided yet.
   pixel (projects/hithere/rinc12.png); large multicolour fonts (do they work?), and vector fonts (in C?).
 - **Gradient lists ("copper lists", another name).** A colour list for what's drawn in colour 0
   explicitly (pc.cls(0) a background gradient; sprites' 0 stays transparent), at any angle (up to 400
-  RGB565 colours, 800 bytes), or a swatch's few colours interpolated (cost on the fly?); the fly demo's
+  RGB565 colours, 800 bytes), or a ramp's few colours interpolated (cost on the fly?); the fly demo's
   sky (the floor demo, renamed fly: done, 2026-12-19).
 - **A tables app**, which also makes i18n templates (enums generated from its row headings); i18n of
   an app's title and description.

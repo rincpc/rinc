@@ -57,7 +57,7 @@ preview :: proc(t: Int, box: pc.Rect)
   pc.print("Can't", {x + 46, hy + 46}, color(t, R_ERROR))
 end
 
-swatch :: proc(t: Int, x: Int, y: Int)
+ramp :: proc(t: Int, x: Int, y: Int)
   pc.rect({x, y}, {18, 8}, color(t, R_BG))
   pc.rect({x + 2, y + 3}, {4, 2}, color(t, R_TEXT))
   pc.rect({x + 7, y + 3}, {4, 2}, color(t, R_ACCENT))
@@ -79,7 +79,7 @@ drawList :: proc()
     name := titleName(t)
     ui.item(name[0..<min(name.len(), 17)], 22)
     b := ui.last()
-    swatch(t, b.pos.x + 3, b.pos.y + 2)
+    ramp(t, b.pos.x + 3, b.pos.y + 2)
     if t == current do pc.rect(b.pos + {-1, 2}, {2, 8}, ink(R_ACCENT))
     if isCopy(t) do pc.print("+", b.pos + {28 + min(name.len(), 17) * 6, 2}, ink(R_ACCENT)) # (a locked theme's copy, until it's renamed)
   end

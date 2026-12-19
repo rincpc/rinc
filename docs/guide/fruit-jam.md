@@ -19,8 +19,8 @@ The firmware carries no apps, as on the desktop and the web: they go on the SD c
 firmware stays small (about 650 KB) and quick to flash, and apps change without flashing. A firmware
 can still carry apps, such as a game of its own, as its bundle: `RINC_BUNDLE`, its apps' `.rio` files
 separated by `|`, `RINC_HOME`, the one home means (by default the only app, or one named home), and
-`RINC_HELP`, help texts (`name=folder` pairs: Rinc's docs as `rinc`, say). An app of the same name on the
-card takes a bundled one's place.
+`RINC_HELP`, help texts (`name=folder` pairs: Rinc's docs as `rinc`, say). A bundled app wins over one of
+the same name on the card, as an exported game's does (docs/spec/apps.md: a bundle's files first).
 
 ```sh
 cmake -S . -B build -G Ninja "-DRINC_BUNDLE=$PWD/apps/breakout.rio" -DRINC_HOME=breakout
