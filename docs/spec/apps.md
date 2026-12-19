@@ -262,7 +262,7 @@ log(pc.fileDelete("/save/demo2"))
 
 ```output
 0
-[2, 2] 4 8 0 12
+{2, 2} 4 8 0 12
 8 sprite 2
 0
 ```
@@ -794,7 +794,7 @@ end
   and on) works out the rows `pc.blitRows` draws it with, and where a point above the ground shows
   (`see`, or `seeAll` for many at once): sprites standing on it, scaled by how far off they are, and a
   model's corners, its triangles drawn there. The two agree, so what's seen stays put as the camera moves
-  (`apps/floor.rio`: a ship flying over it, trees, haze and mip levels).
+  (`apps/fly.rio`: a ship flying over it, trees, haze and mip levels).
 
 ```rio fragment
 import ground

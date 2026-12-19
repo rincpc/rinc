@@ -12,7 +12,7 @@ def at(x, y): return px[(y * 320 + x) * 3:(y * 320 + x) * 3 + 3]
 back, red, green, blue = at(100, 100), at(0, 0), at(318, 238), at(318, 0)
 ok = (at(19, 19) == red and at(20, 19) == back and at(19, 20) == back and at(299, 219) == back and at(300, 220) == green
       and at(319, 239) == green and blue != back and at(319, 1) == blue and at(317, 0) == back and len({red, green, blue, back}) == 4
-      and 'full [320, 240]' in out and 'quarter [80, 60]' in out and 'half [160, 120]' in out)
+      and 'full {320, 240}' in out and 'quarter {80, 60}' in out and 'half {160, 120}' in out)
 shutil.rmtree(work, ignore_errors=True)
 print('screen modes came through' if ok else 'FAIL screen modes: %s' % out[-300:])
 sys.exit(0 if ok else 1)

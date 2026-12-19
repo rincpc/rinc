@@ -29,7 +29,7 @@ log("none", pc.fileRead("none.txt", b))
 ''')
 r = subprocess.run([rinc, os.path.join(work, 'game') + '/', '-data', os.path.join(work, 'data'), '-frames', '1'], capture_output=True, text=True, timeout=60)
 out = (r.stdout + r.stderr).replace('\r', '')
-want = ['read 18 its own, beside it', 'part 18 own, beside it', 'image [3, 2] true', 'none -1']
+want = ['read 18 its own, beside it', 'part 18 own, beside it', 'image {3, 2} true', 'none -1']
 bad = [w for w in want if w not in out.split('\n')]
 if bad:
   sys.exit('an app run from its folder reads its files there: missing %r in:\n%s' % (bad, out))

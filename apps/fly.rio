@@ -1,4 +1,4 @@
-# Floor: a ship flying over a ground in perspective, as Mode 7 drew one (library/ground.rio, pc.blitRows;
+# Fly: a ship flying over a ground in perspective, as Mode 7 drew one (library/ground.rio, pc.blitRows;
 # on the board, the RP2350's interpolators). Trees stand on it (sprites, scaled by how far off they are);
 # far off, a haze and the ground smaller (mip levels: its colours blended, so less shimmer);
 # the ship a model of a few triangles, lit, banking as it turns, its shadow under it. Left and Right
@@ -351,7 +351,7 @@ draw* :: proc()
   if hazy do hazeWord = "on"
   skyWord := "pattern"
   if noisy do skyWord = "noise"
-  _ = label.print("Floor  mips ", mipWord, "  haze ", hazeWord, "  sky ", skyWord)
+  _ = label.print("Fly  mips ", mipWord, "  haze ", hazeWord, "  sky ", skyWord)
   pc.print(label.asString(), {4, 4}, 7)
   pc.print("L/R turn U/D speed A/B height M mips F haze N sky", {4, 228}, 7)
 end

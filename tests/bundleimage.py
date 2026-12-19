@@ -30,6 +30,6 @@ if os.name == 'nt':
   game += '.exe'
 r = subprocess.run([game, '-frames', '1', '-data', os.path.join(work, 'data')], capture_output=True, text=True, timeout=60)
 out = (r.stdout + r.stderr).replace('\r', '')
-if 'image [3, 2] true 8 sprite 8' not in out.split('\n'):
-  sys.exit("an exported game's picture, read from its bundle: wanted 'image [3, 2] true 8 sprite 8' in:\n%s" % out)
+if 'image {3, 2} true 8 sprite 8' not in out.split('\n'):
+  sys.exit("an exported game's picture, read from its bundle: wanted 'image {3, 2} true 8 sprite 8' in:\n%s" % out)
 print("an exported game's picture read from its bundle")

@@ -150,13 +150,13 @@ app is a Rio program.
     on the RP2350 if there are any; the same game, or games of the same kind, measured on each.
   - Done (2026-12-05): pc.blitRows(image, top, rows, wrap?), each row of the screen its own u, v and steps
     (tests/blitrows.rio: every pixel as worked out, wrapped or not, both kinds of picture, clipped; on the
-    board, tests/boardblits.rio by tools/boardmatch.py), and apps/floor.rio, a ground in perspective to
+    board, tests/boardblits.rio by tools/boardmatch.py), and apps/fly.rio, a ground in perspective to
     drive around (2.6 ms a frame on the board). Polygons (and so turned rects and ellipses) filled a band
     of rows a walk, as paths are: the shapes demo shaded and turning 4.2 to 3.4 ms. Tried and not kept:
     scaled blits written a row at a time (no gain on the board: Paint's time is elsewhere, to profile).
   - Done (2026-12-05): effects, one chunk. library/ground.rio, a camera over a floor: its rows for
     pc.blitRows, and see/seeAll, where a point above the ground shows (tests/ground.rio: they agree).
-    apps/floor.rio: a ship (a model of a few triangles, lit, banking, sorted far to near) flying over the
+    apps/fly.rio: a ship (a model of a few triangles, lit, banking, sorted far to near) flying over the
     ground, its shadow through a colour table, trees as sprites scaled by distance (through the
     transform: the interpolator), haze (the smaller grounds hazed at the start: a colour table for
     every colour the blending makes would be 64 KB a step), mip levels down to a pixel (averaged, so far
@@ -1335,8 +1335,8 @@ Grouped into chunks; their order isn't decided yet.
   pixel (projects/hithere/rinc12.png); large multicolour fonts (do they work?), and vector fonts (in C?).
 - **Gradient lists ("copper lists", another name).** A colour list for what's drawn in colour 0
   explicitly (pc.cls(0) a background gradient; sprites' 0 stays transparent), at any angle (up to 400
-  RGB565 colours, 800 bytes), or a swatch's few colours interpolated (cost on the fly?); the floor demo's
-  sky (and "fly" as its name?).
+  RGB565 colours, 800 bytes), or a swatch's few colours interpolated (cost on the fly?); the fly demo's
+  sky (the floor demo, renamed fly: done, 2026-12-19).
 - **A tables app**, which also makes i18n templates (enums generated from its row headings); i18n of
   an app's title and description.
 - **Board.** Brief hangs (the card?); a state where the keyboard stopped working right (reset needed;

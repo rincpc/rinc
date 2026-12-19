@@ -67,7 +67,7 @@ out = subprocess.run([rinc, '-data', data, app, '-frames', '1'], capture_output=
 got = {l.split()[0]: l for l in out.split('\n') if l and not l.startswith('imageRead:')}
 sums = {k: v.split()[-1] for k, v in got.items()}
 for k in kinds:
-  if k not in got or not got[k].startswith(k + ' [10, 7] 70 [10, 7] 0 '): sys.exit('FAIL: %s: %r' % (k, got.get(k)))
+  if k not in got or not got[k].startswith(k + ' {10, 7} 70 {10, 7} 0 '): sys.exit('FAIL: %s: %r' % (k, got.get(k)))
   if 'imageRead: /save/k/%s.png needs' % k not in out: sys.exit('FAIL: %s: no line saying it needs more room' % k)
 if sums['i8'] != sums['i4']: sys.exit('FAIL: the same picture at 8 and 4 bits came out different')
 print('image room came through')
