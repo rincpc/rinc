@@ -44,7 +44,7 @@ for f, text in (('apps/fresh/fresh.rio', 'log("stale app")\n'), ('apps/fresh/wor
                 ('apps/fresh/note.txt', 'note old'), ('lib/appfiles.rio', 'MOST* :: 1\n')):
   os.makedirs(os.path.dirname(os.path.join(stale, f)), exist_ok=True)
   open(os.path.join(stale, f), 'w', newline='').write(text)
-freshGame = os.path.join(work, 'fresh' + ('.exe' if os.name == 'nt' else ''))
+freshGame = os.path.join(work, 'fresh-game' + ('.exe' if os.name == 'nt' else ''))
 r = subprocess.run([rinc, fresh + '/', '-export', freshGame], capture_output=True, text=True, timeout=120)
 if r.returncode or not os.path.exists(freshGame): fail('the export of fresh: ' + r.stdout + r.stderr)
 r = subprocess.run([freshGame, '-frames', '2', '-data', stale], capture_output=True, text=True, timeout=120)
