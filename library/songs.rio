@@ -1,4 +1,4 @@
-# song: songs as studio's Songs makes them (a .mus file, and the file of Sound's it names), for games and
+# song: songs as studio's Songs makes them (a .rsong file, and the file of Sound's it names), for games and
 # Songs alike: read, played (by Rinc itself: pc.songPlay) on up to 8 of Rinc's 16 voices, and written;
 # and a file's sounds, one at a time, for a game's sound effects. (The plans: studio/plans/music-
 # patterns.md, rinc/plans/song-player.md.)
@@ -21,7 +21,7 @@
 #   import songs as s
 #   buffer: Blob[2000]                       (as much as Songs says the song needs)
 #   tune := s.Song{buffer = buffer[], voice = 4} (its voices from 4 on; 0 to 3 the game's)
-#   if tune.load("tune.mus")                 (the song, and its sounds; else the log says why)
+#   if tune.load("tune.rsong")                 (the song, and its sounds; else the log says why)
 #     _ = tune.play(0, false)                (from its first use, on to its last, or its loops)
 #   end
 #   tune.sound(0, 2)                         (sound 2 of the song's file, once, on voice 0)

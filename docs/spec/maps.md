@@ -2,7 +2,7 @@
 
 A tile map is a picture made of tiles: a grid of cells, each a sprite of a sheet (a PNG, as Paint
 makes them), or empty. A map can also hold things: sprites placed anywhere, the player's start, enemies,
-doors, signs. Rinc keeps maps in `.map` files, as studio's Maps app makes them, and its library's
+doors, signs. Rinc keeps maps in `.rmap` files, as studio's Maps app makes them, and its library's
 `maps` reads, writes and draws them, for games and editors alike.
 
 ## A map's file
@@ -71,7 +71,7 @@ import maps as m
 room: Blob[12000]                            # its cells, things and names
 pixels: Blob[..(128 + 1) * 128 + 256]       # its sheet's pixels and flags (as Paint says)
 level := m.Map{room = room[], pixels = pixels} # (its sheets and layers: the library's own)
-if level.load("/save/maps/cave.map")    # (and its sheet; else the log says why: the room it needs, say)
+if level.load("/save/maps/cave.rmap")    # (and its sheet; else the log says why: the room it needs, say)
   actors := level.layerNamed("actors")       # -1: none
   for i in 0..<level.things(actors)
     t := level.thing(actors, i)

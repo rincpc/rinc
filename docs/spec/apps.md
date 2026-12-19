@@ -506,18 +506,18 @@ Studio's Snippet app shows the code a game needs to load a file of studio's, so 
 name and its sheets' flags), a picture (a sprite sheet and its flags, or a font), a song or sounds. Each
 of studio's apps has the command ("Open a code snippet to load it", in Sys+P's list) for the file
 it has open, as saved; Snippet run on its own asks Files for one. The code is written to a file in
-Snippet's stash (`/stash/snippet/cloudlamp-map.rio`) and opened in Edit, to copy with Edit's own
+Snippet's stash (`/stash/snippet/cloudlamp-rmap.rio`) and opened in Edit, to copy with Edit's own
 selection; Sys+Q there comes back. A map's layers are an enum, passed to maps's calls as they are
 (an enum goes where an Int is wanted). The sizes are just what the file needs: a byte less, and it
 doesn't load (the log says how much it needs).
 
 ```rio fragment
 import maps as m
-# cloudlamp.map: its room, its sheets' pixels
+# cloudlamp.rmap: its room, its sheets' pixels
 mapRoom: Blob[1247]
 mapPixels: Blob[..520]
 level := m.Map{room = mapRoom[], pixels = mapPixels}
-_ = level.load("cloudlamp.map")
+_ = level.load("cloudlamp.rmap")
 # its layers: level.at(Layer.ground, cell)
 Layer :: enum
   ground
@@ -755,8 +755,8 @@ Built into every Rinc (and installed in `/lib` with the system apps, where a new
 import songs as s
 buffer: Blob[1112]                        # its sounds' notes and the song, together (as Songs says)
 tune := s.Song{buffer = buffer[], voice = 4} # voices from 4 on: 0 to 3 the game's own
-_ = tune.loop("tune.mus")                 # read (its sounds too; else the log says why), then round and round
-if tune.load("tune.mus")                  # or read, then
+_ = tune.loop("tune.rsong")                 # read (its sounds too; else the log says why), then round and round
+if tune.load("tune.rsong")                  # or read, then
   _ = tune.play(0, false)                 # from its first pattern (true: that one alone)
 end                                       # (Rinc plays it from here: nothing to call each frame)
 tune.sound(0, 2)                          # sound 2, once, on voice 0

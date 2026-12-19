@@ -50,7 +50,7 @@ typedef struct {
       int32_t sa, sb;
     };
   };
-  int32_t cgl, cgr; uint8_t synth, smooth, set, released; /* (released: a song's held note let go, its tail ringing, no placement's now: hushed as the song stops) */
+  int32_t cgl, cgr; uint8_t synth, smooth, set;
 } rinc_Voice;
 
 static rinc_Voice rinc_voices[rinc_VOICES], rinc_maker; /* (rinc_maker: synthMake's) */
@@ -520,16 +520,16 @@ static void rinc_songSilence(int t, int c) { /* (a track's channel c's voice: fa
   rinc_song.track[t].place[c] = -1;
   if (v >= 0) rinc_fadeOut(&rinc_voices[v]);
 }
-/* a track's channel's hold done: its voice let go. Round a loop, it carries on past the loop's end, its
-   sound's tail played to its end (the channel free meanwhile: the next placement on it takes the voice);
-   with no loop, it fades out */
-static void rinc_songRelease(int t, int c) {
+/* a track's channel's placement, left ticks of the pattern's before its end (its hold, the next on its
+   channel, or the pattern's end): round its sound's loop while another time round and the tail after it
+   fit before then, else let go, on past the loop's end to the tail, so it ends inside its bounds (as Songs
+   draws it), not a loop and its tail past them (a note's speed ticks long, as a song's tempo scales both) */
+static void rinc_songEarly(int t, int c, float left) {
   int v = rinc_songVoiceOf(t, c);
   rinc_Voice *x = v >= 0 ? &rinc_voices[v] : 0;
-  if (x && x->on && x->synth && x->loop1 > x->loop0 && !x->tail) { x->loop0 = x->loop1 = 0; x->released = 1; rinc_song.track[t].place[c] = -1; }
-  else rinc_songSilence(t, c);
+  if (x && x->on && x->synth && x->loop1 > x->loop0 && !x->tail && left < (float)((x->loop1 - x->loop0 + x->frames - x->loop1) * x->speed))
+    x->loop0 = x->loop1 = 0;
 }
-static void rinc_songHush(void) { int v; for (v = 0; v < rinc_VOICES; v++) if (rinc_voices[v].released) rinc_fadeOut(&rinc_voices[v]); } /* (the tails ringing, faded: the song stopped) */
 /* the channels a pattern's placements use, a bit each */
 /* placement i of pattern p's start, in the pattern's ticks: its step, and its part of a step past it */
 static float rinc_songStartOf(int i, int p) {
@@ -596,7 +596,10 @@ static void rinc_songStart(int t, int c, int i) { /* placement i, on a track's c
   if (b > a) { x->loop0 = (uint32_t)a; x->loop1 = (uint32_t)b; }
   x->tempo = rinc_songTempo(r->use); rinc_synthApply(x);
   r->place[c] = i;
-  r->stopAt[c] = hold ? rinc_songStartOf(i, p) + (float)(hold * rinc_songPat(p, 1)) : (float)(rinc_songPat(p, 0) * rinc_songPat(p, 1));
+  { int first = rinc_songPat(p, 2) | rinc_songPat(p, 3) << 8, j; float from = rinc_songStartOf(i, p), cut = (float)(rinc_songPat(p, 0) * rinc_songPat(p, 1));
+    for (j = i + 1; j < first + rinc_songPat(p, 4); j++) /* (the next on its channel: in order of their starts) */
+      if (rinc_songPlace(j, 1) == c && rinc_songStartOf(j, p) > from) { if (rinc_songStartOf(j, p) < cut) cut = rinc_songStartOf(j, p); break; }
+    r->stopAt[c] = hold && from + (float)(hold * rinc_songPat(p, 1)) < cut ? from + (float)(hold * rinc_songPat(p, 1)) : cut; } /* (its bounds: its hold, else cut) */
   rinc_songLevel(t, c);
   x->cgl = x->gl; x->cgr = x->gr; /* (a new note starts at its own pan and volume, not eased from the center) */
 }
@@ -666,8 +669,8 @@ static void rinc_songTick(void) {
       if (p >= rinc_song.patterns) { rinc_songTrackEnd(t); break; }
       len = rinc_songLen(r->use);
       first = rinc_songPat(p, 2) | rinc_songPat(p, 3) << 8; count = rinc_songPat(p, 4);
-      for (c = 0; c < rinc_SONG_CHANNELS; c++) /* (holds done: let go) */
-        if (r->place[c] >= 0 && r->pos >= r->stopAt[c]) rinc_songRelease(t, c);
+      for (c = 0; c < rinc_SONG_CHANNELS; c++) /* (at its bounds: faded out, if it's still heard; near them, its loop let go) */
+        if (r->place[c] >= 0) { if (r->pos >= r->stopAt[c]) rinc_songSilence(t, c); else rinc_songEarly(t, c, r->stopAt[c] - r->pos); }
       if (r->pos >= len) { rinc_songNext(t); continue; }
       while (r->next < count) { /* (the placements starting now, in order of their starts) */
         int i = first + r->next;
@@ -691,7 +694,6 @@ static void rinc_hostSongPlay(rio_Vm *vm, rio_Val *a) {
   int v = a[0].i, patterns = a[5].i, uses = a[6].i, from = a[7].i, places = 0, p, c, t, u;
   rinc_lock(1);
   if (rinc_song.on) rinc_songEnd();
-  rinc_songHush();
   if (room && notes && v >= 0 && v < rinc_VOICES && patterns > 0 && uses > 0 && from >= 0 && from < uses) {
     float at = 0;
     rinc_song.room = room; rinc_song.roomLen = a[2].u; rinc_song.notes = notes; rinc_song.notesLen = a[4].u;
@@ -714,14 +716,14 @@ static void rinc_hostSongPlay(rio_Vm *vm, rio_Val *a) {
   }
   rinc_lock(0);
 }
-static void rinc_hostSongStop(rio_Vm *vm, rio_Val *a) { (void)vm; (void)a; rinc_lock(1); if (rinc_song.on) rinc_songEnd(); rinc_songHush(); rinc_lock(0); }
+static void rinc_hostSongStop(rio_Vm *vm, rio_Val *a) { (void)vm; (void)a; rinc_lock(1); if (rinc_song.on) rinc_songEnd(); rinc_lock(0); }
 /* songPause(on): 1 holds it where it is (its voices silent), 0 goes on */
 static void rinc_hostSongPause(rio_Vm *vm, rio_Val *a) {
   int t, c, on = a[0].i != 0; (void)vm;
   rinc_lock(1);
   if (rinc_song.on && on != rinc_song.paused) {
     rinc_song.paused = on;
-    if (on) { rinc_song.held = 0; rinc_songHush(); }
+    if (on) rinc_song.held = 0;
     for (t = 0; t < rinc_SONG_TRACKS; t++)
       for (c = 0; c < rinc_SONG_CHANNELS; c++) {
         int v = rinc_songVoiceOf(t, c);
@@ -773,7 +775,7 @@ static void rinc_hostFreeVoice(rio_Vm *vm, rio_Val *a) {
 static rinc_Voice *rinc_voice(rio_Val *a) { return a[0].u < rinc_VOICES ? &rinc_voices[a[0].u] : 0; }
 static void rinc_play(rinc_Voice *v, const uint8_t *p, uint32_t bytes, int bits, int channels, float rate, uint32_t block) {
   rinc_lock(1);
-  v->synth = v->released = 0;
+  v->synth = 0;
   v->data = p; v->bits = (uint8_t)bits; v->stereo = channels == 2;
   if (bits == 4) {
     v->block = block; v->per = (block / (uint32_t)channels - 4) * 2 + 1;

@@ -4,9 +4,9 @@
 #
 # The arrows (or the d-pad) walk; walking into someone talks to them. Its files are its own, beside it:
 # the sheet (cloudlamp.png, Paint's: its rock and cloud flagged solid, which walking can't cross), the
-# map (cloudlamp.map, Maps': ground, the island and the yard side by side, a screen each, and folk, its
-# things, by name), the sounds (cloudlamp.snd, Sound's: a step, a chirp, and the song's) and the song
-# (cloudlamp.mus, Songs': after Satie's Gymnopedie No. 1, 1888). Its dialog is in a font of its own,
+# map (cloudlamp.rmap, Maps': ground, the island and the yard side by side, a screen each, and folk, its
+# things, by name), the sounds (cloudlamp.rsound, Sound's: a step, a chirp, and the song's) and the song
+# (cloudlamp.rsong, Songs': after Satie's Gymnopedie No. 1, 1888). Its dialog is in a font of its own,
 # dialog.png, drawn in Paint. Made with studio's apps on a Fruit Jam, typed at over its serial port; it
 # needs only rinc (and rinc's library: maps, song, notice) to run.
 
@@ -19,10 +19,10 @@ visitor: [2]Int = {4, 0}               # the sheet's sprite for the visitor: {co
 room: Blob[2000]                       # the map's cells, things and names (as Maps says)
 pixels: Blob[..524]                    # its sheet's pixels and flags (as Paint says)
 level := m.Map{room = room[], pixels = pixels}
-_ = level.load("cloudlamp.map")            # (and its sheet)
+_ = level.load("cloudlamp.rmap")            # (and its sheet)
 songRoom: Blob[2805]                   # the song's sounds and the song (as Songs says)
 tune := s.Song{buffer = songRoom[], voice = 1}
-_ = tune.loop("cloudlamp.mus")
+_ = tune.loop("cloudlamp.rsong")
 pc.screen(.half)                       # 160 by 120: a cell is a sprite's 8 pixels
 dialogRoom: Blob[..3070]               # (its dialog's font, Paint's: its picture, then its letters' widths)
 dialog := pc.fontRead("dialog.png", dialogRoom)

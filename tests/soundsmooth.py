@@ -18,18 +18,18 @@ lines = [sound(30, noise), sound(30, noise, (1, 3), '01'), sound(30, noise, smoo
 text = 'rinc sound 1\n' + ''.join(s + '\n' for s in lines + [sound(1, [])] * (32 - len(lines)))
 bad = []
 
-put('read/notes.snd', text)
+put('read/notes.rsound', text)
 put('read/read.rio', 'import songs as s\nnotes: Blob[s.ALL_SOUNDS]\nroom: Blob[400]\nt := s.Song{notes = notes[], room = room[]}\n'
-    'log("read", t.loadSounds("notes.snd"), t.soundSmooth(0), t.soundSmooth(1), t.soundSmooth(2), t.soundLoop(1).first, t.soundLoop(1).last + 1, t.soundLoop(0).last + 1)\n')
+    'log("read", t.loadSounds("notes.rsound"), t.soundSmooth(0), t.soundSmooth(1), t.soundSmooth(2), t.soundLoop(1).first, t.soundLoop(1).last + 1, t.soundLoop(0).last + 1)\n')
 r = subprocess.run([rinc, os.path.join(work, 'read') + '/', '-data', os.path.join(work, 'data'), '-frames', '1'], capture_output=True, text=True, timeout=60)
 if 'read true false true false 1 3 0' not in r.stdout:
   bad.append('read: sound 1 smoothed, its loop 1 to 3 as it was; 0 and 2 not: %r' % (r.stdout + r.stderr).strip())
 
 def jump(name, game):
   """the biggest step from one sample to the next, 0.1 to 0.5 s in, of what game (its code) plays"""
-  put(name + '/notes.snd', text)
-  put(name + '/tune.mus', 'rinc music 2\nsounds notes.snd\npattern 4 60\n0 0 %s 0 8 0 0\nsong\n0 0 0 8 8 100 1 -\n' % name[-1])
-  put(name + '/' + name + '.rio', 'import songs as s\nnotes: Blob[s.ALL_SOUNDS]\nroom: Blob[400]\nt := s.Song{notes = notes[], room = room[]}\nfine := t.load("tune.mus")\n' + game)
+  put(name + '/notes.rsound', text)
+  put(name + '/tune.rsong', 'rinc music 2\nsounds notes.rsound\npattern 4 60\n0 0 %s 0 8 0 0\nsong\n0 0 0 8 8 100 1 -\n' % name[-1])
+  put(name + '/' + name + '.rio', 'import songs as s\nnotes: Blob[s.ALL_SOUNDS]\nroom: Blob[400]\nt := s.Song{notes = notes[], room = room[]}\nfine := t.load("tune.rsong")\n' + game)
   wav = os.path.join(work, name + '.wav')
   r = subprocess.run([rinc, os.path.join(work, name) + '/', '-data', os.path.join(work, 'data'), '-frames', '40', '-wav', wav], capture_output=True, text=True, timeout=60)
   if r.returncode or not os.path.exists(wav): return 'failed: ' + (r.stdout + r.stderr).strip()

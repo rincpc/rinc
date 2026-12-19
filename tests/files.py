@@ -68,11 +68,11 @@ else
 end
 ''')
 os.makedirs(os.path.join(data, 'save', 'tunes'), exist_ok=True)
-for typed, want in (('tune.snd', 'saving as /save/chord/tune.snd'), ('/save/tunes/tune.snd', 'saving as /save/tunes/tune.snd'),
-                    ('deep/tune.snd', None), ('/save/none/tune.snd', None), ('/tune.snd', None), ('/tmp/tune.snd', None)):
-  if typed == 'deep/tune.snd':
+for typed, want in (('tune.rsound', 'saving as /save/chord/tune.rsound'), ('/save/tunes/tune.rsound', 'saving as /save/tunes/tune.rsound'),
+                    ('deep/tune.rsound', None), ('/save/none/tune.rsound', None), ('/tune.rsound', None), ('/tmp/tune.rsound', None)):
+  if typed == 'deep/tune.rsound':
     os.makedirs(os.path.join(data, 'save', 'chord', 'deep'), exist_ok=True)
-    want = 'saving as /save/chord/deep/tune.snd'
+    want = 'saving as /save/chord/deep/tune.rsound'
   out = typing(typed + '\\n', app='caller', frames=60)
   check((want in out) if want else 'saving as' not in out, 'saving, %r typed: got %r' % (typed, out))
 # saving: a new folder made (Ctrl+Shift+N) is gone into, to save there

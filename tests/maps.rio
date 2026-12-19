@@ -4,8 +4,8 @@
 # layers added, moved, named and taken out, their cells and things kept apart; a tiles layer reshaped
 # (its offset moved back), the things after it kept; sheets shared, tiles kept as {column, row}; what a
 # map needs, and maps too big for an app refused (the map as it was). Then drawn: tests/maps.py checks
-# the screen (and what load logged). Its sheet's at /save/t.png, and two.map, old.map, big.map and
-# bad.map beside it (the test puts them)
+# the screen (and what load logged). Its sheet's at /save/t.png, and two.rmap, old.rmap, big.rmap and
+# bad.rmap beside it (the test puts them)
 import maps as ma
 none: [2]Int = {-1, -1} # (a tile of none: an empty cell)
 sheetRoom: [3]ma.Sheet
@@ -23,26 +23,26 @@ same :: proc(path: String, want: String) -> Bool
 end
 
 # two layers on one sheet
-assert(not m.load("/save/two2.map"), "a map of before (rinc map 2): not read")
-assert(m.load("/save/two.map"), "a map of two layers, read")
+assert(not m.load("/save/two2.rmap"), "a map of before (rinc map 2): not read")
+assert(m.load("/save/two.rmap"), "a map of two layers, read")
 assert(m.count == 2 and m.sheetCount == 1 and m.layers[1].size == {2, 1} and m.layers[1].at == {4, 16} and m.tile(0) == {8, 8}, "its layers and their sheet")
 assert(m.at(0, {1, 0}) == {1, 0} and m.at(0, {2, 0}) == none and m.at(1, {0, 0}) == {1, 0} and m.at(0, {5, 5}) == none, "its cells, {column, row} (past an edge: empty)")
 assert(m.filled(0, {1, 0}) and not m.filled(0, {2, 0}) and not m.filled(0, {5, 5}), "filled: a tile there, or not")
-assert(m.save("/save/two3.map") and same("/save/two3.map", "rinc map 4\nsheet 1 t.png 8\nlayer 1 tiles1 tiles 1\nsize 3 2\noffset 0 0\n00000100----\n----01000000\nlayer 2 tiles2 tiles 1\nsize 2 1\noffset 4 16\n0100----\n"), "written as a map of now: its sheet's path from the map's folder")
+assert(m.save("/save/two3.rmap") and same("/save/two3.rmap", "rinc map 4\nsheet 1 t.png 8\nlayer 1 tiles1 tiles 1\nsize 3 2\noffset 0 0\n00000100----\n----01000000\nlayer 2 tiles2 tiles 1\nsize 2 1\noffset 4 16\n0100----\n"), "written as a map of now: its sheet's path from the map's folder")
 # each map an island: its sheets' paths written from its folder, read back whole; from another folder, .. first
-assert(m.load("/save/two3.map") and m.sheetPath(0) == "/save/t.png", "read back: its sheet's path whole again")
-assert(m.save("/save/maps/far/two4.map") and same("/save/maps/far/two4.map", "rinc map 4\nsheet 1 ../../t.png 8\nlayer 1 tiles1 tiles 1\nsize 3 2\noffset 0 0\n00000100----\n----01000000\nlayer 2 tiles2 tiles 1\nsize 2 1\noffset 4 16\n0100----\n"), "saved in another folder: up to the sheet")
-assert(m.load("/save/maps/far/two4.map") and m.sheetPath(0) == "/save/t.png", "and read back whole")
+assert(m.load("/save/two3.rmap") and m.sheetPath(0) == "/save/t.png", "read back: its sheet's path whole again")
+assert(m.save("/save/maps/far/two4.rmap") and same("/save/maps/far/two4.rmap", "rinc map 4\nsheet 1 ../../t.png 8\nlayer 1 tiles1 tiles 1\nsize 3 2\noffset 0 0\n00000100----\n----01000000\nlayer 2 tiles2 tiles 1\nsize 2 1\noffset 4 16\n0100----\n"), "saved in another folder: up to the sheet")
+assert(m.load("/save/maps/far/two4.rmap") and m.sheetPath(0) == "/save/t.png", "and read back whole")
 
-assert(pc.fileWrite("/save/across3.map", "rinc map 3\nsheet 1 /save/t.png 8 across 3\nlayer 1 a tiles 1\nsize 3 1\noffset 0 0\n004005---\n") == 0, "")
-assert(not m.load("/save/across3.map") and m.count == 2, "a map of before (rinc map 3): not read, the map as it was")
+assert(pc.fileWrite("/save/across3.rmap", "rinc map 3\nsheet 1 /save/t.png 8 across 3\nlayer 1 a tiles 1\nsize 3 1\noffset 0 0\n004005---\n") == 0, "")
+assert(not m.load("/save/across3.rmap") and m.count == 2, "a map of before (rinc map 3): not read, the map as it was")
 
 # a map with its things layer first (its things after the cells all the same, in the room); its sheets'
 # paths whole, written from the map's folder
 three := "rinc map 4\nsheet 1 /save/t.png 8\nsheet 2 /save/my sheets/b.png 8x16\nlayer 1 actors things 1\noffset 0 0\nthing 0100 at 20 30 name player\nthing ---- at -5 7 span 2 3\nthing 0000 at 0 0 span 2 1 name door.1\nlayer 2 ground tiles 2\nsize 2 2\noffset -8 0\n0000----\n----0000\n"
 threeNow := "rinc map 4\nsheet 1 t.png 8\nsheet 2 my sheets/b.png 8x16\nlayer 1 actors things 1\noffset 0 0\nthing 0100 at 20 30 name player\nthing ---- at -5 7 span 2 3\nthing 0000 at 0 0 span 2 1 name door.1\nlayer 2 ground tiles 2\nsize 2 2\noffset -8 0\n0000----\n----0000\n"
-assert(pc.fileWrite("/save/three.map", three) == 0, "")
-assert(m.load("/save/three.map"), "a map with things, read")
+assert(pc.fileWrite("/save/three.rmap", three) == 0, "")
+assert(m.load("/save/three.rmap"), "a map with things, read")
 assert(m.count == 2 and m.sheetCount == 2 and m.sheetPath(1) == "/save/my sheets/b.png" and m.tile(1) == {8, 16} and m.layers[1].kind == ma.TILES, "its sheets (a path with a space) and layers")
 assert(m.things(0) == 3 and m.things(1) == 0 and m.layerNamed("ground") == 1 and m.layerNamed("x") == -1, "its things, and its layers by name")
 t := m.thing(0, 0)
@@ -52,10 +52,10 @@ assert(t1.at == {-5, 7} and t1.sprite == none and t1.span == {2, 3} and t1.name.
 assert(m.find("door.1") == {0, 2} and m.find("nope") == {-1, -1}, "found by name")
 assert(m.at(1, {0, 0}) == {0, 0} and m.at(1, {1, 0}) == none and m.at(1, {1, 1}) == {0, 0}, "its tiles layer's cells")
 assert(m.used() == 4 * 2 + 3 * 10 + 7 + 7 and m.needs() == ma.Room{bytes = 52, sheets = 2, layers = 2}, "the room it uses: its cells, things and names")
-assert(ma.roomIn("/save/three.map") == ma.Room{bytes = 52, sheets = 2, layers = 2}, "roomIn: what its file needs")
-assert(ma.roomIn("/save/old.map").bytes == -1, "roomIn: not a map")
-assert(m.save("/save/three2.map") and same("/save/three2.map", threeNow), "written as a map of now (rinc map 4), its sheets' paths from its folder")
-assert(m.load("/save/three2.map") and m.save("/save/three3.map") and same("/save/three3.map", threeNow), "a map of now: read and written back as it was")
+assert(ma.roomIn("/save/three.rmap") == ma.Room{bytes = 52, sheets = 2, layers = 2}, "roomIn: what its file needs")
+assert(ma.roomIn("/save/old.rmap").bytes == -1, "roomIn: not a map")
+assert(m.save("/save/three2.rmap") and same("/save/three2.rmap", threeNow), "written as a map of now (rinc map 4), its sheets' paths from its folder")
+assert(m.load("/save/three2.rmap") and m.save("/save/three3.rmap") and same("/save/three3.rmap", threeNow), "a map of now: read and written back as it was")
 
 # things: changed (renamed: the others' names kept), taken out, placed, picked out where they're drawn
 t.name.clear()
@@ -90,7 +90,7 @@ assert(m.removeLayer(1) and m.used() == 4 * 2 * 2 + 10 + 5, "taken out again")
 assert(m.removeLayer(2) and m.removeLayer(1) and not m.removeLayer(0), "the last one left, never")
 
 # a tiles layer reshaped: grown left and up (its offset back), then fitted again; wider; too big
-assert(m.load("/save/three.map"), "")
+assert(m.load("/save/three.rmap"), "")
 assert(m.reshape(1, {3, 3}, {1, 1}) and m.layers[1].size == {3, 3} and m.layers[1].at == {-16, -16}, "grown left and up: its offset back a tile (8 by 16)")
 assert(m.at(1, {1, 1}) == {0, 0} and m.at(1, {2, 2}) == {0, 0} and m.at(1, {0, 0}) == none and m.at(1, {2, 1}) == none, "its cells moved")
 assert(m.thing(0, 0).name.asString() == "player" and m.thing(0, 2).name.asString() == "door.1" and m.thing(0, 2).span == {2, 1}, "the things, after its cells, as they were")
@@ -102,7 +102,7 @@ assert(m.thing(0, 1).span == {2, 3} and m.find("door.1") == {0, 2}, "the things,
 
 # sheets: one shared (the other, no layer's now, gone), each tile kept as {column, row}; tiles set, cleared,
 # packed (as a cell keeps them: column + row * 256), read back as they were
-assert(m.load("/save/three.map"), "")
+assert(m.load("/save/three.rmap"), "")
 assert(m.setSheet(1, "/save/t.png", {8, 8}) and m.sheetCount == 1 and m.layers[1].sheet == 0 and m.at(1, {0, 0}) == {0, 0}, "a layer's sheet made the other's: one sheet, its tiles as they were")
 m.set(1, {1, 0}, {3, 2})
 assert(m.at(1, {1, 0}) == {3, 2} and m.cell(1, {1, 0}) == 3 + 2 * 256, "a tile set: {column, row}, packed in its cell")
@@ -115,21 +115,21 @@ m.set(1, {1, 1}, {300, 0})
 assert(not m.filled(1, {1, 1}), "a tile past 255 across: none")
 assert(m.place(0, ma.Thing{at = {0, 0}, sprite = {7, 3}, span = {1, 1}}) and m.thing(0, 3).sprite == {7, 3}, "a thing's sprite, {column, row}")
 assert(not m.place(0, ma.Thing{at = {0, 0}, sprite = {256, 0}, span = {1, 1}}), "not one past 255")
-assert(m.save("/save/kept.map") and m.load("/save/kept.map") and m.at(1, {1, 0}) == {3, 2} and m.at(1, {0, 0}) == {255, 254} and m.thing(0, 3).sprite == {7, 3}, "saved and read back as they were")
+assert(m.save("/save/kept.rmap") and m.load("/save/kept.rmap") and m.at(1, {1, 0}) == {3, 2} and m.at(1, {0, 0}) == {255, 254} and m.thing(0, 3).sprite == {7, 3}, "saved and read back as they were")
 
 # load: a file too big for the app's room, or with more sheets or layers; not a map; no file; a line
 # it doesn't know: each refused, the map as it was (tests/maps.py checks what the log says)
-assert(m.load("/save/three.map"), "")
-assert(not m.load("/save/none.map"), "load: no such file")
-assert(not m.load("/save/big.map") and m.count == 2 and m.things(0) == 3, "load: more than its room (the map as it was)")
-assert(not m.load("/save/old.map") and not m.load("/save/bad.map") and not m.load("/save/long.map") and m.count == 2, "load: not a map, a line it doesn't know, a line longer than work")
+assert(m.load("/save/three.rmap"), "")
+assert(not m.load("/save/none.rmap"), "load: no such file")
+assert(not m.load("/save/big.rmap") and m.count == 2 and m.things(0) == 3, "load: more than its room (the map as it was)")
+assert(not m.load("/save/old.rmap") and not m.load("/save/bad.rmap") and not m.load("/save/long.rmap") and m.count == 2, "load: not a map, a line it doesn't know, a line longer than work")
 oneRoom: [1]ma.Layer
 one := ma.Map{sheets = sheetRoom[], layers = oneRoom[], room = room[]}
-assert(not one.load("/save/three.map"), "load: more layers than the app's room for them")
+assert(not one.load("/save/three.rmap"), "load: more layers than the app's room for them")
 
 # a new map, its sheet not picked yet (a path of none): saved and read back
-assert(m.start({2, 1}, "", {8, 8}) and m.save("/save/new.map") and same("/save/new.map", "rinc map 4\nsheet 1  8\nlayer 1 tiles1 tiles 1\nsize 2 1\noffset 0 0\n--------\n"), "a new map, no sheet yet, saved")
-assert(m.load("/save/new.map") and m.sheetPath(0) == "" and m.layers[0].size == {2, 1}, "and read back")
+assert(m.start({2, 1}, "", {8, 8}) and m.save("/save/new.rmap") and same("/save/new.rmap", "rinc map 4\nsheet 1  8\nlayer 1 tiles1 tiles 1\nsize 2 1\noffset 0 0\n--------\n"), "a new map, no sheet yet, saved")
+assert(m.load("/save/new.rmap") and m.sheetPath(0) == "" and m.layers[0].size == {2, 1}, "and read back")
 
 # a map bigger than the pieces it's read and written in (4 KB): rows of 1024 cells (4 KB of text each, the most),
 # across pieces' edges, read back as they were written
@@ -140,17 +140,17 @@ assert(big.start({1024, 3}, "/save/t.png", {8, 8}), "")
 for x in 0..<1024
   big.set(0, {x, x % 3}, {x % 256, x / 256})
 end
-assert(big.save("/save/wide.map"), "a map of 12 KB, saved")
+assert(big.save("/save/wide.rmap"), "a map of 12 KB, saved")
 big.set(0, {5, 0}, {7, 0})
-assert(big.load("/save/wide.map") and big.layers[0].size == {1024, 3}, "and read")
+assert(big.load("/save/wide.rmap") and big.layers[0].size == {1024, 3}, "and read")
 wideOk := big.at(0, {5, 0}) == none
 for x in 0..<1024
   wideOk = wideOk and big.at(0, {x, x % 3}) == {x % 256, x / 256} and big.at(0, {x, (x + 1) % 3}) == none
 end
 assert(wideOk, "its cells, as they were")
 
-# drawn: tests/maps.py checks two.map's layer 0 at the screen's top left, layer 1 over it, 4 pixels
-# right and 16 down; a missing tile (past the sheet) a box; then three.map's things at 160 across (one
+# drawn: tests/maps.py checks two.rmap's layer 0 at the screen's top left, layer 1 over it, 4 pixels
+# right and 16 down; a missing tile (past the sheet) a box; then three.rmap's things at 160 across (one
 # with no sprite, not drawn), and at 240, at half size
 oldSheets: [2]ma.Sheet # (a map of before counts a sheet a layer, the same or not)
 oldLayers: [2]ma.Layer
@@ -176,13 +176,13 @@ f.set(0, {2, 0}, {7, 0})
 assert(f.flagsAt(0, {2, 0}) == 0, "none: a tile past the sheet's sprites across")
 f.set(0, {2, 0}, {0, 1})
 assert(f.flagsAt(0, {2, 0}) == 0, "none: a tile past its rows (the flags' end)")
-assert(f.save("/save/tf.map") and f.load("/save/tf.map") and f.flagsAt(0, {0, 0}) == 0x101, "load reads them too")
+assert(f.save("/save/tf.rmap") and f.load("/save/tf.rmap") and f.flagsAt(0, {0, 0}) == 0x101, "load reads them too")
 small: Blob[..20]
 g := ma.Map{sheets = fSheets[], layers = fLayers[], room = fRoom[], pixels = small}
-assert(not g.load("/save/tf.map") and g.flagsAt(0, {0, 0}) == 0, "no room for its sheet: false (the log says)")
+assert(not g.load("/save/tf.rmap") and g.flagsAt(0, {0, 0}) == 0, "no room for its sheet: false (the log says)")
 assert(f.start({1, 1}, "/save/none.png", {8, 8}) and not f.readSheets() and f.flagsAt(0, {0, 0}) == 0, "no sheet: false, no flags")
 old := ma.Map{sheets = oldSheets[], layers = oldLayers[], room = oldRoom[]}
-assert(old.load("/save/two.map") and m.load("/save/three.map"), "")
+assert(old.load("/save/two.rmap") and m.load("/save/three.rmap"), "")
 blank: ma.Map # (a class's zero, as any app can hold one: no sheets, layers or room)
 assert(blank.count == 0 and blank.sheetCount == 0 and blank.cellCount() == 0 and blank.used() == 0 and blank.layerNamed("a") == -1 and
   blank.sheetFor("/save/t.png", {8, 8}) == -1, "a zeroed map: empty, no room for a sheet")
@@ -190,7 +190,7 @@ lone := ma.Sheet{sprite = {8, 8}, size = {16, 8}} # (its fields marked *: the re
 assert(lone.sprite == {8, 8} and lone.flagBytes() == 0, "a sheet made outside: no flags read")
 ownRoom: Blob[400] # (no sheets or layers given: the library's own, 4 and 8)
 own := ma.Map{room = ownRoom[]}
-assert(own.load("/save/two.map") and own.sheets.len() == 4 and own.layers.len() == 8 and own.count == old.count and own.at(0, {0, 0}) == old.at(0, {0, 0}), "a map given no arrays: the library's own")
+assert(own.load("/save/two.rmap") and own.sheets.len() == 4 and own.layers.len() == 8 and own.count == old.count and own.at(0, {0, 0}) == old.at(0, {0, 0}), "a map given no arrays: the library's own")
 old.set(0, {0, 1}, {0, 1}) # (past the sheet's one row: a box)
 pixels: Blob[..1024] # (room for the file's rows as they come, too)
 sheet := pc.imageRead("/save/t.png", pixels)

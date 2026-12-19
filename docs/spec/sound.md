@@ -82,8 +82,8 @@ On the synth, a voice plays notes: 4 bytes each, the same as Sound's (`studio/so
 | effect | 0 none, 1 slide (from the note before, its pitch and volume, across the note), 2 vibrato (a quarter tone either way, 7.5 times a second), 3 drop (the pitch down to 12, C2, across the note; from a note below it, to 0), 4 fade in, 5 fade out, 6 a fast arpeggio (the four notes of its group of 4, 30 a second), 7 a slow one (15 a second); 8 and up none, kept for effects to come |
 
 Pitch 0 was C2 (65.406 Hz) until 2026-12, Sound and Songs calling it C0: an app that writes notes'
-pitches itself adds 12 to what it wrote for them to sound as they did. Sound's files (`.snd`) are
-converted once each by `tools/pitches.py`, which adds 12 to every note's pitch; songs (`.mus`)
+pitches itself adds 12 to what it wrote for them to sound as they did. Sound's files (`.rsound`) are
+converted once each by `tools/pitches.py`, which adds 12 to every note's pitch; songs (`.rsong`)
 don't change, a placement's pitch being a shift from its sound's main note.
 
 It makes `rate` samples a second (`.synthRate`), as it plays, and they're mixed as any sound's at that
@@ -149,12 +149,12 @@ voices is dropped (silent). So the first track's are never dropped.
 Time goes in ticks of 1/120 s, kept by the mixer. At its step (and its part of a step past it: 40 of 120
 a third of the way into the step, so the next tick at or after that) a placement starts on its channel's voice
 as `pc.synth` would play its sound, its notes as long as its speed (scaled by its use's speed and the
-speed lever), to its last note heard, round its loop, until its hold is up, the next placement on its
-channel starts, or its pattern ends (its hold counted from where it starts). As its hold is up, or its
-pattern ends, a sound with a loop is let go: on reaching the loop's end it carries on past it, its tail
-(the notes after the loop) played to its end, its channel free meanwhile (a sound with no loop, and any
-sound as the next placement on its channel starts, fades out at once). Stopping the song, pausing it or
-playing one, hushes the tails ringing too. Its pitch moves by its shift, its use's (ramped
+speed lever), to its last note heard, round its loop, inside its bounds: until its hold is up (counted
+from where it starts), the next placement on its channel starts, or its pattern ends, whichever's first.
+A sound with a loop goes round it while another time round and its tail (the notes after the loop) fit
+before then, else it's let go: on reaching the loop's end it carries on past it, its tail played to its
+end, so it ends inside its bounds. Whatever's still heard at them (a sound too long for them) fades out
+at once. Its pitch moves by its shift, its use's (ramped
 across all its times round) and the shift lever's; its volume is its own times its use's (ramped) times
 the volume lever's. At a pattern's end, the next time round, or the next use: after a loop's end, back to
 the use where it began; after a stop, or the last use, the song ends (or, as `how` 2 says, starts
@@ -216,11 +216,11 @@ numbers), and finds one by its name as it runs only now and then:
 import songs as s
 fxNotes: Blob[512]                     # (sounds 0 to 3)
 fx := s.Song{notes = fxNotes[]}
-_ = fx.loadSounds("fx.snd")
-kick := fx.soundNamed("kick")          # (-1: none named so; read from fx.snd)
+_ = fx.loadSounds("fx.rsound")
+kick := fx.soundNamed("kick")          # (-1: none named so; read from fx.rsound)
 fx.sound(-1, kick)                     # (on a free voice)
 log(fx.soundName(kick))
-Sounds :: enum                         # (Snippet's, for fx.snd)
+Sounds :: enum                         # (Snippet's, for fx.rsound)
   kick
   sound1                               # (one without a name: its number's)
   lead

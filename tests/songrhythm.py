@@ -20,17 +20,17 @@ notes = 'rinc sound 1\n' + ''.join(s + '\n' for s in [sound(6, [(36, 0, 5, 0)] *
 # pattern 0: 12 steps of 10 ticks, 3 steps a beat, its placements out of order (step 4 first; at step 1,
 # one 40 parts in, then one on it); used twice round. Pattern 1: 8 steps of 6 (4 and 4: its meter line, when
 # written, left out), at 200%
-song = ('rinc music 2\nsounds notes.snd\nlevers 0 8 100\npattern 12 10\nmeter 3 4\n4 0 0 0 8 0 0\n0 0 0 0 8 0 0\n'
+song = ('rinc music 2\nsounds notes.rsound\nlevers 0 8 100\npattern 12 10\nmeter 3 4\n4 0 0 0 8 0 0\n0 0 0 0 8 0 0\n'
         '1 0 0 0 8 0 0 0 40\n1 1 0 0 8 0 0 0 0\npattern 8 6\nmeter 4 4\n0 0 0 0 8 0 0\nsong\n0 0 0 8 8 100 2 -\n1 0 0 8 8 200 1 -\n')
-written = ('rinc music 2\nsounds notes.snd\nlevers 0 8 100\npattern 12 10\nmeter 3 4\n0 0 0 0 8 0 0\n1 1 0 0 8 0 0\n'
+written = ('rinc music 2\nsounds notes.rsound\nlevers 0 8 100\npattern 12 10\nmeter 3 4\n0 0 0 0 8 0 0\n1 1 0 0 8 0 0\n'
            '1 0 0 0 8 0 0 0 40\n4 0 0 0 8 0 0\npattern 8 6\n0 0 0 0 8 0 0\nsong\n0 0 0 8 8 100 2 -\n1 0 0 8 8 200 1 -\n')
-put('game/notes.snd', notes)
-put('game/song.mus', song)
+put('game/notes.rsound', notes)
+put('game/song.rsong', song)
 put('game/game.rio', r'''
 import songs as s
 buf: Blob[2000]
 tune := s.Song{buffer = buf[]}
-log("meter", tune.load("song.mus"), tune.patternBeat(0), tune.patternBar(0), tune.patternBeat(1), tune.patternBar(1))
+log("meter", tune.load("song.rsong"), tune.patternBeat(0), tune.patternBar(0), tune.patternBeat(1), tune.patternBar(1))
 order: Blob[..60]
 for i in 0..<tune.places
   fine := order.print(tune.placeStep(i), "+", tune.placeOffset(i), "/", tune.placeChannel(i), " ")
@@ -72,9 +72,9 @@ if bad:
 
 # played: steps of 100 ticks (40,000 frames), placements listed out of order (step 2 first), one 60 parts past
 # step 1: heard at 0, 1.5 and 2 steps (0, 60,000 and 80,000 frames)
-put('timing/notes.snd', notes)
-put('timing/timing.mus', 'rinc music 2\nsounds notes.snd\nlevers 0 8 100\npattern 4 100\n2 0 0 0 8 0 0\n0 0 0 0 8 0 0\n1 1 0 0 8 0 0 0 60\nsong\n0 0 0 8 8 100 1 s\n')
-put('timing/timing.rio', 'import songs as s\nbuffer: Blob[400]\nt := s.Song{buffer = buffer[]}\nfine := t.load("timing.mus") and t.play(0, false)\n')
+put('timing/notes.rsound', notes)
+put('timing/timing.rsong', 'rinc music 2\nsounds notes.rsound\nlevers 0 8 100\npattern 4 100\n2 0 0 0 8 0 0\n0 0 0 0 8 0 0\n1 1 0 0 8 0 0 0 60\nsong\n0 0 0 8 8 100 1 s\n')
+put('timing/timing.rio', 'import songs as s\nbuffer: Blob[400]\nt := s.Song{buffer = buffer[]}\nfine := t.load("timing.rsong") and t.play(0, false)\n')
 wav = os.path.join(work, 'timing.wav')
 r = subprocess.run([rinc, os.path.join(work, 'timing') + '/', '-data', os.path.join(work, 'data'), '-frames', '120', '-wav', wav], capture_output=True, text=True, timeout=60)
 starts = []

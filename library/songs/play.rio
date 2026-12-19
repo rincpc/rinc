@@ -60,7 +60,7 @@ end
 # the song from use from on (alone: just that one): false with nothing to play
 Song.play* :: proc(from: Int, alone: Bool) -> Bool do return self.start(from, alone.toInt())
 # the song, round and round: from its start again when it ends (until stop, or a use that stops it); given
-# a path, read first (load: tune.loop("tune.mus"))
+# a path, read first (load: tune.loop("tune.rsong"))
 Song.loop* :: proc(path?: String) -> Bool
   if path.len() > 0 and not self.load(path)
     return false

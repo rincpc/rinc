@@ -75,5 +75,5 @@ An app can call Files to pick a file: `pc.call("files", "pick")`, or `pc.call("f
 (`pc.result`), and Esc gives nothing back. Called with `save` (`pc.call("files", "save
 /projects/chord")`), it picks where to save: what's typed is a name, Enter on a file takes its
 name, and Enter gives back that name's path in the folder shown. Or, as Windows' Save takes one, a
-path: from `/` (`/save/sound/tune.snd`), or from the folder shown (`level2/tune.snd`), its
+path: from `/` (`/save/sound/tune.rsound`), or from the folder shown (`level2/tune.rsound`), its
 folder there already.

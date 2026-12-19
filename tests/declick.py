@@ -14,9 +14,9 @@ def sound(speed, notes, loop=(0, 0)): # (notes: pitch, wave, volume, effect each
   line = '%02x%02x%02x' % (speed, loop[0], loop[1]) + ''.join('%02x%x%x%x' % n for n in notes)
   return line + '00000' * (32 - len(notes))
 held = [sound(30, [(12, 0, 7, 0)] * 2, (0, 2)), sound(30, [(19, 0, 7, 0)] * 2, (0, 2))] # (C2 and G2, triangles, held: looped)
-put('again/notes.snd', 'rinc sound 1\n' + ''.join(s + '\n' for s in held + [sound(1, [])] * 30))
+put('again/notes.rsound', 'rinc sound 1\n' + ''.join(s + '\n' for s in held + [sound(1, [])] * 30))
 put('again/again.rio', 'import songs as s\nnotes: Blob[s.ALL_SOUNDS]\nroom: Blob[400]\nt := s.Song{notes = notes[], room = room[]}\n'
-    'fine := t.loadSounds("notes.snd")\nframe := 0\nt.sound(0, 0)\n'
+    'fine := t.loadSounds("notes.rsound")\nframe := 0\nt.sound(0, 0)\n'
     'update* :: proc()\n  frame += 1\n  if frame % 7 == 0 do t.sound(0, frame % 2) # (started again, sounding: on the other sound)\nend\n')
 wav = os.path.join(work, 'again.wav')
 r = subprocess.run([rinc, os.path.join(work, 'again') + '/', '-data', os.path.join(work, 'data'), '-frames', '60', '-wav', wav], capture_output=True, text=True, timeout=60)

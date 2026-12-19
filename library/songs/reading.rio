@@ -523,7 +523,7 @@ Song.readSongIn* :: proc(t: String, folder: String) -> Bool
   return self.filled()
 end
 Song.readSong* :: proc(t: String) -> Bool do return self.readSongIn(t, "")
-# a .mus file, read a line at a time (twice), and its sounds: false if it can't be, and the log says
+# a .rsong file, read a line at a time (twice), and its sounds: false if it can't be, and the log says
 # why (the room it needs, say)
 Song.load* :: proc(p: String) -> Bool
   self.stop()

@@ -25,12 +25,12 @@ def check(ok, what, got=''):
 shutil.rmtree(work, ignore_errors=True)
 game = {'game/game.rio': 'include "parts/a.rio"\n_ = pc.fileWrite("save:best", part())\nlog("game", part())\n',
         'game/parts/a.rio': 'part :: proc() -> String do return "a"\n',
-        'game/tune.mus': 'not rio: installed all the same\n',
+        'game/tune.rsong': 'not rio: installed all the same\n',
         'game/dev/test.rio': 'include "parts/a.rio"\nassert(part() == "a", "its part")\nlog("tests passed")\n',
         'game/dev/notes.txt': 'the maker\'s\n'}
 for p, t in game.items(): put(p, t)
 got = run(['-install', os.path.join(work, 'game') + '/'])
-check(there('apps/game/game.rio') and there('apps/game/parts/a.rio') and there('apps/game/tune.mus') and not there('apps/game/dev'),
+check(there('apps/game/game.rio') and there('apps/game/parts/a.rio') and there('apps/game/tune.rsong') and not there('apps/game/dev'),
       '-install: all of its folder (no files.txt), but its dev folder', got)
 got = run([os.path.join(work, 'game', 'dev', 'test.rio')])
 check('tests passed' in got, 'its tests from the folder: game/dev/test.rio, its part from game/', got)

@@ -1296,9 +1296,8 @@ Grouped into chunks; their order isn't decided yet.
     and the stash's save 3 s later took 50 to 60 ms on the board (now Space marks nothing).
   - Fixed, to try on the board (2026-12-18): Sys+Tab typing a Tab into Edit: a key pressed with the
     system key (the GUI key) was queued as typed before the system saw it; now it isn't (keyboard.c).
-  - **High (before sharing):** file extensions settled before sharing (`.mus` though the app is
-    Songs; maybe ones unique in the wider world, as files go into git elsewhere: `.rns` for songs, `.rnm`
-    for maps, or others) as it's a format change after.
+  - Done (2026-12-18): file extensions settled before sharing: `.rsong`, `.rsound`, `.rmap`, `.rswatch`
+    (were `.mus`, `.snd`, `.map`, `.swatch`; `.rns` and `.rnd` taken, Reason's songs and OpenSSL's seed).
   - Done (2026-12-18): Sys+Q keeps an app's stash (its leaving* called), only taking it off the recent
     list; Sys+Shift+R still wipes it. Edit's Ctrl+W already only closed the file.
   - Keys without F1 to F12 for everything (keyboards without that row; small ones), even if awkward.

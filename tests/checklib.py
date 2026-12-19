@@ -12,7 +12,7 @@ GAME = '''import maps as m
 
 level: m.Map
 count := 3
-_ = level.load("map.map")
+_ = level.load("map.rmap")
 include "parts/late.rio"
 log(early + later)
 '''
