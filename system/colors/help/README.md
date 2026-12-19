@@ -3,7 +3,9 @@
 Colors (`system/colors/colors.rio`) shows all of Rinc's 256 colors, to look through and to pick from:
 in their numbers' order, 16 a row, each row a band of them.
 
-- **PICO-8's 32** at the top: 0 to 15, and under each its partner from 16 to 31.
+- **Classic and bonus**, the 32 at the top: the classic 16, 0 to 15, and under each its bonus partner,
+  16 to 31. They're the same colors as PICO-8's 16 and its 16 extra ones (PICO-8 is a trademark of
+  Lexaloffle Games; Rinc isn't connected with it).
 - **A row for each hue**, red round to crimson: red, orange, yellow, lime, green, teal, cyan, azure,
   blue, violet, magenta and crimson. Each has 8 vivid colors, dark to light, then 8 muted ones.
 - **The tints:** 8 warm grays, then 8 cool ones, dark to light.
@@ -19,8 +21,7 @@ in their numbers' order, 16 a row, each row a band of them.
 
 With a mouse, a click picks a color, and a drag goes through them.
 
-Beside them, the color picked, big, and what it is: its number, its RGB, its place in its band (PICO-8's
-number, for one of those), and its OKLCH: L, lightness, and C, chroma (how colorful), out of 100, and h,
+Beside them, the color picked, big, and what it is: its number, its RGB, its place in its band (1 to 16), and its OKLCH: L, lightness, and C, chroma (how colorful), out of 100, and h,
 its hue in degrees (for all but a gray). OKLCH is a color space made so equal steps look equal, and the
 palette's bands are made in it.
 

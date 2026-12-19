@@ -156,8 +156,10 @@ pc.print("CLOUDLAMP", {20, 20}, 10, {font = title})
 ## The palette
 
 The palette is 16 bands of 16 colors, a band to each row of 16 (as the Colors app shows them). Colors 0
-to 15 are PICO-8's, 16 to 31 its secret palette (PICO-8's 128 to 143); then a band for each of 12 hues;
-then 16 tints and 16 grays. PICO-8's are:
+to 15 are the classic 16, 16 to 31 the bonus 16; then a band for each of 12 hues; then 16 tints and 16
+grays. The classic and bonus colors are the same as PICO-8's 16 and its 16 extra ones (its 128 to 143),
+much loved for little games (PICO-8 is a trademark of Lexaloffle Games; Rinc isn't connected with it). The
+classic 16 are:
 
 | color | RGB | color | RGB |
 |---|---|---|---|

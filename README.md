@@ -49,4 +49,5 @@ Or get the desktop program or the Fruit Jam's firmware from the
 ## License
 
 CC0 1.0: dedicated to the public domain (see LICENSE). Code from others keeps its own license: see
-THIRD_PARTY.md.
+THIRD_PARTY.md. Rinc, Rinc PC and Rinc Studio are trademarks: TRADEMARKS.md says how to use the names
+(freely, mostly).

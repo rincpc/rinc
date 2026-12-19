@@ -52,8 +52,10 @@ describe :: proc(at: [2]Int)
   pc.print(text[].asString(), at + {0, 10}, softColor)
   text.clear()
   if row < 2
-    _ = text.pushAll("PICO-8 ")
-    pushNumber(c % 16 + row * 128)
+    _ = text.pushAll(names[row])
+    _ = text.pushAll(" ")
+    pushNumber(c % 16 + 1)
+    _ = text.pushAll("/16")
   case row == 15
     _ = text.pushAll("gray ")
     pushNumber(c % 16 + 1)
@@ -93,7 +95,7 @@ draw* :: proc()
     r := cellRect(c)
     pc.rect(r.pos, r.size, c)
   end
-  for row in 1..<16 # (PICO-8's, the hues, the tints and grays: a line between)
+  for row in 1..<16 # (the classic and bonus, the hues, the tints and grays: a line between)
     if row == 2 or row == 14 do pc.rect({box.pos.x - 4, box.pos.y + row * CELL - 1}, {box.size.x + 7, 1}, backColor)
   end
   frame(cellRect(picked))
