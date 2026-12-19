@@ -24,10 +24,9 @@ def systemApps():
           if os.path.isfile(os.path.join(d, os.path.basename(os.path.normpath(d)) + '.rio'))]
 
 def icons():
-  """Rinc's logo as the page's icon (docs/logo): the pale one on dark browser themes, the dark one on light"""
-  def uri(f): return 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'docs', 'logo', f), 'rb').read()).decode()
-  return ['<link rel="icon" type="image/png" media="(prefers-color-scheme: %s)" href="%s">' % (scheme, uri(f))
-          for scheme, f in (('dark', 'rinc-logo-32.png'), ('light', 'rinc-logo-dark-32.png'))]
+  """Rinc's icon as the page's (docs/logo/rinc-icon-32.png: its dark border shows on light and dark themes)"""
+  data = open(os.path.join(root, 'docs', 'logo', 'rinc-icon-32.png'), 'rb').read()
+  return ['<link rel="icon" type="image/png" href="data:image/png;base64,%s">' % base64.b64encode(data).decode()]
 
 def run(cmd):
   r = subprocess.run(cmd, capture_output=True, text=True)

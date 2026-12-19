@@ -28,6 +28,7 @@ __declspec(dllimport) int __stdcall FreeConsole(void);
 #if rinc_SDL
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include "icon.h"
 #endif
 
 static _Alignas(16) uint8_t rinc_appSpace[256 << 10]; /* (aligned, as rio_init starts it: all 256 KB, as on the board and the web) */
@@ -821,6 +822,8 @@ static int rinc_window(const char *title) {
     SDL_ResumeAudioStreamDevice(rinc_audio);
   }
   if (!SDL_CreateWindowAndRenderer(title, rinc_W * 2, rinc_H * 2, SDL_WINDOW_RESIZABLE, &w, &r)) { fprintf(stderr, "rinc: %s\n", SDL_GetError()); return 1; }
+  { SDL_Surface *icon = SDL_CreateSurfaceFrom(32, 32, SDL_PIXELFORMAT_RGBA32, (void *)rinc_icon, 32 * 4); /* (its bytes R, G, B, A, in that order) */
+    if (icon) { SDL_SetWindowIcon(w, icon); SDL_DestroySurface(icon); } }
   SDL_SetRenderLogicalPresentation(r, rinc_W, rinc_H, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
   SDL_SetRenderVSync(r, 1);
   SDL_StartTextInput(w);

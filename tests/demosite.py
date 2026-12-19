@@ -23,7 +23,9 @@ demosite.make(rinc, site)
 index = open(os.path.join(site, 'index.html'), encoding='utf-8').read()
 for name, _ in demosite.demos():
   if 'href="%s.html"' % name not in index: fail('the index has no link to ' + name)
-if index.count('rel="icon"') != 2: fail('the index has no icon')
+icon = 'data:image/png;base64,' + __import__('base64').b64encode(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', 'logo', 'rinc-icon-32.png'), 'rb').read()).decode()
+def oneIcon(text): return text.count('rel="icon"') == 1 and icon in text # (Rinc's icon, one for light and dark themes alike)
+if not oneIcon(index): fail('the index has no icon')
 
 game = os.path.join(work, 'rinc-whole' + ('.exe' if os.name == 'nt' else ''))
 demosite.wholeRinc(rinc, game, export=True)
@@ -39,7 +41,7 @@ if not node:
 pages = sorted(f for f in os.listdir(site) if f.endswith('.html') and f != 'index.html')
 for page in pages:
   path, shot = os.path.join(site, page), os.path.join(work, page + '.ppm')
-  if open(path, encoding='utf-8').read().count('rel="icon"') != 2: fail(page + ' has no icon')
+  if not oneIcon(open(path, encoding='utf-8').read()): fail(page + ' has no icon')
   r = subprocess.run([node, os.path.join(here, 'webplay.mjs'), path, '120', shot], capture_output=True, text=True, timeout=180)
   out = r.stdout + r.stderr
   if r.returncode or 'FAIL' in out or 'error' in out.lower(): fail('%s: %s' % (page, out))

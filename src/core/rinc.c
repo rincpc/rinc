@@ -3134,7 +3134,7 @@ static void rinc_runCheck(void *arg) {
 static void rinc_hostCheckrio(rio_Vm *v, rio_Val *a) {
   const char *main = (const char *)rio_sliceBytes(v, a), *path = (const char *)rio_sliceBytes(v, a + 2), *code = (const char *)rio_sliceBytes(v, a + 4);
   uint8_t *room = (uint8_t *)rio_sliceBytes(v, a + 6);
-  uint32_t size = a[7].u, constRoom = size / 16 < 4096 ? 4096 : size / 16; /* (the constants: ~1000 in 4 KB) */
+  uint32_t size = a[7].u, constRoom = size / 20 < 4096 ? 4096 : size / 20; /* (the constants: ~1000 in 4 KB; a 20th of Edit's 104 KB, Paint's needing just over 4 KB, the rest the compiler's, Songs' needing all but 1 KB of it: studio/tests/checks.py) */
   static char mainPath[100], editPath[100]; /* (off the stack: see rinc_readAt) */
   char host;
   a[0].i = -1;

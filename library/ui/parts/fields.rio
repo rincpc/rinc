@@ -118,25 +118,31 @@ number* :: proc(label: String, n: &Int, lo: Int, hi: Int, words?: String, step?:
     by := max(step, 1)
     if left do n -= by
     if right do n += by
+    if left or right do typedNumber = false
     for i in 0..<keyCount
       k := keys[i]
       if used[i] do continue
       switch
-      case k >= '0' and k <= '9'
-        if not typedNumber do n = 0
+      case k >= '0' and k <= '9' # (built on what's typed, not on the value it's held to: 5 then 0 is 50, with a lowest of 10)
+        if not typedNumber do typedValue = 0
         typedNumber = true
-        n = n * 10 + k - '0'
-        if n > hi do n = k - '0'
+        typedValue = typedValue * 10 + k - '0'
+        if typedValue > hi do typedValue = k - '0'
+        n = typedValue
         used[i] = true
       case k == '+' or k == '='
         n += by
+        typedNumber = false
         used[i] = true
       case k == '-'
         n -= by
+        typedNumber = false
         used[i] = true
       case k == pc.BACKSPACE
-        n = n / 10
+        if not typedNumber do typedValue = n
         typedNumber = true
+        typedValue = typedValue / 10
+        n = typedValue
         used[i] = true
       end
     end
@@ -144,7 +150,9 @@ number* :: proc(label: String, n: &Int, lo: Int, hi: Int, words?: String, step?:
   n = max(lo, min(n, hi))
   v := valueAt(label, p)
   digits: Blob[..12]
-  _ = digits.print(n)
+  shownNumber := n
+  if focused and typedNumber do shownNumber = typedValue # (as typed, till it's in range: 5 on the way to 50)
+  _ = digits.print(shownNumber)
   shownValue := digits.asString()
   if words.len() > 0 and n - lo < partCount(words)
     r := partAt(words, n - lo)

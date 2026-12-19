@@ -230,6 +230,7 @@ editCursor := 0
 editAnchor := 0
 editScroll := 0
 typedNumber := false # (a number's digits typed since it was focused)
+typedValue := 0 # (and the number they make, as typed: under its lowest, 5 on the way to 50, it's held to its lowest only as its value)
 shownAt: [2]Float # the focus highlight, where it's drawn (sliding to where it is)
 shownSize: [2]Float
 aimAt: [2]Int     # where the focused widget was drawn (this frame's, for the next)

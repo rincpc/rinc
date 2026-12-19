@@ -8,7 +8,7 @@
 
 #define core_HOST_PROCS(X)
 
-#define core_HASH 0x6f520599u /* (rio_hashText of the source) */
+#define core_HASH 0x9e90c0b7u /* (rio_hashText of the source) */
 #define core_SOURCE \
   "# core.rio: the builtins, module core, declared (docs/spec/builtins.md says what they do). Programs\n" \
   "# don't import it: the builtins are always there, and as core.name too. It's what they are, written in Rio, and tests/host.c compiles\n" \
@@ -161,6 +161,8 @@
   "#\n" \
   "#   log*[T: Printable] :: host proc(values: ..T)     # any values; one line, spaces\n" \
   "#                                                     # between\n" \
+  "#   dbg*[T: Printable] :: host proc(value: T) -> T   # value, logged as written, \" = \", and as\n" \
+  "#                                                     # log shows it; then value itself\n" \
   "#   (Blob[..]).print*[T: Printable] :: host proc(values: ..T) -> Bool   # as text, all or nothing\n" \
   "#   (Blob[..]).format*[T: Printable] :: host proc(settings: Format, values: ..T) -> Bool\n" \
   "#                                                     # as print, as settings say, inside values too\n" \

@@ -1,0 +1,2 @@
+// rinc.rc: rinc.exe's icon in Windows (tools/icon.py makes rinc.ico)
+1 ICON "rinc.ico"
