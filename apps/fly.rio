@@ -3,7 +3,8 @@
 # far off, a haze and the ground smaller (mip levels: its colours blended, so less shimmer);
 # the ship a model of a few triangles, lit, banking as it turns, its shadow under it. Left and Right
 # turn, Up and Down faster and slower, A and B climb and dive; M the smaller grounds off and on, F the haze.
-# The sky a gradient (pc.gradient), dithered by noise or, N, the ordered pattern
+# The sky a gradient (pc.gradient), dithered by noise or, N, the ordered pattern; N again, a colour list
+# (pc.colorList): colour 0 row by row, smooth, past the palette's colours
 import ground
 SIZE :: 128
 HORIZON :: 72
@@ -157,7 +158,17 @@ alt := 16.0
 bank := 0.0
 mips := true
 hazy := true
-noisy := true # (the sky dithered by noise, or by the ordered pattern: N)
+SkyKind :: enum
+  noise, pattern, list
+end
+skyKind := SkyKind.noise # (the sky dithered by noise, by the ordered pattern, or a colour list: N)
+# the colour list's sky: deep blue at the top to the haze's colour at the horizon, a colour a row (a
+# global's: pc.colorList keeps it); the rest the haze's (only the sky draws colour 0)
+skyList: [240]Int
+for y in 0..<240
+  t := min(1.0, y.toFloat() / HORIZON.toFloat())
+  skyList[y] = (40.0 + (reds[skyLow] - 40).toFloat() * t).toInt() << 16 | (70.0 + (greens[skyLow] - 70).toFloat() * t).toInt() << 8 | (160.0 + (blues[skyLow] - 160).toFloat() * t).toInt()
+end
 cam := ground.Camera{horizon = HORIZON}
 rows: [240][4]Float
 world: [5][3]Float
@@ -174,7 +185,13 @@ update* :: proc()
     case k == 'f' or k == 'F'
       hazy = not hazy
     case k == 'n' or k == 'N'
-      noisy = not noisy
+      if skyKind == .noise
+        skyKind = .pattern
+      case skyKind == .pattern
+        skyKind = .list
+      else
+        skyKind = .noise
+      end
     end
     c = pc.key()
   end
@@ -335,12 +352,18 @@ draw* :: proc()
   cam.height = alt + 8.0
   # the sky: deep above, the haze's at the horizon, dithered between. Its dither turns with the view: as
   # far away as the horizon, it moves as the horizon does, the focal length (160 pixels) a radian turned
-  skyX := -angle * 160.0
-  sky := pc.Gradient{colors = skyColors[], from = {skyX, 4.0}, to = {skyX, (HORIZON - 6).toFloat()}}
-  if noisy do sky.noise = 2024 # (by noise: softer, as a sky is; a seed of its own, so it stays still)
-  pc.gradient(sky)
-  pc.rect({0, 0}, {320, HORIZON}, 1)
-  pc.gradient()
+  if skyKind == .list # (or colour 0, row by row: no dither needed)
+    pc.colorList(skyList[])
+    pc.rect({0, 0}, {320, HORIZON}, 0)
+  else
+    pc.colorList(skyList[0..<0])
+    skyX := -angle * 160.0
+    sky := pc.Gradient{colors = skyColors[], from = {skyX, 4.0}, to = {skyX, (HORIZON - 6).toFloat()}}
+    if skyKind == .noise do sky.noise = 2024 # (by noise: softer, as a sky is; a seed of its own, so it stays still)
+    pc.gradient(sky)
+    pc.rect({0, 0}, {320, HORIZON}, 1)
+    pc.gradient()
+  end
   drawGround()
   drawTrees()
   drawShip()
@@ -349,8 +372,11 @@ draw* :: proc()
   if mips do mipWord = "on"
   hazeWord := "off"
   if hazy do hazeWord = "on"
-  skyWord := "pattern"
-  if noisy do skyWord = "noise"
+  skyWord := switch skyKind
+  case .noise do "noise"
+  case .pattern do "pattern"
+  else do "list"
+  end
   _ = label.print("Fly  mips ", mipWord, "  haze ", hazeWord, "  sky ", skyWord)
   pc.print(label.asString(), {4, 4}, 7)
   pc.print("L/R turn U/D speed A/B height M mips F haze N sky", {4, 228}, 7)

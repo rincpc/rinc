@@ -136,6 +136,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
 #define pc_path_SIG "[ff]si" pc_Shape_LAYOUT
 #define pc_transform_SIG "ffffffi>ffffff"
 #define pc_rgb_SIG "i>i"
+#define pc_colorList_SIG "[i]"
 #define pc_clip_SIG pc_Rect_LAYOUT ">" pc_Rect_LAYOUT
 #define pc_blit_SIG pc_Image_LAYOUT "ii" pc_Blit_LAYOUT
 #define pc_blitRows_SIG pc_Image_LAYOUT "i[ffff]i"
@@ -228,6 +229,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(path, pc_path_SIG) \
   X(transform, pc_transform_SIG) \
   X(rgb, pc_rgb_SIG) \
+  X(colorList, pc_colorList_SIG) \
   X(clip, pc_clip_SIG) \
   X(blit, pc_blit_SIG) \
   X(blitRows, pc_blitRows_SIG) \
@@ -304,7 +306,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0xb65fc669u /* (rio_hashText of the source) */
+#define pc_HASH 0x17bb663au /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -419,6 +421,12 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "  path(self.points[], self.kinds.asString(), c, how)\n" \
   "end\n" \
   "rgb* :: host proc(c: Int) -> Int                    # color c of the palette, as 0xRRGGBB\n" \
+  "# color 0, as the app draws it (cls(0), say; not a sprite's, which isn't drawn), shown row by row in colors\n" \
+  "# (0xRRGGBB), beyond the palette: spread down the screen's 240 rows and blended between, so two make a sky\n" \
+  "# (240: one a row). A global's (or a constant's): it's kept, not copied, so a change to it shows at once,\n" \
+  "# as the screen's drawn (two lists, taking turns, for one made anew each frame). Until it's called again;\n" \
+  "# none: color 0 again\n" \
+  "colorList* :: host proc(colors: []Int)\n" \
   "\n" \
   "# a rectangle on the screen: its top left and its size, in pixels\n" \
   "Rect* :: struct\n" \

@@ -419,6 +419,8 @@ else()
     add_test(NAME file_parts COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/fileparts.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/file-parts-data)
     add_test(NAME folder_files COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/folderfiles.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/folder-files-work)
     add_test(NAME print_screen COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/shot.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/print-screen-work)
+    add_test(NAME color_list COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/colorlist.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/color-list-work)
+    set_tests_properties(color_list PROPERTIES PASS_REGULAR_EXPRESSION "colour lists came through")
     add_test(NAME typed_buttons COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/typedbuttons.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/typed-buttons-work)
     add_test(NAME frame_time COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/frametime.rio -frames 130)
     # board speed (plans/board-speed.md): -board's frames as the board would run them: a frame over 1/60 s

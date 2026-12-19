@@ -92,7 +92,7 @@ static void rinc_zoomIn(int z) {
   int x, y;
   for (y = 0; y < rinc_H >> z; y++) for (x = 0; x < rinc_W >> z; x++) rinc_screen[y][x] = rinc_screen[y << z][x << z];
 }
-uint16_t rinc_palette[256];
+uint16_t rinc_palette[256], rinc_color0;
 double (*rinc_time)(void);
 
 /* ------------------------------------------------------------------ board speed (plans/board-speed.md) */
@@ -186,6 +186,7 @@ static void rinc_initPalette(void) {
     uint32_t c = rinc_rgb(i);
     rinc_palette[i] = rinc_rgb565((int)(c >> 16), (int)(c >> 8 & 255), (int)(c & 255));
   }
+  rinc_color0 = rinc_palette[0];
 }
 
 /* host procs: arguments arrive in a[], a result goes in a[0]. Drawing outside the screen is clipped */
@@ -195,6 +196,18 @@ static void rinc_hostCls(rio_Vm *v, rio_Val *a) {
   rinc_charge(rinc_Cost_cls, (uint32_t)(rinc_tgtW * rinc_tgtH));
   if (!rinc_zoom && !rinc_tgtOn) { memset(rinc_screen, (uint8_t)a[0].i, sizeof rinc_screen); return; }
   for (y = 0; y < rinc_tgtH; y++) memset(rinc_ROW(y), (uint8_t)a[0].i, (size_t)rinc_tgtW); /* (the target's: all of it, not clipped) */
+}
+/* colorList(colors: static []Int): colour 0, as the app draws it, shown row by row in colors (0xRRGGBB): spread
+   down the screen's 240 rows and blended between (240 or more: one a row); none: colour 0 again. Kept, not
+   copied (it's static: the app's for good), so changing it shows at once */
+const int32_t *volatile rinc_colorList;
+volatile int rinc_colorListN, rinc_colorListOn;
+static int rinc_colorListWanted; /* (the app's: rinc_colorListOn is it, but not while the command list's up) */
+static void rinc_hostColorList(rio_Vm *v, rio_Val *a) {
+  const int32_t *c = (const int32_t *)rio_sliceBytes(v, a);
+  rinc_colorListOn = 0; /* (off while it changes: the board's video reads it) */
+  rinc_colorList = c; rinc_colorListN = c ? (int)a[1].u : 0;
+  rinc_colorListOn = rinc_colorListWanted = rinc_colorListN > 0; /* (the app's drawing: the command list isn't up) */
 }
 /* screen(mode): the app's screen full (0), half (1: 160x120) or quarter (2: 80x60), each pixel shown 2 or
    4 times as big; screenSize() -> [2]Int: its size now */
@@ -3692,7 +3705,7 @@ static int rinc_pcSource(rio_Vm *vm) {
 #endif
 }
 int rinc_hostProcs(rio_Vm *vm) {
-  return rio_addFfi(vm, "pc.cls", pc_cls_SIG, rinc_hostCls) || rio_addFfi(vm, "pc.clip", pc_clip_SIG, rinc_hostClip) || rio_addFfi(vm, "pc.gradient", pc_gradient_SIG, rinc_hostGradient) || rio_addFfi(vm, "pc.blitRows", pc_blitRows_SIG, rinc_hostBlitRows) || rio_addFfi(vm, "pc.target", pc_target_SIG, rinc_hostTarget) || rio_addFfi(vm, "pc.shade", pc_shade_SIG, rinc_hostShade) || rio_addFfi(vm, "pc.pset", pc_pset_SIG, rinc_hostPset) || rio_addFfi(vm, "pc.pget", pc_pget_SIG, rinc_hostPget) || rio_addFfi(vm, "pc.appsFor", pc_appsFor_SIG, rinc_hostAppsFor) || rio_addFfi(vm, "pc.showCommands", pc_showCommands_SIG, rinc_hostShowCommands) || rio_addFfi(vm, "pc.rgb", pc_rgb_SIG, rinc_hostRgb) ||
+  return rio_addFfi(vm, "pc.cls", pc_cls_SIG, rinc_hostCls) || rio_addFfi(vm, "pc.clip", pc_clip_SIG, rinc_hostClip) || rio_addFfi(vm, "pc.gradient", pc_gradient_SIG, rinc_hostGradient) || rio_addFfi(vm, "pc.colorList", pc_colorList_SIG, rinc_hostColorList) || rio_addFfi(vm, "pc.blitRows", pc_blitRows_SIG, rinc_hostBlitRows) || rio_addFfi(vm, "pc.target", pc_target_SIG, rinc_hostTarget) || rio_addFfi(vm, "pc.shade", pc_shade_SIG, rinc_hostShade) || rio_addFfi(vm, "pc.pset", pc_pset_SIG, rinc_hostPset) || rio_addFfi(vm, "pc.pget", pc_pget_SIG, rinc_hostPget) || rio_addFfi(vm, "pc.appsFor", pc_appsFor_SIG, rinc_hostAppsFor) || rio_addFfi(vm, "pc.showCommands", pc_showCommands_SIG, rinc_hostShowCommands) || rio_addFfi(vm, "pc.rgb", pc_rgb_SIG, rinc_hostRgb) ||
          rio_addFfi(vm, "pc.rect", pc_rect_SIG, rinc_hostRect) || rio_addFfi(vm, "pc.line", pc_line_SIG, rinc_hostLine) || rio_addFfi(vm, "pc.ellipse", pc_ellipse_SIG, rinc_hostEllipse) || rio_addFfi(vm, "pc.triangle", pc_triangle_SIG, rinc_hostTriangle) || rio_addFfi(vm, "pc.curve", pc_curve_SIG, rinc_hostCurve) || rio_addFfi(vm, "pc.polygon", pc_polygon_SIG, rinc_hostPolygon) || rio_addFfi(vm, "pc.path", pc_path_SIG, rinc_hostPath) || rio_addFfi(vm, "pc.transform", pc_transform_SIG, rinc_hostTransform) || rio_addFfi(vm, "pc.blit", pc_blit_SIG, rinc_hostBlit) || rio_addFfi(vm, "pc.print", pc_print_SIG, rinc_hostPrint) || rio_addFfi(vm, "pc.textSize", pc_textSize_SIG, rinc_hostTextSize) || rio_addFfi(vm, "pc.btn", pc_btn_SIG, rinc_hostBtn) || rio_addFfi(vm, "pc.btnp", pc_btnp_SIG, rinc_hostBtnp) || rio_addFfi(vm, "pc.pressTime", pc_pressTime_SIG, rinc_hostPressTime) || rio_addFfi(vm, "pc.screen", pc_screen_SIG, rinc_hostScreen) || rio_addFfi(vm, "pc.screenSize", pc_screenSize_SIG, rinc_hostScreenSize) || rio_addFfi(vm, "pc.holdFrame", pc_holdFrame_SIG, rinc_hostHoldFrame) || rinc_audioProcs(vm) || rio_addFfi(vm, "pc.appTime", pc_appTime_SIG, rinc_hostAppTime) || 
          rio_addFfi(vm, "pc.fromHex", pc_fromHex_SIG, rinc_hostFromhex) || rio_addFfi(vm, "pc.formatRio", pc_formatRio_SIG, rinc_hostFormatrio) || rio_addFfi(vm, "pc.moduleSource", pc_moduleSource_SIG, rinc_hostModulesource) || rio_addFfi(vm, "pc.sticks", pc_sticks_SIG, rinc_hostSticks) || rio_addFfi(vm, "pc.controllers", pc_controllers_SIG, rinc_hostControllers) ||
          rio_addFfi(vm, "pc.key", pc_key_SIG, rinc_hostKey) || rio_addFfi(vm, "pc.modsHeld", pc_modsHeld_SIG, rinc_hostModsHeld) || rio_addFfi(vm, "pc.keyHeld", pc_keyHeld_SIG, rinc_hostKeyHeld) || rio_addFfi(vm, "pc.launch", pc_launch_SIG, rinc_hostLaunch) ||
@@ -3750,6 +3763,7 @@ int rinc_appBegin(rio_Vm *vm, void *space, uint32_t size, const char *name, void
   rinc_projectSaves();
   rinc_recentAdd(name);
   rinc_tmReset(); rinc_drawReset(); /* (a new app: plain, on the screen) */
+  rinc_colorListWanted = rinc_colorListOn = 0; rinc_colorList = 0; /* (and colour 0 the palette's) */
   rinc_startButtons = rinc_buttons; memcpy(rinc_startOthers, rinc_playerButtons, sizeof rinc_startOthers); memcpy(rinc_startKeys, rinc_keysHeld, sizeof rinc_startKeys); /* (what's held as it starts, the key that started it, say: not the app's, till let go) */
   rinc_pressesClear(); /* (pc.pressTime: none of the app before's) */
   rinc_pointerMode = 0; rinc_scrolled[0] = rinc_scrolled[1] = 0; rinc_scrollSteps[0] = rinc_scrollSteps[1] = 0; /* (a game's, until it says) */
@@ -4137,10 +4151,10 @@ static void rinc_cmdNarrow(void) {
 }
 static int rinc_cmdZoom; /* (the app's screen mode under it: full while it's up, the app's image made full size) */
 static void rinc_cmdClose(void) {
-  rinc_cmdOn = 0; rinc_cmdSettle = 1;
+  rinc_cmdOn = 0; rinc_cmdSettle = 1; rinc_colorListOn = rinc_colorListWanted;
   if (rinc_cmdZoom) { rinc_zoomIn(rinc_cmdZoom); rinc_setZoom(rinc_cmdZoom); rinc_cmdZoom = 0; }
 }
-static void rinc_cmdReset(void) { rinc_cmdOn = 0; rinc_cmdZoom = 0; rinc_cmdWanted = 0; rinc_audioHeld = 0; }
+static void rinc_cmdReset(void) { rinc_cmdOn = 0; rinc_colorListOn = rinc_colorListWanted; rinc_cmdZoom = 0; rinc_cmdWanted = 0; rinc_audioHeld = 0; }
 /* the list asked for (the system key with P, a controller's Back, pc.showCommands): opened at the app's
    next frame, or closed if it's up (rinc_frame). What was typed before it was asked for is the app's, the
    rest the list's: typedTo is where in the typing that falls, kept, and as it opens what's waiting from
@@ -4178,7 +4192,7 @@ static int rinc_cmdOpen(rio_Vm *vm) { /* (the app's, asked now: -1 if that stopp
     int before = (rinc_cmdTypedTo - rinc_typed.tail + rinc_TEXT_CAP) % rinc_TEXT_CAP, waiting = (rinc_typed.head - rinc_typed.tail + rinc_TEXT_CAP) % rinc_TEXT_CAP;
     if (before <= waiting) rinc_typed.tail = rinc_cmdTypedTo;
   }
-  rinc_cmdOn = 1;
+  rinc_cmdOn = 1; rinc_colorListOn = 0;
   if ((rinc_cmdZoom = rinc_zoom)) { rinc_zoomOut(rinc_zoom); rinc_setZoom(0); } /* (drawn over at full size) */
   return 0;
 }
@@ -4268,8 +4282,10 @@ static void rinc_shot(void) {
     if (!rinc_exists(path)) break;
   }
   rinc_pngStride = rinc_W; /* (the app's screen, as big as it is: its rows in the screen's) */
+  rinc_pngTrue = rinc_colorListOn; /* (colour 0's list: in true colour) */
   if (n == 1000 || rinc_pngWrite(path, &rinc_screen[0][0], rinc_appW, rinc_appH, "", 0, 1, 0, 0, 0)) rinc_noticeSay("Can't save ", path + 6);
   else rinc_noticeSay("Saved ", path + 6);
+  rinc_pngTrue = 0;
 }
 /* how long an app's frames take (the firmware console's frame says, since last asked): update's and draw's
    time, in microseconds, summed and at most, over the frames counted */

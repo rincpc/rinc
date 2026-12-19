@@ -93,7 +93,22 @@ static const uint8_t *rinc_pngPixels;
 static uint32_t rinc_pngW;
 static uint32_t rinc_pngRow; /* (bytes from a row to the next) */
 int rinc_pngStride;
-static int rinc_pngData(uint32_t k) { uint32_t col = k % (rinc_pngW + 1); return col ? rinc_pngPixels[k / (rinc_pngW + 1) * rinc_pngRow + col - 1] : 0; }
+int rinc_pngTrue;
+static uint32_t rinc_pngBpp = 1, rinc_pngH;
+/* byte k of the rows as the picture has them: each row's filter byte (0), then its pixels: palette indexes,
+   or (rinc_pngTrue: true colour) each pixel's red, green and blue, colour 0 its row's in pc.colorList's */
+static int rinc_pngData(uint32_t k) {
+  uint32_t len = rinc_pngW * rinc_pngBpp + 1, y = k / len, col = k % len, c;
+  if (!col) return 0;
+  if (rinc_pngBpp == 1) return rinc_pngPixels[y * rinc_pngRow + col - 1];
+  c = rinc_pngPixels[y * rinc_pngRow + (col - 1) / 3];
+  if (c) c = rinc_rgb((int)c);
+  else { /* (RGB565, its bits again below: 31 is 255) */
+    uint32_t p = rinc_listColor(rinc_colorList, rinc_colorListN, (int)(y * 240 / rinc_pngH)), r = p >> 11, g = p >> 5 & 63, b = p & 31;
+    c = (r << 3 | r >> 2) << 16 | (g << 2 | g >> 4) << 8 | (b << 3 | b >> 2);
+  }
+  return (int)(c >> (16 - 8 * ((col - 1) % 3)) & 255);
+}
 
 /* the flags chunk (see the top): only records in the picture, with any flags */
 static void rinc_pngFlagChunk(const int32_t *flags, int count, int w, int h) {
@@ -190,14 +205,16 @@ int rinc_pngWrite(const char *path, const uint8_t *pixels, int w, int h, const c
   rinc_pngBad = rinc_fs->write((const char *)signature, 8) != 8;
   rinc_put32be(head, (uint32_t)w);
   rinc_put32be(head + 4, (uint32_t)h);
-  head[8] = (uint8_t)depth; head[9] = 3; head[10] = head[11] = head[12] = 0; /* (indexed, at depth bits a pixel, not interlaced) */
+  rinc_pngBpp = rinc_pngTrue && !sheet ? 3 : 1; rinc_pngH = (uint32_t)h;
+  head[8] = (uint8_t)depth; head[9] = rinc_pngBpp == 3 ? 2 : 3; head[10] = head[11] = head[12] = 0; /* (indexed, at depth bits a pixel, or RGB; not interlaced) */
   rinc_pngChunk("IHDR", head, 13);
+  if (rinc_pngBpp == 3) colors = 0, solid = 1; /* (true colour: no palette, nothing see-through) */
   for (i = 0; i < 256; i++) {
     uint32_t c = rinc_rgb((int)i), at = index[i];
     if (!used[i]) continue; /* (a color it doesn't use: not in its palette) */
     plte[at * 3] = (uint8_t)(c >> 16); plte[at * 3 + 1] = (uint8_t)(c >> 8); plte[at * 3 + 2] = (uint8_t)c;
   }
-  rinc_pngChunk("PLTE", plte, colors * 3);
+  if (colors) rinc_pngChunk("PLTE", plte, colors * 3);
   if (!solid) rinc_pngChunk("tRNS", trns, 1); /* (color 0: see-through, but for a solid picture: the screen) */
   if (n0 > 0) { /* the app's notes: text, named Rinc (in plte's room, done with) */
     memcpy(plte, "Rinc", 5);
@@ -216,12 +233,12 @@ int rinc_pngWrite(const char *path, const uint8_t *pixels, int w, int h, const c
   rinc_pngOutLen = rinc_pngBits = rinc_pngBitCount = 0; rinc_pngAdlerA = 1; rinc_pngAdlerB = 0;
   rinc_pngByte(0x78); rinc_pngByte(0x01); /* (zlib: deflate, a 32 KB window) */
   rinc_pngPut(1, 1); rinc_pngPut(1, 2); /* (the last block, with fixed codes) */
-  n = (uint32_t)h * ((uint32_t)w + 1);
+  n = (uint32_t)h * ((uint32_t)w * rinc_pngBpp + 1);
   for (k = 0; k < n;) {
     int best = 0, bestDist = 0, c = rinc_pngData(k), di;
     for (di = 0; di < 2; di++) { /* (the byte before, a run; or the row above) */
       int len = 0;
-      d = di ? (uint32_t)w + 1 : 1;
+      d = di ? (uint32_t)w * rinc_pngBpp + 1 : rinc_pngBpp;
       if (k < d || d > 32768) continue;
       while (k + (uint32_t)len < n && len < 258 && rinc_pngData(k + (uint32_t)len) == rinc_pngData(k + (uint32_t)len - d)) len++;
       if (len > best) { best = len; bestDist = (int)d; }

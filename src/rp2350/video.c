@@ -96,6 +96,10 @@ static const uint32_t *__scratch_x("") rinc_islandFor(uint32_t l) {
 }
 
 static _Alignas(4) uint8_t shown[rinc_H][rinc_W];
+/* colour 0's list (pc.colorList) as the frame shown began: the app's own (kept, not copied), so its colour 0
+   is each line's, in rinc_palette[0] (only the video reads the palette here: the true one's rinc_color0) */
+static const int32_t *rinc_showColorList;
+static int rinc_showColorN;
 static uint32_t rinc_line[2][rinc_W]; /* RGB565 in each word's low half; the HSTX sends each word twice */
 static int rinc_ping, rinc_pong, rinc_copy;
 static uint32_t rinc_vline;   /* the line the next posted block belongs to */
@@ -106,21 +110,23 @@ volatile uint32_t rinc_shownCopies; /* (each copy of a whole frame to the screen
 
 static void __scratch_x("") rinc_convert(int y) {
   int z = rinc_zoom; const uint8_t *s = shown[y >> z]; uint32_t *d = rinc_line[y & 1]; int x;
+  const uint16_t *pal = rinc_palette;
+  rinc_palette[0] = rinc_showColorN ? rinc_listColor(rinc_showColorList, rinc_showColorN, y) : rinc_color0;
   if (rinc_overlayOn && y >= rinc_H - rinc_OVERLAY_H) { /* (the overlay, over the bottom rows: where it isn't see-through) */
     const uint8_t *o = rinc_overlay[y - (rinc_H - rinc_OVERLAY_H)];
-    for (x = 0; x < rinc_W; x++) d[x] = rinc_palette[o[x] != rinc_SEE_THROUGH ? o[x] : s[x >> z]];
+    for (x = 0; x < rinc_W; x++) d[x] = o[x] == rinc_SEE_THROUGH ? pal[s[x >> z]] : o[x] ? pal[o[x]] : rinc_color0;
   } else if (z) /* (half or quarter: each of the app's pixels 2 or 4 across) */
     for (x = 0; x < rinc_W; x += 4) {
-      uint32_t c = rinc_palette[s[x >> z]], e = z == 1 ? rinc_palette[s[(x >> 1) + 1]] : c;
+      uint32_t c = pal[s[x >> z]], e = z == 1 ? pal[s[(x >> 1) + 1]] : c;
       d[x] = c; d[x + 1] = c; d[x + 2] = e; d[x + 3] = e;
     }
   else
     for (x = 0; x < rinc_W; x += 4) {
-      d[x] = rinc_palette[s[x]]; d[x + 1] = rinc_palette[s[x + 1]]; d[x + 2] = rinc_palette[s[x + 2]]; d[x + 3] = rinc_palette[s[x + 3]];
+      d[x] = pal[s[x]]; d[x + 1] = pal[s[x + 1]]; d[x + 2] = pal[s[x + 2]]; d[x + 3] = pal[s[x + 3]];
     }
   if (rinc_pointerOnScreen && (unsigned)(y - rinc_pointerAtY) < 8) { /* (the pointer, over all that) */
     const uint8_t *p = rinc_pointerImage[y - rinc_pointerAtY]; int at = rinc_pointerAtX;
-    for (x = 0; x < 8 && at + x < rinc_W; x++) if (p[x] != rinc_SEE_THROUGH) d[at + x] = rinc_palette[p[x]];
+    for (x = 0; x < 8 && at + x < rinc_W; x++) if (p[x] != rinc_SEE_THROUGH) d[at + x] = p[x] ? pal[p[x]] : rinc_color0;
   }
 }
 
@@ -136,6 +142,7 @@ static void __scratch_x("") rinc_dmaDone(void) {
       if (!rinc_drawing) {
         dma_channel_set_read_addr(rinc_copy, rinc_screen, false);
         dma_channel_set_write_addr(rinc_copy, shown, true);
+        rinc_showColorList = rinc_colorList; rinc_showColorN = rinc_colorListOn ? rinc_colorListN : 0; /* (and colour 0's list with it) */
         rinc_shownCopies++;
       }
       rinc_frames++;

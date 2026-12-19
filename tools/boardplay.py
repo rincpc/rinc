@@ -46,8 +46,9 @@ def enlarge(png, k):
     n, kind = struct.unpack('>I4s', png[i:i + 8]); chunks.append((kind, png[i + 8:i + 8 + n])); i += 12 + n
   head = dict(chunks)[b'IHDR']; w, h = struct.unpack('>II', head[:8])
   rows = zlib.decompress(b''.join(b for kind, b in chunks if kind == b'IDAT'))
-  px = [rows[y * (w + 1) + 1:(y + 1) * (w + 1)] for y in range(h)] # (Rinc writes filter 0 rows)
-  big = b''.join((b'\0' + bytes(c for c in row for _ in range(k))) * k for row in px)
+  bpp = 3 if head[9] == 2 else 1 # (true colour, as a screen with pc.colorList is saved: RGB; else palette indexes)
+  px = [rows[y * (w * bpp + 1) + 1:(y + 1) * (w * bpp + 1)] for y in range(h)] # (Rinc writes filter 0 rows)
+  big = b''.join((b'\0' + b''.join(row[x:x + bpp] * k for x in range(0, len(row), bpp))) * k for row in px)
   def chunk(kind, body): return struct.pack('>I', len(body)) + kind + body + struct.pack('>I', zlib.crc32(kind + body))
   out = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>II', w * k, h * k) + head[8:])
   for kind, body in chunks:

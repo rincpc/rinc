@@ -30,6 +30,7 @@ uint32_t rinc_rgb(int i);                 /* the same, as 0xRRGGBB */
    pngNotes reads them back into out: how many bytes, or -1 (no such file, not a PNG, or none). solid:
    color 0 drawn as the rest are (the screen), not see-through (a sprite sheet) */
 #define rinc_PNG_NOTES 512
+extern int rinc_pngTrue; /* (set: rinc_pngWrite's picture in true colour, its colour 0 row by row in pc.colorList's: Print Screen's, with one) */
 /* (sheet: as a sprite sheet, the colors it uses its own palette, at as few bits as hold them, 1, 2, 4 or 8,
    its rows uncompressed, a stored block each, so a row can be read in place: plans/sheets.md) */
 int rinc_pngWrite(const char *path, const uint8_t *pixels, int w, int h, const char *notes, int n, int solid, const int32_t *flags, int flagCount, int sheet);
@@ -229,6 +230,24 @@ extern volatile int rinc_overlayOn;
 extern volatile int rinc_pointerOnScreen;
 extern int rinc_pointerAtX, rinc_pointerAtY;
 extern uint8_t rinc_pointerImage[8][8];
+/* colour 0's list (pc.colorList): what the app draws in colour 0, shown row by row in the app's own list
+   (a static one, kept: Rinc views it, nothing copied), rinc_colorListN colours (0xRRGGBB) spread down the screen's
+   rows and blended between (240 or more: one a row), while rinc_colorListOn; the overlay's, the pointer's and
+   the command list's colour 0 stay the palette's (rinc_color0). A platform shows it as it shows a frame:
+   rinc_shownColor, or (the board's) a line at a time, the list as the frame began */
+extern const int32_t *volatile rinc_colorList;
+extern volatile int rinc_colorListN, rinc_colorListOn; /* (rinc_colorListOn 0 while the command list's up: it's drawn over the app's screen) */
+extern uint16_t rinc_color0; /* (the palette's colour 0: the board's rinc_palette[0] is each line's) */
+static inline uint16_t rinc_listColor(const int32_t *c, int n, int y) { /* row y's colour, RGB565 */
+  int32_t p, q; int f = 0, r, g, b;
+  if (n == 1 || n >= rinc_H) p = q = c[n == 1 ? 0 : y];
+  else { int at = y * (n - 1) * 256 / (rinc_H - 1), i = at >> 8; f = at & 255; p = c[i]; q = c[i + 1 < n ? i + 1 : i]; } /* (between two: in 256ths) */
+  r = (int)((p >> 16 & 255) * (256 - f) + (q >> 16 & 255) * f) >> 8;
+  g = (int)((p >> 8 & 255) * (256 - f) + (q >> 8 & 255) * f) >> 8;
+  b = (int)((p & 255) * (256 - f) + (q & 255) * f) >> 8;
+  return (uint16_t)((r >> 3) << 11 | (g >> 2) << 5 | b >> 3);
+}
+static inline uint16_t rinc_appColor(uint8_t c, int y) { return c == 0 && rinc_colorListOn ? rinc_listColor(rinc_colorList, rinc_colorListN, y) : rinc_palette[c]; }
 static inline uint8_t rinc_shownAt(int x, int y) {
   uint8_t o;
   if (rinc_sleeping) return 0; /* (black) */
@@ -237,6 +256,15 @@ static inline uint8_t rinc_shownAt(int x, int y) {
   if (!rinc_overlayOn || y < rinc_H - rinc_OVERLAY_H) return rinc_appAt(x, y);
   o = rinc_overlay[y - (rinc_H - rinc_OVERLAY_H)][x];
   return o == rinc_SEE_THROUGH ? rinc_appAt(x, y) : o;
+}
+/* pixel x, y as shown, RGB565: rinc_shownAt's, through the palette, and colour 0's rows where it's the app's */
+static inline uint16_t rinc_shownColor(int x, int y) {
+  uint8_t o;
+  if (rinc_sleeping) return rinc_color0;
+  if (rinc_pointerOnScreen && (unsigned)(x - rinc_pointerAtX) < 8 && (unsigned)(y - rinc_pointerAtY) < 8 &&
+      (o = rinc_pointerImage[y - rinc_pointerAtY][x - rinc_pointerAtX]) != rinc_SEE_THROUGH) return o ? rinc_palette[o] : rinc_color0;
+  if (rinc_overlayOn && y >= rinc_H - rinc_OVERLAY_H && (o = rinc_overlay[y - (rinc_H - rinc_OVERLAY_H)][x]) != rinc_SEE_THROUGH) return o ? rinc_palette[o] : rinc_color0;
+  return rinc_appColor(rinc_appAt(x, y), y);
 }
 /* one frame of a game: the app's update* and then draw* (each optional). 0: ran, 1: the app has
    neither (it isn't a game), -1: a runtime error (rio_error says) */

@@ -102,6 +102,12 @@ Path.draw* :: proc(c: Int, how?: Shape)
   path(self.points[], self.kinds.asString(), c, how)
 end
 rgb* :: host proc(c: Int) -> Int                    # color c of the palette, as 0xRRGGBB
+# color 0, as the app draws it (cls(0), say; not a sprite's, which isn't drawn), shown row by row in colors
+# (0xRRGGBB), beyond the palette: spread down the screen's 240 rows and blended between, so two make a sky
+# (240: one a row). A global's (or a constant's): it's kept, not copied, so a change to it shows at once,
+# as the screen's drawn (two lists, taking turns, for one made anew each frame). Until it's called again;
+# none: color 0 again
+colorList* :: host proc(colors: []Int)
 
 # a rectangle on the screen: its top left and its size, in pixels
 Rect* :: struct

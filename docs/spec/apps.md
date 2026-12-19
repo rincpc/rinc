@@ -630,7 +630,8 @@ on, what's typed isn't the app's. It's:
 | system + Enter | the whole display, or a window again, where the Rinc can (the desktop's F11 too). The whole display keeps the mouse on Rinc's screen; on the web, where the browser lets a page have Esc and its own Ctrl+N, Ctrl+T, Ctrl+W (Chrome, Edge: holding Esc leaves), after a click there. Alt+Tab and Cmd+Tab are always the system's |
 
 Print Screen (no system key: the app never sees it) saves the screen as the app drew it, as
-`/shots/<app>-<n>.png` (the next number free), and says so at the bottom. Over serial it's
+`/shots/<app>-<n>.png` (the next number free; in the palette's colours, or true colour while the app has
+a colour list, `pc.colorList`), and says so at the bottom. Over serial it's
 `ESC [ 57361 u`, as a terminal speaking kitty's keyboard protocol sends it; the console's `get` brings
 the file back (see [the Fruit Jam](../guide/fruit-jam.md)).
 
