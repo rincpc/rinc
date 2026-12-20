@@ -33,7 +33,17 @@ shot = os.path.join(work, 'whole.ppm')
 r = subprocess.run([game, '-frames', '120', '-o', shot, '-data', os.path.join(work, 'data')], capture_output=True, text=True, timeout=120)
 out = r.stdout + r.stderr
 if r.returncode or 'error' in out.lower() or colors(shot) < 4: fail('the whole Rinc, as a program: %d colors drawn\n%s' % (colors(shot), out))
-
+# its apps: the system's and demosite.DEMOS (as Rinc Studio's download has them), not the games nor the timings:
+# each name typed at Home (its find), then Enter: an app that's there opens (the screen isn't Home's any more)
+def typed(name, enter):
+  data = os.path.join(work, 'data-%s-%d' % (name, enter))
+  os.makedirs(os.path.join(data, 'settings')) # (welcomed already: tests/welcome.py's)
+  open(os.path.join(data, 'settings', 'welcomed'), 'w').write('1')
+  subprocess.run([game, '-frames', '60', '-data', data, '-type', '\\w' + name + '\\w' + ('\\n' if enter else ''), '-o', shot], capture_output=True, text=True, timeout=120)
+  return open(shot, 'rb').read()
+for name in ['bars', 'hello', 'breakout', 'cloudlamp', 'bench']:
+  if (typed(name, 0) != typed(name, 1)) != (name in demosite.DEMOS):
+    fail('the whole Rinc: %s %s' % (name, 'not in it' if name in demosite.DEMOS else 'in it, not a demo of DEMOS'))
 node = shutil.which('node')
 if not node:
   print('demo site: made, not played (no node)')

@@ -1,5 +1,8 @@
 # Start here
 
+**Getting out:** in Help, Alt+Left goes back a page and Alt+Up up a level, to the contents. From any
+app, the system key and then Esc goes home (the system key: Ctrl and Shift tapped together).
+
 Rinc's keys, on every Rinc: a keyboard, a controller, or both. Help keeps this page as the first link
 of its contents.
 

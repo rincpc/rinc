@@ -6,6 +6,10 @@ so what's put on the site is what's tested."""
 import base64, glob, html, os, subprocess, sys
 
 TIMINGS = {'bench', 'micro', 'speed'}  # (timings, not demos)
+# the demos the whole Rinc starts with (rinc.html, and Rinc Studio's download: its tools/export.py reads
+# this): what Rinc can do, to read and learn from. Not the timings, nor combo (pads covers it), nor the
+# games (breakout, cloudlamp): games are the tutorials'
+DEMOS = ['hello', 'shapes', 'bounce', 'bars', 'fly', 'chord', 'pads', 'uidemo']
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def demos():
@@ -18,6 +22,11 @@ def demos():
     if name in TIMINGS or not os.path.isfile(path): continue
     found.append((name, path))
   return found
+
+def demoPath(name):
+  """a demo's main .rio: a file of its own in apps/, or a folder's"""
+  folder = os.path.join(root, 'apps', name)
+  return os.path.join(folder, name + '.rio') if os.path.isdir(folder) else folder + '.rio'
 
 def systemApps():
   return [os.path.join(d, os.path.basename(os.path.normpath(d)) + '.rio') for d in sorted(glob.glob(os.path.join(root, 'system', '*', '')))
@@ -34,7 +43,7 @@ def run(cmd):
 
 def wholeRinc(rinc, out, export=False):
   """the whole Rinc, as a page (or, export: a program)"""
-  run([rinc, *systemApps(), *[p for _, p in demos()], '-home', 'home', '-name', 'rinc',
+  run([rinc, *systemApps(), *[demoPath(n) for n in DEMOS], '-home', 'home', '-name', 'rinc',
        '-docs', 'rinc=' + os.path.join(root, 'docs'), '-docs', 'rio=' + os.path.join(root, 'lib', 'rio', 'docs'),
        '-files', 'apps/rinc=' + os.path.join(root, 'system', 'rinc'), '-export' if export else '-web', out])
 

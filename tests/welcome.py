@@ -1,7 +1,7 @@
 """Home's welcome, the first time on a machine: a word on the keys (the buttons, the system key) and
 where it is again (Help's first link, Start here), once. Enter (Start here) opens Help there, Esc (OK)
 closes it; either way settings:welcomed keeps it from showing again. And Help's contents start with
-Start here. docs/spec/apps.md#home
+Start here, and Start here with the way out. docs/spec/apps.md#home
 
   python tests/welcome.py path/to/rinc path/to/system work-folder"""
 import os, shutil, subprocess, sys
@@ -43,6 +43,10 @@ check(welcomed() and place() == '', 'Esc: closed, kept from showing again, no He
 fresh()
 run('st\\w\\n', 90, 'help') # (Help's contents: its first link Start here, typed to)
 check(place() == 'home/start', "Help's contents: Start here, its first link", place())
+
+# Start here, at its top: the way out (Help's back and up, and home), before anything else to read
+top = open(os.path.join(system, 'home', 'help', 'start.md'), encoding='utf-8').read().split('\n\n')[1]
+check(all(k in top for k in ('Alt+Left', 'Alt+Up', 'Esc', 'home')), "Start here's first words: the way out", top)
 
 if failed: sys.exit('%d failed' % failed)
 print('the welcome came through')
