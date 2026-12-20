@@ -138,7 +138,7 @@ end
 draw* :: proc()
   pc.cls(1)
   pc.print("CHORD: ADPCM 5590 B, 16-BIT 22050, 8-BIT 11025", {8, 8}, 7)
-  pc.print("V: ADPCM   C: 16-BIT   X: 8-BIT   Z: SYNTH", {8, 24}, 6)
+  pc.print("Ⓐ ADPCM   Ⓑ 16-BIT   Ⓧ 8-BIT   Ⓨ SYNTH", {8, 24}, 6)
   pc.print("LEFT/RIGHT: PITCH   UP/DOWN: PAN", {8, 34}, 6)
   pc.print("Q: SYNTH QUALITY", {8, 130}, 6)
   pc.print(qualityNames[quality], {116, 130}, 10)

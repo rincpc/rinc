@@ -1,4 +1,4 @@
-# Breakout: the arrow keys (or a stick) move the paddle, V or C serves. Clear every brick.
+# Breakout: the arrow keys (or a stick) move the paddle, Ⓐ or Ⓑ serves. Clear every brick.
 COLS :: 10
 ROWS :: 6
 PADW :: 40
@@ -116,10 +116,10 @@ draw* :: proc()
   ok := text.print("SCORE ", score, "   LIVES ", lives)
   pc.print(text[].asString(), {4, 4}, 7)
   if left == 0
-    pc.print("YOU WIN!  V to play again", {85, 120}, 11)
+    pc.print("YOU WIN!  Ⓐ to play again", {83, 120}, 11)
   case lives == 0
-    pc.print("GAME OVER  V to play again", {82, 120}, 8)
+    pc.print("GAME OVER  Ⓐ to play again", {80, 120}, 8)
   case serving
-    pc.print("V to serve", {130, 150}, 6)
+    pc.print("Ⓐ to serve", {128, 150}, 6)
   end
 end

@@ -1,4 +1,4 @@
-# Bounce: the arrow keys tilt gravity, V adds a ball, C shakes them all. Walls go blip
+# Bounce: the arrow keys tilt gravity, Ⓐ adds a ball, Ⓑ shakes them all. Walls go blip
 Vec :: [2]Float
 Ball :: struct
   pos, vel: Vec
@@ -60,7 +60,7 @@ draw* :: proc()
   for b in balls
     pc.rect(b.pos.toInt() - 4, {8, 8}, b.c)
   end
-  pc.print("arrows tilt  V adds  C shakes", {4, 4}, 6)
+  pc.print("arrows tilt  Ⓐ adds  Ⓑ shakes", {4, 4}, 6)
   # Report ball count.
   report: Blob[..100]
   report.clear()

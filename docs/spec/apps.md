@@ -662,7 +662,7 @@ what the app can do, over its screen: the app's own commands, then the system's 
 this app's help and log, and the rest of the system key's). Back again closes it.
 An app may also show it with a key of its own (the editor's Ctrl+Shift+P), with `pc.showCommands()`.
 Typing narrows the list to the commands with that in their names; up and down (or the d-pad) move,
-Enter (a controller's A, any player's) does the one picked, as does a click on it; Esc (B), or a click
+Enter (a controller's Ⓐ, any player's) does the one picked, as does a click on it; Esc (Ⓑ), or a click
 outside, closes it. While it's up, the app waits: no `update*` or `draw*`, and its sound held, silent, till it
 closes. So it's a game's pause, its own commands (restart, options) there with the system's.
 
@@ -812,7 +812,7 @@ end
   widget and says what happened to it; the app keeps its own values, the library only which widget is
   focused and where the text being edited is. Top to bottom, a label beside each value, lined up. The keys
   are the same everywhere: Tab and Shift+Tab, or Up and Down (a controller's d-pad), go from widget to
-  widget in the order of the calls; Left and Right change a value; Enter (A) presses; a click focuses and
+  widget in the order of the calls; Left and Right change a value; Enter (Ⓐ) presses; a click focuses and
   presses; `"&Save"` makes Alt+S press it (its letter shown in a square beside it while Alt's held, as every widget's key tip; `&&` shows an `&`). A list of names, a choice's, the pages', an ask's answers, is a `String` apart by `|` (`"&Options|&Fruit"`, each with its letter; `||` is an `|` in one). Esc (B) is the app's,
   `ui.back()`, and the keys the ui didn't use are `ui.key()`'s. `ui.hints()` is a line at the bottom saying
   what the keys do on the focused widget, for the keyboard or the controller, whichever was used last.
