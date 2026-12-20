@@ -63,6 +63,7 @@ typedef struct {
   uint8_t *work; /* (0: each file malloc'd, as big as it is) */
   uint32_t cap;
   const char *into; /* (0: apps, help and the library, into /rinc; a folder, /stick say: every file, into it) */
+  int (*put)(const char *rel, const uint8_t *data, uint32_t n); /* (given: each file to it, as under /rinc, apps/x/x.rio say, not into storage: 0, or -1 to stop, told already) */
   int files;
   char apps[400];
 } rinc_Zip;

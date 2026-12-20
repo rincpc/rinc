@@ -50,6 +50,9 @@ rinc a.rio b.rio -export game     a program to hand out (game.exe on Windows): r
                                   lib/; repeatable), such as the themes
   -runner path/to/rinc            a copy of that rinc instead, such as another system's from a release
 rinc a.rio b.rio -web game.html   a page that plays them (see the web)
+rinc -setup-board                 Rinc onto a Fruit Jam: its firmware, then its card's files (see the
+                                  Fruit Jam's guide); flash or files for one of them, -to E: for a card
+                                  in a reader here
 rinc -help                        all this; and rinc -license, the licenses of what's in it
 ```
 

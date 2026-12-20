@@ -3,6 +3,28 @@
 Rinc runs on the Adafruit Fruit Jam, an RP2350 board with HDMI out, USB host ports, an SD card slot and
 a headphone jack.
 
+## Setting it up
+
+The desktop Rinc carries the board's firmware and its SD card's files (the system apps, the library,
+and Rinc's and Rio's docs), the same version as itself. With the board plugged into this computer by
+USB, and a FAT32 SD card in it:
+
+```sh
+rinc -setup-board
+```
+
+A board already running Rinc restarts itself into its bootloader, takes the new firmware, starts again,
+and gets its card's files over USB: about 40 seconds. A new board (or one running something else) needs
+a hand the first time: hold its BOOT button, tap RESET, and let go of BOOT; it shows up as a drive,
+RP2350, and Rinc takes it from there. After that, Rinc's updates need nothing by hand.
+
+`rinc -setup-board flash` puts just the firmware on, and `rinc -setup-board files` just the card's
+files. `rinc -setup-board -to E:` writes the card's files to a card in a reader at E: instead (unplugged
+from the board). Only Rinc's own files are replaced: your projects, saves and other apps stay. If it
+can't find the board, `-port COM3` names its serial port and `-drive H:` its bootloader's drive.
+
+Rinc runs on the Fruit Jam only, for now.
+
 ## Building and flashing
 
 Install the Pico SDK (2.x) and an ARM GCC; the Raspberry Pi Pico extension for VS Code sets up both.

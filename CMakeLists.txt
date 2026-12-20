@@ -139,7 +139,22 @@ if(RINC_PLATFORM STREQUAL rp2350)
     add_custom_target(flash COMMAND picotool load -f -x $<TARGET_FILE:rinc> DEPENDS rinc USES_TERMINAL)
   endif()
 else()
-  add_executable(rinc src/desktop/main.c src/desktop/files.c src/desktop/about.c ${RIO_DIR}/src/header.c) # (header.c: rinc -H)
+  add_executable(rinc src/desktop/main.c src/desktop/files.c src/desktop/about.c src/desktop/board.c ${RIO_DIR}/src/header.c) # (header.c: rinc -H)
+  # rinc -setup-board (src/desktop/board.c): the Fruit Jam's firmware built in, and the card's files with it
+  # (tools/boardsetup.cmake: the system apps, the library and the docs), so a board's set up from here with
+  # nothing else (CI builds it in from the board's job)
+  set(RINC_BOARD_UF2 "" CACHE FILEPATH "the Fruit Jam's rinc.uf2 to build in, for rinc -setup-board")
+  if(RINC_BOARD_UF2)
+    get_filename_component(uf2 ${RINC_BOARD_UF2} ABSOLUTE BASE_DIR ${CMAKE_CURRENT_LIST_DIR})
+    file(GLOB_RECURSE boardCard ${CMAKE_CURRENT_LIST_DIR}/system/* ${CMAKE_CURRENT_LIST_DIR}/library/*.rio ${CMAKE_CURRENT_LIST_DIR}/docs/*.md ${RIO_DIR}/docs/*.md)
+    set(boardSetup ${CMAKE_CURRENT_BINARY_DIR}/board_setup.c)
+    add_custom_command(OUTPUT ${boardSetup}
+      COMMAND ${CMAKE_COMMAND} -DUF2=${uf2} -DROOT=${CMAKE_CURRENT_LIST_DIR} -DRIO=${RIO_DIR} -DSTAGE=${CMAKE_CURRENT_BINARY_DIR}/board-setup
+        -DOUT=${boardSetup} -P ${CMAKE_CURRENT_LIST_DIR}/tools/boardsetup.cmake
+      DEPENDS ${uf2} ${boardCard} tools/boardsetup.cmake VERBATIM)
+    target_sources(rinc PRIVATE ${boardSetup})
+    target_compile_definitions(rinc PRIVATE rinc_BOARD=1)
+  endif()
   if(WIN32 AND (MSVC OR MINGW)) # (its icon in Explorer and the taskbar: tools/icon.py)
     target_sources(rinc PRIVATE src/desktop/rinc.rc)
   endif()
@@ -379,6 +394,11 @@ else()
     # the same line for line, its native procs' machine code counted, as the board makes it
     add_test(NAME fit_paths COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/fitpaths.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/fit-paths-work)
     set_tests_properties(fit_paths PROPERTIES PASS_REGULAR_EXPRESSION "fit paths: the same from the host")
+    if(RINC_BOARD_UF2) # rinc -setup-board without a board: the card's files into a reader's card, the firmware onto a bootloader's drive
+      add_test(NAME setup_board COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/boardsetup.py $<TARGET_FILE:rinc> ${uf2} ${RIO_DIR}
+        ${CMAKE_CURRENT_BINARY_DIR}/setup-board-work)
+      set_tests_properties(setup_board PROPERTIES PASS_REGULAR_EXPRESSION "setting up a board came through")
+    endif()
     add_test(NAME hold_frame COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/holdframe.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/hold-frame-data)
     set_tests_properties(hold_frame PROPERTIES PASS_REGULAR_EXPRESSION "held frames came through")
     add_test(NAME ui_fonts COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/uifonts.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/ui-fonts-data)

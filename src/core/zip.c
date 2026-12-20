@@ -80,7 +80,8 @@ static int rinc_zipFiles(rinc_Zip *z) {
     if (got != usize || rinc_crc32(room, usize) != crc) { rinc_zipTell(z, "rinc: %s: %s is damaged\n", name); bad = 1; }
     else {
       snprintf(to, sizeof to, "%s/%s", z->into ? z->into : "/rinc", rel);
-      if (rinc_fs->open(to, 1) || (usize && rinc_fs->write((const char *)room, (int)usize) != (int)usize) || rinc_fs->close()) { rinc_zipTell(z, "rinc: %s: can't write %s\n", to); bad = 1; }
+      if (z->put) { if (z->put(rel, room, usize)) bad = 1; }
+      else if (rinc_fs->open(to, 1) || (usize && rinc_fs->write((const char *)room, (int)usize) != (int)usize) || rinc_fs->close()) { rinc_zipTell(z, "rinc: %s: can't write %s\n", to); bad = 1; }
     }
     if (room != z->work) free(room);
     if (bad) break; }

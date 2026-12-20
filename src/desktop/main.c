@@ -971,6 +971,7 @@ static int rinc_writeHeader(const char *out, const char *in) {
 }
 
 extern const char rinc_help[], rinc_license[]; /* (about.c) */
+int rinc_setupBoard(int how, const char *port, const char *drive, const char *to); /* (board.c) */
 int main(int argc, char **argv) {
   const char *apps[rinc_ARGS_APPS], *out = 0, *img = 0, *wavout = 0, *exp = 0, *web = 0, *runner = 0, *named = 0, *data = 0, *root = 0, *home = 0, *storage = 0, *app = 0, *drop = 0, *stick = 0;
   const char *installs[32], *docs[8], *carry[8]; int napps = 0, ninstall = 0, ndocs = 0, ncarry = 0, i, frames = 0, memReport = 0, opened = 0, windowed, repl = 0, turbo = 0, board = 0, play = 0; uint32_t size = 0;
@@ -980,6 +981,18 @@ int main(int argc, char **argv) {
     if (!strcmp(argv[i], "-help") || !strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) return fputs(rinc_help, stdout) < 0;
     if (!strcmp(argv[i], "-license") || !strcmp(argv[i], "--license")) return fputs(rinc_license, stdout) < 0;
     if (!strcmp(argv[i], "-H") && i + 2 < argc) return rinc_writeHeader(argv[i + 1], argv[i + 2]);
+    if (!strcmp(argv[i], "-setup-board")) { /* (rinc -setup-board [flash|files] [-port P] [-drive D] [-to card]: board.c) */
+      const char *port = 0, *drive = 0, *to = 0; int how = 0, k;
+      for (k = 1; k < argc; k++) {
+        if (!strcmp(argv[k], "-port") && k + 1 < argc) port = argv[++k];
+        else if (!strcmp(argv[k], "-drive") && k + 1 < argc) drive = argv[++k];
+        else if (!strcmp(argv[k], "-to") && k + 1 < argc) to = argv[++k];
+        else if (!strcmp(argv[k], "flash")) how = 1;
+        else if (!strcmp(argv[k], "files")) how = 2;
+        else if (strcmp(argv[k], "-setup-board")) { fprintf(stderr, "rinc -setup-board: what's %s? (flash, files, -port, -drive, -to)\n", argv[k]); return 2; }
+      }
+      return rinc_setupBoard(how, port, drive, to);
+    }
   }
   for (i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "-o") && i + 1 < argc) out = argv[++i];

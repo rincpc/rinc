@@ -119,6 +119,16 @@ app is a Rio program.
       card-reader steps by hand, with a checklist, each release.
     - Later, maybe: a newer image found online, through the system's curl (every desktop OS has one), its
       checksum checked; the built-in image stays the default.
+    - Done (2026-12-20): `rinc -setup-board` (src/desktop/board.c, docs/guide/fruit-jam.md). The firmware
+      (gzipped, 586 KB) and the card's files (a zip, 361 KB: what install.py --system writes) built in
+      by tools/boardsetup.cmake, from RINC_BOARD_UF2 (CI: the board's job's rinc.uf2). A board running
+      Rinc is found by Raspberry Pi's USB vendor id and its answer, restarted at 1200 baud into its
+      bootloader (the Pico SDK's), flashed by copying onto its RP2350 drive, then its files put over
+      serial: 39 s on the board, files alone 18 s; `-to E:` for a card in a reader. tests/boardsetup.py:
+      the reader's files, the flash onto a drive, another board's drive refused (Windows and Linux).
+    - Not yet: setup with steps on the screen (a desktop app, for those who don't use a terminal); macOS
+      run on a real Mac (built by CI, not yet run against a board); and by hand, each release: a new
+      board through BOOT and RESET; a board with no card (its message); a card in a reader (-to).
   - Exports for every platform from one machine (the user, 2026-12-20: exports stay command-line, for any
     build pipeline). Now `-export` copies the running Rinc, so it makes a program for its own platform
     only; `-web` uses the players built in. Recommended: a release carries the runners for every platform
