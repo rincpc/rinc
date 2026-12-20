@@ -96,8 +96,8 @@ can't freeze.
 
 `pc.print` draws each character of the text (UTF-8: a code point each) with Rinc's own font, 5x11 glyphs
 in 6x12 cells, fixed width: the pixels of the character's glyph become `c`, and the rest are left as they
-are. It has ASCII and Latin-1, 33 to 255 (é, ñ, ©); the others draw nothing, and every character moves 6
-pixels to the right. It's compact unless asked: a line of 9 pixels (the default) leaves out the glyphs' top
+are. It has ASCII and Latin-1, 33 to 255 (é, ñ, ©), and buttons (Ⓐ: see buttons); the others draw nothing,
+and every character moves 6 pixels to the right. It's compact unless asked: a line of 9 pixels (the default) leaves out the glyphs' top
 3 rows, which no ASCII glyph uses (the accents over capitals: É is drawn as E there), and a line of 12
 (`{font = {line = 12}}`) has them all; a line between leaves out what it must. Rinc works the 3 out from
 the glyphs themselves (the rows above every ASCII one), so a font with other proportions needs no note.
@@ -117,6 +117,23 @@ log(pc.textSize("a\nbc"))
 ```output
 {71, 26}
 {11, 17}
+```
+
+## Buttons
+
+A circled capital, Ⓐ to Ⓩ (U+24B6 to U+24CF), is drawn as a button's badge: its letter cut out of a
+rounded box of `c`, 2 pixels past the letter each side, over the capitals' rows and one more above and
+below. Ⓐ Ⓑ Ⓧ Ⓨ are the abstract buttons, V C X Z on the keyboard and A B X Y on a controller, so a hint
+that names one ("Ⓐ jump  Ⓑ run") reads the same on either and isn't taken for a key to type. It's 10
+pixels wide in Rinc's own font, the letter's advance and the box's 4 (in another font, its letter's and
+4), and `pc.textSize` counts it so. Edit types them with Ctrl+Shift+A, B, X and Y.
+
+```rio
+log(pc.textSize("Ⓐ jump"))
+```
+
+```output
+{39, 8}
 ```
 
 ## Fonts

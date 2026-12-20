@@ -36,4 +36,15 @@ end
 check(inked(0, 0, 24, 8) > 0 and inked(0, 9, 24, 8) > 0, "drawn on two lines")
 check(inked(24, 0, 40, 18) == 0, "nothing past the width")
 check(inked(0, 8, 24, 1) == 0, "the gap between the lines")
+# buttons: a circled capital (Ⓐ Ⓑ Ⓧ Ⓨ, U+24B6 on) drawn as a badge, its letter cut out of a rounded box, 2
+# pixels past it each side (a character 10 wide, 9 of it drawn), over the capitals' rows and one each side
+check(pc.textSize("Ⓐ") == {9, 8}, "a badge: its letter's 5, and 2 each side")
+check(pc.textSize("aⒶb") == {21, 8}, "a badge among letters: 10 wide")
+pc.cls(0)
+pc.print("Ⓐ", {0, 20}, 7)
+check(pc.pget({0, 20}) == 0 and pc.pget({8, 20}) == 0 and pc.pget({0, 28}) == 0, "a badge's corners: rounded, left out")
+check(pc.pget({1, 20}) == 7 and pc.pget({0, 21}) == 7 and pc.pget({2, 21}) == 7, "a badge's box: drawn")
+check(pc.pget({3, 21}) == 0 and pc.pget({2, 23}) == 0, "a badge's letter: cut out (A's top, its left side), as a row down")
+pc.print("Ⓑ", {0, 40}, 7, {font = {line = 12}}) # (a literal in a literal, straight to a host proc: Rio's survey counts its slots)
+check(pc.pget({1, 42}) == 7 and pc.pget({1, 41}) == 0, "lines of 12: the box over the capitals' rows, a row above them")
 if fails == 0 do log("text: all ok")

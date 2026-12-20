@@ -206,6 +206,6 @@ Text* :: struct
   width: Int
   font: Font   # its line spacing too: font.line (0: its cell's height; Rinc's own, 9, compact: its top 3 rows left out): {font = {line = 12}}, whole
 end
-print* :: host proc(s: String, pos: [2]Int, c: Int, how?: Text) # text at its top left, in how's font (Rinc's 5x11, 6 pixels a character; UTF-8); a newline starts a line
+print* :: host proc(s: String, pos: [2]Int, c: Int, how?: Text) # text at its top left, in how's font (Rinc's 5x11, 6 pixels a character; UTF-8); a newline starts a line; Ⓐ Ⓑ Ⓧ Ⓨ (circled capitals) drawn as buttons' badges
 textSize* :: host proc(s: String, how?: Text) -> [2]Int # how big print draws it: its widest line's width, and its lines' height
 

@@ -207,9 +207,10 @@ else()
   add_test(NAME app_console COMMAND rinc -data ${data} -app console -frames 60
     -type "x := 6 * 7\\nsq :: proc(n: Int) -> Int\\nreturn n * n\\n\\x08\\x08end\\nsq(x)\\nnope\\nls\\n") # (end after its indent's backspaced: still end)
   set_tests_properties(app_console PROPERTIES DEPENDS install PASS_REGULAR_EXPRESSION "1764[\r\n]+> nope[\r\n]+1:1: undefined name")
-  # a struct typed in the console: room for its fields beside pc's (which once filled the session's tables)
+  # a struct typed in the console: room for its fields beside pc's (which once filled the session's tables;
+  # then left room for 3, lost to a compiler header 32 bytes bigger): 16 of them
   add_test(NAME app_console_struct COMMAND rinc -data ${data} -app console -frames 60
-    -type "P :: struct\\na, b, c: Int\\n\\x08\\x08end\\np := P{a = 1, b = 20, c = 300}\\np.a + p.b + p.c\\n")
+    -type "P :: struct\\na, b, c, d, e, f, g, h, i, j, k, l, m, n, o, q: Int\\n\\x08\\x08end\\np := P{a = 1, b = 20, q = 300}\\np.a + p.b + p.q\\n")
   set_tests_properties(app_console_struct PROPERTIES DEPENDS install PASS_REGULAR_EXPRESSION "(^|[\r\n])321[\r\n]")
   # a library tried in the console: its import typed, its names there after (as the session's loader finds it)
   add_test(NAME app_console_import COMMAND rinc -data ${data} -app console -frames 60 -type "import clip\\nclip.KEEP + 1\\n")

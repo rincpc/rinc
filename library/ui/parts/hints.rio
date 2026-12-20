@@ -42,10 +42,10 @@ hints* :: proc()
   switch kind
   case 1
     keys = "Enter press   Tab next"
-    pads = "A press   d-pad move"
+    pads = "Ⓐ press   d-pad move"
   case 2
     keys = "Space switch   Tab next"
-    pads = "A switch   d-pad move"
+    pads = "Ⓐ switch   d-pad move"
   case 3
     keys = "Left Right change   Tab next"
     pads = "Left Right change   Up Down move"
@@ -54,30 +54,30 @@ hints* :: proc()
     pads = "Up Down move"
     if steerShown
       keys = "Type to find   Up Down pick   Enter open"
-      pads = "Up Down pick   A open"
+      pads = "Up Down pick   Ⓐ open"
     end
   case 5
     keys = "Up Down pick   Enter open   Tab next"
-    pads = "Up Down pick   A open"
+    pads = "Up Down pick   Ⓐ open"
   case 6
     keys = "Up Down scroll   Page Up Down   Home End"
     pads = "Up Down scroll"
   case 7
     keys = "Arrows move   Enter pick   Tab next"
-    pads = "D-pad move   A pick"
+    pads = "D-pad move   Ⓐ pick"
   case 8, 9
     keys = "Arrows move   Tab next"
     pads = "D-pad move"
   end
   if asked # (a question's up: its keys, as it's laid out)
     keys = "Left Right pick   Enter answer   Esc cancel"
-    pads = "Left Right pick   A answer   B cancel"
+    pads = "Left Right pick   Ⓐ answer   Ⓑ cancel"
     if askKind == 1
       keys = "Up Down pick   Enter choose   Esc close"
-      pads = "Up Down pick   A choose   B close"
+      pads = "Up Down pick   Ⓐ choose   Ⓑ close"
     case askKind == 2
       keys = "Type   Enter OK   Esc cancel"
-      pads = "A OK   B cancel"
+      pads = "Ⓐ OK   Ⓑ cancel"
     end
   end
   if pad do keys = pads

@@ -379,5 +379,5 @@ draw* :: proc()
   end
   _ = label.print("Fly  mips ", mipWord, "  haze ", hazeWord, "  sky ", skyWord)
   pc.print(label.asString(), {4, 4}, 7)
-  pc.print("L/R turn U/D speed A/B height M mips F haze N sky", {4, 228}, 7)
+  pc.print("L/R turn U/D speed Ⓐ/Ⓑ height M mips F haze N sky", {4, 228}, 7)
 end

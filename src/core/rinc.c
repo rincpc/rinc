@@ -1132,9 +1132,14 @@ static void rinc_fontOf(rio_Vm *v, const pc_Font *f, rinc_Font *u) {
   u->glyphs = f->glyphs.len ? (const uint8_t *)rio_viewBytes(v, f->glyphs) : 0;
   u->nglyphs = u->glyphs ? (int)f->glyphs.len / 2 : 0;
 }
+/* a button, as text names it: a circled capital (U+24B6 Ⓐ to U+24CF Ⓩ: Ⓐ Ⓑ Ⓧ Ⓨ for the buttons), drawn as a
+   badge, its letter cut out of a rounded box (docs/spec/screen.md#buttons): the letter, or 0 */
+static int rinc_badgeOf(int c) { return c >= 0x24B6 && c <= 0x24CF ? 'A' + c - 0x24B6 : 0; }
+#define rinc_BADGE_PAD 2 /* (its box past its letter, each side) */
 /* how far a character moves on (its glyph's width and the gap after it), and the gap past a line's last */
 static int rinc_advance(const rinc_Font *u, int c) {
   int g;
+  if (rinc_badgeOf(c)) return rinc_advance(u, rinc_badgeOf(c)) + 2 * rinc_BADGE_PAD; /* (a badge: its letter's, and its box's sides) */
   if (!u->px) return rinc_CHAR_W;
   if (!u->glyphs) return u->cw + u->gap; /* (fixed: its cell, and its gap: negative, closer) */
   g = c - u->first;
@@ -1151,8 +1156,58 @@ static int rinc_tmGlyphAt(const void *ud, int i, int j) {
   p = rinc_picAt(&t->u->pic, t->gx + i, t->gy + j);
   return p ? (t->u->colors ? p : t->color) : 0;
 }
+/* a badge's pixel (rinc_badge): its box, but its rounded corners and its letter's pixels (where it's cut out) */
+typedef struct { rinc_TmGlyph letter; int w, h, dy; } rinc_TmBadge;
+static int rinc_badgeAt(const void *ud, int i, int j) {
+  const rinc_TmBadge *b = (const rinc_TmBadge *)ud;
+  if ((i == 0 || i == b->w - 1) && (j == 0 || j == b->h - 1)) return 0;
+  if (i >= rinc_BADGE_PAD && i < b->w - rinc_BADGE_PAD && rinc_tmGlyphAt(&b->letter, i - rinc_BADGE_PAD, j - b->dy)) return 0;
+  return b->letter.color;
+}
+/* letter as a badge at x, y (where its line's glyphs start): Rinc's own font, a box round its capitals' rows
+   and a row each side (where a compact line leaves no row above, it and the letter a row down); a font of
+   the app's, its cell's height. Its colour's the text's (a font's own colours aside) */
+static void rinc_badge(const rinc_Font *u, int letter, int x, int y, int color) {
+  static int capTop = -1, capEnd; /* (Rinc's own font's capitals: their rows, compact) */
+  rinc_TmBadge b; int top, i, j, cx0 = rinc_clipX0, cx1 = rinc_clipX1, shade = rinc_shade != 0, grad = rinc_gradOn;
+  memset(&b, 0, sizeof b);
+  b.letter.u = u; b.letter.c = letter; b.letter.color = color;
+  b.w = rinc_advance(u, letter) - (u->px ? u->gap : 1) + 2 * rinc_BADGE_PAD;
+  if (!u->px) {
+    int r0;
+    if (capTop < 0)
+      for (capTop = 99, capEnd = 0, i = 'A'; i <= 'Z'; i++)
+        for (j = 0; j < rinc_fontHeight(); j++)
+          for (int k = 0; k < rinc_CHAR_W; k++)
+            if (rinc_fontBit(i, k, j)) { if (j < capTop) capTop = j; if (j > capEnd) capEnd = j; }
+    r0 = capTop - u->top + rinc_fontTopRows(); /* (the capitals' first row, as drawn) */
+    top = r0 >= 1 ? r0 - 1 : 0; /* (the box's first row; none above: it and the letter a row down) */
+    b.dy = (r0 >= 1 ? 0 : 1) - top; /* (box row j: the letter's row j - dy) */
+    b.h = capEnd - capTop + 3;
+  } else {
+    int g = letter - u->first, left = 0;
+    if (g < 0 || letter > u->last || (u->glyphs && g >= u->nglyphs)) return;
+    if (u->glyphs) left = u->glyphs[g * 2];
+    b.letter.gx = g % u->across * u->cw + left; b.letter.gy = g / u->across * u->ch;
+    top = 0; b.h = u->ch;
+  }
+  if (rinc_tmOn) { rinc_blitTm(0, 0, 0, 0, b.w, b.h, x, y + top, 1, 1, 0, 0, rinc_badgeAt, &b); return; }
+  for (j = 0; j < b.h; j++) {
+    int py = y + top + j;
+    uint8_t *out;
+    if (py < rinc_clipY0 || py >= rinc_clipY1) continue;
+    out = rinc_ROW(py); /* (once a row: a byte written could be any global) */
+    for (i = 0; i < b.w; i++) {
+      int px = x + i, k;
+      if (px < cx0 || px >= cx1 || !(k = rinc_badgeAt(&b, i, j))) continue;
+      if (grad && !(u->px && u->colors)) k = rinc_gradAt(px, py);
+      out[px] = shade ? rinc_shaded(k, out[px]) : (uint8_t)k;
+    }
+  }
+}
 static void rinc_glyph(const rinc_Font *u, int c, int x, int y, int color) {
   int g = c - u->first, gx, gy, left = 0, w = u->cw, i, j;
+  if (rinc_badgeOf(c)) { rinc_badge(u, rinc_badgeOf(c), x, y, color); return; }
   if (rinc_tmOn && !u->px) { /* (transformed, Rinc's own font: its cell) */
     rinc_TmGlyph t = {u, c, 0, 0, color};
     rinc_blitTm(0, 0, 0, 0, rinc_CHAR_W, u->rows, x, y, 1, 1, 0, 0, rinc_tmGlyphAt, &t);
@@ -2586,7 +2641,8 @@ static int rinc_noCompiler(void) { return -1; }
    tables can take that share: Rio's sizes for 9/8 of the room, up to 40 KB of it; past that, the room is
    the string pool's, for an app loaded whole: its strings and line table, as chord's need), with more
    fields, types and params than Rio's shares: pc alone fills Rio's (129 fields of 130), so a struct typed
-   in had no room */
+   in had no room; and a field for each symbol left room for 3 (pc's enums take most), lost to the
+   compiler's header growing 32 bytes, so 64 more (768 bytes of the string pool's) */
 static const rio_Limits *rinc_nestLimits(uint32_t size) {
 #ifdef rio_NO_COMPILER
   (void)size;
@@ -2594,7 +2650,7 @@ static const rio_Limits *rinc_nestLimits(uint32_t size) {
 #else
   static rio_Limits lim;
   lim = rio_limitsFor((size < 40960 ? size : 40960) / 8 * 9);
-  lim.fields = lim.symbols;
+  lim.fields = lim.symbols + 64;
   lim.types = lim.symbols / 2;
   lim.params = lim.symbols * 3 / 2;
   lim.code = 0; /* (the code's room: Rio's for the session's memory, not for the tables' room) */

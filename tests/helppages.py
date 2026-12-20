@@ -14,7 +14,7 @@ failed = 0
 def put(path, text):
   p = os.path.join(work, path)
   os.makedirs(os.path.dirname(p), exist_ok=True)
-  open(p, 'w', newline='\n').write(text)
+  open(p, 'w', newline='\n', encoding='utf-8').write(text)
 def chunk(t, b): return struct.pack('>I', len(b)) + t + b + struct.pack('>I', zlib.crc32(t + b) & 0xffffffff)
 RED = bytes([255, 0, 74]) # (Rinc's 8)
 def png(w, h): # (one color, Rinc's red: a palette of it alone, a bit a pixel)
@@ -75,6 +75,16 @@ def lastText(rgb): # (the lowest row with text: a tutorial's lines taller, its t
   back = rgb[(30 * 320 + 318) * 3:(30 * 320 + 318) * 3 + 3]
   return max(y for y in range(12, 228) if any(rgb[(y * 320 + x) * 3:(y * 320 + x) * 3 + 3] != back for x in range(4, 316)))
 check(lastText(tall) > lastText(plain) + 6, "a tutorial's page: taller lines (the font whole)", '%d, and %d' % (lastText(tall), lastText(plain)))
+
+# a button's badge (Ⓐ, pc.print's circled capital, 3 bytes of UTF-8, 10 pixels drawn): centred in the 3
+# columns its bytes take, as the rows count them (the text after it, a link's underline, in line)
+put('help/pages/badge.md', '# Badge\n\nxⒶx\n')
+_, badge = shot('pages/badge')
+back = badge[(30 * 320 + 318) * 3:(30 * 320 + 318) * 3 + 3]
+ink = lambda x0, x1: sum(1 for y in range(28, 40) for x in range(x0, x1) if badge[(y * 320 + x) * 3:(y * 320 + x) * 3 + 3] != back)
+X = 4 + 6 # (Help's text at 4; the badge after one letter)
+check(ink(X, X + 4) == 0 and ink(X + 4, X + 13) > 40 and ink(X + 13, X + 18) == 0, "a badge: centred in its bytes' 3 columns",
+      '%d, %d, %d' % (ink(X, X + 4), ink(X + 4, X + 13), ink(X + 13, X + 18)))
 
 # the contents: a set by its README's title alone (Pages), none of its texts under it: p, then p again,
 # comes round to it again

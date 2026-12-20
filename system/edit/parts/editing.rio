@@ -75,6 +75,34 @@ end
 
 # ---------------------------------------------------------------- editing
 
+# a button's badge typed (Ctrl+Shift+A, B, X, Y): its circled capital, U+24B6 Ⓐ on, which pc.print draws as
+# a button (docs/spec/screen.md#buttons), as UTF-8's 3 bytes
+badge: Blob[3]
+typeBadge :: proc(letter: Int)
+  c := 0x24B6 + letter - 'a'
+  badge[0] = 0xE0 | c >> 12
+  badge[1] = 0x80 | (c >> 6 & 0x3F)
+  badge[2] = 0x80 | (c & 0x3F)
+  ok := edit(selStart(), selEnd(), badge[].asString(), 0)
+end
+
+# a character's bytes (UTF-8: a character past ASCII is more than one): where the one before p starts, and
+# where the one at p ends (one moved over, or deleted, whole)
+charLeft :: proc(p: Int) -> Int
+  q := max(0, p - 1)
+  for q > 0 and text[q] >= 128 and text[q] < 192
+    q -= 1
+  end
+  return q
+end
+charRight :: proc(p: Int) -> Int
+  q := min(textLen, p + 1)
+  for q < textLen and text[q] >= 128 and text[q] < 192
+    q += 1
+  end
+  return q
+end
+
 typeChar :: proc(c: Int)
   if c == ' ' and cursor > 0 and text[cursor - 1] != ' '
     merging = 0 # (a word and the space after it undo together)
@@ -224,7 +252,7 @@ backspace :: proc(ctrl: Bool)
     ok := edit(cursor - n, cursor, "", 2)
     return
   end
-  ok := edit(cursor - 1, cursor, "", 2)
+  ok := edit(charLeft(cursor), cursor, "", 2)
 end
 
 deleteForward :: proc(ctrl: Bool)
@@ -234,7 +262,7 @@ deleteForward :: proc(ctrl: Bool)
     if ctrl
       ok := edit(cursor, wordRight(cursor), "", 0)
     else
-      ok := edit(cursor, cursor + 1, "", 3)
+      ok := edit(cursor, charRight(cursor), "", 3)
     end
   end
 end

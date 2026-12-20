@@ -12,10 +12,10 @@ CTRL_TAB, CTRL_SHIFT_TAB = '\\x1b[27;5;9~', '\\x1b[27;6;9~'
 def put(path, text):
   path = os.path.join(data, *path.split('/'))
   os.makedirs(os.path.dirname(path), exist_ok=True)
-  with open(path, 'w', newline='') as f: f.write(text)
+  with open(path, 'w', newline='', encoding='utf-8') as f: f.write(text)
 def get(path):
   path = os.path.join(data, *path.split('/'))
-  return open(path, newline='').read() if os.path.exists(path) else None
+  return open(path, newline='', encoding='utf-8').read() if os.path.exists(path) else None
 def typing(keys, frames=120, ctrl=0): # (ctrl: Ctrl held for that many frames first, as pc.modsHeld says; \\u waits for it)
   return subprocess.run([rinc, '-data', data, '-app', 'edit', '-frames', str(frames), '-type', keys] + (['-ctrl', str(ctrl)] if ctrl else []),
                         capture_output=True, text=True, timeout=60).stdout
@@ -274,4 +274,14 @@ got = typedInto('d.txt', 'a\n', 'x\\x0e\\w\\e\\w')
 check(got == 'xa\n', 'Ctrl+N, then Esc: the file kept: %r' % got)
 got = typedInto('e.txt', 'a\n', 'x\\x0e\\w\\n\\wy')
 check(got == 'a\n', 'Ctrl+N, then Enter: a new file, the change left unsaved: %r' % got)
+# a button typed (Ctrl+Shift+A, B, X, Y): its circled capital, which pc.print draws as a badge (UTF-8, 3
+# bytes); a character past ASCII moved over and deleted whole (Right, Backspace, Delete), not a byte at a time
+got = typedInto('f.txt', 'ab\n', '\\x1b[C' + '\\x1b[27;6;97~' + '\\x1b[27;6;98~' + '\\x1b[27;6;120~' + '\\x1b[27;6;121~')
+check(got == 'aⒶⒷⓍⓎb\n', 'Ctrl+Shift+A, B, X, Y: the buttons typed: %r' % got)
+got = typedInto('g.txt', 'Ⓐx\n', '\\x1b[C' + 'y')
+check(got == 'Ⓐyx\n', 'Right: past the whole character: %r' % got)
+got = typedInto('h.txt', 'Ⓐx\n', '\\x1b[C' + '\\x7f')
+check(got == 'x\n', 'Backspace: the whole character: %r' % got)
+got = typedInto('i.txt', 'Ⓐx\n', '\\x1b[3~')
+check(got == 'x\n', 'Delete: the whole character: %r' % got)
 print('the editor came through')

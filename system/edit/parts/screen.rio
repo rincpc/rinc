@@ -22,6 +22,12 @@ end
 
 num: Blob[..16]
 
+# is a button's badge at p (a circled capital, U+24B6 Ⓐ to U+24CF Ⓩ: 3 bytes of UTF-8), which pc.print draws
+# 10 pixels wide, not its bytes' 18?
+badgeAt :: proc(p: Int) -> Bool
+  return p + 2 < textLen and text[p] == 0xE2 and (text[p + 1] == 0x92 and text[p + 2] >= 0xB6 or text[p + 1] == 0x93 and text[p + 2] <= 0x8F)
+end
+
 drawLine :: proc(l: Int, y: Int)
   a := lineAt[l]
   e := lineEnd(l)
@@ -42,7 +48,11 @@ drawLine :: proc(l: Int, y: Int)
   wordColor := codeColor
   runStart := -1
   runColor := codeColor
+  badgeEnd := a
   for p in a..=e
+    if p < badgeEnd # (a badge's other bytes: blank columns)
+      continue
+    end
     color := codeColor
     if p < e
       c := text[p]
@@ -84,6 +94,17 @@ drawLine :: proc(l: Int, y: Int)
     end
     col := p - a - left
     visible := p < e and col >= 0 and col < cols
+    if p < e and badgeAt(p) # (a button's badge: drawn on its own, centred in its bytes' 3 columns, as the cursor counts them)
+      if runStart >= 0
+        pc.print(text[runStart..<p].asString(), {textX + (runStart - a - left) * 6, y}, runColor)
+        runStart = -1
+      end
+      if visible
+        pc.print(text[p..<p + 3].asString(), {textX + col * 6 + 4, y}, color)
+      end
+      badgeEnd = p + 3
+      continue
+    end
     if runStart >= 0 and (not visible or color != runColor)
       pc.print(text[runStart..<p].asString(), {textX + (runStart - a - left) * 6, y}, runColor)
       runStart = -1

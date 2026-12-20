@@ -306,7 +306,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0x68f921c7u /* (rio_hashText of the source) */
+#define pc_HASH 0xf980b070u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -525,7 +525,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "  width: Int\n" \
   "  font: Font   # its line spacing too: font.line (0: its cell's height; Rinc's own, 9, compact: its top 3 rows left out): {font = {line = 12}}, whole\n" \
   "end\n" \
-  "print* :: host proc(s: String, pos: [2]Int, c: Int, how?: Text) # text at its top left, in how's font (Rinc's 5x11, 6 pixels a character; UTF-8); a newline starts a line\n" \
+  "print* :: host proc(s: String, pos: [2]Int, c: Int, how?: Text) # text at its top left, in how's font (Rinc's 5x11, 6 pixels a character; UTF-8); a newline starts a line; \342\222\266 \342\222\267 \342\223\215 \342\223\216 (circled capitals) drawn as buttons' badges\n" \
   "textSize* :: host proc(s: String, how?: Text) -> [2]Int # how big print draws it: its widest line's width, and its lines' height\n" \
   "\n" \
   "# ---------------------------------------------------------------- input\n" \

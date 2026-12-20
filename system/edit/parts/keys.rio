@@ -72,7 +72,7 @@ key :: proc(k: Int)
     case ctrl
       moveTo(wordLeft(cursor), shift)
     else
-      moveTo(cursor - 1, shift)
+      moveTo(charLeft(cursor), shift)
     end
     wantCol = -1
   case base == pc.RIGHT
@@ -81,7 +81,7 @@ key :: proc(k: Int)
     case ctrl
       moveTo(wordRight(cursor), shift)
     else
-      moveTo(cursor + 1, shift)
+      moveTo(charRight(cursor), shift)
     end
     wantCol = -1
   case base == pc.UP or base == pc.DOWN
@@ -128,6 +128,8 @@ key :: proc(k: Int)
       moveTo(lineEnd(lineOf(cursor)), shift)
     end
     wantCol = -1
+  case shift and (base == 'a' | pc.CTRL or base == 'b' | pc.CTRL or base == 'x' | pc.CTRL or base == 'y' | pc.CTRL) # Ctrl+Shift+A, B, X, Y: a button's badge
+    typeBadge(base - pc.CTRL)
   case base == 'a' | pc.CTRL # Ctrl+A
     anchor = 0
     cursor = textLen

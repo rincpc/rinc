@@ -289,6 +289,11 @@ app is a Rio program.
     character) drawn inverted in a rounded box, as a controller's buttons look, so they read as the
     abstract buttons, on the keyboard (V, C, X and Z now) or a controller alike, from context; a markup
     for it (in a help page's text and a hint's: [A], say), the ui library and Help both drawing it.
+    - Done (2026-12-19): circled capitals, Ⓐ to Ⓩ, are the markup: `pc.print` draws each as a badge
+      (its letter cut out of a rounded box, 10 pixels wide), so every app, help page and hint has them
+      with nothing to parse. Edit types them (Ctrl+Shift+A, B, X, Y), and Edit and Help centre them in
+      their bytes' columns. The ui's controller hints, bars and fly use them. Left: Studio's apps and
+      tutorials (Mountain King's "press A", Star Run's "V (or the A button)").
   - The ui's hint line: an app's hint too long for it (Ramps', 66 characters) dropped for the ui's own
     (Arrows move, Tab next), silently; cut where a word ends instead (as hints too long are already),
     or said, so it's seen while the app's made.

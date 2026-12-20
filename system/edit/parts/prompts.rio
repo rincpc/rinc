@@ -23,7 +23,7 @@ lower :: proc(c: Int) -> Int
 end
 
 # every command, for the system's list (Sys+P, or Ctrl+Shift+P here): each the key it is, as typed
-COMMANDS :: 27
+COMMANDS :: 31
 NUMBERS_COMMAND :: pc.COMMAND # (one of its own, with no key: line numbers, shown or not)
 commands := [COMMANDS]pc.Command{
   {label = "Open a file", keys = "^O", key = 'o' | pc.CTRL},
@@ -52,6 +52,10 @@ commands := [COMMANDS]pc.Command{
   {label = "Move the lines down", keys = "Alt+Down", key = pc.DOWN | pc.ALT},
   {label = "Indent", keys = "Tab", key = pc.TAB},
   {label = "Outdent", keys = "Shift+Tab", key = pc.TAB | pc.SHIFT},
+  {label = "Type button Ⓐ (shown as one)", keys = "^Shift+A", key = 'a' | pc.CTRL | pc.SHIFT},
+  {label = "Type button Ⓑ", keys = "^Shift+B", key = 'b' | pc.CTRL | pc.SHIFT},
+  {label = "Type button Ⓧ", keys = "^Shift+X", key = 'x' | pc.CTRL | pc.SHIFT},
+  {label = "Type button Ⓨ", keys = "^Shift+Y", key = 'y' | pc.CTRL | pc.SHIFT},
   {label = "Line numbers, shown or not", keys = "", key = NUMBERS_COMMAND},
 }
 commandList* :: proc() -> []pc.Command

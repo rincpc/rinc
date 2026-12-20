@@ -2,7 +2,7 @@
 # colours (0xRRGGBB), made anew each frame, past the palette's own, spread from one point to another. What's
 # drawn in colour 0 (here cls(0), the whole screen) takes the list; the rest keeps the palette. Two lists
 # take turns: Rinc keeps the one it's given and shows it as the screen is drawn, so a frame fills the other.
-# Up and Down: more bars or fewer; A: a sky between them, or black; Left and Right: turn them; B: spin
+# Up and Down: more bars or fewer; Ⓐ: a sky between them, or black; Left and Right: turn them; Ⓑ: spin
 BARS :: 8
 lists: [2][240]Int # (the two: the one shown, and the one being filled)
 turn := 0
@@ -59,5 +59,5 @@ draw* :: proc()
   pc.colorList(rows, {160.0 - way[0], 120.0 - way[1]}, {160.0 + way[0], 120.0 + way[1]})
   pc.cls(0)
   pc.print("Bars (pc.colorList)", {8, 8}, 7)
-  pc.print("Up/Down bars  A sky  L/R turn  B spin", {8, 228}, 7)
+  pc.print("Up/Down bars  Ⓐ sky  L/R turn  Ⓑ spin", {8, 228}, 7)
 end

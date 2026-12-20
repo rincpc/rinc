@@ -38,6 +38,7 @@ with what's active (another app can pick one for it), else the file it had last,
 | Ctrl+Space | complete the word |
 | Ctrl+/ | comment the lines (the selected ones, or the cursor's), or uncomment them; on a blank line, start a comment |
 | Ctrl+Backspace, Ctrl+Delete | delete a word |
+| Ctrl+Shift+A, B, X, Y | type a button, Ⓐ Ⓑ Ⓧ Ⓨ, which `pc.print` draws as a button's badge (for a hint that names one: "Ⓐ jump") |
 | Ctrl+F, Ctrl+G | find (Enter finds the next), go to a line |
 | Esc | let go of the selection, or close the bar at the bottom |
 
