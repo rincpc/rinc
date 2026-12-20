@@ -468,6 +468,8 @@ else()
     # on the board takes more, the ones after skipped; a loop the board's JIT compiles costs what it would there
     add_test(NAME board_text COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/boardtext.rio -board -frames 60)
     set_tests_properties(board_text PROPERTIES PASS_REGULAR_EXPRESSION "board text: draws by 0.9 s: (18|19|20)[^0-9]")
+    add_test(NAME board_paths COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/boardpaths.rio -board -frames 1) # (each drawing path its own cost: a radial gradient, shade, an ellipse's rows, a transformed blit off the interpolator)
+    set_tests_properties(board_paths PROPERTIES PASS_REGULAR_EXPRESSION "board paths: radial [1-9][0-9][0-9] shaded [2-9][0-9] ellipse [1-4][0-9] turned 48 wide [2-6][0-9][^0-9]")
     add_test(NAME board_slack_exact COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/boardslack.rio -board -frames 60)
     set_tests_properties(board_slack_exact PROPERTIES PASS_REGULAR_EXPRESSION "board slack: draws by 0.9 s: (27|28)[^0-9]")
     add_test(NAME board_slack_play COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/boardslack.rio -board -play -frames 60)

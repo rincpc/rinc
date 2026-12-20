@@ -171,6 +171,191 @@ instructions :: proc()
   log(a, b, c, f, h, g1, g2, v, w)
 end
 
+# the same, native (machine code on the board: each loop its own native proc, timed from outside it)
+nsq :: native proc(x: Int) -> Int
+  return x * x + 1
+end
+nLoop :: native proc() -> Int
+  a := 0
+  for i in 0..<N * 16 do a = i
+  return a
+end
+nInt :: native proc() -> Int
+  a := 1
+  b := 2
+  c := 3
+  for i in 0..<N * 8
+    a = a + i
+    b = b ^ a
+    c = c - b
+    a = a & 1023
+    b = b | c
+    c = c >> 1
+  end
+  return a + b + c
+end
+nMul :: native proc() -> Int
+  a := 1
+  b := 2
+  c := 3
+  for i in 0..<N * 8
+    a = a * 3 + i
+    b = b * a
+    c = c * 7
+  end
+  return a + b + c
+end
+nDiv :: native proc() -> Int
+  a := 1
+  b := 2
+  c := 3
+  for i in 0..<N * 4
+    a = (i + 7) / 3
+    b = (i + 11) % 5
+    c = a / (b + 1)
+  end
+  return a + b + c
+end
+nFloat :: native proc() -> Float
+  f := 1.0
+  h := 0.0
+  for i in 0..<N * 8
+    f = f * 0.5 + 1.5
+    h = h + f
+    f = f - 0.25
+    h = h * 0.5
+  end
+  return f + h
+end
+nFdiv :: native proc() -> Float
+  f := 1.0
+  h := 1.0
+  for i in 0..<N * 4
+    f = 1.0 / (f + 2.0)
+    h = h / 3.0
+  end
+  return f + h
+end
+nConvert :: native proc() -> Int
+  f := 1.0
+  a := 0
+  for i in 0..<N * 4
+    f = f.toInt().toFloat() + i.toFloat()
+    a = f.toInt()
+  end
+  return a
+end
+nMath :: native proc() -> Float
+  f := 1.0
+  h := 0.0
+  for i in 0..<N * 2
+    h += sin(f)
+    f += sqrt(h * h)
+  end
+  return f + h
+end
+nGlobal :: native proc() -> Int
+  for i in 0..<N * 8
+    g1 = g1 + i
+    g2 = g1 + g2
+  end
+  return g2
+end
+nIndex :: native proc() -> Int
+  for i in 0..<N * 8
+    arr[i & 255] = arr[(i + 1) & 255] + 1
+  end
+  return arr[0]
+end
+nField :: native proc() -> Int
+  for i in 0..<N * 4
+    ps[i & 63].x = ps[i & 63].x + 1.0
+    ps[i & 63].n = ps[i & 63].n + 1
+  end
+  return ps[0].n
+end
+nBranch :: native proc() -> Int
+  a := 0
+  b := 0
+  c := 0
+  for i in 0..<N * 8
+    if i & 1 == 0
+      a += 1
+    case i & 2 == 0
+      b += 1
+    else
+      c += 1
+    end
+  end
+  return a + b + c
+end
+nInner :: native proc() -> Int
+  a := 0
+  for i in 0..<N * 4
+    for k in 0..<4 do a = k
+  end
+  return a
+end
+nCall :: native proc() -> Int
+  a := 0
+  for i in 0..<N * 4 do a = nsq(i & 255)
+  return a
+end
+nFfi :: native proc() -> Int
+  a := 0
+  for i in 0..<N * 4
+    a += pc.btn(.a)
+  end
+  return a
+end
+natives :: proc()
+  start()
+  _ = nLoop()
+  done("nLoop")
+  start()
+  _ = nInt()
+  done("nInt")
+  start()
+  _ = nMul()
+  done("nMul")
+  start()
+  _ = nDiv()
+  done("nDiv")
+  start()
+  _ = nFloat()
+  done("nFloat")
+  start()
+  _ = nFdiv()
+  done("nFdiv")
+  start()
+  _ = nConvert()
+  done("nConvert")
+  start()
+  _ = nMath()
+  done("nMath")
+  start()
+  _ = nGlobal()
+  done("nGlobal")
+  start()
+  _ = nIndex()
+  done("nIndex")
+  start()
+  _ = nField()
+  done("nField")
+  start()
+  _ = nBranch()
+  done("nBranch")
+  start()
+  _ = nInner()
+  done("nInner")
+  start()
+  _ = nCall()
+  done("nCall")
+  start()
+  _ = nFfi()
+  done("nFfi")
+end
+
 # drawing
 sheetPixels: Blob[64 * 64]
 holesPixels: Blob[64 * 64]
@@ -256,6 +441,116 @@ drawing :: proc()
   done("pget")
 end
 
+# shapes, gradients, shade, transforms (each as the board draws it: a transformed blit of a byte-a-pixel
+# picture with rows a power of two wide through interp0, else a pixel at a time), and a font's text
+odd: Blob[48 * 48]
+table: Blob[256 * 4]
+hex: [6][2]Float
+rows: [120][4]Float
+inside: [120][4]Float
+ramp: [4]Int
+grad: pc.Gradient
+shapes :: proc()
+  sheet := pc.Image{pixels = sheetPixels[], size = {64, 64}}
+  four := pc.Image{pixels = packed[], size = {32, 32}, depth = 4}
+  for i in 0..<48 * 48 do odd[i] = (i / 8 + i) % 15 + 1
+  other := pc.Image{pixels = odd[], size = {48, 48}}
+  for i in 0..<table.len() do table[i] = (i * 13) % 255 + 1
+  for k in 0..<6 do hex[k] = {16.0 + 16.0 * cos(k.toFloat() * 1.047), 16.0 + 16.0 * sin(k.toFloat() * 1.047)}
+  for r in 0..<120 do rows[r] = {0.0, r.toFloat() * 0.5, 0.5, 0.0}
+  for r in 0..<120 do inside[r] = {0.0, r.toFloat() * 0.4, 0.15, 0.0} # (each row inside the picture: the interpolator's, on the board)
+  ramp = {3, 5, 9, 12}
+  font := pc.Font{image = sheet, cell = {8, 8}, first = 32, last = 95}
+  start()
+  for i in 0..<N / 20 do pc.ellipse({i % 280, i % 200}, {32, 32}, 3)
+  done("ellipse32")
+  start()
+  for i in 0..<N / 20 do pc.ellipse({i % 280, i % 200}, {32, 32}, 3, {outline = true})
+  done("ellipseEdge32")
+  start()
+  for i in 0..<N / 20 do pc.triangle({i % 280, i % 200}, {i % 280 + 32, i % 200 + 8}, {i % 280 + 12, i % 200 + 32}, 3)
+  done("triangle32")
+  start()
+  for i in 0..<N / 20 do pc.polygon(hex[], 3)
+  done("hexagon32")
+  start()
+  for i in 0..<N / 4 do pc.line({i % 280, i % 200}, {i % 280 + 40, i % 200 + 25}, 3)
+  done("line40")
+  start()
+  for i in 0..<N / 20 do pc.curve({10.0, 10.0}, {60.0, 0.0}, {0.0, 60.0}, {60.0, 60.0}, 3)
+  done("curve")
+  start()
+  for i in 0..<N / 10 do pc.rect({i % 280, i % 200}, {32, 32}, 3, {radius = 6})
+  done("rounded32")
+  start()
+  was := pc.transform(pc.turnedAround(0.3, {160.0, 120.0}))
+  for i in 0..<N / 20 do pc.rect({i % 280, i % 200}, {32, 32}, 3)
+  done("turnedRect32")
+  start()
+  for i in 0..<N / 80 do pc.blit(sheet, {i % 250, i % 170})
+  done("turnedBlit64")
+  start()
+  for i in 0..<N / 80 do pc.blit(other, {i % 250, i % 170})
+  done("turnedBlit48")
+  start()
+  for i in 0..<N / 20 do pc.blit(four, {i % 280, i % 200})
+  done("turnedPacked32")
+  _ = pc.transform(pc.scaled({2.0, 2.0}))
+  start()
+  for i in 0..<N / 200 do pc.blit(sheet, {i % 100, i % 50})
+  done("doubledBlit64")
+  _ = pc.transform(was)
+  start()
+  for i in 0..<N / 400 do pc.blitRows(sheet, i % 100, rows[])
+  done("rows120")
+  start()
+  for i in 0..<N / 400 do pc.blitRows(other, i % 100, rows[], true)
+  done("rowsWrap120")
+  start()
+  for i in 0..<N / 400 do pc.blitRows(sheet, i % 100, inside[])
+  done("rowsInside120")
+  grad = {colors = ramp[], from = {0.0, 0.0}, to = {320.0, 0.0}}
+  pc.gradient(grad)
+  start()
+  for i in 0..<N / 20 do pc.rect({i % 280, i % 200}, {32, 32}, 3)
+  done("across32")
+  grad = {colors = ramp[], from = {0.0, 0.0}, to = {0.0, 240.0}}
+  pc.gradient(grad)
+  start()
+  for i in 0..<N / 20 do pc.rect({i % 280, i % 200}, {32, 32}, 3)
+  done("down32")
+  grad = {colors = ramp[], from = {0.0, 0.0}, to = {200.0, 150.0}}
+  pc.gradient(grad)
+  start()
+  for i in 0..<N / 20 do pc.rect({i % 280, i % 200}, {32, 32}, 3)
+  done("diagonal32")
+  grad = {colors = ramp[], from = {160.0, 120.0}, to = {300.0, 120.0}, radial = true}
+  pc.gradient(grad)
+  start()
+  for i in 0..<N / 20 do pc.rect({i % 280, i % 200}, {32, 32}, 3)
+  done("radial32")
+  grad = {colors = ramp[], from = {0.0, 0.0}, to = {320.0, 0.0}, noise = 7}
+  pc.gradient(grad)
+  start()
+  for i in 0..<N / 20 do pc.rect({i % 280, i % 200}, {32, 32}, 3)
+  done("noise32")
+  start()
+  for i in 0..<N / 4 do pc.line({i % 280, i % 200}, {i % 280 + 40, i % 200 + 25}, 3)
+  done("gradLine40")
+  pc.gradient()
+  pc.shade(table, 2)
+  start()
+  for i in 0..<N / 20 do pc.rect({i % 280, i % 200}, {32, 32}, 3)
+  done("shadedRect32")
+  start()
+  for i in 0..<N / 80 do pc.blit(sheet, {i % 250, i % 170})
+  done("shadedBlit64")
+  pc.shade()
+  start()
+  for i in 0..<N / 20 do pc.print("forty characters of text, to be printed!", {0, i % 220}, 7, {font = font})
+  done("fontPrint40")
+end
+
 # files
 data: Blob[..8192]
 back: Blob[..8192]
@@ -300,7 +595,9 @@ files :: proc()
 end
 
 instructions()
+natives()
 drawing()
+shapes()
 files()
 _ = pc.fileWrite("save:speed.txt", out[].asString())
 said := "speed: done (in /save/speed/speed.txt)"

@@ -1,0 +1,45 @@
+# board speed (plans/board-speed.md): drawing charged by the path the board's code takes, not by its
+# pixels alone: each of these against the plain one (the same pixels), times as long on the board clock
+sheetPixels: Blob[64 * 64]
+oddPixels: Blob[48 * 48]
+table: Blob[256 * 4]
+ramp: [4]Int
+grad: pc.Gradient
+took :: proc(t: Float) -> Float
+  return pc.appTime() - t
+end
+times :: proc(slow: Float, plain: Float) -> Int # (how many times as long, to a tenth)
+  return (slow / plain * 10.0).toInt()
+end
+for i in 0..<64 * 64 do sheetPixels[i] = i % 15 + 1
+for i in 0..<48 * 48 do oddPixels[i] = i % 15 + 1
+for i in 0..<table.len() do table[i] = i % 200 + 1
+ramp = {3, 5, 9, 12}
+sheet := pc.Image{pixels = sheetPixels[], size = {64, 64}}
+odd := pc.Image{pixels = oddPixels[], size = {48, 48}}
+t := pc.appTime()
+for _ in 0..<100 do pc.rect({10, 10}, {64, 64}, 3)
+plain := took(t)
+grad = {colors = ramp[], from = {40.0, 40.0}, to = {100.0, 40.0}, radial = true}
+pc.gradient(grad)
+t = pc.appTime()
+for _ in 0..<100 do pc.rect({10, 10}, {64, 64}, 3)
+radial := took(t)
+pc.gradient()
+pc.shade(table, 2)
+t = pc.appTime()
+for _ in 0..<100 do pc.rect({10, 10}, {64, 64}, 3)
+shaded := took(t)
+pc.shade()
+t = pc.appTime()
+for _ in 0..<100 do pc.ellipse({10, 10}, {64, 64}, 3)
+ellipse := took(t)
+was := pc.transform(pc.turnedAround(0.3, {100.0, 100.0}))
+t = pc.appTime()
+for _ in 0..<100 do pc.blit(sheet, {60, 60}, {size = {48, 48}})
+fast := took(t)
+t = pc.appTime()
+for _ in 0..<100 do pc.blit(odd, {60, 60})
+slow := took(t)
+_ = pc.transform(was)
+log("board paths: radial", times(radial, plain), "shaded", times(shaded, plain), "ellipse", times(ellipse, plain), "turned 48 wide", times(slow, fast))

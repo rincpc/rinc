@@ -102,7 +102,15 @@ void rinc_dropped(int bad);
 extern double (*rinc_time)(void);         /* seconds since start, from the platform (a double: a float since the board started loses microseconds within the hour) */
 /* board speed (rinc.c): the costs counted (rinc_charge), by kind (boardcost.h's), for the desktop and the web */
 #define rinc_COST_KINDS(X) X(cls) X(rect) X(rectRows) X(pset) X(pget) X(blit) X(blitPacked) X(blitScaled) X(blitBlocks) X(print) X(printFont) X(textSize) \
-  X(fileRead) X(fileWrite) X(dir) X(imageLoad) X(imageWrite)
+  X(fileRead) X(fileWrite) X(dir) X(imageLoad) X(imageWrite) \
+  X(shape) X(line) X(gradRepeat) X(gradLinear) X(gradRadial) X(gradNoise) X(gradPoint) X(shade) X(shadeBlit) X(edges) \
+  X(tm) X(tmFast) X(tmSlow) X(tmRead) X(rows) X(rowsFast) X(rowsSlow) X(rowsWrap)
+/* (each a path the board's drawing takes, its own cost: a shape's rows walked (shape), a line's pixels a
+   step (line), a gradient's pixels by how they're worked out (rows or 4 pixels repeated; each stepped
+   along; radial; noise; a pixel on its own), a colour table's (shade; on a blit, its pixels no longer copied straight: shadeBlit), a polygon's or a path's
+   edges, each walked once a band of rows (edges), a transformed blit's rows (tm) and
+   pixels (the interpolator's: a byte-a-pixel picture with rows a power of two wide, its row inside it; a
+   pixel at a time; read through a packed picture or a colour map), blitRows' rows and pixels likewise) */
 #define rinc_COST_ENUM(k) rinc_Cost_##k,
 #define rinc_COST_NAME(k) #k,
 extern double rinc_boardSlack; /* a frame skipped only past this many of the board's 60ths: 1 (exact, as a developer sees it), 1.2 playing (an exported game, a page) */

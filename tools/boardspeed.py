@@ -104,7 +104,12 @@ def board(port, keep, reboot):
     uv('boardput.py', port, 'save/speed/speed.txt=' + empty)
     uv('boardplay.py', port, 'fw:jit ' + jit, 'con:run speed', 'wait 25')
     out = os.path.join(keep, 'board-jit-%s.txt' % jit)
-    uv('boardget.py', port, 'save/speed/speed.txt=' + out)
+    for tries in range(3): # (an earlier run's file never stands in for this one's: gone first, and a fetch that fails tried again)
+      if os.path.exists(out): os.remove(out)
+      r = uv('boardget.py', port, 'save/speed/speed.txt=' + out)
+      if os.path.exists(out) and os.path.getsize(out): break
+      time.sleep(3)
+    else: sys.exit('the board\'s results, jit %s, not fetched: %s' % (jit, (r.stdout + r.stderr).strip()[-300:]))
     got[jit] = out
     print('board, jit', jit + ':', len(results(out)), 'tests')
   uv('boardplay.py', port, 'fw:jit on')

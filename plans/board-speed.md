@@ -88,6 +88,17 @@ compile of which reading, image saved, image loaded, top level)`. Compiling Song
 No profiling with a timer interrupt on the board: a 10 kHz SysTick sampler hung it mid-compile (only
 BOOTSEL brought it back). Timestamps around phases, and counters, are safe.
 
+## Drawing by its path (2026-12-20)
+
+A drawing call costs what the path its pixels take costs, as the board's code takes it, worked out the
+same way on the desktop: the interpolator's rows (rinc_blitTm, blitRows) when the board would use it,
+a gradient's rows by which loop draws them, shade by fill or blit. Shapes pay for their rows walked, and
+polygons and paths for each edge a band of rows. Measured with apps/speed.rio's shapes() (ellipses,
+triangles, polygons, lines, curves, rounded and turned rects, turned and doubled blits of 64-wide,
+48-wide and packed pictures, blitRows inside, outside and wrapped, five gradients, shade, a sheet font)
+and natives() (each instruction test as a native proc: only those are machine code now). Every test
+within 13% of the board but a native call loop (19%).
+
 ## How it's measured
 
 - `apps/speed.rio` (bench.rio and drawbench.rio grown together) times each item above and logs one

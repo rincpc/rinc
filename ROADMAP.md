@@ -87,8 +87,9 @@ app is a Rio program.
   - Alt's key tips (the user, 2026-12-10): tips that overlap moved apart, by themselves, or an offset an app
     gives; and while Alt's squares show, the underlined letters perhaps not needed (they're how the keys
     are found without Alt, so kept when it isn't held).
-  - Board speed's measures (apps/speed.rio, tools/boardspeed.py) with only native procs native: each
-    timed loop in a native proc for its JIT-on half (the loops in procs of their own are bytecode now).
+  - Done (2026-12-20): board speed's measures with only native procs native: each instruction test also
+    a native proc of its own (apps/speed.rio's natives()), so native code's costs are fitted again (they'd
+    come out 0, nothing native in the bench).
   - Done (2026-12-05): Songs' song blocks and their words cut at the song's box (pc.clip; Studio's
     tests/songs.py). pc.target(image?), drawing into an 8-bit image, and pc.shade(table?, first?), a colour
     table keyed by the colour drawn and the one under it (256 bytes a colour from first), both drawing
@@ -126,9 +127,17 @@ app is a Rio program.
       bootloader (the Pico SDK's), flashed by copying onto its RP2350 drive, then its files put over
       serial: 39 s on the board, files alone 18 s; `-to E:` for a card in a reader. tests/boardsetup.py:
       the reader's files, the flash onto a drive, another board's drive refused (Windows and Linux).
-    - Not yet: setup with steps on the screen (a desktop app, for those who don't use a terminal); macOS
-      run on a real Mac (built by CI, not yet run against a board); and by hand, each release: a new
-      board through BOOT and RESET; a board with no card (its message); a card in a reader (-to).
+    - Not yet: setup with steps on the screen: a Rinc app, on the desktop only, through host procs of
+      its own (the user, 2026-12-20: after the priorities before it); macOS run on a real Mac (built by
+      CI, not yet run against a board); and by hand, each release: a new board through BOOT and RESET; a
+      board with no card (its message); a card in a reader (-to).
+    - Linux's likely snags, each to be said plainly: a serial port the user can't open (many systems
+      give them to the dialout group only: now it looks like no Rinc, and asks for BOOT by hand), and a
+      bootloader's drive not mounted by itself (a system without a desktop: -drive).
+  - Exports without the tools (the user, 2026-12-20): every desktop Rinc carries the web players (1.1
+    MB) and the board's firmware and files (1 MB), and -export copies the running Rinc, so a game carries
+    them too, unused: 2 of its 5 MB. Recommended: those after the program in its file (as an export's
+    bundle already is), not compiled in, and -export copying the program alone, with the game's bundle.
   - Exports for every platform from one machine (the user, 2026-12-20: exports stay command-line, for any
     build pipeline). Now `-export` copies the running Rinc, so it makes a program for its own platform
     only; `-web` uses the players built in. Recommended: a release carries the runners for every platform
@@ -138,10 +147,20 @@ app is a Rio program.
   - Words for the site and README (the user, 2026-12-20): "A computer that's yours alone: your card, your
     files. No accounts, no cloud, no network." Claims kept literal: Rinc and Rio CC0 from the firmware up;
     "all the way down" avoided (the RP2350 isn't open silicon, and Studio isn't open for now).
-  - Board speed's next fit (the last 2026-11-21): native code is charged apart already (the meter marks
-    what the JIT would compile); new since then to measure and fit: buttons' badges in print, sheet fonts
-    and proportional text, sprite flags, half and quarter screens, colour lists and fills, imageWrite,
-    map drawing, native loops calling drawing; and the old misses, small rects' rows and app starts.
+  - Done (2026-12-20): board speed's fit, drawing by the path the board's code takes (the user: shapes,
+    shading, gradients, dithering, the interpolators and their pictures' sizes). Each its own cost
+    (rinc.h's rinc_COST_KINDS), decided on the desktop as the board decides it: a shape's rows walked and
+    a polygon's edges a band; a line's pixels a step; a gradient's pixels repeated (across, down: 42 ns),
+    stepped (127), noise (200), radial (242), one at a time (1060); shade on a fill (17) and on a blit
+    (43); a transformed blit's rows (1.5 us) and pixels, the interpolator's (a byte a pixel, rows a power
+    of two wide, the row inside the picture: 43 ns) or not (193; packed or mapped 345); blitRows' alike
+    (43, 72, wrapped 162); a sheet font's text (3.5 us a letter, unmeasured before: 0). 104 tests, 89 on
+    the board, each within 13% but nCall (19%); before, the new tests were 2 to 100 times off.
+    tests/boardpaths.rio; tests/boardslack.rio's frame 140 lines now (print was charged 22% high).
+  - Board speed's next fit: buttons' badges in print, proportional text, sprite flags, half and quarter
+    screens, colour lists, map drawing, native loops calling drawing, clip and target; native calls
+    (their cost fits to 0, charged through others), lists' (fits to 0 with natives in); the old misses,
+    small rects' rows and app starts.
   - Ways to make apps fit (the user: keep thinking about it): code shared by apps (the ui library
     compiled once, kept in flash, as the firmware's own), an app's rarely used parts in modules loaded
     when needed, strings (messages, help) read from a file instead of held in the compile, tables sized

@@ -346,14 +346,14 @@ static int rinc_tmPicAt(const void *ud, int u, int v) { const rinc_TmPic *t = (c
 static void rinc_blitTm(const rinc_Pic *q, int plain, int sx, int sy, int w, int h, int x0, int y0, int kx, int ky, int flipX, int flipY, rinc_TmRead read, const void *ud) {
   float *m = rinc_tm, det = m[0] * m[3] - m[1] * m[2], ia, ib, ic, id, ie, iff, lo = 1e30f, hi = -1e30f;
   float bx = (float)x0 - 0.5f, by = (float)y0 - 0.5f, fw = (float)(w * kx), fh = (float)(h * ky); /* (its rect, untransformed: from its first pixel's edge) */
-  int k, y, top, bottom; uint32_t drawn = 0;
+  int k, y, top, bottom, fastable = plain && q && q->row >= 2 && q->row <= 1024 && !(q->row & (q->row - 1)); uint32_t drawn = 0, fastPx = 0, rows = 0;
 #ifdef rinc_INTERP
   /* the board: a row whose first and last pixels are both inside the picture (so all between them are)
      stepped by interp0, each pixel one read of its result, the pixel's address (base + v * row + u: lane 0
      u, lane 1 v times the row, from 16.16 steps); for a picture of a byte a pixel, its rows a power of two
      bytes (a sheet: 64, 128, 256 wide); mirrored too (u from its far side, stepped back), and through a
      colour table. Else as below, a pixel at a time */
-  int fast = plain && q && q->row >= 2 && q->row <= 1024 && !(q->row & (q->row - 1)), wb = 0, hb = 0;
+  int fast = fastable, wb = 0, hb = 0;
   if (fast) {
     interp_config cfg;
     while ((1 << wb) < q->row) wb++;
@@ -397,11 +397,12 @@ static void rinc_blitTm(const rinc_Pic *q, int plain, int sx, int sy, int w, int
     fdu = (int32_t)(du * 65536.0f); fdv = (int32_t)(dv * 65536.0f);
     out = rinc_ROW(y); /* (and the table's there or not: read once a row, as a byte written could be any global) */
     shade = rinc_shade != 0;
-    drawn += (uint32_t)(xe - x);
-#ifdef rinc_INTERP
-    if (fast) {
+    drawn += (uint32_t)(xe - x); rows++;
+    if (fastable) { /* (the board's interpolator: a row inside the picture. Elsewhere, drawn below, the same) */
       int64_t ue = (int64_t)fu + (int64_t)fdu * (xe - 1 - x), ve = (int64_t)fv + (int64_t)fdv * (xe - 1 - x);
       if (fu >= 0 && fv >= 0 && ue >= 0 && ve >= 0 && (fu >> 16) < w && (fv >> 16) < h && (ue >> 16) < w && (ve >> 16) < h) {
+        fastPx += (uint32_t)(xe - x);
+#ifdef rinc_INTERP
         /* (mirrored: w - 1 - u is ((w << 16) - 1 - fu) >> 16, stepped by -fdu) */
         interp0->accum[0] = flipX ? (uint32_t)((w << 16) - 1 - fu) : (uint32_t)fu; interp0->base[0] = (uint32_t)(flipX ? -fdu : fdu);
         interp0->accum[1] = flipY ? (uint32_t)((h << 16) - 1 - fv) : (uint32_t)fv; interp0->base[1] = (uint32_t)(flipY ? -fdv : fdv);
@@ -416,9 +417,9 @@ static void rinc_blitTm(const rinc_Pic *q, int plain, int sx, int sy, int w, int
           }
         }
         continue;
+#endif
       }
     }
-#endif
     for (; x < xe; x++, fu += fdu, fv += fdv) {
       int iu = fu >> 16, iv = fv >> 16, c;
       if (iu < 0) iu = 0; else if (iu >= w) iu = w - 1; /* (its edges, as rounding leaves them) */
@@ -429,7 +430,10 @@ static void rinc_blitTm(const rinc_Pic *q, int plain, int sx, int sy, int w, int
       if (c) out[x] = shade ? rinc_shaded(c, out[x]) : (uint8_t)c;
     }
   }
-  rinc_charge(plain ? rinc_Cost_blit : rinc_Cost_blitPacked, drawn);
+  rinc_charge(rinc_Cost_tm, rows);
+  rinc_charge(rinc_Cost_tmFast, fastPx);
+  rinc_charge(plain ? rinc_Cost_tmSlow : rinc_Cost_tmRead, drawn - fastPx);
+  if (rinc_shade) rinc_charge(rinc_Cost_shadeBlit, drawn);
 }
 /* blit(image, at, b: Blit): a picture (pc.Image: its pixels row by row, a byte each or packed, as its depth
    says, and its width and height), or b.size of it from b.from (a 0 in size: the rest of it that way),
@@ -444,13 +448,15 @@ static void rinc_blitTm(const rinc_Pic *q, int plain, int sx, int sy, int w, int
 static void rinc_hostBlitRows(rio_Vm *v, rio_Val *a) {
   pc_Image im; rinc_Pic q; const float *rows = (const float *)rio_sliceBytes(v, a + 3);
   int n = (int)a[4].u, top = a[2].i, wrap = a[5].i != 0, i, cx0 = rinc_clipX0, cx1 = rinc_clipX1, plain, pw, ph;
-  uint8_t *base = rinc_tgt; size_t stride = (size_t)rinc_tgtStride; uint32_t drawn = 0;
+  uint8_t *base = rinc_tgt; size_t stride = (size_t)rinc_tgtStride; uint32_t drawn = 0, fastPx = 0, done = 0;
+  int fastable;
   memset(&im, 0, sizeof im);
   rio_getStruct(v, a, &im, sizeof im);
   if (!rows || n <= 0 || cx0 >= cx1 || !rinc_picOf(v, &im, 0, &q)) return;
   plain = q.depth == 8 && !q.map; pw = q.w; ph = q.h;
+  fastable = plain && q.row >= 2 && q.row <= 1024 && !(q.row & (q.row - 1)) && (!wrap || (q.row == pw && !(ph & (ph - 1))));
 #ifdef rinc_INTERP
-  int fast = plain && q.row >= 2 && q.row <= 1024 && !(q.row & (q.row - 1)) && (!wrap || (q.row == pw && !(ph & (ph - 1)))), wb = 0, hb = 0;
+  int fast = fastable, wb = 0, hb = 0;
   if (fast) {
     interp_config cfg;
     while ((1 << wb) < q.row) wb++;
@@ -476,11 +482,12 @@ static void rinc_hostBlitRows(rio_Vm *v, rio_Val *a) {
     fdu = (int32_t)(r[2] * 65536.0f); fdv = (int32_t)(r[3] * 65536.0f);
     fu = (int32_t)(r[0] * 65536.0f) + fdu * cx0; fv = (int32_t)(r[1] * 65536.0f) + fdv * cx0; /* (from the clip's left edge) */
     out = base + (size_t)y * stride;
-    drawn += (uint32_t)(cx1 - cx0);
-#ifdef rinc_INTERP
-    if (fast) {
+    drawn += (uint32_t)(cx1 - cx0); done++;
+    if (fastable) { /* (the board's interpolator: wrapped, or a row inside the picture. Elsewhere, drawn below, the same) */
       int64_t ue = (int64_t)fu + (int64_t)fdu * (cx1 - 1 - cx0), ve = (int64_t)fv + (int64_t)fdv * (cx1 - 1 - cx0);
       if (wrap || (fu >= 0 && fv >= 0 && ue >= 0 && ve >= 0 && (fu >> 16) < pw && (fv >> 16) < ph && (ue >> 16) < pw && (ve >> 16) < ph)) {
+        fastPx += (uint32_t)(cx1 - cx0);
+#ifdef rinc_INTERP
         int shade = rinc_shade != 0;
         interp0->accum[0] = (uint32_t)fu; interp0->base[0] = (uint32_t)fdu;
         interp0->accum[1] = (uint32_t)fv; interp0->base[1] = (uint32_t)fdv;
@@ -489,9 +496,9 @@ static void rinc_hostBlitRows(rio_Vm *v, rio_Val *a) {
           if (c) out[x] = shade ? rinc_shaded(c, out[x]) : c;
         }
         continue;
+#endif
       }
     }
-#endif
     for (x = cx0; x < cx1; x++, fu += fdu, fv += fdv) {
       int iu = fu >> 16, iv = fv >> 16, c; /* (>> of a negative: floor, as the interpolator's mask takes it) */
       if (wrap) { iu %= pw; if (iu < 0) iu += pw; iv %= ph; if (iv < 0) iv += ph; }
@@ -500,7 +507,10 @@ static void rinc_hostBlitRows(rio_Vm *v, rio_Val *a) {
       if (c) out[x] = rinc_shaded(c, out[x]);
     }
   }
-  rinc_charge(plain ? rinc_Cost_blit : rinc_Cost_blitPacked, drawn);
+  rinc_charge(rinc_Cost_rows, done);
+  rinc_charge(rinc_Cost_rowsFast, fastPx);
+  rinc_charge(wrap ? rinc_Cost_rowsWrap : rinc_Cost_rowsSlow, drawn - fastPx);
+  if (rinc_shade) rinc_charge(rinc_Cost_shadeBlit, drawn);
 }
 static void rinc_hostBlit(rio_Vm *v, rio_Val *a) {
   pc_Image im; pc_Blit b; const uint8_t *p; rinc_Pic q;
@@ -525,7 +535,8 @@ static void rinc_hostBlit(rio_Vm *v, rio_Val *a) {
     int i0 = x0 < rinc_clipX0 ? rinc_clipX0 - x0 : 0, i1 = x0 + w > rinc_clipX1 ? rinc_clipX1 - x0 : w;
 #ifdef rio_METER
     { int r0 = y0 < rinc_clipY0 ? rinc_clipY0 - y0 : 0, r1 = y0 + h > rinc_clipY1 ? rinc_clipY1 - y0 : h; /* (the pixels drawn, for board speed) */
-      rinc_charge(plain ? rinc_Cost_blit : rinc_Cost_blitPacked, i1 > i0 && r1 > r0 ? (uint32_t)((i1 - i0) * (r1 - r0)) : 0); }
+      rinc_charge(plain ? rinc_Cost_blit : rinc_Cost_blitPacked, i1 > i0 && r1 > r0 ? (uint32_t)((i1 - i0) * (r1 - r0)) : 0);
+      if (rinc_shade) rinc_charge(rinc_Cost_shadeBlit, i1 > i0 && r1 > r0 ? (uint32_t)((i1 - i0) * (r1 - r0)) : 0); }
 #endif
     /* (the rows the clip leaves, and the target, read once: a byte written could be any global) */
     int j0 = y0 < rinc_clipY0 ? rinc_clipY0 - y0 : 0, j1 = y0 + h > rinc_clipY1 ? rinc_clipY1 - y0 : h, fast = plain && !rinc_shade;
@@ -605,7 +616,11 @@ static float rinc_tpts[rinc_TPTS * 2];
 /* a shape's n pixels from x, rows y on: its colour, or the gradient's (each pixel's, stepped along a row) */
 static void rinc_shapeBox(int x, int y, int n, int rows, uint8_t c) {
   /* (all it reads, read once: a byte written could be any global; a row's pattern thresholds once a row) */
-  if (!rinc_gradOn) { rinc_fillBox(x, y, n, rows, c); return; } /* (the usual: first, nothing else read) */
+  if (!rinc_gradOn) { /* (the usual: first, nothing else read) */
+    if (rinc_shade && (uint32_t)(c - rinc_shadeFirst) < rinc_shadeKeys) rinc_charge(rinc_Cost_shade, (uint32_t)(n * rows));
+    rinc_fillBox(x, y, n, rows, c);
+    return;
+  }
   const int32_t *col = rinc_grad.col; const uint8_t *sh = rinc_shade; uint8_t *base = rinc_tgt;
   int r, i, last = rinc_grad.n - 1, first = rinc_shadeFirst; uint32_t keys = rinc_shadeKeys; size_t stride = (size_t)rinc_tgtStride;
   for (r = 0; r < rows; r++) {
@@ -613,11 +628,13 @@ static void rinc_shapeBox(int x, int y, int n, int rows, uint8_t c) {
     uint8_t *out = base + (size_t)yy * stride + x;
     int64_t f0 = rinc_gradF(x, yy), f1 = f0 + rinc_grad.stepX * n;
     int64_t qx = (int64_t)x * 16 + 8 - rinc_grad.cx, qy = (int64_t)yy * 16 + 8 - rinc_grad.cy, qe = qx + (int64_t)n * 16;
-    if (!sh && !rinc_grad.radial && !rinc_grad.dy && !rinc_grad.noise && r >= 4) { memcpy(out, out - 4 * stride, (size_t)n); continue; } /* (across: its rows repeat, 4 apart) */
+    if (sh) rinc_charge(rinc_Cost_shade, (uint32_t)n);
+    if (!sh && !rinc_grad.radial && !rinc_grad.dy && !rinc_grad.noise && r >= 4) { memcpy(out, out - 4 * stride, (size_t)n); rinc_charge(rinc_Cost_gradRepeat, (uint32_t)n); continue; } /* (across: its rows repeat, 4 apart) */
     for (k = 0; k < 4; k++) thr[k] = rinc_grad.banded ? 0x7FFF : rinc_bayer[((yy - rinc_grad.ay) & 3) * 4 + ((x + k - rinc_grad.ax) & 3)] * 4096 + 2048;
     if (rinc_grad.radial ? (qx < -11000 || qx > 11000 || qe < -11000 || qe > 11000 || qy < -11000 || qy > 11000)
                          : (f0 < -0x40000000 || f0 > 0x40000000 || f1 < -0x40000000 || f1 > 0x40000000)) {
       for (i = 0; i < n; i++) out[i] = rinc_shaded(rinc_gradAt(x + i, yy), out[i]); /* (far off: 64-bit sums, a pixel at a time) */
+      rinc_charge(rinc_Cost_gradPoint, (uint32_t)n);
       continue;
     }
     {
@@ -626,13 +643,17 @@ static void rinc_shapeBox(int x, int y, int n, int rows, uint8_t c) {
       int radial = rinc_grad.radial, ax = rinc_grad.ax, ay = rinc_grad.ay;
       uint32_t seed = rinc_grad.banded ? 0 : rinc_grad.noise; /* (noise: each pixel's threshold its own) */
 #define rinc_GRAD_PIXEL /* (f's colour, through the table if there's one, into out[i]) */         { int j, v;           if (f <= 0) v = col[0];           else if ((j = f >> 16) >= last) v = col[last];           else v = col[(f & 0xFFFF) > (seed ? rinc_gradNoise(x + i, yy, ax, ay, seed) : thr[i & 3]) ? j + 1 : j];           v &= 255;           if (sh) { uint32_t kd = (uint32_t)(v - first); out[i] = kd < keys ? sh[kd * 256 + out[i]] : (uint8_t)v; }           else out[i] = (uint8_t)v; }
-      if (radial)
+      if (radial) {
         for (i = 0; i < n; i++) { f = (int32_t)(sqrtf((float)d2) * kk); d2 += 32 * px + 256; px += 16; rinc_GRAD_PIXEL } /* ((px + 16)^2 - px^2) */
-      else if (!step && !sh && !seed && n > 4) { /* (down: the row's one place, its pattern 4 pixels, repeated) */
+        rinc_charge(rinc_Cost_gradRadial, (uint32_t)n);
+      } else if (!step && !sh && !seed && n > 4) { /* (down: the row's one place, its pattern 4 pixels, repeated) */
         for (i = 0; i < 4; i++) rinc_GRAD_PIXEL
         for (; i < n; i++) out[i] = out[i - 4];
-      } else
+        rinc_charge(rinc_Cost_gradRepeat, (uint32_t)n);
+      } else {
         for (i = 0; i < n; i++, f += step) rinc_GRAD_PIXEL
+        rinc_charge(seed ? rinc_Cost_gradNoise : rinc_Cost_gradLinear, (uint32_t)n);
+      }
 #undef rinc_GRAD_PIXEL
     }
   }
@@ -645,9 +666,11 @@ static void rinc_span(int y, int x0, int x1, uint8_t c) { /* (x0 to x1, both dra
   rinc_shapeBox(x0, y, x1 - x0 + 1, 1, c);
   rinc_shapePx += (uint32_t)(x1 - x0 + 1); rinc_shapeRows++;
 }
-static void rinc_shapeCharge(void) {
+static void rinc_shapeCharge(void) { /* (a shape's spans, filled as a rect's rows are; and its rows walked, its edges worked out) */
+  if (!rinc_shapeRows) return;
   rinc_charge(rinc_Cost_rect, rinc_shapePx);
   rinc_charge(rinc_Cost_rectRows, rinc_shapeRows);
+  rinc_charge(rinc_Cost_shape, rinc_shapeRows);
   rinc_shapePx = rinc_shapeRows = 0;
 }
 /* row y of a rectangle (rounded by r) or an ellipse (round: 1) in x, y, w, h: its first and last pixel; 0
@@ -778,7 +801,9 @@ static void rinc_line(int64_t x0, int64_t y0, int64_t x1, int64_t y1, uint8_t c)
     if (e2 >= dy) { err += dy; x0 += sx; }
     if (e2 <= dx) { err += dx; y0 += sy; }
   }
-  rinc_shapePx += (uint32_t)n; rinc_shapeRows++;
+  rinc_charge(rinc_Cost_line, (uint32_t)n);
+  if (grad) rinc_charge(rinc_Cost_gradPoint, (uint32_t)n);
+  if (shade) rinc_charge(rinc_Cost_shade, (uint32_t)n);
 }
 static void rinc_hostLine(rio_Vm *v, rio_Val *a) {
   (void)v;
@@ -895,6 +920,7 @@ static void rinc_polyFill(const float *pt, int n, int tm, int corners, uint8_t c
   lo = hi = py;
   for (i = 1; i < n; i++) { rinc_ptAt(pt, i, tm, &px, &py); if (py < lo) lo = py; if (py > hi) hi = py; }
   top = lo < (float)rinc_clipY0 ? rinc_clipY0 : (int)ceilf(lo); bottom = hi >= (float)rinc_clipY1 ? rinc_clipY1 - 1 : (int)floorf(hi);
+  if (top <= bottom) rinc_charge(rinc_Cost_edges, (uint32_t)n * (uint32_t)((bottom - top) / rinc_BAND + 1)); /* (each band walks every edge) */
   for (y = top; y <= bottom; y += rinc_BAND) { /* (a band of rows a walk of its edges; a row with too many crossings: a row a walk) */
     rinc_PathBand band; int r, last = y + rinc_BAND - 1 > bottom ? bottom : y + rinc_BAND - 1;
     float x0, y0, x1, y1;
@@ -1046,6 +1072,7 @@ static void rinc_hostPath(rio_Vm *v, rio_Val *a) {
     }
   }
   top = lo < (float)rinc_clipY0 ? rinc_clipY0 : (int)ceilf(lo); bottom = hi >= (float)rinc_clipY1 ? rinc_clipY1 - 1 : (int)floorf(hi);
+  if (top <= bottom) rinc_charge(rinc_Cost_edges, (uint32_t)n * (uint32_t)((bottom - top) / rinc_BAND + 1)); /* (each band walks every edge) */
   row.c = c;
   for (y = top; y <= bottom; y += rinc_BAND) { /* (a band of rows a walk; a row with too many crossings: a row a walk) */
     rinc_PathBand band; int r, last = y + rinc_BAND - 1 > bottom ? bottom : y + rinc_BAND - 1;
