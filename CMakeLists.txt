@@ -42,8 +42,11 @@ include(${RIO_DIR}/library.cmake)
 # the pc test fails if rinc registers more
 set(RINC_MAX_FFI 92)
 # rio's fixed caps, the same on every Rinc (the Fruit Jam's, MCU-sized, but room for Rinc's host procs),
-# so an app behaves the same everywhere: its log lines and error texts as long, say
-target_compile_definitions(riocore PUBLIC rio_SMALL rio_MAX_FFI=${RINC_MAX_FFI})
+# so an app behaves the same everywhere: its log lines and error texts as long, say. And the room a compile keeps
+# for the compiler's header (rio_COMPILER_ROOM): the board's, a bit over, so a compile's tables and string pool
+# fall alike on every Rinc, and an app that compiles on one compiles on all (a 64-bit desktop's header is in the vm)
+set(RINC_COMPILER_ROOM 4736)
+target_compile_definitions(riocore PUBLIC rio_SMALL rio_MAX_FFI=${RINC_MAX_FFI} rio_COMPILER_ROOM=${RINC_COMPILER_ROOM})
 # board speed on the desktop and the web (plans/board-speed.md): rio counts each instruction it runs
 if(NOT RINC_PLATFORM STREQUAL rp2350)
   target_compile_definitions(riocore PUBLIC rio_METER)
@@ -365,6 +368,17 @@ else()
     # the web page's controllers: each face button as its letter says (a Nintendo pad's A on the right), as the board's and the desktop's
     add_test(NAME pad_labels COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/padlabels.py)
     set_tests_properties(pad_labels PROPERTIES SKIP_RETURN_CODE 77 PASS_REGULAR_EXPRESSION "each pad.s face buttons as their letters say")
+    # an app compiled on the desktop and on a 32-bit machine (the board's kind; wasm32, in node): how near its
+    # limits it came, the same line for line (tests/fitsame.c built both ways, with Rio's settings here)
+    add_executable(fitsame tests/fitsame.c)
+    target_link_libraries(fitsame PRIVATE riocore)
+    add_test(NAME fit_same COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/fitsame.py $<TARGET_FILE:fitsame> ${RIO_DIR}
+      ${CMAKE_CURRENT_BINARY_DIR}/fit-same-work -Drio_SMALL -Drio_MAX_FFI=${RINC_MAX_FFI} -Drio_COMPILER_ROOM=${RINC_COMPILER_ROOM})
+    set_tests_properties(fit_same PROPERTIES SKIP_RETURN_CODE 77 PASS_REGULAR_EXPRESSION "fit the same: the desktop and a 32-bit machine")
+    # an app measured (rinc -m) from the host, from the data folder, and with the data folder's copy of the library:
+    # the same line for line, its native procs' machine code counted, as the board makes it
+    add_test(NAME fit_paths COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/fitpaths.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/fit-paths-work)
+    set_tests_properties(fit_paths PROPERTIES PASS_REGULAR_EXPRESSION "fit paths: the same from the host")
     add_test(NAME hold_frame COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/holdframe.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/hold-frame-data)
     set_tests_properties(hold_frame PROPERTIES PASS_REGULAR_EXPRESSION "held frames came through")
     add_test(NAME ui_fonts COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/uifonts.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/ui-fonts-data)

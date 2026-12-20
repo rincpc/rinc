@@ -35,7 +35,8 @@ good, bad = os.path.join(work, 'apps.zip'), os.path.join(work, 'bad.zip')
 with zipfile.ZipFile(good, 'w') as z:
   z.writestr('rinc/apps/console/console.rio', 'log("the dropped console runs")\n', zipfile.ZIP_DEFLATED)
   z.writestr('rinc/apps/console/data.txt', 'kept ' * 50, zipfile.ZIP_STORED)
-  z.writestr('rinc/apps/home/home.rio', 'log("the dropped home runs")\n', zipfile.ZIP_DEFLATED)
+  # (it imports a module of Rinc's library: the player's own, built in, as a card's copy is named)
+  z.writestr('rinc/apps/home/home.rio', 'import clip\nlog("the dropped home runs, keeping", clip.KEEP)\n', zipfile.ZIP_DEFLATED)
   z.writestr('rinc/help/dropped.txt', 'help text\n', zipfile.ZIP_DEFLATED)
   z.writestr('rinc/save/elsewhere.txt', 'not installed: not apps or help\n')
 with zipfile.ZipFile(bad, 'w') as z:
@@ -54,7 +55,7 @@ out = drop(small, good)
 if 'runs its own apps' not in out or 'apps/console' in out.split('keys:')[1]: fail('the VM-only player:\n' + out)
 out = drop(empty, good, 'reset')
 keys = out.split('keys:')[1].split()
-if 'No apps here yet' not in out or 'Drop a bundle' not in out or 'the dropped home runs' not in out: fail('an empty page:\n' + out)
+if 'No apps here yet' not in out or 'Drop a bundle' not in out or 'the dropped home runs, keeping 8' not in out: fail('an empty page:\n' + out)
 if 'something on the screen' not in out: fail("an empty page doesn't show that nothing's installed:\n" + out)
 if 'reset, reloaded' not in out or keys: fail('an empty page reset:\n' + out)
 # a page of 5 MB (past the 2 MB a bundle once was, and the 512 KB before: the whole Rinc's, with both docs, went over): it starts, rather than the bundle

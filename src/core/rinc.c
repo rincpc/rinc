@@ -2940,6 +2940,10 @@ typedef struct { uint16_t path; uint8_t host, ended; uint32_t hashed; uint64_t x
 static rinc_Reader rinc_srcFiles[rinc_SRC_FILES + 1], *rinc_readerOpen; /* (the last: the main file) */
 static char rinc_srcPaths[1400]; static int rinc_srcPathsUsed = 1; /* (0: the empty path) */
 static const char *rinc_srcPath(const rinc_Reader *r) { return rinc_srcPaths + r->path; }
+static const char *rinc_hostRel(const char *p) { /* (a host app's file, as named, apps/<app>/x: x, in its folder; its main file's as it is) */
+  const char *slash = strncmp(p, "apps/", 5) ? 0 : strchr(p + 5, '/');
+  return slash ? slash + 1 : p;
+}
 static void rinc_srcReset(void) { rinc_srcPathsUsed = 1; rinc_srcPaths[0] = 0; } /* (a compile's start: the pool empty) */
 static void rinc_readerDrop(void) { if (rinc_readerOpen) { rinc_fs->close(); rinc_readerOpen = 0; } } /* (it opens again where it was, as it's next read) */
 static int rinc_srcCount, rinc_srcLost; /* (lost: more than were noted) */
@@ -2960,7 +2964,7 @@ static int rinc_readAtHere(void *ud, char *buf, uint32_t at, uint32_t n) {
   rinc_Reader *r = (rinc_Reader *)ud; int got = 0, k;
   if (r->host) {
     static char full[640]; /* (static, as are the loader's: off the stack, small on a board, which an app's check also loads from: pc.checkRio) */
-    snprintf(full, sizeof full, "%s/%s", rinc_hostFolder, rinc_srcPath(r));
+    snprintf(full, sizeof full, "%s/%s", rinc_hostFolder, rinc_hostRel(rinc_srcPath(r)));
     if (!rinc_hostRead || (got = rinc_hostRead(full, buf, at, n)) < 0) return -1;
   } else {
     if (rinc_readerOpen != r) {
@@ -3033,7 +3037,7 @@ static int rinc_loader(void *ud, const char *path, int kind, rio_Source *out) {
   if (!rinc_srcOn || strstr(path, "..") || strlen(path) > 48) return 1;
   project = n > 1 && rinc_loadApp[n - 1] == rinc_PROJECT;
   if (kind & rio_LoadKind_package) { snprintf(base, sizeof base, "/rinc/lib/"); snprintf(bundleBase, sizeof bundleBase, "lib/"); }
-  else if (host) base[0] = bundleBase[0] = 0;
+  else if (host) { snprintf(base, sizeof base, "apps/%s/", rinc_loadApp); bundleBase[0] = 0; } /* (named as it would be installed: apps/<app>/parts/x.rio, so its tables, and its room, are the same as installed; read from the host's folder) */
   else if (n) {
     snprintf(base, sizeof base, "/rinc/%s/%.*s/", project ? "projects" : "apps", project ? n - 1 : n, rinc_loadApp);
     if (project) bundleBase[0] = 0; /* (a project's own files: storage's only) */
@@ -3047,7 +3051,7 @@ static int rinc_loader(void *ud, const char *path, int kind, rio_Source *out) {
     int j, builtIn = -1;
     snprintf(name, sizeof name, "%s%s", bundleBase, tryPath); /* (the bundle's first, as rinc_readFile's) */
     if (!host && *bundleBase && (f = rinc_bundleFile(name))) { out->src = f->data; out->len = f->len; out->isDir = k; out->name = f->path; return 0; }
-    if (!host && (kind & rio_LoadKind_package)) for (j = 0; rinc_library[j].path; j++) if (!strcmp(rinc_library[j].path, tryPath)) builtIn = j;
+    if (!host && (kind & rio_LoadKind_package)) for (j = 0; rinc_library[j].path; j++) if (!strcmp(rinc_library[j].path + 4, tryPath)) builtIn = j; /* (lib/...) */
     if (builtIn < 0 || !rinc_bundleCount) { /* (the library built in, with a bundle: before a card's, as the runner's own, made to go with it; without one, a card's first, newer, as tools/install.py --lib puts it) */
       snprintf(name, sizeof name, "%s%s", base, tryPath);
       if (!(res = rinc_loadFile(name, out, host))) { out->isDir = k; return 0; }
@@ -3059,13 +3063,14 @@ static int rinc_loader(void *ud, const char *path, int kind, rio_Source *out) {
 }
 #endif
 
+static int rinc_measureOff; /* (an app compiled again, to run, its native procs not measured: rinc_compileSource) */
 int rinc_start(rio_Vm *vm, void *mem, uint32_t memsize, void (*put)(const char *s, int n)) {
   rinc_put = put;
   rinc_drawReset(); /* (each app draws on all of its screen, till it clips or targets) */
   rinc_initPalette();
   rinc_themeLoad(); /* (each start: a change of theme shows in the next app) */
   if (rio_init(vm, mem, memsize, 0, 0)) return -1; /* no code buffer: the code goes in mem too */
-  if (rinc_nativeSetup && rinc_nativeSetup(vm)) return -1; /* (native procs as machine code, compiling or loading) */
+  if (rinc_nativeSetup && !rinc_measureOff && rinc_nativeSetup(vm)) return -1; /* (native procs as machine code, compiling or loading) */
   rinc_audioReset();
   rio_setLog(vm, rinc_logLine, 0);
   rio_setLoader(vm, rinc_loader, 0);
@@ -3085,7 +3090,7 @@ static void rinc_staleLib(void) {
     rinc_Reader *r = &rinc_srcFiles[i];
     uint64_t own = 0xcbf29ce484222325ull, card = r->x; uint32_t k;
     if (r->host || strncmp(rinc_srcPath(r), "/rinc/lib/", 10)) continue;
-    for (j = 0; rinc_library[j].path && strcmp(rinc_library[j].path, rinc_srcPath(r) + 10); j++) {}
+    for (j = 0; rinc_library[j].path && strcmp(rinc_library[j].path, rinc_srcPath(r) + 6); j++) {}
     if (!rinc_library[j].path) continue; /* (none built in of that name: the card's own library) */
     for (k = 0; k < rinc_library[j].len; k++) own = (own ^ (uint8_t)rinc_library[j].data[k]) * 0x100000001b3ull;
     if (!r->ended) { /* (not read to its end: a compile that stopped in it) */
@@ -3120,11 +3125,32 @@ static void rinc_compileOnStack(void *arg) {
 }
 /* an app compiled: on the board's stack for it, if there's one (an app's compile goes deep: the compiler,
    and under it the loader, the card's reader and its file system; Songs' passed the 4 KB) */
-static int rinc_compileSource(rio_Vm *vm, const char *src, uint32_t len, const char *path, int host) {
+static int rinc_compileOnce(rio_Vm *vm, const char *src, uint32_t len, const char *path, int host) {
   if (!rinc_onBigStack) return rinc_compileSourceHere(vm, src, len, path, host);
   rinc_compiling.vm = vm; rinc_compiling.src = src; rinc_compiling.len = len; rinc_compiling.path = path; rinc_compiling.host = host;
   rinc_onBigStack(rinc_compileOnStack, 0);
   return rinc_compiling.res;
+}
+/* ... where there's no machine code, an app with native procs compiled as the board compiles it, their machine
+   code measured (rinc_nativeSetup), its room said as the board's (its rio_Usage), then compiled again,
+   without, to run here, in the same app space (vm->mem, as rinc_start set it) */
+static int rinc_compileSource(rio_Vm *vm, const char *src, uint32_t len, const char *path, int host) {
+  int res = rinc_compileOnce(vm, src, len, path, host);
+#ifndef rio_NO_COMPILER
+  if (!res && vm->measuring && !vm->ready) {
+    rio_Usage *u = vm->usage, measured;
+    uint8_t *mem = vm->mem; uint32_t size = vm->memSize;
+    if (u) measured = *u;
+    rinc_measureOff = 1;
+    res = rinc_start(vm, mem, size, rinc_put);
+    rinc_measureOff = 0;
+    if (res) return -1;
+    if (u) rio_trackUsage(vm, u);
+    res = rinc_compileOnce(vm, src, len, path, host);
+    if (u) *u = measured;
+  }
+#endif
+  return res;
 }
 static int rinc_compileSourceHere(rio_Vm *vm, const char *src, uint32_t len, const char *path, int host) {
   int res = -1;
@@ -3173,6 +3199,11 @@ static int rinc_nestEval(const char *s, uint32_t n) {
 }
 int rinc_compileFile(rio_Vm *vm, void *space, uint32_t size, const char *path, int host) {
   (void)space; (void)size;
+  if (host) { /* (the host's: its name as installed, its main file's (dev/maps.rio: maps), for its files' names: apps/maps/...) */
+    const char *name = strrchr(path, '/') ? strrchr(path, '/') + 1 : path, *dot = strrchr(name, '.');
+    int n = dot ? (int)(dot - name) : (int)strlen(name);
+    snprintf(rinc_loadApp, sizeof rinc_loadApp, "%.*s", n < (int)sizeof rinc_loadApp - 1 ? n : (int)sizeof rinc_loadApp - 1, name);
+  }
   return rinc_compileSource(vm, 0, 0, path, host);
 }
 
@@ -3183,6 +3214,12 @@ int rinc_compileFile(rio_Vm *vm, void *space, uint32_t size, const char *path, i
 static int rinc_cplOn; static const uint8_t *rinc_checkRoom; static uint32_t rinc_checkSize, rinc_checkHash;
 static const char *rinc_checkPath, *rinc_checkCode; static uint32_t rinc_checkLen;
 static uint32_t rinc_roomHash(const uint8_t *p, uint32_t n) { uint32_t h = 2166136261u; while (n--) h = (h ^ *p++) * 16777619u; return h; }
+#ifndef rio_NO_COMPILER
+static int rinc_checkKept(void) { /* the check's tables, as it left them: the nest's compile still the check's (not a session's since), in the room it was lent, and the app hasn't written over it */
+  const uint8_t *at = rinc_nest.compiler ? rinc_nest.compilerRoom : 0;
+  return rinc_cplOn && at >= rinc_checkRoom && at < rinc_checkRoom + rinc_checkSize && rinc_roomHash(rinc_checkRoom, rinc_checkSize) == rinc_checkHash;
+}
+#endif
 #ifndef rio_NO_COMPILER
 static int rinc_checkLoader(void *ud, const char *path, int kind, rio_Source *out) { /* (the file being edited: the editor's text) */
   int res = rinc_loader(ud, path, kind, out);
@@ -3300,11 +3337,7 @@ static void rinc_hostCompleterio(rio_Vm *v, rio_Val *a) {
 #ifdef rio_NO_COMPILER
   (void)line;
 #else
-  { /* (the check's tables, if the room's as the check left it; else just the words, and the line's own names) */
-    const uint8_t *c = (const uint8_t *)rinc_nest.compiler; /* (still the check's: not a session's since) */
-    int ok = rinc_cplOn && c >= rinc_checkRoom && c < rinc_checkRoom + rinc_checkSize && rinc_roomHash(rinc_checkRoom, rinc_checkSize) == rinc_checkHash;
-    rio_complete(ok ? &rinc_nest : 0, line ? line : "", line ? a[1].u : 0, rinc_offer, &o);
-  }
+  rio_complete(rinc_checkKept() ? &rinc_nest : 0, line ? line : "", line ? a[1].u : 0, rinc_offer, &o); /* (or just the words, and the line's own names) */
 #endif
   rinc_outAdd(v, &into, o.n);
   a[0].i = (int32_t)o.n;
@@ -3343,11 +3376,7 @@ static void rinc_hostLookuprio(rio_Vm *v, rio_Val *a) {
   f.v = v; f.path = a + 2; f.line = 0;
   if (v == &rinc_nest) { a[0].i = 0; return; }
 #ifndef rio_NO_COMPILER
-  { /* (as completeRio: the check's tables, if the room's as the check left it) */
-    const uint8_t *c = (const uint8_t *)rinc_nest.compiler;
-    int ok = rinc_cplOn && c >= rinc_checkRoom && c < rinc_checkRoom + rinc_checkSize && rinc_roomHash(rinc_checkRoom, rinc_checkSize) == rinc_checkHash;
-    if (ok && text) rio_lookupAt(&rinc_nest, text, a[1].u, rinc_found, &f);
-  }
+  if (rinc_checkKept() && text) rio_lookupAt(&rinc_nest, text, a[1].u, rinc_found, &f);
 #else
   (void)text;
 #endif
@@ -3827,6 +3856,8 @@ int rinc_hostProcs(rio_Vm *vm) {
    (and, when it ran out of something, how near each limit it came) */
 static rio_Usage rinc_usage;
 static uint32_t rinc_memFree, rinc_memNative; static int rinc_memKnown; /* (the running app's memory, as compiled, or as its cached image says: Sys+P's) */
+int rinc_appMemory(uint32_t *free, uint32_t *native) { *free = rinc_memFree; *native = rinc_memNative; return rinc_memKnown; }
+const rio_Usage *rinc_lastUsage(void) { return rinc_usage.room ? &rinc_usage : 0; }
 /* the app running, about to give way to another (docs/spec/apps.md#leaving): its leaving*, if it has
    one, to keep where it is in its stash. Not when it's being forgotten (the system key with Q or R: its
    stash dropped, and staying so) */
@@ -3841,7 +3872,7 @@ static double rinc_beganAt, rinc_startTook; /* (an app's start: from its launch 
 static double rinc_phase[5], rinc_phaseShown[6]; /* (its phases' ends: hashed, compiled, saved, loaded (its cached image), run (top level)) */
 static void rinc_phaseAt(int k) { rinc_phase[k] = rinc_clock(); }
 int rinc_appBegin(rio_Vm *vm, void *space, uint32_t size, const char *name, void (*put)(const char *s, int n)) {
-  if (vm != &rinc_nest) { rinc_beganAt = rinc_clock(); rinc_readTook = 0; memset(rinc_phase, 0, sizeof rinc_phase); memset(&rinc_usage, 0, sizeof rinc_usage); rinc_memKnown = 0; }
+  if (vm != &rinc_nest) { rinc_beganAt = rinc_clock(); rinc_readTook = 0; memset(rinc_phase, 0, sizeof rinc_phase); rinc_memKnown = 0; } /* (rinc_usage: the last compile's, till another: an image's start leaves it, for the firmware console's memory) */
   rinc_appLeave(vm);
   rinc_audioReset(); /* (its sound stops now, not after the next app's compiled: none heard between) */
   rinc_cmdReset(); /* (a list left open, say by Ctrl-C over serial opening the console: not over the next app) */
@@ -3872,7 +3903,10 @@ int (*rinc_native)(rio_Vm *vm) = rinc_meterApp; /* (here, what the board would c
 #else
 int (*rinc_native)(rio_Vm *vm);
 #endif
-int (*rinc_nativeSetup)(rio_Vm *vm);
+/* native procs as machine code: the board's, made to run (rp2350/main.c); elsewhere, made as the board makes
+   it, only to be measured (rio_jitMeasure), so an app's room, and whether it fits, are the board's on every
+   Rinc; then compiled again, without, to run (rinc_compileSource) */
+int (*rinc_nativeSetup)(rio_Vm *vm) = rio_jitMeasure;
 /* an app compiled (its source in memory, else read from path: host, the host's), or its image loaded:
    0, or -1 (said why) */
 static int rinc_appLoad(rio_Vm *vm, void *space, uint32_t size, const char *name, const char *src, uint32_t len, const void *image, const char *path, int host) {
@@ -3884,6 +3918,7 @@ static int rinc_appLoad(rio_Vm *vm, void *space, uint32_t size, const char *name
     rinc_appFail(name, ": this Rinc runs compiled apps only");
     return -1;
 #else
+    if (vm != &rinc_nest) memset(&rinc_usage, 0, sizeof rinc_usage);
     rio_trackUsage(vm, &rinc_usage);
     res = path ? rinc_compileFile(vm, space, size, path, host) : rinc_compile(vm, space, size, src, len);
 #endif
@@ -4784,6 +4819,21 @@ static void rinc_getFile(rinc_Repl *r, const char *s, int n) {
   snprintf(said, sizeof said, got < 0 ? "couldn't read all of it\r\n" : "got %lu bytes\r\n", (unsigned long)total);
   rinc_replSay(r, said);
 }
+/* the firmware console's memory: the last compile's usage, a line at a time (its text on the stack it's given: the
+   board's big one, whose room's free between frames, not RAM of its own) */
+static void rinc_memorySay(void *arg) {
+  rinc_Repl *r = (rinc_Repl *)arg;
+#ifndef rio_NO_COMPILER
+  char text[1024], line[160]; int k, m, from;
+  if (!rinc_lastUsage()) { rinc_replSay(r, "memory: no app compiled since the board started (images loaded)\r\n"); return; }
+  rinc_replSay(r, "memory: the app compiled last, fitting or not\r\n");
+  m = rio_usageText(rinc_lastUsage(), text, sizeof text);
+  for (k = from = 0; k <= m; k++)
+    if (k == m || text[k] == '\n') { if (k > from) { snprintf(line, sizeof line, "%.*s\r\n", k - from, text + from); rinc_replSay(r, line); } from = k + 1; }
+#else
+  rinc_replSay(r, "memory: no compiler here\r\n");
+#endif
+}
 /* a command line? (only as a whole input of its own) */
 static int rinc_command(rinc_Repl *r) {
   const char *s = r->acc; int n = r->n, w;
@@ -4822,6 +4872,10 @@ static int rinc_command(rinc_Repl *r) {
     if (rinc_bigStackSize) { int n = (int)strlen(said); while (n && (said[n - 1] == '\r' || said[n - 1] == '\n')) n--; snprintf(said + n, sizeof said - (size_t)n, "; big stack (compiling, checks) at most %d of %d bytes\r\n", rinc_bigStackMost, rinc_bigStackSize); }
     rinc_replSay(r, said);
     if (rinc_crashText[0]) rinc_replSay(r, rinc_crashText);
+    return 1;
+  }
+  if (w == 6 && n == 6 && !memcmp(s, "memory", 6)) { /* the last app compiled: how near its limits it came, compiling and running (as rinc -m says it) */
+    if (rinc_onBigStack) rinc_onBigStack(rinc_memorySay, r); else rinc_memorySay(r);
     return 1;
   }
   if (w == 3 && (n == 6 || n == 7) && !memcmp(s, "jit", 3)) { /* jit off, jit on: apps started from now on with their native procs as bytecode, or as machine code (tools/boardspeed.py times both) */

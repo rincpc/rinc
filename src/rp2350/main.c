@@ -247,6 +247,8 @@ int main(void) {
   rinc_volumeRead(); /* (as it was last: the volume keys' level, kept) */
 #ifndef RINC_NO_JIT /* (a build without the JIT, to time the bytecode itself: -DRINC_NO_JIT) */
   rinc_nativeSetup = rinc_jitApp;
+#else
+  rinc_nativeSetup = 0;
 #endif
   rinc_cacheTrust = 1; /* (the card changes only through Rinc while it runs: a remount drops what's checked) */
   rinc_bundleRead(rinc_firmwareBundle, rinc_firmwareBundleSize); /* (none, by default: the apps are on the card; a bundled one gives way to the card's) */

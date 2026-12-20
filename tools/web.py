@@ -31,11 +31,12 @@ def build_wasm(path, full):
     for i, n in enumerate(libs):
       data = open(os.path.join(root, 'library', n), 'rb').read()
       f.write('static const char rinc_lib%d[] = {%s0};\n' % (i, ''.join('%d,' % b for b in data)))
-    f.write('const rinc_File rinc_library[] = {\n%s  {0, 0, 0}};\n' % ''.join('  {"%s", rinc_lib%d, %d},\n' % (n, i, len(open(os.path.join(root, 'library', n), 'rb').read())) for i, n in enumerate(libs)))
+    # (named as a card's copy is, lib/ui/ui.rio: as tools/library.cmake names them)
+    f.write('const rinc_File rinc_library[] = {\n%s  {0, 0, 0}};\n' % ''.join('  {"lib/%s", rinc_lib%d, %d},\n' % (n, i, len(open(os.path.join(root, 'library', n), 'rb').read())) for i, n in enumerate(libs)))
   # (pc.rio, the pc module, is built in through src/core/pc_host.h: only the player with the compiler keeps it)
   sources = [os.path.join(root, 'src', 'web', 'main.c'), build_id, library] + [os.path.join(root, 'src', 'core', f) for f in ('rinc.c', 'console.c', 'font.c', 'audio.c', 'png.c', 'zip.c')] + [os.path.join(rio, 'src', f) for f in rio_core]
-  # (rio_MAX_FFI: CMakeLists.txt's RINC_MAX_FFI)
-  subprocess.run(['zig', 'cc', '-target', 'wasm32-wasi', '-mexec-model=reactor', '-Oz', '-Drio_SMALL', '-Drio_MAX_FFI=92', '-Drio_METER'] + ([] if full else ['-Drio_NO_COMPILER']) +
+  # (rio_MAX_FFI and rio_COMPILER_ROOM: CMakeLists.txt's RINC_MAX_FFI and RINC_COMPILER_ROOM)
+  subprocess.run(['zig', 'cc', '-target', 'wasm32-wasi', '-mexec-model=reactor', '-Oz', '-Drio_SMALL', '-Drio_MAX_FFI=92', '-Drio_COMPILER_ROOM=4736', '-Drio_METER'] + ([] if full else ['-Drio_NO_COMPILER']) +
                  ['-I' + os.path.join(rio, 'src'), '-I' + os.path.join(root, 'src', 'core'), '-Wl,--strip-all', '-o', path] + sources, check=True)
   print('%s: %d bytes' % (path, os.path.getsize(path)))
 

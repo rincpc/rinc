@@ -21,6 +21,8 @@ rinc -install apps.zip game/      apps into storage: a bundle of them (a release
   -data folder                    with any of these: storage in this folder instead
 rinc -repl                        Rio typed in the terminal, a line at a time
 rinc app.rio -m                   how near the app comes to its limits (see memory)
+rinc -app maps -m                 the same for an installed app (an app fits the same on every Rinc: the
+                                  board's console says it too, with memory)
 rinc app.rio -frames 120          no window: run 120 frames (A held for the first 3, unless -type), as
                                   fast as they go, pc.appTime() the frames' (60 a second), as the sound is
   -board                          and as the board would run them (below): a frame its board time spans

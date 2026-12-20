@@ -303,6 +303,8 @@ int rinc_appBegin(rio_Vm *vm, void *space, uint32_t size, const char *name, void
 void rinc_appLeave(rio_Vm *vm);
 int rinc_appRun(rio_Vm *vm, void *space, uint32_t size, const char *name, const char *src, uint32_t len, const void *image);
 int rinc_appRunHost(rio_Vm *vm, void *space, uint32_t size, const char *name, const char *path);
+const rio_Usage *rinc_lastUsage(void); /* the last app compiled (not the console's typing), how near its limits it came: 0 if none since the start */
+int rinc_appMemory(uint32_t *free, uint32_t *native); /* the app running's memory free, running, and its native code's (as compiled, or as its cached image says): 0 if not known */
 /* or, for an app by name (after rinc_appBegin): from storage, else the bundle, through its cached
    compiled image while that's still its source's (rinc_appRun's the rest). 0, or -1 */
 int rinc_appStart(rio_Vm *vm, void *space, uint32_t size, const char *name);

@@ -1086,6 +1086,19 @@ int main(int argc, char **argv) {
     if (app) { fprintf(stderr, "rinc: an app's file, or -app, not both\n"); return 2; }
     if (strcmp(named, "home")) rinc_setHome(named); /* (rinc -app name: home for this session) */
     if (rinc_openApp(named) && !windowed) return 1;
+    if (memReport) { /* (-m -app name: as for an app's file, the same for the same app on every Rinc; started from
+                          its cached image, not compiled: what the image says, its memory free and native code) */
+      static char text[1024];
+      uint32_t freeBytes, native;
+      if (rinc_lastUsage()) {
+        rio_usageText(rinc_lastUsage(), text, sizeof text);
+        printf("%s: fits in the 256 KB app space\n%s", named, text);
+        return 0;
+      }
+      if (!rinc_appMemory(&freeBytes, &native)) { fprintf(stderr, "rinc: %s: memory not known\n", named); return 1; }
+      printf("%s: memory: %lu bytes free running, native code %lu (from its image)\n", named, (unsigned long)freeBytes, (unsigned long)native);
+      return 0;
+    }
     app = named;
     opened = 1;
   }

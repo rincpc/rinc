@@ -21,8 +21,10 @@ So an app has two limits:
 
 - **Compiling:** the compiler's tables, the constants and the strings share the app space. The tables
   are sized to fill it, the same for every app, however many files it is or however long they are.
-- **Running:** the code (8 bytes an instruction), the constants, the globals and arrays, the procs'
-  frames (procs that never run at the same time share one), the strings, and Rio's small runtime tables.
+- **Running:** the code (4 or 8 bytes an instruction: 4 where it can be put short), the constants, the
+  globals and arrays, the procs' frames (procs that never run at the same time share one), the strings,
+  Rio's small runtime tables, and native procs' machine code (the board's Thumb-2, which every Rinc makes
+  to measure, so a native proc takes the same room everywhere).
 
 An app that doesn't fit gets a compile error ("out of memory", "too many symbols" and so on), and
 doesn't run.
@@ -63,6 +65,12 @@ apps/chord/chord.rio: fits in the 256 KB app space
 Whatever comes nearest 100% is what would run out first: here the string pool, as chord carries its
 sound as hex text (in `parts/sound.rio`). When an app runs out of something, the Fruit Jam and the
 desktop show the same report with the error.
+
+The report is the same, line for line, on every Rinc, and however the app arrives: from a folder on the
+desktop, installed, or with the library from the card or built in. So an app that fits on one Rinc fits
+on all of them, with exactly as much to spare. `rinc -app name -m` reports an installed app, and on the
+Fruit Jam, the firmware's own console (Ctrl-B over serial) says it for the app compiled last, with
+`memory`.
 
 ## Outside the app space
 
