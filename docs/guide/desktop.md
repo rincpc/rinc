@@ -63,11 +63,14 @@ An app in a window (and in a web page) runs no faster than on the Fruit Jam: wha
 its pixels or bytes), each frame takes as many 60ths of a second as the board would need, and the ones
 past its first are skipped, as the board would still be busy. pc.appTime() reads that board clock, so an
 app timing itself sees the board's numbers. So a game made on a computer isn't a surprise on the
-board. It's within about 10% on Rinc's own tests of each cost and within 15 to 20% on apps (Paint,
-falling sand); `-turbo` turns it off. That's as a developer sees it; an exported game and a web page
-play with slack, a frame skipped only once the board's time passes 120% of a 60th of a second, so a game
-that just keeps up on the board isn't the one that stutters on a computer (`-play` shows it so). Sys+M
-shows each frame's board time either way. What each thing costs is measured on the board by
+board. Drawing is charged by the path the board's code takes (a gradient's kind, shade, a picture
+drawn turned through the RP2350's interpolator or not, a shape's rows and edges). It's within about 13%
+on Rinc's own tests of each cost and within 15 to 20% on apps (Paint, falling sand), so a frame kept
+under about 10 ms of board time (Sys+M) plays smoothly everywhere, with room for the model's misses.
+`-turbo` turns it off, an exported game's too (`game.exe -turbo`; a web page has no way yet). That's as
+a developer sees it; an exported game and a web page play with slack, a frame skipped only once the
+board's time passes 120% of a 60th of a second, so a game that just keeps up on the board isn't the one
+that stutters on a computer (`-play` shows it so). Sys+M shows each frame's board time either way. What each thing costs is measured on the board by
 `tools/boardspeed.py` (plans/board-speed.md), into src/core/boardcost.h; `rinc app.rio -frames 300
 -board` ends with what the board's `frame` would say, and `tools/boardframe.py` says where a frame's
 time went.

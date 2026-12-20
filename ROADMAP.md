@@ -157,6 +157,13 @@ app is a Rio program.
     (43, 72, wrapped 162); a sheet font's text (3.5 us a letter, unmeasured before: 0). 104 tests, 89 on
     the board, each within 13% but nCall (19%); before, the new tests were 2 to 100 times off.
     tests/boardpaths.rio; tests/boardslack.rio's frame 140 lines now (print was charged 22% high).
+  - Done (2026-12-20): sharp pixels on the web. The player (src/web/page.html) sizes its canvas a whole
+    number of device pixels each (CSS pixels times devicePixelRatio: 125% and 150% laptops too), on whole
+    device pixels, again on resizing, zooming or moving to another screen; tests/websharp.py, and
+    headless Chrome's shots at 1, 1.25 and 1.5 (each pixel 4 device pixels; 4 and 5 before). Studio's
+    site and tutorials alike (its site/sharp.js, tests/sharp.py).
+  - A turbo switch for web pages (the user, 2026-12-20: exports take -turbo; a page has none): a query
+    in the page's address (?turbo), or a key, the page's own.
   - Board speed's next fit: buttons' badges in print, proportional text, sprite flags, half and quarter
     screens, colour lists, map drawing, native loops calling drawing, clip and target; native calls
     (their cost fits to 0, charged through others), lists' (fits to 0 with natives in); the old misses,

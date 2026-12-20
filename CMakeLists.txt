@@ -625,6 +625,8 @@ else()
         # keys pressed on a page: any character with Ctrl or Alt, as pc.key() gives it everywhere
         add_test(NAME web_keys COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/webkeys.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/webkeys)
         set_tests_properties(web_keys PROPERTIES SKIP_RETURN_CODE 77 PASS_REGULAR_EXPRESSION "web keys came through")
+        add_test(NAME web_sharp COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/websharp.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/websharp)
+        set_tests_properties(web_sharp PROPERTIES SKIP_RETURN_CODE 77 PASS_REGULAR_EXPRESSION "web pixels sharp came through")
         # the demo site's pages, made as the site is (tools/demosite.py), each played; the whole Rinc as a program too
         # a page's storage in IndexedDB, other tabs told of each change, what localStorage had moved in
         # the smaller player a page can have: the one with the compiler for an app that writes apps (appfiles)

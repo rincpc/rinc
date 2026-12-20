@@ -42,14 +42,15 @@ let logged = "";
 const run = (page, name, data, local) => { // (a tab: its script, running; tick(n) runs n frames)
   const script = readFileSync(page, "utf8").match(/<script>([\s\S]*)<\/script>/)[1];
   const noop = () => {};
-  const element = { addEventListener: noop, getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: noop }), getBoundingClientRect: () => ({ left: 0, top: 0, width: 320, height: 240 }) };
+  const element = { addEventListener: noop, getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: noop }), getBoundingClientRect: () => ({ left: 0, top: 0, width: 320, height: 240 }), style: {} };
   const tab = { tick: null, clock: 0 }; // (its own clock, a 60th of a second a frame: the page runs its app a frame each 60th, as the clock it's given says, so a machine's fast or slow timers don't change what's run)
   const errEl = { hidden: true, textContent: "" };
   vm.runInNewContext(script, {
     localStorage: storage(local), indexedDB: fakeIndexedDB(data), BroadcastChannel, performance: { now: () => tab.clock }, atob, Blob, Response, DecompressionStream, TextDecoder, TextEncoder, Uint8Array, WebAssembly, URL, Math, Promise, Date,
     console: { log: s => { logged += name + ": " + s + "\n"; } }, navigator: {},
     document: { querySelector: () => element, getElementById: () => errEl, addEventListener: noop, documentElement: {} },
-    addEventListener: noop, requestAnimationFrame: f => { tab.tick = f; }, confirm: () => true, location: { reload: noop },
+    addEventListener: noop, devicePixelRatio: 1, innerWidth: 640, innerHeight: 480, matchMedia: () => ({ addEventListener: noop }),
+    requestAnimationFrame: f => { tab.tick = f; }, confirm: () => true, location: { reload: noop },
   });
   tab.frames = async n => {
     for (let i = 0; i < 300 && !tab.tick; i++) await new Promise(r => setTimeout(r, 10));

@@ -18,7 +18,7 @@ const localStorage = {
 const on = {}, noop = () => {};
 let lit = 0; // (the pixels drawn last that aren't the top left one's color: whether there's anything on the screen)
 const shown = img => { const d = new Uint32Array(img.data.buffer); lit = d.filter(c => c !== d[0]).length; };
-const element = { addEventListener: noop, getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: shown }), getBoundingClientRect: () => ({ left: 0, top: 0, width: 320, height: 240 }) };
+const element = { addEventListener: noop, getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: shown }), getBoundingClientRect: () => ({ left: 0, top: 0, width: 320, height: 240 }), style: {} };
 let tick = null, logged = "";
 const errEl = { hidden: true, textContent: "" }, resetEl = { hidden: true, on: {}, addEventListener(type, f) { this.on[type] = f; } };
 let reloaded = false;
@@ -28,6 +28,7 @@ const context = {
   navigator: {},
   document: { querySelector: () => element, getElementById: id => (id === "reset" ? resetEl : errEl), addEventListener: noop, documentElement: {} },
   addEventListener: (type, f) => { on[type] = f; },
+  devicePixelRatio: 1, innerWidth: 640, innerHeight: 480, matchMedia: () => ({ addEventListener: noop }), // (the window, for the canvas's size)
   requestAnimationFrame: f => { tick = f; },
   confirm: () => true, location: { reload: () => { reloaded = true; } },
 };

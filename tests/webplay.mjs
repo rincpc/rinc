@@ -17,7 +17,7 @@ const localStorage = {
 const noop = () => {};
 let last = null;
 const element = { addEventListener: noop, getContext: () => ({ createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), putImageData: img => { last = img; } }),
-                  getBoundingClientRect: () => ({ left: 0, top: 0, width: 320, height: 240 }) };
+                  getBoundingClientRect: () => ({ left: 0, top: 0, width: 320, height: 240 }), style: {} };
 let tick = null, logged = "";
 const errEl = { hidden: true, textContent: "" }, resetEl = { hidden: true, addEventListener: noop };
 const context = {
@@ -26,6 +26,7 @@ const context = {
   navigator: {},
   document: { querySelector: () => element, getElementById: id => (id === "reset" ? resetEl : errEl), addEventListener: noop, documentElement: {} },
   addEventListener: noop,
+  devicePixelRatio: 1, innerWidth: 640, innerHeight: 480, matchMedia: () => ({ addEventListener: noop }), // (the window, for the canvas's size)
   requestAnimationFrame: f => { tick = f; },
   confirm: () => true, location: { reload: noop },
 };

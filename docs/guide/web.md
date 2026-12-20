@@ -10,6 +10,10 @@ it the 54 KB player, in base64. Open it from disk or any server. The arrows and 
 Z are the buttons (in a game: in a pointer app the letters type), and any controller the browser maps to the standard layout is player 1. Sound starts
 with the first key or click, as browsers require.
 
+The screen fills as much of the window as whole pixels allow: each of Rinc's pixels is the same whole
+number of the screen's own (on a laptop scaled to 125% or 150% too), so none is wider than the next or
+blurred, and the rest of the window is black. A window too small for one each shrinks it to fit.
+
 A page can carry several apps, as an exported program does (see [the desktop](desktop.md)):
 
 ```sh

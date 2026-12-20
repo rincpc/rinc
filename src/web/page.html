@@ -28,6 +28,7 @@ THE USE OR OTHER DEALINGS IN THE SOFTWARE. -->
 <style>
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated; cursor: none; aspect-ratio: 4 / 3; width: min(100vw, 133.33vh); }
+canvas.sharp { inset: auto; margin: 0; aspect-ratio: auto; } /* (sized and placed by sharp(), below) */
 #reset { position: absolute; top: 6px; right: 6px; font: 12px sans-serif; color: #888; background: #111; border: 1px solid #333; border-radius: 4px; padding: 3px 8px; cursor: pointer; z-index: 1; }
 #reset:hover { color: #ccc; }
 #err { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 8px; color: #ff77a8; font: 13px monospace; white-space: pre-wrap; }
@@ -42,6 +43,19 @@ canvas { position: absolute; inset: 0; margin: auto; image-rendering: pixelated;
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const gunzip = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
   const canvas = document.querySelector("canvas"), ctx = canvas.getContext("2d"), image = ctx.createImageData(320, 240);
+  // sharp pixels: each of Rinc's a whole number of the screen's own (device pixels: CSS pixels times
+  // devicePixelRatio, 1.25 or 1.5 on many laptops), as many as fit, on whole device pixels (centered, the
+  // rest black); a window too small for one each, shrunk to fit. Again as the window's size, the zoom or
+  // the screen it's on changes
+  const sharp = () => {
+    const d = devicePixelRatio || 1, fit = Math.min(innerWidth * d / 320, innerHeight * d / 240), k = fit >= 1 ? Math.floor(fit) : fit;
+    canvas.className = "sharp";
+    canvas.style.width = 320 * k / d + "px"; canvas.style.height = 240 * k / d + "px";
+    canvas.style.left = Math.max(0, Math.floor((innerWidth * d - 320 * k) / 2)) / d + "px";
+    canvas.style.top = Math.max(0, Math.floor((innerHeight * d - 240 * k) / 2)) / d + "px";
+  };
+  const watchScale = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => { sharp(); watchScale(); }, {once: true});
+  addEventListener("resize", sharp); sharp(); watchScale();
   const err = document.getElementById("err"), t0 = performance.now(), app = b64("{{APP}}");
   let ex, out = "";
   const text = (p, n) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, p, n));
