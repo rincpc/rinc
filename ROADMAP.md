@@ -104,7 +104,34 @@ app is a Rio program.
   - The speed demo with native procs: some of its loops native and some bytecode, side by side.
   - Itch's studio image with every app precompiled (.rioi), so all of it is fast from the first start.
   - Setting up a board as easily as possible: an installer that flashes the system and copies its files
-    in one step on supported boards, or at least clear step-by-step instructions.
+    in one step on supported boards, or at least clear step-by-step instructions. The user (2026-12-20):
+    in Rinc itself, not only Studio, to get people on boards as easily as can be; imaging is the finicky
+    part. Supported boards: the Fruit Jam only, for now, said plainly. Recommended:
+    - The board's image built into the desktop Rinc as data (the firmware's raw image, about 1 MB; its UF2,
+      twice that, made as it's written), as the web players already are: firmware, system apps and the
+      desktop always the same version, nothing fetched (local only).
+    - Flashing: the UF2 copied onto the RP2350's BOOTSEL drive (no picotool): Rinc finds the drive (its
+      INFO_UF2.TXT names the board), says how to get there (hold BOOT, tap RESET), writes, and waits for
+      the board to come back. Then the card: the system apps, library and help written to it, by a card
+      reader (Rinc finds the card) or over the board's serial (as tools/install.py --system does).
+    - From the command line (rinc -board-install, say) and from a desktop app with steps on the screen.
+    - Tested on the board: the serial half and the flashing automatically (boardplay); the BOOTSEL and
+      card-reader steps by hand, with a checklist, each release.
+    - Later, maybe: a newer image found online, through the system's curl (every desktop OS has one), its
+      checksum checked; the built-in image stays the default.
+  - Exports for every platform from one machine (the user, 2026-12-20: exports stay command-line, for any
+    build pipeline). Now `-export` copies the running Rinc, so it makes a program for its own platform
+    only; `-web` uses the players built in. Recommended: a release carries the runners for every platform
+    as files beside rinc (rinc.exe, the Linux and macOS ones, the web players, the board's image), and
+    `-export game -for linux` takes the one asked for; nothing downloaded, and no runner holds the
+    others (only the small ones built in: the web players and the board's image).
+  - Words for the site and README (the user, 2026-12-20): "A computer that's yours alone: your card, your
+    files. No accounts, no cloud, no network." Claims kept literal: Rinc and Rio CC0 from the firmware up;
+    "all the way down" avoided (the RP2350 isn't open silicon, and Studio isn't open for now).
+  - Board speed's next fit (the last 2026-11-21): native code is charged apart already (the meter marks
+    what the JIT would compile); new since then to measure and fit: buttons' badges in print, sheet fonts
+    and proportional text, sprite flags, half and quarter screens, colour lists and fills, imageWrite,
+    map drawing, native loops calling drawing; and the old misses, small rects' rows and app starts.
   - Ways to make apps fit (the user: keep thinking about it): code shared by apps (the ui library
     compiled once, kept in flash, as the firmware's own), an app's rarely used parts in modules loaded
     when needed, strings (messages, help) read from a file instead of held in the compile, tables sized

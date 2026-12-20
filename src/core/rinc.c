@@ -3441,15 +3441,11 @@ static int rinc_overlayText(const char *s, int x, int fg) {
   return x;
 }
 static void rinc_overlayDot(int x, int y, int c) { if (x >= 0 && x < rinc_W && y >= 0 && y < rinc_OVERLAY_H) rinc_overlay[y][x] = (uint8_t)c; }
-/* a key, as a key's cap (the strip's color, inverted, its corners rounded), then what it does: where the
-   next goes */
+/* a key, its name in the strip's accent (its edge's yellow), then what it does: where the next goes. (Not as a
+   key's cap, filled with the letters cut out: that's a button's badge, Ⓐ, an abstract button, and a key to
+   press mustn't look like one) */
 static int rinc_overlayKey(const char *key, const char *what, int x) {
-  int w = (int)strlen(key) * 6 + 3, y, i;
-  for (y = 1; y < rinc_OVERLAY_H; y++)
-    for (i = 0; i < w; i++)
-      if (!((y == 1 || y == rinc_OVERLAY_H - 1) && (i == 0 || i == w - 1))) rinc_overlayDot(x + i, y, 7);
-  rinc_overlayText(key, x + 2, 0);
-  return rinc_overlayText(what, x + w + 3, 7) + 6;
+  return rinc_overlayText(what, rinc_overlayText(key, x, 10) + 4, 7) + 8;
 }
 
 /* recent apps, the latest first (each app's start puts it there): for Sys+Tab and Sys+Q. Kept in rinc's

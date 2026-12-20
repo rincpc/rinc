@@ -1,5 +1,6 @@
 """The overlay's words for newcomers. The system key's strip, while it's held: what each key with it does,
-the keys as keys' caps (filled, the letters cut out of them), Esc's first. And the first time on a
+the keys' names in the strip's accent (its yellow edge's color), on the strip itself: not as caps, filled with
+the letters cut out, which is how a button's badge (Ⓐ, an abstract button) is drawn. Esc's first. And the first time on a
 machine a game reads a button with no controller: a word on which keys they are and where that's said
 again (Help: Start here), once (settings/buttons-told), and never in an app the letters type in (home).
 docs/spec/running.md
@@ -25,10 +26,11 @@ shutil.rmtree(work, ignore_errors=True)
 os.makedirs(os.path.join(work, 'settings'))
 open(os.path.join(work, 'settings', 'buttons-told'), 'w').write('1') # (told already: the strip alone)
 at = shot(GAME, 'sys 5-29')
-cap = [at(x, y) for y in range(230, 240) for x in range(2, 23)] # (Esc's cap: 21 wide, 10 high)
-ink = max(set(cap), key=cap.count) # (its fill: the most of it)
-check(cap.count(ink) > 140 and ink != at(24, 235) and at(2, 230) != ink and at(3, 230) == ink, "the strip: Esc's key a key's cap",
-      '%d of its pixels its fill, its corner %r, its top %r' % (cap.count(ink), at(2, 230), at(3, 230)))
+key = [at(x, y) for y in range(230, 240) for x in range(2, 23)] # (Esc: 21 wide, 10 high)
+accent, strip = at(160, 229), at(1, 235) # (the strip's edge, its top row; and the strip, before Esc)
+inked = key.count(accent)
+check(0 < inked < len(key) * 35 // 100 and inked + key.count(strip) == len(key), "the strip: Esc's name in the accent, not a key's cap",
+      '%d of its %d pixels the accent, %d the strip' % (inked, len(key), key.count(strip)))
 
 told = lambda at: at(1, 230) != at(300, 230) and at(150, 230) == at(1, 230) # (the word's box, across most of the bottom)
 shutil.rmtree(work, ignore_errors=True)
