@@ -432,7 +432,7 @@ tableColumns :: proc(a: Int)
   end
   lastColAt = 0
   for k in 0..<cols - 1 do lastColAt += colW[k] + 2
-  if cols < 2 or lastColAt > COLS - 12 do lastColAt = 0
+  if cols < 2 or lastColAt > COLS - 24 do lastColAt = 0 # (its last column under 24: a list instead)
 end
 
 # the rendered lines as rows on the screen, each wrapped at a space to fit
@@ -593,12 +593,13 @@ render :: proc()
       blank()
       inPara = false
     case src[s] == '|' # a table's row: its cells in columns (the last wrapped under its start), or if
-                       # they're too wide for that, a | between
+                       # its last column would be narrow, a list: its first cell in bold, the rest under
+                       # it, indented (and the headings' row left out)
       if tableRow == 0
         blank()
         tableColumns(a)
       end
-      if not ruleRow(s, e)
+      if not ruleRow(s, e) and (lastColAt > 0 or tableRow > 0)
         if lastColAt > 0
           newLine(lastColAt, 0)
         else
@@ -606,9 +607,9 @@ render :: proc()
         end
         rowFrom := outLen
         k := s + 1
-        first := true
         col := 0
         colAt := 0
+        under := false # (a list's row: the rest of its cells started under its first)
         for k < e
           c := find(124, k, e)
           if c < 0
@@ -617,7 +618,7 @@ render :: proc()
           from := k + spaces(k, c)
           to := trimEnd(from, c)
           style := PLAIN
-          if tableRow == 0
+          if tableRow == 0 or lastColAt == 0 and col == 0
             style = BOLD
           end
           if lastColAt > 0 and col < TABLE_COLS
@@ -626,20 +627,26 @@ render :: proc()
             end
             inline(from, to, style)
             colAt += colW[col] + 2
+          case from < to and col == 0
+            inline(from, to, style)
           case from < to
-            if not first
+            if under
               emit(' ', DIM)
               emit(124, DIM)
               emit(' ', DIM)
+            else
+              newLine(2, 0)
+              emit(' ', PLAIN)
+              emit(' ', PLAIN)
+              under = true
             end
             inline(from, to, style)
-            first = false
           end
           col += 1
           k = c + 1
         end
-        tableRow += 1
       end
+      if not ruleRow(s, e) do tableRow += 1
       inPara = false
     case (src[s] == '-' or src[s] == '*') and s + 1 < e and src[s + 1] == ' ' # a list item
       if not inPara

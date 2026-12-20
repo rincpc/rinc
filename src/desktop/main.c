@@ -47,6 +47,7 @@ static void rinc_keepShown(void) {
   for (y = 0; y < rinc_H; y++) for (x = 0; x < rinc_W; x++) rinc_shownCopy[y][x] = rinc_appAt(x, y);
   rinc_haveShown = 1;
 }
+static int rinc_shotOverlay; /* (-o's shot with the overlay over it, as shown: with -hold sys, its strip what's tested) */
 static int rinc_savePpm(const char *path) { /* the screen shown through the palette, as 8-bit RGB */
   FILE *f = fopen(path, "wb"); int x, y;
   if (!f) return -1;
@@ -54,6 +55,8 @@ static int rinc_savePpm(const char *path) { /* the screen shown through the pale
   for (y = 0; y < rinc_H; y++)
     for (x = 0; x < rinc_W; x++) {
       uint16_t c = rinc_sleeping ? rinc_palette[0] : rinc_appColor(rinc_haveShown ? rinc_shownCopy[y][x] : rinc_appAt(x, y), x, y); /* (asleep: black, as it's shown) */
+      int over = y - (rinc_H - rinc_OVERLAY_H);
+      if (rinc_shotOverlay && rinc_overlayOn && over >= 0 && rinc_overlay[over][x] != rinc_SEE_THROUGH) c = rinc_palette[rinc_overlay[over][x]]; /* (-hold sys's: the strip, as shown) */
       unsigned char rgb[3];
       rgb[0] = (unsigned char)((c >> 11) * 255 / 31); rgb[1] = (unsigned char)((c >> 5 & 63) * 255 / 63); rgb[2] = (unsigned char)((c & 31) * 255 / 31);
       fwrite(rgb, 1, 3, f);
@@ -466,8 +469,8 @@ static void rinc_sdlKeysHeld(const bool *k) {
    left right up down a b x y lb rb ls rs start back; and the sticks pushed all the way: lsleft lsright
    lsup lsdown, rsleft rsright rsup rsdown, and the triggers, lt rt, into rinc_axes; and keys, for pc.keyHeld:
    space enter backspace tab esc home end delete pgup pgdn, key and a letter or digit, keyq say, and the
-   arrows, as keys too; and another player's buttons, p1 to p3 before the name: p1a, p2start): the
-   buttons for frame i */
+   arrows, as keys too; and another player's buttons, p1 to p3 before the name: p1a, p2start; and sys,
+   the system key held alone, rinc_holdingSys): the buttons for frame i */
 static const char *rinc_holding;
 /* -click: the mouse's left button pressed for a frame at a place, in screen pixels: "100,50@10, 30,80@20"
    (moved there in frame 10 and pressed, let go the frame after) */
@@ -516,6 +519,16 @@ static uint16_t rinc_held(int frame) {
     if (!strcmp(name, "lt") || !strcmp(name, "rt")) rinc_axes[name[0] == 'l' ? 4 : 5] = 32767; /* (the triggers, all the way) */
   }
   return bits;
+}
+
+/* -hold's sys: the system key held this frame (alone, its strip shown) */
+static int rinc_holdingSys(int frame) {
+  const char *s = rinc_holding; int first, last, n;
+  while (s && (s = strstr(s, "sys ")) && sscanf(s, "sys %d-%d%n", &first, &last, &n) == 2) {
+    if (frame >= first && frame <= last) return 1;
+    s += n;
+  }
+  return 0;
 }
 
 /* -hold's presses, stamped as a platform's events are (pc.pressTime): each button whose run starts in this
@@ -989,7 +1002,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "-stick") && i + 1 < argc) stick = argv[++i]; /* (a zip as the stick, /stick, from the start) */
     else if (!strcmp(argv[i], "-downloads") && i + 1 < argc) rinc_downloads = argv[++i]; /* (where the stick's zip goes, downloaded: for tests) */
     else if (!strcmp(argv[i], "-type") && i + 1 < argc) rinc_typing = argv[++i];
-    else if (!strcmp(argv[i], "-hold") && i + 1 < argc) rinc_holding = argv[++i];
+    else if (!strcmp(argv[i], "-hold") && i + 1 < argc) rinc_shotOverlay = strstr(rinc_holding = argv[++i], "sys ") != 0;
     else if (!strcmp(argv[i], "-click") && i + 1 < argc) rinc_clicking = argv[++i];
     else if (!strcmp(argv[i], "-ctrl") && i + 1 < argc) rinc_ctrlFrames = atoi(argv[++i]);
     else if (!strcmp(argv[i], "-shift") && i + 1 < argc) rinc_shiftFrames = atoi(argv[++i]);
@@ -1112,6 +1125,7 @@ int main(int argc, char **argv) {
       rinc_buttons |= rinc_held(i);
       rinc_clicks(i);
       rinc_typeMore();
+      if (!rinc_sysFrames && rinc_shotOverlay) rinc_systemKey(rinc_holdingSys(i), 0, 0, 0); /* (-hold's sys: the system key held, alone; and the overlay kept each frame, as a window's is, notices and all) */
       if (rinc_sysFrames) { /* (-type's \s: the system key with its key, then let go) */
         int held = rinc_sysFrames-- == 2;
         if (rinc_systemKey(held, rinc_typedSysShift, 0, held ? rinc_typedSys : 0)) rinc_launch = 1;

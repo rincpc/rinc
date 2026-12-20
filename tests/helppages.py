@@ -104,6 +104,17 @@ for y in rows:
 starts = [leftmost(b0, b1 + 1) for b0, b1 in bands]
 check(len(starts) >= 3 and len(set(starts)) == 1, "a table's second column in line, past badges and an é", str(starts))
 
+# a table whose last column would be narrow (under 24 columns: Edit's keys, 13, 2026-12-20): a list
+# instead, its headings' row left out, each row's first cell on a line, the rest under it, indented
+put('help/pages/narrow.md', '# Narrow\n\n| keys | does |\n|---|---|\n| arrows, Home, End, Page Up, Page Down | move |\n| Ctrl+W | close |\n')
+_, narrow = shot('pages/narrow')
+back = narrow[(30 * 320 + 318) * 3:(30 * 320 + 318) * 3 + 3]
+nink = lambda x0, x1, y0, y1: sum(1 for y in range(y0, y1) for x in range(x0, x1) if narrow[(y * 320 + x) * 3:(y * 320 + x) * 3 + 3] != back)
+lines = [y0 for y0 in range(28, 80, 9) if nink(4, 316, y0, y0 + 8) > 0]
+check(len(lines) == 4 and nink(4, 15, lines[1], lines[1] + 8) == 0 and nink(16, 40, lines[1], lines[1] + 8) > 0 and
+      nink(4, 10, lines[2], lines[2] + 8) > 0, 'a narrow table: a list, the rest of a row indented under its first cell',
+      '%r' % [(y, nink(4, 15, y, y + 8), nink(16, 40, y, y + 8)) for y in lines])
+
 # the contents: a set by its README's title alone (Pages), none of its texts under it: p, then p again,
 # comes round to it again
 got = landed('pp', '')

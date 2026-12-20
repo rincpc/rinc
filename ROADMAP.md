@@ -295,6 +295,13 @@ app is a Rio program.
       the screen, not bytes: a badge 2 (as a Chinese character's would be), é 1, so the cursor, up and
       down, selection, clicks, Help's wrapping and its tables line up. The ui's controller hints, bars and fly use them. Left: Studio's apps and
       tutorials (Mountain King's "press A", Star Run's "V (or the A button)").
+  - Done (2026-12-20), newcomers' help (the user: not getting in the way, each once-shown word saying
+    where it is again): Help's contents start with a primer (links, back, find, search) and Start here
+    (home/help/start.md: the buttons by place, the system key and its keys, the window's and the
+    browser's differences, Help); home's welcome, once a machine (settings:welcomed); the system key's
+    strip with keys' caps; a game's first button read with no controller says the keys, once
+    (settings:buttons-told). Help's tables with a narrow last column (under 24) as lists instead (Edit's
+    keys had 13).
   - The ui's hint line: an app's hint too long for it (Ramps', 66 characters) dropped for the ui's own
     (Arrows move, Tab next), silently; cut where a word ends instead (as hints too long are already),
     or said, so it's seen while the app's made.

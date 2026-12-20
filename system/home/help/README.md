@@ -23,5 +23,8 @@ this one again (with Shift+R, from scratch: without what it kept of where it was
 help. With the arrows it moves the
 pointer, and V and C click.
 
+The first time on a machine, home says a word on the keys, once; [Start here](start.md) says it all
+again, and Help keeps it as the first link of its contents.
+
 An app's title and description come from its first line, a comment: `# Bounce: the arrow keys tilt
 gravity`. An app named `home` in storage takes this one's place.

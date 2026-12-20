@@ -2696,13 +2696,14 @@ static void rinc_hostRioIndent(rio_Vm *v, rio_Val *a) { const char *s = (const c
 static int rinc_playerAt(int32_t player) { return player >= 0 && player < rinc_PLAYERS ? player : -1; }
 static uint16_t rinc_playerHeld(int p) { return p == 0 ? (uint16_t)(rinc_buttons & ~rinc_startButtons) : (uint16_t)(rinc_playerButtons[p] & ~rinc_startOthers[p]); }
 static const int16_t *rinc_playerSticks(int p) { return p == 0 ? rinc_axes : rinc_playerAxes[p]; }
-static void rinc_hostBtn(rio_Vm *v, rio_Val *a) { int p = rinc_playerAt(a[1].i); (void)v; a[0].i = a[0].u < 16 && p >= 0 && !rinc_cmdSettle ? rinc_playerHeld(p) >> a[0].i & 1 : 0; }
+static void rinc_buttonsTell(rio_Vm *v, int b); /* (below, with the notices) */
+static void rinc_hostBtn(rio_Vm *v, rio_Val *a) { int p = rinc_playerAt(a[1].i); rinc_buttonsTell(v, a[0].i); a[0].i = a[0].u < 16 && p >= 0 && !rinc_cmdSettle ? rinc_playerHeld(p) >> a[0].i & 1 : 0; }
 /* btnp(b) -> Int: 1 when button b was pressed this frame, and again while it's held, as PICO-8's: after
    15 frames, each 4th (rinc_heldFor: frames each has been held, counted as each frame starts) */
 static uint16_t rinc_heldFor[rinc_PLAYERS][16];
 static void rinc_hostBtnp(rio_Vm *v, rio_Val *a) {
   int p = rinc_playerAt(a[1].i), h = a[0].u < 16 && p >= 0 && !rinc_cmdSettle && (rinc_playerHeld(p) >> a[0].i & 1) ? rinc_heldFor[p][a[0].i] : 0;
-  (void)v;
+  rinc_buttonsTell(v, a[0].i);
   a[0].i = h == 1 || (h >= 16 && (h - 16) % 4 == 0);
 }
 static void rinc_cmdAsk(int typedTo); /* (the command list asked for: below) */
@@ -3411,6 +3412,16 @@ static int rinc_overlayText(const char *s, int x, int fg) {
   return x;
 }
 static void rinc_overlayDot(int x, int y, int c) { if (x >= 0 && x < rinc_W && y >= 0 && y < rinc_OVERLAY_H) rinc_overlay[y][x] = (uint8_t)c; }
+/* a key, as a key's cap (the strip's color, inverted, its corners rounded), then what it does: where the
+   next goes */
+static int rinc_overlayKey(const char *key, const char *what, int x) {
+  int w = (int)strlen(key) * 6 + 3, y, i;
+  for (y = 1; y < rinc_OVERLAY_H; y++)
+    for (i = 0; i < w; i++)
+      if (!((y == 1 || y == rinc_OVERLAY_H - 1) && (i == 0 || i == w - 1))) rinc_overlayDot(x + i, y, 7);
+  rinc_overlayText(key, x + 2, 0);
+  return rinc_overlayText(what, x + w + 3, 7) + 6;
+}
 
 /* recent apps, the latest first (each app's start puts it there): for Sys+Tab and Sys+Q. Kept in rinc's
    own stash (/stash/rinc/recent, as apps see it: a name a line), so they're there after a restart; read
@@ -3491,6 +3502,18 @@ static void rinc_noticeSay(const char *what, const char *name) {
   rinc_noticeUntil = (rinc_time ? rinc_time() : 0) + 3;
 }
 void rinc_noticeShow(const char *what, const char *name) { rinc_noticeSay(what, name); }
+/* the first time on a machine a game reads a face button (A, B, X, Y: 4 to 7) with no controller plugged
+   in, a word on which keys they are, and where that's said again (Help's first link, Start here), once:
+   /rinc/settings/buttons-told keeps it said. A pointer app's letters type, so not there; nor the console's */
+static int rinc_buttonsTold = -1; /* (-1: not looked for yet) */
+static void rinc_buttonsTell(rio_Vm *v, int b) {
+  if (rinc_buttonsTold == 1 || b < 4 || b > 7 || rinc_padsOn || !rinc_fs || v == &rinc_nest || !rinc_lettersAsButtons()) return;
+  if (rinc_buttonsTold < 0 && !rinc_fs->open("/rinc/settings/buttons-told", rinc_READ)) { rinc_fs->close(); rinc_buttonsTold = 1; return; }
+  rinc_buttonsTold = 1;
+  rinc_noticeSay("Buttons A B X Y: keys V C X Z. Help: Start here", "");
+  rinc_noticeUntil += 3; /* (6 seconds: a sentence to read) */
+  if (!rinc_fs->open("/rinc/settings/buttons-told", rinc_REPLACE)) { rinc_fs->write("1", 1); rinc_fs->close(); }
+}
 static int rinc_noticeOn(void) { return rinc_notice[0] && (!rinc_time || rinc_time() < rinc_noticeUntil); }
 static void rinc_badges(void) {
   static const char *const names[4] = {"SYS", "ALT", "CTRL", "SHIFT"};
@@ -3528,7 +3551,8 @@ static void rinc_overlayDraw(int strip) {
     }
   } else if (rinc_systemDown) {
     memset(rinc_overlay[0], 10, rinc_W); /* (a yellow edge) */
-    rinc_overlayText("Esc home Tab apps P commands H help O log L sleep", 2, 7);
+    static const char *const keys[][2] = {{"Esc", "home"}, {"Tab", "apps"}, {"P", "commands"}, {"H", "help"}, {"O", "log"}, {"L", "sleep"}};
+    for (x = 2, i = 0; i < (int)(sizeof keys / sizeof keys[0]); i++) x = rinc_overlayKey(keys[i][0], keys[i][1], x);
   } else { /* the performance strip: the latest frame's time, then a bar a frame, the newest at the right: 8 high is 1/60 s */
     char text[24]; float ms = (float)rinc_frameMs[(rinc_frameAt - 1) & 255] / 100.0f;
     int pct = (int)(ms * 6.0f + 0.5f); /* (of 16.67 ms) */

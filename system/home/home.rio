@@ -149,6 +149,19 @@ isActive :: proc(k: Int) -> Bool
   return active.len() > 0 and listing[nameAt[k]..<nameAt[k] + nameLen[k]].asString() == active.asString()
 end
 
+# the first time on a machine (no settings:welcomed yet): a word on the keys, once, saying where it is
+# again (Help's first link, Start here); either answer keeps it from showing again
+welcomed: Blob[..4]
+welcoming := pc.fileRead("settings:welcomed", welcomed) < 0
+WELCOME :: "Welcome to Rinc.\n\nⒶ Ⓑ Ⓧ Ⓨ are V C X Z, the four keys left of B (or a controller's buttons).\n\nThe system key: Ctrl and Shift tapped together, the Windows key on a Fruit Jam, or a controller's guide button. With Esc it comes home; with H, an app's help.\n\nThis again: in Help, its first link, Start here."
+welcome :: proc()
+  got := ui.ask(WELCOME, "&Start here|&OK")
+  if got < 0 do return
+  welcoming = false
+  _ = pc.fileWrite("settings:welcomed", "1")
+  if got == 0 do pc.call("help", "home/start")
+end
+
 pc.pointer(pc.Pointer.ui)
 update* :: proc()
 end
@@ -156,6 +169,7 @@ end
 draw* :: proc()
   pc.cls(backColor)
   ui.begin()
+  if welcoming do ui.modal() # (the welcome over the rest from the first frame: the list answering to nothing)
   ui.title("Rinc")
   if count > 0 # (how many, at the right)
     n: Blob[..16]
@@ -192,7 +206,7 @@ draw* :: proc()
     ui.ink("No apps yet", b.pos + {6, 1}, dimColor)
   end
   ui.done()
-  if ui.back() # (Esc: what's typed cleared)
+  if not welcoming and ui.back() # (Esc: what's typed cleared; the welcome's, while it's up)
     filter.clear()
     narrow()
   end
@@ -202,4 +216,5 @@ draw* :: proc()
     if c == pc.ENTER | pc.CTRL do edit() # (Ctrl+Enter: the editor, at it)
   end
   ui.hints()
+  if welcoming do welcome()
 end

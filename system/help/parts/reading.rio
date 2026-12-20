@@ -148,7 +148,7 @@ makeContents :: proc()
       at = k + 1
     end
   end
-  addSrc("# Help\n\nThe help texts here: Tab picks a link, Enter follows it, and Backspace comes back.\n\n")
+  addSrc("# Help\n\nNew here? [Start here](home/start): the keys, the buttons and the system key.\n\nTab picks a link (or type its first letters), Enter follows it, Alt+Left comes back. Ctrl+F finds in a text, Ctrl+Shift+F searches all of Help; [more on Help](help/README).\n\n")
   i := 0
   for i < nameCount
     n := names[nameAt[i]..<nameAt[i] + nameLen[i]]

@@ -9,6 +9,8 @@ PAGE_UP, PAGE_DOWN, HOME, END, ENTER = '\\x1b[5~', '\\x1b[6~', '\\x1b[H', '\\x1b
 
 shutil.rmtree(data, ignore_errors=True)
 shutil.copytree(home, os.path.join(data, 'apps', 'home'))
+os.makedirs(os.path.join(data, 'settings')) # (welcomed already: the welcome, once a machine, is tests/welcome.py's)
+with open(os.path.join(data, 'settings', 'welcomed'), 'w') as f: f.write('1')
 for i in range(30): # (a00 to a29, in order of their titles)
   folder = os.path.join(data, 'apps', 'a%02d' % i)
   os.makedirs(folder)

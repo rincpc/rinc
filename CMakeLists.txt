@@ -372,6 +372,12 @@ else()
     # Help's pages: pictures, Rio's code colored, links picked by typing, a tutorial's taller lines, the contents' sets
     add_test(NAME help_pages COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/helppages.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_LIST_DIR}/system ${CMAKE_CURRENT_BINARY_DIR}/help-pages-data)
     set_tests_properties(help_pages PROPERTIES PASS_REGULAR_EXPRESSION "the help pages came through")
+    # home's welcome, once a machine (the keys, and where it is again: Help's first link, Start here)
+    add_test(NAME welcome COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/welcome.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_LIST_DIR}/system ${CMAKE_CURRENT_BINARY_DIR}/welcome-data)
+    set_tests_properties(welcome PROPERTIES PASS_REGULAR_EXPRESSION "the welcome came through")
+    # the overlay's words for newcomers: the system key's strip (keys as keys' caps), and the buttons' keys said once
+    add_test(NAME sys_strip COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/sysstrip.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURRENT_BINARY_DIR}/sys-strip-data)
+    set_tests_properties(sys_strip PROPERTIES PASS_REGULAR_EXPRESSION "the strip came through")
     # a press that starts an app isn't its till let go 4 frames: a worn button's bounce isn't a press
     add_test(NAME bounce COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/bounce.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/bounce-data)
     set_tests_properties(bounce PROPERTIES PASS_REGULAR_EXPRESSION "the bounce came through")

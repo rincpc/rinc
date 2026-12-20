@@ -600,6 +600,11 @@ image stays: it's still the image of its source, and only makes the next start q
 A Rinc with apps starts at `home` (on the Fruit Jam, `system/home/home.rio`), which lists the apps in order of
 title, and starts what's picked with `pc.launch`.
 
+The first time on a machine (no `settings:welcomed` yet), home says a word on the keys over its list:
+the buttons' keys, the system key, and where that's said again, Help's first link, **Start here**
+(`home/help/start.md`, help's `home/start`). Enter opens it there; Esc closes it. Either way
+`settings:welcomed` keeps it from showing again.
+
 ## The system key
 
 One key belongs to the Rinc, not to apps: the **system key**. With another key it makes a
@@ -629,13 +634,18 @@ on, what's typed isn't the app's. It's:
 | system + L | sleep: the screen black and the sound silent, and on a board the video signal stopped, so the monitor goes to standby; the app goes on. Once every key's let go, any key or button wakes it (that key isn't the app's). Nothing's locked |
 | system + Enter | the whole display, or a window again, where the Rinc can (the desktop's F11 too). The whole display keeps the mouse on Rinc's screen; on the web, where the browser lets a page have Esc and its own Ctrl+N, Ctrl+T, Ctrl+W (Chrome, Edge: holding Esc leaves), after a click there. Alt+Tab and Cmd+Tab are always the system's |
 
+The first time on a machine a game (an app whose letters are buttons, not typing) reads Ⓐ, Ⓑ, Ⓧ or Ⓨ
+with no controller plugged in, a notice at the bottom says which keys they are (V C X Z) and where
+that's said again (Help: Start here), for 6 seconds, once: `settings:buttons-told` keeps it said.
+
 Print Screen (no system key: the app never sees it) saves the screen as the app drew it, as
 `/shots/<app>-<n>.png` (the next number free; in the palette's colours, or true colour while the app has
 a colour list, `pc.colorList`), and says so at the bottom. Over serial it's
 `ESC [ 57361 u`, as a terminal speaking kitty's keyboard protocol sends it; the console's `get` brings
 the file back (see [the Fruit Jam](../guide/fruit-jam.md)).
 
-While the system key is on, a strip across the bottom of the screen shows these, apart from the app's
+While the system key is on, a strip across the bottom of the screen shows these (each key as a key's
+cap: Esc home, Tab apps, P commands, H help, O log, L sleep), apart from the app's
 own screen (which it doesn't change), and the app gets none of the keys or buttons that make them. In
 the switcher, Tab and Shift+Tab (RB and LB) move along the recent apps; Enter, or letting go of a held
 system key, switches to the one picked, and Esc stays. Nothing here has a time limit. The recent apps
