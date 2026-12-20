@@ -1,19 +1,25 @@
-# Bars: raster bars, as a demo would scroll them, with pc.colorList: colour 0 shown row by row in a list of
-# 240 colours (0xRRGGBB), made anew each frame, past the palette's own. What's drawn in colour 0 (here
-# cls(0), the whole screen) takes the list; the rest keeps the palette. Two lists take turns: Rinc keeps
-# the one it's given and shows it as the screen is drawn, so a frame fills the other. Up and Down: more
-# bars or fewer; A: a sky between them, or black
+# Bars: raster bars, as a demo would scroll them, with pc.colorList: colour 0 shown in a list of 240
+# colours (0xRRGGBB), made anew each frame, past the palette's own, spread from one point to another. What's
+# drawn in colour 0 (here cls(0), the whole screen) takes the list; the rest keeps the palette. Two lists
+# take turns: Rinc keeps the one it's given and shows it as the screen is drawn, so a frame fills the other.
+# Up and Down: more bars or fewer; A: a sky between them, or black; Left and Right: turn them; B: spin
 BARS :: 8
 lists: [2][240]Int # (the two: the one shown, and the one being filled)
 turn := 0
 count := 5
 sky := false
+spin := false
+angle := 0.0 # (which way the list runs: 0, top to bottom)
 t := 0.0
 
 update* :: proc()
   if pc.btnp(.up) > 0 do count = min(BARS, count + 1)
   if pc.btnp(.down) > 0 do count = max(1, count - 1)
   if pc.btnp(.a) > 0 do sky = not sky
+  if pc.btnp(.b) > 0 do spin = not spin
+  if pc.btn(.left) > 0 do angle -= 0.03
+  if pc.btn(.right) > 0 do angle += 0.03
+  if spin do angle += 0.01
   t += 1.0 / 60.0
 end
 
@@ -47,8 +53,11 @@ draw* :: proc()
       end
     end
   end
-  pc.colorList(rows)
+  # the list across the screen's middle, from one side to the other whichever way it's turned (200 pixels
+  # each way: the corners too)
+  way: [2]Float = {sin(angle) * 200.0, cos(angle) * 200.0}
+  pc.colorList(rows, {160.0 - way[0], 120.0 - way[1]}, {160.0 + way[0], 120.0 + way[1]})
   pc.cls(0)
-  pc.print("Bars: a colour a row (pc.colorList)", {8, 8}, 7)
-  pc.print("Up/Down bars  A sky", {8, 228}, 7)
+  pc.print("Bars (pc.colorList)", {8, 8}, 7)
+  pc.print("Up/Down bars  A sky  L/R turn  B spin", {8, 228}, 7)
 end

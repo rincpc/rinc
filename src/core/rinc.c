@@ -197,17 +197,32 @@ static void rinc_hostCls(rio_Vm *v, rio_Val *a) {
   if (!rinc_zoom && !rinc_tgtOn) { memset(rinc_screen, (uint8_t)a[0].i, sizeof rinc_screen); return; }
   for (y = 0; y < rinc_tgtH; y++) memset(rinc_ROW(y), (uint8_t)a[0].i, (size_t)rinc_tgtW); /* (the target's: all of it, not clipped) */
 }
-/* colorList(colors: static []Int): colour 0, as the app draws it, shown row by row in colors (0xRRGGBB): spread
-   down the screen's 240 rows and blended between (240 or more: one a row); none: colour 0 again. Kept, not
-   copied (it's static: the app's for good), so changing it shows at once */
-const int32_t *volatile rinc_colorList;
-volatile int rinc_colorListN, rinc_colorListOn;
+/* colorList(colors: static []Int, from?, to?: [2]Float): colour 0, as the app draws it, shown in colors
+   (0xRRGGBB): spread from from to to (the app's pixels; neither, or the same: down the screen's 240 rows),
+   blended between, the first before and the last past; none: colour 0 again. Kept, not copied (it's static:
+   the app's for good), so changing it shows at once. Where each pixel is in it, worked out here, once */
+rinc_ColorList rinc_colorList;
+volatile int rinc_colorListOn;
+void (*rinc_videoStats)(char *said, size_t cap);
 static int rinc_colorListWanted; /* (the app's: rinc_colorListOn is it, but not while the command list's up) */
 static void rinc_hostColorList(rio_Vm *v, rio_Val *a) {
   const int32_t *c = (const int32_t *)rio_sliceBytes(v, a);
+  int n = c ? (int)(a[1].u < 16384 ? a[1].u : 16384) : 0, s = 1 << rinc_zoom; /* (past 16384: unused, so a pixel's p fits) */
+  double fx = a[2].f * s, fy = a[3].f * s, dx = a[4].f * s - fx, dy = a[5].f * s - fy, len2, k;
+  if (dx * dx + dy * dy < 1.0 / 65536) { fx = fy = dx = 0; dy = rinc_H - 1; } /* (down the screen) */
+  len2 = dx * dx + dy * dy; k = (rinc_LIST_STEPS - 1) * 65536.0 / len2; /* (along it, a pixel: k * its step's share) */
+  if (fabs(dx * k) < 0.5) k = (n > 0 ? n - 1 : 0) * 65536.0 / len2; /* (down the screen: in colours, not steps) */
   rinc_colorListOn = 0; /* (off while it changes: the board's video reads it) */
-  rinc_colorList = c; rinc_colorListN = c ? (int)a[1].u : 0;
-  rinc_colorListOn = rinc_colorListWanted = rinc_colorListN > 0; /* (the app's drawing: the command list isn't up) */
+  rinc_colorList.c = c; rinc_colorList.n = n;
+  { /* (steps of 8 colours a pixel at most, and p0 no further out than all a screen's pixels past the list's
+       ends: p, anywhere on it, fits) */
+    double most = 1 << 19, spread = most * (rinc_W + rinc_H), p0 = -(fx * dx + fy * dy) * k; /* (no fmin, fmax: on the board, they'd take RAM) */
+    dx = dx * k < -most ? -most : dx * k > most ? most : dx * k;
+    dy = dy * k < -most ? -most : dy * k > most ? most : dy * k;
+    p0 = p0 < -spread ? -spread : p0 > 16383.0 * 65536 + spread ? 16383.0 * 65536 + spread : p0; /* (16383: the most there are of either) */
+    rinc_colorList.dx = (int32_t)floor(dx + 0.5); rinc_colorList.dy = (int32_t)floor(dy + 0.5); rinc_colorList.p0 = (int32_t)floor(p0 + 0.5);
+  }
+  rinc_colorListOn = rinc_colorListWanted = n > 0; /* (the app's drawing: the command list isn't up) */
 }
 /* screen(mode): the app's screen full (0), half (1: 160x120) or quarter (2: 80x60), each pixel shown 2 or
    4 times as big; screenSize() -> [2]Int: its size now */
@@ -3763,7 +3778,7 @@ int rinc_appBegin(rio_Vm *vm, void *space, uint32_t size, const char *name, void
   rinc_projectSaves();
   rinc_recentAdd(name);
   rinc_tmReset(); rinc_drawReset(); /* (a new app: plain, on the screen) */
-  rinc_colorListWanted = rinc_colorListOn = 0; rinc_colorList = 0; /* (and colour 0 the palette's) */
+  rinc_colorListWanted = rinc_colorListOn = 0; rinc_colorList.c = 0; /* (and colour 0 the palette's) */
   rinc_startButtons = rinc_buttons; memcpy(rinc_startOthers, rinc_playerButtons, sizeof rinc_startOthers); memcpy(rinc_startKeys, rinc_keysHeld, sizeof rinc_startKeys); /* (what's held as it starts, the key that started it, say: not the app's, till let go) */
   rinc_pressesClear(); /* (pc.pressTime: none of the app before's) */
   rinc_pointerMode = 0; rinc_scrolled[0] = rinc_scrolled[1] = 0; rinc_scrollSteps[0] = rinc_scrollSteps[1] = 0; /* (a game's, until it says) */
@@ -4707,6 +4722,12 @@ static int rinc_command(rinc_Repl *r) {
                (unsigned long)(us / blocks * 100 / span), (unsigned long)(us / blocks), (unsigned long)span, (unsigned long)(peak * 100 / span), (unsigned long)blocks);
       rinc_replSay(r, said);
     }
+    return 1;
+  }
+  if (w == 5 && n == 5 && !memcmp(s, "video", 5)) { /* the longest a line's pixels took the board to make, since last asked */
+    char said[160];
+    if (rinc_videoStats) rinc_videoStats(said, sizeof said); else snprintf(said, sizeof said, "video: not measured here\r\n");
+    rinc_replSay(r, said);
     return 1;
   }
   if (w == 5 && n == 5 && !memcmp(s, "stick", 5)) { /* the thumb drive's reads, writes and flushes, since last asked */

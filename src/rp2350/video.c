@@ -16,6 +16,8 @@
    the 25.2 MHz pixel clock) and the AVI and audio InfoFrames, which also make this HDMI, not DVI.
    Core 1's main loop encodes audio packets ahead of time from the samples the mixer passes along
    (rinc_hdmiSound); the line interrupt only copies one in. Packets: hdmi_packet.c (from pico_hdmi). */
+#include <stdio.h>
+#include <arm_acle.h>
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
 #include "hardware/clocks.h"
@@ -96,10 +98,12 @@ static const uint32_t *__scratch_x("") rinc_islandFor(uint32_t l) {
 }
 
 static _Alignas(4) uint8_t shown[rinc_H][rinc_W];
-/* colour 0's list (pc.colorList) as the frame shown began: the app's own (kept, not copied), so its colour 0
-   is each line's, in rinc_palette[0] (only the video reads the palette here: the true one's rinc_color0) */
-static const int32_t *rinc_showColorList;
-static int rinc_showColorN;
+/* colour 0's list (pc.colorList) as the frame shown began (n 0: none): the app's own colours (kept, not
+   copied). Down the screen, its colour 0 is each line's, in rinc_palette[0] (only the video reads the
+   palette here: the true one's rinc_color0); at an angle, each pixel's */
+static rinc_ColorList rinc_shownList;
+static uint16_t __attribute__((section(".scratch_x.steps"))) rinc_steps[rinc_LIST_STEPS]; /* (at an angle: its steps, made as blanking begins) */
+static uint16_t __scratch_x("") __attribute__((noinline)) rinc_shownListColor(int32_t p) { return rinc_listColor(rinc_shownList.c, rinc_shownList.n, p); } /* (one copy: room's short here) */
 static uint32_t rinc_line[2][rinc_W]; /* RGB565 in each word's low half; the HSTX sends each word twice */
 static int rinc_ping, rinc_pong, rinc_copy;
 static uint32_t rinc_vline;   /* the line the next posted block belongs to */
@@ -108,14 +112,31 @@ volatile uint32_t rinc_frames;
 volatile int rinc_drawing; /* an app's update and draw are under way: what's in rinc_screen isn't a whole frame yet */
 volatile uint32_t rinc_shownCopies; /* (each copy of a whole frame to the screen shown: main.c waits for one after a slow frame) */
 
+static uint32_t rinc_linePeak;
+/* a line at an angle: the list's steps in every pair of pixels (as rinc_listAt has them), then the app's
+   colours (but 0) over them, 4 at a time where there are none (as most are) */
+static void __scratch_x("") __attribute__((noinline)) rinc_angledLine(uint32_t *d, const uint8_t *s, int z, int32_t p, int32_t step, const uint16_t *pal) {
+  int x, k; uint32_t c;
+  for (x = 0; x < rinc_W; x += 4) { /* (usat: 0 .. 255, rinc_LIST_STEPS - 1, in one) */
+    c = rinc_steps[__usat(p >> 16, 8)]; d[x] = c; d[x + 1] = c; p += step;
+    c = rinc_steps[__usat(p >> 16, 8)]; d[x + 2] = c; d[x + 3] = c; p += step;
+  }
+  for (x = 0; x < rinc_W; x += 4)
+    if (z || *(const uint32_t *)(s + x))
+#pragma GCC unroll 1
+      for (k = x; k < x + 4; k++) if (s[k >> z]) d[k] = pal[s[k >> z]];
+}
 static void __scratch_x("") rinc_convert(int y) {
   int z = rinc_zoom; const uint8_t *s = shown[y >> z]; uint32_t *d = rinc_line[y & 1]; int x;
-  const uint16_t *pal = rinc_palette;
-  rinc_palette[0] = rinc_showColorN ? rinc_listColor(rinc_showColorList, rinc_showColorN, y) : rinc_color0;
-  if (rinc_overlayOn && y >= rinc_H - rinc_OVERLAY_H) { /* (the overlay, over the bottom rows: where it isn't see-through) */
+  const uint16_t *pal = rinc_palette; const rinc_ColorList *l = &rinc_shownList; uint32_t began = timer_hw->timerawl;
+  int32_t p = l->p0 + y * l->dy; int under = rinc_overlayOn && y >= rinc_H - rinc_OVERLAY_H, angled = l->n && l->dx;
+  rinc_palette[0] = !l->n ? rinc_color0 : !angled ? rinc_shownListColor(p) : rinc_steps[__usat((p + rinc_W / 2 * l->dx) >> 16, 8)]; /* (an angled
+                                          list's, under the overlay: its colour at the line's middle, all along it) */
+  if (under) { /* (the overlay, over the bottom rows: where it isn't see-through) */
     const uint8_t *o = rinc_overlay[y - (rinc_H - rinc_OVERLAY_H)];
     for (x = 0; x < rinc_W; x++) d[x] = o[x] == rinc_SEE_THROUGH ? pal[s[x >> z]] : o[x] ? pal[o[x]] : rinc_color0;
-  } else if (z) /* (half or quarter: each of the app's pixels 2 or 4 across) */
+  } else if (angled) rinc_angledLine(d, s, z, p, l->dx * 2, pal); /* (each pair of pixels its own) */
+  else if (z) /* (half or quarter: each of the app's pixels 2 or 4 across) */
     for (x = 0; x < rinc_W; x += 4) {
       uint32_t c = pal[s[x >> z]], e = z == 1 ? pal[s[(x >> 1) + 1]] : c;
       d[x] = c; d[x + 1] = c; d[x + 2] = e; d[x + 3] = e;
@@ -128,6 +149,7 @@ static void __scratch_x("") rinc_convert(int y) {
     const uint8_t *p = rinc_pointerImage[y - rinc_pointerAtY]; int at = rinc_pointerAtX;
     for (x = 0; x < 8 && at + x < rinc_W; x++) if (p[x] != rinc_SEE_THROUGH) d[at + x] = p[x] ? pal[p[x]] : rinc_color0;
   }
+  if (timer_hw->timerawl - began > rinc_linePeak) rinc_linePeak = timer_hw->timerawl - began;
 }
 
 /* a block finished: point its channel at the block after the one now running */
@@ -142,11 +164,15 @@ static void __scratch_x("") rinc_dmaDone(void) {
       if (!rinc_drawing) {
         dma_channel_set_read_addr(rinc_copy, rinc_screen, false);
         dma_channel_set_write_addr(rinc_copy, shown, true);
-        rinc_showColorList = rinc_colorList; rinc_showColorN = rinc_colorListOn ? rinc_colorListN : 0; /* (and colour 0's list with it) */
+        rinc_shownList.c = rinc_colorList.c; rinc_shownList.n = rinc_colorListOn ? rinc_colorList.n : 0; /* (and colour 0's list with it) */
+        rinc_shownList.p0 = rinc_colorList.p0; rinc_shownList.dx = rinc_colorList.dx; rinc_shownList.dy = rinc_colorList.dy;
         rinc_shownCopies++;
       }
       rinc_frames++;
     }
+    if (rinc_shownList.n && rinc_shownList.dx && rinc_vline < rinc_LIST_STEPS / 16) /* (an angled list's steps: 16 a line, as blanking begins) */
+#pragma GCC unroll 1 /* (room's short here) */
+      for (int j = rinc_vline * 16; j < rinc_vline * 16 + 16; j++) rinc_steps[j] = rinc_shownListColor(rinc_listStepAt(&rinc_shownList, j));
     if (rinc_vline == rinc_V_FRONT + rinc_V_SYNC + rinc_V_BACK - 1) y = 0; /* (the copy finished long ago) */
     rinc_vline++;
   } else if (!rinc_pixelsNext) {
@@ -162,8 +188,21 @@ static void __scratch_x("") rinc_dmaDone(void) {
   if (y >= 0) rinc_convert(y);
 }
 
+/* the console's video: the longest a line's pixels took to make, since last asked (by when they're needed:
+   a line's time, 31 us, at least), and how deep core 1's stack has been (painted as it began) */
+extern uint32_t __StackOneBottom[];
+static void rinc_videoSaid(char *said, size_t cap) {
+  uint32_t peak = rinc_linePeak, *w = __StackOneBottom;
+  rinc_linePeak = 0;
+  while (*w == 0x5EE57AC4u) w++;
+  snprintf(said, cap, "video: a line's pixels made in %lu us at most, of 31; core 1's stack at most %lu of %lu bytes\r\n", (unsigned long)peak,
+           (unsigned long)((uintptr_t)(__StackOneBottom + PICO_CORE1_STACK_SIZE / 4) - (uintptr_t)w), (unsigned long)PICO_CORE1_STACK_SIZE);
+}
+
 static void rinc_core1(void) {
   dma_channel_config c;
+  { uint32_t *w = __StackOneBottom, *sp = (uint32_t *)__builtin_frame_address(0) - 32; while (w < sp) *w++ = 0x5EE57AC4u; } /* (painted, to see how deep it goes) */
+  rinc_videoStats = rinc_videoSaid;
   rinc_ping = dma_claim_unused_channel(true); rinc_pong = dma_claim_unused_channel(true);
   c = dma_channel_get_default_config(rinc_ping);
   channel_config_set_chain_to(&c, rinc_pong); channel_config_set_dreq(&c, DREQ_HSTX);

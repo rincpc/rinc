@@ -1349,11 +1349,18 @@ Grouped into chunks; their order isn't decided yet.
     rows, or 240 of them one a row; the app's colour 0 only (not the overlay, pointer or command list).
     The list is the app's, kept, not copied (the user, 2026-12-19): Rinc holds a pointer and a count, the
     board's video takes them as a frame starts and sets the palette's colour 0 each line (no copies, no
-    cost a pixel). So it must be a global's: the user asked to force that (static); Rio's static
-    parameters aren't on host procs yet (proc types don't carry it), to decide. Print Screen in true
-    colour then (png.c's RGB mode; boardplay enlarges RGB shots). Demos: apps/bars.rio (raster bars,
-    two lists taking turns), fly's N (its sky as a list). Next: angles (a list along any direction), a
-    tutorial bonus, and whether the HDMI picture tears (seen on a monitor, not in shots).
+    cost a pixel). Static: Rio's host procs take static parameters now (pushed 2026-12-19), so a
+    local's list won't compile. Print Screen in true colour then (png.c's RGB mode; boardplay enlarges
+    RGB shots). Demos: apps/bars.rio (raster bars, two lists taking turns), fly's N (its sky as a list).
+  - Angles (2026-12-19): pc.colorList(colors, from?, to?), points as pc.Gradient's; Rinc works out each
+    pixel's place along it once a call. On the board, an angled list is made into 256 RGB565 steps as
+    blanking begins (16 a blank line), in core 1's scratch bank (its stack 1216 bytes: 776 at most seen,
+    fw:video), then each pair of pixels is a step: a line in 24 us at most (of 31 at least), down the
+    screen still 7. Under the overlay, an angled list's line takes its middle's colour (one pass).
+    Per-pixel blending from the app's list was 65-76 us; the line code itself is slow from scratch (a
+    fill of 320 words ~7 us from flash's cache, twice that from scratch_x: why, unknown). Next: the
+    colour index parameter, a tutorial bonus, and whether the HDMI picture tears (seen on a monitor,
+    not in shots).
 - **A tables app**, which also makes i18n templates (enums generated from its row headings); i18n of
   an app's title and description.
 - **Board.** Brief hangs (the card?); a state where the keyboard stopped working right (reset needed;

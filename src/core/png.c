@@ -104,7 +104,7 @@ static int rinc_pngData(uint32_t k) {
   c = rinc_pngPixels[y * rinc_pngRow + (col - 1) / 3];
   if (c) c = rinc_rgb((int)c);
   else { /* (RGB565, its bits again below: 31 is 255) */
-    uint32_t p = rinc_listColor(rinc_colorList, rinc_colorListN, (int)(y * 240 / rinc_pngH)), r = p >> 11, g = p >> 5 & 63, b = p & 31;
+    uint32_t p = rinc_listAt(&rinc_colorList, (int)((col - 1) / 3 * rinc_W / rinc_pngW), (int)(y * rinc_H / rinc_pngH)), r = p >> 11, g = p >> 5 & 63, b = p & 31;
     c = (r << 3 | r >> 2) << 16 | (g << 2 | g >> 4) << 8 | (b << 3 | b >> 2);
   }
   return (int)(c >> (16 - 8 * ((col - 1) % 3)) & 255);

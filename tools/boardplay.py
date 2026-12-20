@@ -6,7 +6,7 @@ step step ... Meant for trying a game or an app as its user meets it (what's awk
 checking a change on the board, not just on the desktop:
   con:LINE         Ctrl-C (the console app), then LINE typed and Enter (run cloudlamp, say)
   fw:LINE          Ctrl-B (the firmware's own console: the app is left), LINE, what it says printed, then
-                   home (fw:audio: how long mixing takes)
+                   home (fw:audio: how long mixing takes; fw:video: a line's pixels, and core 1's stack)
   wait S           S seconds
   tap B            button B pressed and let go (left right up down a b x y): kitty's key down, then up
   hold B S         button B held S seconds
