@@ -22,20 +22,15 @@ end
 
 num: Blob[..16]
 
-# is a button's badge at p (a circled capital, U+24B6 Ⓐ to U+24CF Ⓩ: 3 bytes of UTF-8), which pc.print draws
-# 10 pixels wide, not its bytes' 18?
-badgeAt :: proc(p: Int) -> Bool
-  return p + 2 < textLen and text[p] == 0xE2 and (text[p + 1] == 0x92 and text[p + 2] >= 0xB6 or text[p + 1] == 0x93 and text[p + 2] <= 0x8F)
-end
-
 drawLine :: proc(l: Int, y: Int)
   a := lineAt[l]
   e := lineEnd(l)
   s0 := selStart()
   s1 := selEnd()
   if s0 < s1 and s0 <= e and s1 > a # (the selection's part of this line)
-    c0 := max(s0, a) - a - left
-    c1 := min(s1, e + 1) - a - left
+    c0 := colOf(l, max(s0, a)) - left
+    c1 := colOf(l, min(s1, e)) - left
+    if s1 > e do c1 += 1 # (past its end: the newline, a column)
     c0 = max(0, c0)
     c1 = min(cols, c1)
     if c1 > c0
@@ -47,10 +42,12 @@ drawLine :: proc(l: Int, y: Int)
   wordEnd := a
   wordColor := codeColor
   runStart := -1
+  runCol := 0
   runColor := codeColor
-  badgeEnd := a
+  wideEnd := a
+  dc := 0 # (p's column)
   for p in a..=e
-    if p < badgeEnd # (a badge's other bytes: blank columns)
+    if p < wideEnd # (a wide character's other bytes)
       continue
     end
     color := codeColor
@@ -92,25 +89,30 @@ drawLine :: proc(l: Int, y: Int)
         color = punctColor
       end
     end
-    col := p - a - left
+    col := dc - left
+    w := 1
+    if p < e do w = widthAt(p)
+    dc += w
     visible := p < e and col >= 0 and col < cols
-    if p < e and badgeAt(p) # (a button's badge: drawn on its own, centred in its bytes' 3 columns, as the cursor counts them)
+    if p < e and w == 2 # (a wide character, a button's badge say: drawn on its own, centred in its 2 columns)
       if runStart >= 0
-        pc.print(text[runStart..<p].asString(), {textX + (runStart - a - left) * 6, y}, runColor)
+        pc.print(text[runStart..<p].asString(), {textX + runCol * 6, y}, runColor)
         runStart = -1
       end
+      wideEnd = charRight(p)
       if visible
-        pc.print(text[p..<p + 3].asString(), {textX + col * 6 + 4, y}, color)
+        ch := text[p..<wideEnd].asString()
+        pc.print(ch, {textX + col * 6 + (11 - pc.textSize(ch).x) / 2, y}, color)
       end
-      badgeEnd = p + 3
       continue
     end
     if runStart >= 0 and (not visible or color != runColor)
-      pc.print(text[runStart..<p].asString(), {textX + (runStart - a - left) * 6, y}, runColor)
+      pc.print(text[runStart..<p].asString(), {textX + runCol * 6, y}, runColor)
       runStart = -1
     end
     if visible and runStart < 0
       runStart = p
+      runCol = col
       runColor = color
     end
     if col >= cols
@@ -164,7 +166,7 @@ drawOffers :: proc()
   if sigs > 0
     w = min(316, w + 12 + sigs * 6)
   end
-  x := textX + (wordFrom - lineAt[cl] - left) * 6 - 3
+  x := textX + (colOf(cl, wordFrom) - left) * 6 - 3
   x = max(2, min(x, 318 - w))
   pc.rect({x - 1, y - 1}, {w + 2, rows * 9 + 2}, faintColor)
   pc.rect({x, y}, {w, rows * 9}, barColor)
@@ -226,7 +228,7 @@ draw* :: proc()
     pc.print("*", {4 + shown * 6, 1}, warnColor)
   end
   num.clear()
-  _ = num.print("Ln ", cl + 1, ", Col ", cursor - lineAt[cl] + 1)
+  _ = num.print("Ln ", cl + 1, ", Col ", colOf(cl, cursor) + 1)
   pc.print(num[0..<num.len()].asString(), {318 - num.len() * 6, 1}, softColor)
   # the lines
   for row in 0..<ROWS
@@ -252,15 +254,16 @@ draw* :: proc()
     end
     drawLine(l, y)
     if l == errLine # (the error, underlined)
-      c0 := max(0, errCol - left)
-      c1 := min(cols, errCol - left + errLen)
+      ea := lineAt[l] + errCol # (the error's bytes: as columns)
+      c0 := max(0, colOf(l, ea) - left)
+      c1 := min(cols, colOf(l, ea + errLen) - left)
       if c1 > c0
         pc.rect({textX + c0 * 6 - 1, y + 8}, {(c1 - c0) * 6, 1}, errorColor)
       end
     end
   end
   # the cursor: lit while it moves, else blinking
-  ccol := cursor - lineAt[cl] - left
+  ccol := colOf(cl, cursor) - left
   if mode == NONE and cl >= top and cl < top + ROWS and ccol >= 0 and ccol <= cols
     if pc.appTime() - movedAt < 0.5 or (pc.appTime() * 2.0).toInt() % 2 == 0
       pc.rect({textX + ccol * 6 - 1, TOP_Y + (cl - top) * 9 - 1}, {1, 9}, accentColor)

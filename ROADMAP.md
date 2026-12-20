@@ -291,8 +291,9 @@ app is a Rio program.
     for it (in a help page's text and a hint's: [A], say), the ui library and Help both drawing it.
     - Done (2026-12-19): circled capitals, Ⓐ to Ⓩ, are the markup: `pc.print` draws each as a badge
       (its letter cut out of a rounded box, 10 pixels wide), so every app, help page and hint has them
-      with nothing to parse. Edit types them (Ctrl+Shift+A, B, X, Y), and Edit and Help centre them in
-      their bytes' columns. The ui's controller hints, bars and fly use them. Left: Studio's apps and
+      with nothing to parse. Edit types them (Ctrl+Shift+A, B, X, Y). Edit and Help count columns on
+      the screen, not bytes: a badge 2 (as a Chinese character's would be), é 1, so the cursor, up and
+      down, selection, clicks, Help's wrapping and its tables line up. The ui's controller hints, bars and fly use them. Left: Studio's apps and
       tutorials (Mountain King's "press A", Star Run's "V (or the A button)").
   - The ui's hint line: an app's hint too long for it (Ramps', 66 characters) dropped for the ui's own
     (Arrows move, Tab next), silently; cut where a word ends instead (as hints too long are already),

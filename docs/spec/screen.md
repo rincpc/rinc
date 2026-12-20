@@ -126,7 +126,8 @@ rounded box of `c`, 2 pixels past the letter each side, over the capitals' rows 
 below. Ⓐ Ⓑ Ⓧ Ⓨ are the abstract buttons, V C X Z on the keyboard and A B X Y on a controller, so a hint
 that names one ("Ⓐ jump  Ⓑ run") reads the same on either and isn't taken for a key to type. It's 10
 pixels wide in Rinc's own font, the letter's advance and the box's 4 (in another font, its letter's and
-4), and `pc.textSize` counts it so. Edit types them with Ctrl+Shift+A, B, X and Y.
+4), and `pc.textSize` counts it so. Edit types them with Ctrl+Shift+A, B, X and Y; there, and in Help,
+it takes 2 columns of 6 pixels, as a wide character (Chinese, Japanese, Korean) does in a terminal.
 
 ```rio
 log(pc.textSize("Ⓐ jump"))

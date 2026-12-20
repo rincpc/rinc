@@ -76,15 +76,33 @@ def lastText(rgb): # (the lowest row with text: a tutorial's lines taller, its t
   return max(y for y in range(12, 228) if any(rgb[(y * 320 + x) * 3:(y * 320 + x) * 3 + 3] != back for x in range(4, 316)))
 check(lastText(tall) > lastText(plain) + 6, "a tutorial's page: taller lines (the font whole)", '%d, and %d' % (lastText(tall), lastText(plain)))
 
-# a button's badge (Ⓐ, pc.print's circled capital, 3 bytes of UTF-8, 10 pixels drawn): centred in the 3
-# columns its bytes take, as the rows count them (the text after it, a link's underline, in line)
+# a button's badge (Ⓐ, pc.print's circled capital, 3 bytes of UTF-8, 9 pixels drawn): 2 columns, as a
+# wide character is (2026-12-19: one a byte, 3), centred in them, the text after it in line
 put('help/pages/badge.md', '# Badge\n\nxⒶx\n')
 _, badge = shot('pages/badge')
 back = badge[(30 * 320 + 318) * 3:(30 * 320 + 318) * 3 + 3]
 ink = lambda x0, x1: sum(1 for y in range(28, 40) for x in range(x0, x1) if badge[(y * 320 + x) * 3:(y * 320 + x) * 3 + 3] != back)
 X = 4 + 6 # (Help's text at 4; the badge after one letter)
-check(ink(X, X + 4) == 0 and ink(X + 4, X + 13) > 40 and ink(X + 13, X + 18) == 0, "a badge: centred in its bytes' 3 columns",
-      '%d, %d, %d' % (ink(X, X + 4), ink(X + 4, X + 13), ink(X + 13, X + 18)))
+check(ink(X, X + 1) == 0 and ink(X + 1, X + 10) > 40 and ink(X + 10, X + 12) == 0 and ink(X + 12, X + 17) > 0,
+      "a badge: 2 columns, centred in them, the next letter after them",
+      '%d, %d, %d, %d' % (ink(X, X + 1), ink(X + 1, X + 10), ink(X + 10, X + 12), ink(X + 12, X + 17)))
+
+# rows wrap by columns, not bytes: 40 é's (2 bytes each), a space and 10 x's, 51 columns, fit one row of
+# 52; and a table's columns line up past a badge (2 columns) and an é (1)
+put('help/pages/wide.md', '# Wide\n\n' + 'é' * 40 + ' xxxxxxxxxx\n\n| key | does |\n|---|---|\n| Ⓐ | jump |\n| Ⓑ Ⓧ | run |\n| é | swim |\n')
+_, wide = shot('pages/wide')
+back = wide[(30 * 320 + 318) * 3:(30 * 320 + 318) * 3 + 3]
+inked = lambda x0, x1, y0, y1: sum(1 for y in range(y0, y1) for x in range(x0, x1) if wide[(y * 320 + x) * 3:(y * 320 + x) * 3 + 3] != back)
+check(inked(4 + 41 * 6, 4 + 51 * 6, 28, 40) > 20 and inked(4, 316, 40, 46) == 0, 'é by columns: 51 of them on one row',
+      '%d, %d' % (inked(4 + 41 * 6, 4 + 51 * 6, 28, 40), inked(4, 316, 40, 46)))
+def leftmost(y0, y1): return min([x for x in range(40, 120) for y in range(y0, y1) if wide[(y * 320 + x) * 3:(y * 320 + x) * 3 + 3] != back] or [-1])
+rows = [y for y in range(46, 100) if inked(4, 120, y, y + 1) > 0]
+bands = [] # (each table row's top)
+for y in rows:
+  if not bands or y > bands[-1][1] + 1: bands.append([y, y])
+  else: bands[-1][1] = y
+starts = [leftmost(b0, b1 + 1) for b0, b1 in bands]
+check(len(starts) >= 3 and len(set(starts)) == 1, "a table's second column in line, past badges and an é", str(starts))
 
 # the contents: a set by its README's title alone (Pages), none of its texts under it: p, then p again,
 # comes round to it again

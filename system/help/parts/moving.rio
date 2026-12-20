@@ -104,7 +104,7 @@ linkAt :: proc(px: Int, py: Int) -> Int
   if px < x
     return -1
   end
-  at := rowAt[r] + (px - x) / 6
+  at := rowAt[r] + fitOut(rowAt[r], rowAt[r] + rowLen[r], (px - x) / 6) # (the character at that column)
   if at >= rowAt[r] + rowLen[r]
     return -1
   end

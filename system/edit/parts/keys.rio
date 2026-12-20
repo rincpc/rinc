@@ -205,7 +205,7 @@ end
 # the cursor in view
 reveal :: proc()
   l := lineOf(cursor)
-  col := cursor - lineAt[l]
+  col := colOf(l, cursor)
   if l < top
     top = l
   end
@@ -234,7 +234,7 @@ textAt :: proc(px: Int, py: Int) -> Int
   if px >= textX
     col = left + (px - textX + 3) / 6
   end
-  return lineAt[l] + min(col, lineEnd(l) - lineAt[l])
+  return atCol(l, col)
 end
 
 # the pointer: a click puts the cursor there (dragging, selecting to there); in the
@@ -294,7 +294,7 @@ pointer :: proc()
   if mode == NONE and across != 0
     widest := 0
     for l in top..<min(lineCount, top + ROWS)
-      widest = max(widest, lineEnd(l) - lineAt[l])
+      widest = max(widest, colOf(l, lineEnd(l)))
     end
     left = max(0, min(left + 4 * across, widest - cols / 2))
   end

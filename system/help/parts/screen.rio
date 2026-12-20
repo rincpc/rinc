@@ -2,12 +2,6 @@
 
 # ---------------------------------------------------------------- the screen
 
-# is a button's badge at k, before e (a circled capital, U+24B6 Ⓐ to U+24CF Ⓩ: 3 bytes of UTF-8), which
-# pc.print draws 10 pixels wide, not its bytes' 18?
-badgeAt :: proc(k, e: Int) -> Bool
-  return k + 2 < e and out[k] == 0xE2 and (out[k + 1] == 0x92 and out[k + 2] >= 0xB6 or out[k + 1] == 0x93 and out[k + 2] <= 0x8F)
-end
-
 title: Blob[..53]
 tallText := pc.Text{font = {line = 12}} # (the font whole: a tutorial's text)
 drawPicture :: proc(i: Int, y: Int)
@@ -45,26 +39,28 @@ draw* :: proc()
     if findAt >= 0 and findAt < e and findAt + findText.len() > a # (what's found)
       from := max(findAt, a)
       to := min(findAt + findText.len(), e)
-      pc.rect({x + (from - a) * 6 - 1, y - 1}, {(to - from) * 6 + 1, h}, accentColor)
+      pc.rect({x + colsOut(a, from) * 6 - 1, y - 1}, {colsOut(from, to) * 6 + 1, h}, accentColor)
     end
     if pick >= 0 and linkFrom[pick] < e and linkTo[pick] > a # (the picked link)
       from := max(linkFrom[pick], a)
       to := min(linkTo[pick], e)
-      pc.rect({x + (from - a) * 6 - 1, y - 1}, {(to - from) * 6 + 1, h}, pickColor)
+      pc.rect({x + colsOut(a, from) * 6 - 1, y - 1}, {colsOut(from, to) * 6 + 1, h}, pickColor)
     end
     k := a
-    for k < e # (each run of one style)
+    kx := x # (k's place)
+    for k < e # (each run of one style; a wide character on its own, centred in its 2 columns)
       s := sty[k]
       j := k + 1
-      at := x + (k - a) * 6
-      if badgeAt(k, e) # (a button's badge: on its own, centred in its bytes' 3 columns, as the rows count them)
-        j = k + 3
-        at += 4
+      at := kx
+      if widthOut(k) == 2
+        for j < e and out[j] >= 128 and out[j] < 192 do j += 1
+        at += (11 - pc.textSize(out[k..<j].asString()).x) / 2
       else
-        for j < e and sty[j] == s and not badgeAt(j, e)
+        for j < e and sty[j] == s and widthOut(j) < 2
           j += 1
         end
       end
+      w := colsOut(k, j) * 6
       color := styleColor(s)
       if s == LINK and pick >= 0 and k >= linkFrom[pick] and k < linkTo[pick]
         color = textColor
@@ -75,9 +71,10 @@ draw* :: proc()
         pc.print(out[k..<j].asString(), {at, y}, color)
       end
       if s == LINK or s == H1 or s == H2 # (underlined)
-        pc.rect({x + (k - a) * 6, y + h - 1}, {(j - k) * 6 - 1, 1}, color)
+        pc.rect({kx, y + h - 1}, {w - 1, 1}, color)
       end
       k = j
+      kx += w
     end
     y += h
   end

@@ -65,11 +65,11 @@ end
 moveToLine :: proc(l: Int, extend: Bool)
   cl := lineOf(cursor)
   if wantCol < 0
-    wantCol = cursor - lineAt[cl]
+    wantCol = colOf(cl, cursor)
   end
   target := max(0, min(l, lineCount - 1))
   col := wantCol
-  moveTo(lineAt[target] + min(col, lineEnd(target) - lineAt[target]), extend)
+  moveTo(atCol(target, col), extend)
   wantCol = col
 end
 

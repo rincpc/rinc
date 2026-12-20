@@ -121,11 +121,75 @@ highlight :: proc(a: Int, e: Int)
   end
 end
 
+# columns on the screen: a character 1, a wide one 2 (a button's badge, Ⓐ to Ⓩ, or Chinese, Japanese
+# and Korean, as terminals have them), whatever its bytes in UTF-8. Rows wrap, and the screen places
+# text, links and what's found, by columns
+wideCode :: proc(c: Int) -> Bool
+  return c >= 0x24B6 and c <= 0x24CF or c >= 0x1100 and c <= 0x115F or c >= 0x2E80 and c <= 0xA4CF or c >= 0xAC00 and c <= 0xD7A3 or c >= 0xF900 and c <= 0xFAFF or c >= 0xFE30 and c <= 0xFE4F or c >= 0xFF00 and c <= 0xFF60 or c >= 0xFFE0 and c <= 0xFFE6 or c >= 0x20000 and c <= 0x3FFFD
+end
+# the columns out's byte at k takes: its character's (0 for a byte inside one)
+widthOut :: proc(k: Int) -> Int
+  b := out[k]
+  if b < 128 do return 1
+  if b < 192 do return 0
+  n := 1
+  c := b & 31
+  if b >= 224 do c = b & 15
+  if b >= 240 do c = b & 7
+  if b >= 224 do n = 2
+  if b >= 240 do n = 3
+  for i in 1..=n
+    if k + i >= outLen or out[k + i] < 128 or out[k + i] >= 192 do return 1
+    c = (c << 6) | (out[k + i] & 63)
+  end
+  if wideCode(c) do return 2
+  return 1
+end
+# the columns out's bytes a to b take
+colsOut :: proc(a, b: Int) -> Int
+  n := 0
+  for k in a..<b do n += widthOut(k)
+  return n
+end
+# the bytes from a (to e at most) that fit in cols columns, whole characters
+fitOut :: proc(a, e, cols: Int) -> Int
+  k := a
+  n := 0
+  for k < e
+    w := widthOut(k)
+    if n + w > cols do break
+    n += w
+    k += 1
+  end
+  for k < e and out[k] >= 128 and out[k] < 192 do k += 1 # (a character's last bytes, with it)
+  return k - a
+end
+
 measuring := false # (inline measuring a table's cell: counted, not kept)
 measured := 0
+measuredCode := 0 # (the character it's in, its bits so far, and its bytes still to come)
+measuredLeft := 0
 emit :: proc(c: Int, s: Int)
-  if measuring
-    measured += 1
+  if measuring # (in columns, as widthOut counts them)
+    if c < 128
+      measured += 1
+    case c >= 192
+      measured += 1
+      measuredCode = c & 31
+      measuredLeft = 1
+      if c >= 224
+        measuredCode = c & 15
+        measuredLeft = 2
+      end
+      if c >= 240
+        measuredCode = c & 7
+        measuredLeft = 3
+      end
+    case measuredLeft > 0
+      measuredCode = (measuredCode << 6) | (c & 63)
+      measuredLeft -= 1
+      if measuredLeft == 0 and wideCode(measuredCode) do measured += 1
+    end
     return
   end
   if outLen < OUT
@@ -385,7 +449,7 @@ wrap :: proc()
     first := true
     for first or a < e
       width := COLS - indent
-      n := min(width, e - a)
+      n := fitOut(a, e, width)
       if a + n < e and logBack[l] == 0 # (break at the last space that fits)
         k := n
         for k > 0 and out[a + k] != ' '
@@ -558,7 +622,7 @@ render :: proc()
           end
           if lastColAt > 0 and col < TABLE_COLS
             if col > 0
-              for outLen - rowFrom < colAt do emit(' ', PLAIN)
+              for _ in colsOut(rowFrom, outLen)..<colAt do emit(' ', PLAIN) # (in columns: a badge's 2, an é's 1)
             end
             inline(from, to, style)
             colAt += colW[col] + 2

@@ -41,6 +41,48 @@ lineOf :: proc(p: Int) -> Int
   return lo
 end
 
+# the columns on the screen a character takes, from its first byte at p: 2 for a wide one (a button's
+# badge, Ⓐ to Ⓩ, or Chinese, Japanese and Korean, as terminals have them), 0 for a byte inside one
+# (UTF-8's continuation bytes), else 1. The cursor, the selection, up and down, and a click all count
+# columns so, not bytes
+widthAt :: proc(p: Int) -> Int
+  b := text[p]
+  if b < 128 do return 1
+  if b < 192 do return 0
+  if b < 224 or p + 2 >= textLen do return 1
+  if b >= 240 # (U+20000 on: CJK's)
+    if b == 240 and text[p + 1] >= 160 do return 2
+    return 1
+  end
+  c := ((b & 15) << 12) | ((text[p + 1] & 63) << 6) | (text[p + 2] & 63)
+  wide := c >= 0x24B6 and c <= 0x24CF or c >= 0x1100 and c <= 0x115F or c >= 0x2E80 and c <= 0xA4CF or c >= 0xAC00 and c <= 0xD7A3 or c >= 0xF900 and c <= 0xFAFF or c >= 0xFE30 and c <= 0xFE4F or c >= 0xFF00 and c <= 0xFF60 or c >= 0xFFE0 and c <= 0xFFE6
+  if wide do return 2
+  return 1
+end
+
+# the column p is at, on line l (from 0)
+colOf :: proc(l, p: Int) -> Int
+  col := 0
+  for q in lineAt[l]..<min(p, lineEnd(l))
+    col += widthAt(q)
+  end
+  return col
+end
+
+# where on line l column col is: the character there (one it's inside: its start), or the line's end
+atCol :: proc(l, col: Int) -> Int
+  p := lineAt[l]
+  e := lineEnd(l)
+  c := 0
+  for p < e
+    w := widthAt(p)
+    if w > 0 and c + w > col do return p
+    c += w
+    p += 1
+  end
+  return e
+end
+
 rebuildLines :: proc()
   lineCount = 1
   lineAt[0] = 0

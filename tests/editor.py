@@ -284,4 +284,12 @@ got = typedInto('h.txt', 'Ⓐx\n', '\\x1b[C' + '\\x7f')
 check(got == 'x\n', 'Backspace: the whole character: %r' % got)
 got = typedInto('i.txt', 'Ⓐx\n', '\\x1b[3~')
 check(got == 'x\n', 'Delete: the whole character: %r' % got)
+# columns are the screen's, not bytes: a badge is 2 wide (as a Chinese character would be), so up and
+# down keep to the column seen (2026-12-19: 3 bytes, 3 columns, Down from past one landed a column late;
+# Up into one landed inside its bytes)
+R, D, U = '\\x1b[C', '\\x1b[B', '\\x1b[A'
+got = typedInto('j.txt', 'Ⓐbc\nwxyz\n', R + R + D + 'Q')
+check(got == 'Ⓐbc\nwxyQz\n', 'Down past a badge: the column seen kept: %r' % got)
+got = typedInto('k.txt', 'aⒶbc\nwxyz\n', D + R + R + R + U + 'Q')
+check(got == 'aⒶQbc\nwxyz\n', 'Up onto a badge line: the column seen, not inside its bytes: %r' % got)
 print('the editor came through')
