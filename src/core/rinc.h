@@ -240,31 +240,27 @@ extern volatile int rinc_pointerOnScreen;
 extern int rinc_pointerAtX, rinc_pointerAtY;
 extern uint8_t rinc_pointerImage[8][8];
 /* colour 0's list (pc.colorList): what the app draws in colour 0, shown in the app's own list (static:
-   Rinc keeps a view of it, nothing copied), n colours (0xRRGGBB) spread from its from to its to (down the
-   screen, unless it says) and blended between, while rinc_colorListOn; the overlay's, the pointer's and the
-   command list's colour 0 stay the palette's (rinc_color0). Where a pixel is in it: p, p0 at the screen's
-   top left, dx a pixel across, dy one down (the screen's 320x240, the app's pixels zoomed), in 65536ths:
-   down the screen (dx 0), of a colour (0 .. n - 1: one a row, exactly, if there are 240); at an angle, of a
-   step of rinc_LIST_STEPS along it, a pair of pixels at a time (the board's video makes those once a frame,
-   then a pair's a step; past the first or last, the first or last; under the overlay, the line's middle's). A platform shows it as it shows a frame: rinc_shownColor, or (the
+   Rinc keeps a view of it, nothing copied), n colours (0xRRGGBB) spread evenly from its from to its to (down
+   the whole screen, unless it says), each a band, exactly: nothing blended, so the app says how many bands
+   and where, while rinc_colorListOn; the overlay's, the pointer's and the command list's colour 0 stay the
+   palette's (rinc_color0). Where a pixel is in it (at its middle): p, p0 at the screen's top left pixel, dx
+   a pixel across, dy one down (the screen's 320x240, the app's pixels zoomed), in 65536ths: down the screen
+   (dx 0), of a colour (0 .. n: one a row, exactly, if there are 240); at an angle, of a step of
+   rinc_LIST_STEPS along it, each the colour at its middle, a pair of pixels at a time (the board's video
+   makes those once a frame, then a pair's a step; past the first or last, the first or last; under the
+   overlay, the line's middle's). A platform shows it as it shows a frame: rinc_shownColor, or (the
    board's) a line at a time, the list as the frame began */
 #define rinc_LIST_STEPS 256
 typedef struct { const int32_t *c; int32_t n, p0, dx, dy; } rinc_ColorList;
 extern rinc_ColorList rinc_colorList;
 extern volatile int rinc_colorListOn; /* (0 while the command list's up: it's drawn over the app's screen) */
 extern uint16_t rinc_color0; /* (the palette's colour 0: the board's rinc_palette[0] is each line's) */
-static inline uint16_t rinc_listColor(const int32_t *c, int n, int32_t p) { /* the colour at p, RGB565 */
-  uint32_t a, b, f = 0, rb, g;
-  if (p <= 0) a = b = (uint32_t)c[0];
-  else if (p >= (n - 1) << 16) a = b = (uint32_t)c[n - 1];
-  else { a = (uint32_t)c[p >> 16]; b = (uint32_t)c[(p >> 16) + 1]; f = (uint32_t)p >> 8 & 255; } /* (between two: in 256ths) */
-  rb = ((a & 0xFF00FF) * (256 - f) + (b & 0xFF00FF) * f) >> 8 & 0xFF00FF; /* (red and blue at once, then green) */
-  g = ((a & 0xFF00) * (256 - f) + (b & 0xFF00) * f) >> 8 & 0xFF00;
-  return (uint16_t)((rb >> 8 & 0xF800) | (g >> 5 & 0x7E0) | (rb & 0xFF) >> 3);
+static inline uint16_t rinc_listColor(const int32_t *c, int n, int32_t p) { /* the colour at p (its band's), RGB565 */
+  uint32_t a = (uint32_t)c[p < 0 ? 0 : p >> 16 >= n ? n - 1 : p >> 16];
+  return (uint16_t)((a >> 8 & 0xF800) | (a >> 5 & 0x7E0) | (a & 0xFF) >> 3);
 }
-static inline int32_t rinc_listStepAt(const rinc_ColorList *l, int j) { /* where step j of rinc_LIST_STEPS is, in 65536ths of a colour */
-  int32_t all = (l->n - 1) << 16;
-  return j * (all / (rinc_LIST_STEPS - 1)) + j * (all % (rinc_LIST_STEPS - 1)) / (rinc_LIST_STEPS - 1);
+static inline int32_t rinc_listStepAt(const rinc_ColorList *l, int j) { /* step j of rinc_LIST_STEPS: its middle, in 65536ths of a colour */
+  return (2 * j + 1) * l->n << (16 - 9); /* ((j + 1/2) / 256 of n colours) */
 }
 static inline uint16_t rinc_listStep(const rinc_ColorList *l, int j) { return rinc_listColor(l->c, l->n, rinc_listStepAt(l, j)); }
 static inline uint16_t rinc_listAt(const rinc_ColorList *l, int x, int y) { /* (at an angle: a pair of pixels at a time, x even) */

@@ -198,8 +198,9 @@ static void rinc_hostCls(rio_Vm *v, rio_Val *a) {
   for (y = 0; y < rinc_tgtH; y++) memset(rinc_ROW(y), (uint8_t)a[0].i, (size_t)rinc_tgtW); /* (the target's: all of it, not clipped) */
 }
 /* colorList(colors: static []Int, from?, to?: [2]Float): colour 0, as the app draws it, shown in colors
-   (0xRRGGBB): spread from from to to (the app's pixels; neither, or the same: down the screen's 240 rows),
-   blended between, the first before and the last past; none: colour 0 again. Kept, not copied (it's static:
+   (0xRRGGBB): spread evenly from from to to (the app's pixels; neither, or the same: down the screen's 240
+   rows, top edge to bottom), each a band, exactly (nothing blended), the first before and the last past;
+   none: colour 0 again. Kept, not copied (it's static:
    the app's for good), so changing it shows at once. Where each pixel is in it, worked out here, once */
 rinc_ColorList rinc_colorList;
 volatile int rinc_colorListOn;
@@ -209,14 +210,14 @@ static void rinc_hostColorList(rio_Vm *v, rio_Val *a) {
   const int32_t *c = (const int32_t *)rio_sliceBytes(v, a);
   int n = c ? (int)(a[1].u < 16384 ? a[1].u : 16384) : 0, s = 1 << rinc_zoom; /* (past 16384: unused, so a pixel's p fits) */
   double fx = a[2].f * s, fy = a[3].f * s, dx = a[4].f * s - fx, dy = a[5].f * s - fy, len2, k;
-  if (dx * dx + dy * dy < 1.0 / 65536) { fx = fy = dx = 0; dy = rinc_H - 1; } /* (down the screen) */
-  len2 = dx * dx + dy * dy; k = (rinc_LIST_STEPS - 1) * 65536.0 / len2; /* (along it, a pixel: k * its step's share) */
-  if (fabs(dx * k) < 0.5) k = (n > 0 ? n - 1 : 0) * 65536.0 / len2; /* (down the screen: in colours, not steps) */
+  if (dx * dx + dy * dy < 1.0 / 65536) { fx = fy = dx = 0; dy = rinc_H; } /* (down the screen, all of it) */
+  len2 = dx * dx + dy * dy; k = rinc_LIST_STEPS * 65536.0 / len2; /* (along it, a pixel: k * its step's share) */
+  if (fabs(dx * k) < 0.5) k = n * 65536.0 / len2; /* (down the screen: in colours, not steps) */
   rinc_colorListOn = 0; /* (off while it changes: the board's video reads it) */
   rinc_colorList.c = c; rinc_colorList.n = n;
   { /* (steps of 8 colours a pixel at most, and p0 no further out than all a screen's pixels past the list's
        ends: p, anywhere on it, fits) */
-    double most = 1 << 19, spread = most * (rinc_W + rinc_H), p0 = -(fx * dx + fy * dy) * k; /* (no fmin, fmax: on the board, they'd take RAM) */
+    double most = 1 << 19, spread = most * (rinc_W + rinc_H), p0 = ((0.5 - fx) * dx + (0.5 - fy) * dy) * k; /* (a pixel's middle) */ /* (no fmin, fmax: on the board, they'd take RAM) */
     dx = dx * k < -most ? -most : dx * k > most ? most : dx * k;
     dy = dy * k < -most ? -most : dy * k > most ? most : dy * k;
     p0 = p0 < -spread ? -spread : p0 > 16383.0 * 65536 + spread ? 16383.0 * 65536 + spread : p0; /* (16383: the most there are of either) */

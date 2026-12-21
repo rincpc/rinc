@@ -1446,6 +1446,10 @@ Grouped into chunks; their order isn't decided yet.
     fill of 320 words ~7 us from flash's cache, twice that from scratch_x: why, unknown). Next: the
     colour index parameter, a tutorial bonus, and whether the HDMI picture tears (seen on a monitor,
     not in shots).
+  - Exact (the user, 2026-12-20; done): no blending. The colours spread evenly from `from` to `to`, each a
+    band (2: two halves; 240 down the screen: one a row), so an app says how many bands and where; at an
+    angle, each of the 256 steps its middle's colour (up to 256 each shown). bars and fly already gave a
+    colour a row: unchanged. tests/colorlist.py: bands, none blended, 128 colours over 256 pixels.
 - **A tables app**, which also makes i18n templates (enums generated from its row headings); i18n of
   an app's title and description.
 - **Board.** Brief hangs (the card?); a state where the keyboard stopped working right (reset needed;
