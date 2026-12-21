@@ -138,6 +138,9 @@ app is a Rio program.
     MB) and the board's firmware and files (1 MB), and -export copies the running Rinc, so a game carries
     them too, unused: 2 of its 5 MB. Recommended: those after the program in its file (as an export's
     bundle already is), not compiled in, and -export copying the program alone, with the game's bundle.
+    Done (2026-12-20): tools/tools.cmake appends them after each link (cmake -E cat: no Python), linked
+    again when one changes; a game's 3.7 MB, not 5.1 (Windows); startup reads only the file's end for a
+    bundle, not all of it. tests/exportlean.py.
   - Exports for every platform from one machine (the user, 2026-12-20: exports stay command-line, for any
     build pipeline). Now `-export` copies the running Rinc, so it makes a program for its own platform
     only; `-web` uses the players built in. Recommended: a release carries the runners for every platform

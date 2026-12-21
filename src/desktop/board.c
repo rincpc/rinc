@@ -34,10 +34,8 @@
 #include <time.h>
 #endif
 
-#ifdef rinc_BOARD
-extern const unsigned char rinc_boardImage[], rinc_boardFiles[];
-extern const unsigned rinc_boardImageSize, rinc_boardFilesSize;
-#endif
+const uint8_t *rinc_tool(const char *name, uint32_t *size); /* (main.c: rinc's tools, after its program: the firmware, UF2Z, and the card's files, CARD) */
+static const uint8_t *rinc_boardFiles; static uint32_t rinc_boardFilesSize;
 
 static void rinc_nap(int ms) {
 #ifdef _WIN32
@@ -244,7 +242,6 @@ static int rinc_findDrive(char *out, size_t cap) {
 
 /* ---------------------------------------------------------------- what's built in */
 
-#ifdef rinc_BOARD
 static const uint8_t *rinc_gzFrom; static uint32_t rinc_gzLeft;
 static int rinc_gzRead(char *buf, int n) {
   uint32_t k = (uint32_t)n < rinc_gzLeft ? (uint32_t)n : rinc_gzLeft;
@@ -253,8 +250,8 @@ static int rinc_gzRead(char *buf, int n) {
 }
 /* the firmware, unzipped (malloc'd): its size in *size, or 0 */
 static uint8_t *rinc_boardUf2(uint32_t *size) {
-  const uint8_t *g = rinc_boardImage; uint32_t n = rinc_boardImageSize, at = 10, usize; uint8_t *out;
-  if (n < 18 || g[0] != 0x1F || g[1] != 0x8B || g[2] != 8) return 0;
+  uint32_t n, at = 10, usize; const uint8_t *g = rinc_tool("UF2Z", &n); uint8_t *out;
+  if (!g || n < 18 || g[0] != 0x1F || g[1] != 0x8B || g[2] != 8) return 0;
   if (g[3] & 4) at += 2 + (g[at] | g[at + 1] << 8); /* (FEXTRA) */
   if (g[3] & 8) while (at < n && g[at++]) {} /* (FNAME) */
   if (g[3] & 16) while (at < n && g[at++]) {} /* (FCOMMENT) */
@@ -340,19 +337,18 @@ static int rinc_putBoard(const char *rel, const uint8_t *data, uint32_t n) {
   fflush(stdout);
   return 0;
 }
-#endif
 
 /* ---------------------------------------------------------------- the steps */
 
 /* how: 0 both, 1 the firmware alone, 2 the card's files alone. port, drive: given (else found); to: the
    card in a reader, its folder (the files there, not over serial). 0 done, else 1 (said why) */
 int rinc_setupBoard(int how, const char *port, const char *drive, const char *to) {
-#ifndef rinc_BOARD
-  (void)how; (void)port; (void)drive; (void)to; (void)rinc_findRinc; (void)rinc_findDrive; (void)rinc_nap;
-  fprintf(stderr, "rinc: this rinc has no board's firmware built in (a release's has: or build with RINC_BOARD_UF2)\n");
-  return 1;
-#else
   char name[300], at[600]; rinc_Port p; int waited;
+  uint32_t firmware;
+  if (!(rinc_boardFiles = rinc_tool("CARD", &rinc_boardFilesSize)) || !rinc_tool("UF2Z", &firmware)) {
+    fprintf(stderr, "rinc: this rinc hasn't the board's firmware and files (a release's has, after its program in its file: or build with RINC_BOARD_UF2)\n");
+    return 1;
+  }
   rinc_fileCount = 0;
   rinc_eachFile(rinc_countFile);
   if (to) { /* (a card in a reader: no board needed) */
@@ -407,5 +403,4 @@ int rinc_setupBoard(int how, const char *port, const char *drive, const char *to
   rinc_portClose(p);
   printf("\nrinc: the board's set up: Rinc's at home on its screen\n");
   return 0;
-#endif
 }

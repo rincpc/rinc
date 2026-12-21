@@ -140,20 +140,26 @@ if(RINC_PLATFORM STREQUAL rp2350)
   endif()
 else()
   add_executable(rinc src/desktop/main.c src/desktop/files.c src/desktop/about.c src/desktop/board.c ${RIO_DIR}/src/header.c) # (header.c: rinc -H)
-  # rinc -setup-board (src/desktop/board.c): the Fruit Jam's firmware built in, and the card's files with it
-  # (tools/boardsetup.cmake: the system apps, the library and the docs), so a board's set up from here with
-  # nothing else (CI builds it in from the board's job)
+  # A Rinc's tools, after its program in its file, not compiled in (tools/tools.cmake, after each link), so
+  # rinc -export copies the program alone and a game doesn't carry them: for rinc -setup-board
+  # (src/desktop/board.c), the Fruit Jam's firmware and the card's files with it (tools/boardsetup.cmake: the
+  # system apps, the library and the docs), so a board's set up from here with nothing else (CI builds it
+  # in from the board's job); and the web players, below
+  set(toolArgs "")
+  set(toolFiles "")
   set(RINC_BOARD_UF2 "" CACHE FILEPATH "the Fruit Jam's rinc.uf2 to build in, for rinc -setup-board")
   if(RINC_BOARD_UF2)
     get_filename_component(uf2 ${RINC_BOARD_UF2} ABSOLUTE BASE_DIR ${CMAKE_CURRENT_LIST_DIR})
     file(GLOB_RECURSE boardCard ${CMAKE_CURRENT_LIST_DIR}/system/* ${CMAKE_CURRENT_LIST_DIR}/library/*.rio ${CMAKE_CURRENT_LIST_DIR}/docs/*.md ${RIO_DIR}/docs/*.md)
-    set(boardSetup ${CMAKE_CURRENT_BINARY_DIR}/board_setup.c)
-    add_custom_command(OUTPUT ${boardSetup}
-      COMMAND ${CMAKE_COMMAND} -DUF2=${uf2} -DROOT=${CMAKE_CURRENT_LIST_DIR} -DRIO=${RIO_DIR} -DSTAGE=${CMAKE_CURRENT_BINARY_DIR}/board-setup
-        -DOUT=${boardSetup} -P ${CMAKE_CURRENT_LIST_DIR}/tools/boardsetup.cmake
-      DEPENDS ${uf2} ${boardCard} tools/boardsetup.cmake VERBATIM)
-    target_sources(rinc PRIVATE ${boardSetup})
-    target_compile_definitions(rinc PRIVATE rinc_BOARD=1)
+    set(boardZip ${CMAKE_CURRENT_BINARY_DIR}/board-setup/board-files.zip)
+    add_custom_command(OUTPUT ${boardZip}
+      COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_CURRENT_LIST_DIR} -DRIO=${RIO_DIR} -DSTAGE=${CMAKE_CURRENT_BINARY_DIR}/board-setup
+        -P ${CMAKE_CURRENT_LIST_DIR}/tools/boardsetup.cmake
+      DEPENDS ${boardCard} tools/boardsetup.cmake VERBATIM)
+    add_custom_target(rinc_board_files DEPENDS ${boardZip})
+    add_dependencies(rinc rinc_board_files)
+    list(APPEND toolArgs -DUF2=${uf2} -DCARD=${boardZip})
+    list(APPEND toolFiles ${uf2} ${boardZip})
   endif()
   if(WIN32 AND (MSVC OR MINGW)) # (its icon in Explorer and the taskbar: tools/icon.py)
     target_sources(rinc PRIVATE src/desktop/rinc.rc)
@@ -183,17 +189,25 @@ else()
   set(RINC_WEB_WASM_FULL "" CACHE FILEPATH "rinc-full.wasm (with the compiler) to build in, for rinc -web")
   if(RINC_WEB_WASM)
     get_filename_component(wasm ${RINC_WEB_WASM} ABSOLUTE BASE_DIR ${CMAKE_CURRENT_LIST_DIR}) # (relative: to the source)
-    set(full "")
+    list(APPEND toolArgs -DWASM=${wasm})
+    list(APPEND toolFiles ${wasm})
     if(RINC_WEB_WASM_FULL)
       get_filename_component(full ${RINC_WEB_WASM_FULL} ABSOLUTE BASE_DIR ${CMAKE_CURRENT_LIST_DIR})
+      list(APPEND toolArgs -DWASM_FULL=${full})
+      list(APPEND toolFiles ${full})
     endif()
-    set(player ${CMAKE_CURRENT_BINARY_DIR}/web_player.c)
-    add_custom_command(OUTPUT ${player}
-      COMMAND ${CMAKE_COMMAND} -DWASM=${wasm} -DWASM_FULL=${full} -DPAGE=${CMAKE_CURRENT_LIST_DIR}/src/web/page.html -DOUT=${player}
-        -P ${CMAKE_CURRENT_LIST_DIR}/tools/embed.cmake
-      DEPENDS ${wasm} ${full} src/web/page.html tools/embed.cmake)
-    target_sources(rinc PRIVATE ${player})
+    set(page ${CMAKE_CURRENT_BINARY_DIR}/web_page.c) # (the page around them: small, compiled in)
+    add_custom_command(OUTPUT ${page}
+      COMMAND ${CMAKE_COMMAND} -DPAGE=${CMAKE_CURRENT_LIST_DIR}/src/web/page.html -DOUT=${page} -P ${CMAKE_CURRENT_LIST_DIR}/tools/embed.cmake
+      DEPENDS src/web/page.html tools/embed.cmake)
+    target_sources(rinc PRIVATE ${page})
     target_compile_definitions(rinc PRIVATE rinc_WEB=1)
+  endif()
+  if(toolArgs) # (after each link, the tools after the program; linked again when any of them changes)
+    add_custom_command(TARGET rinc POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -DEXE=$<TARGET_FILE:rinc> -DSTAGE=${CMAKE_CURRENT_BINARY_DIR}/rinc-tools ${toolArgs} -P ${CMAKE_CURRENT_LIST_DIR}/tools/tools.cmake
+      VERBATIM)
+    set_property(TARGET rinc APPEND PROPERTY LINK_DEPENDS ${toolFiles} ${CMAKE_CURRENT_LIST_DIR}/tools/tools.cmake)
   endif()
 
   # tests: every app runs headless for a few seconds; an app exported runs the same; with the web
@@ -366,6 +380,14 @@ else()
   set_tests_properties(export_native_same PROPERTIES DEPENDS "export_native_runs;app_breakout")
   # every rio example in the docs, run by a headless rinc (with Rio's runner, once lib/rio has it)
   find_package(Python3 COMPONENTS Interpreter)
+  if(Python3_FOUND) # (an export: the program and its game, not rinc's tools: the web players, the board's firmware)
+    set(withTools "")
+    if(RINC_WEB_WASM OR RINC_BOARD_UF2)
+      set(withTools tools)
+    endif()
+    add_test(NAME export_lean COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/exportlean.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/export-lean ${withTools})
+    set_tests_properties(export_lean PROPERTIES PASS_REGULAR_EXPRESSION "exports came through lean")
+  endif()
   if(Python3_FOUND AND EXISTS ${RIO_DIR}/tests/docs.py)
     add_test(NAME docs COMMAND Python3::Interpreter ${RIO_DIR}/tests/docs.py $<TARGET_FILE:rinc>
       ${CMAKE_CURRENT_LIST_DIR}/docs ${CMAKE_CURRENT_LIST_DIR}/README.md -- -frames 2 -data ${CMAKE_CURRENT_BINARY_DIR}/docs-data)

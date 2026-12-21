@@ -159,7 +159,10 @@ static void rinc_stem(const char *path, char *out, size_t cap) {
 
 /* -export: this program's own file, with a bundle after it (docs/spec/apps.md#bundles) and then a
    trailer: the bundle's size (4 bytes, little-endian) and its magic again. At startup rinc looks for one,
-   and runs its home app in place of the REPL */
+   and runs its home app in place of the REPL. A Rinc carries its tools after its program the same way
+   (tools/tools.cmake: the web players, the board's firmware and card's files): their size (8 hex digits)
+   and rinc_TOOLS_MAGIC. Each read back from the file's end; an export copies the program alone, before them */
+#define rinc_TOOLS_MAGIC "RINCTLS1"
 static uint8_t *rinc_bundleBuf; /* (the bundle made: as big as its files) */
 static char *rinc_readAll(const char *path, size_t *len) {
   FILE *f; char *b; long n;
@@ -169,25 +172,65 @@ static char *rinc_readAll(const char *path, size_t *len) {
   fclose(f); *len = (size_t)n;
   return b;
 }
-static char *rinc_selfFile(size_t *len) {
-  char path[4096];
+static int rinc_selfPath(char *path, size_t cap) {
 #if defined(_WIN32)
-  unsigned long k = GetModuleFileNameA(0, path, sizeof path);
-  if (!k || k >= sizeof path) return 0;
+  unsigned long k = GetModuleFileNameA(0, path, (unsigned long)cap);
+  return k && k < cap;
 #elif defined(__APPLE__)
-  uint32_t k = sizeof path;
-  if (_NSGetExecutablePath(path, &k)) return 0;
+  uint32_t k = (uint32_t)cap;
+  return !_NSGetExecutablePath(path, &k);
 #else
-  strcpy(path, "/proc/self/exe");
+  snprintf(path, cap, "/proc/self/exe");
+  return 1;
 #endif
-  return rinc_readAll(path, len);
 }
-/* the size of a bundle at the end of file b (n long), or 0 if there's none */
-static uint32_t rinc_carried(const char *b, size_t n) {
-  uint32_t k;
-  if (n < 12 || memcmp(b + n - 8, rinc_BUNDLE_MAGIC, 8)) return 0;
-  memcpy(&k, b + n - 12, 4);
-  return k <= n - 12 ? k : 0;
+/* the section whose trailer ends at end in f: where it starts and its size, and whether it's the tools (1)
+   or a bundle (0); -1 if none ends there */
+static int rinc_sectionAt(FILE *f, long end, long *at, uint32_t *size) {
+  char t[16], hex[9];
+  if (end < 16 || fseek(f, end - 16, SEEK_SET) || fread(t, 1, 16, f) != 16) return -1;
+  if (!memcmp(t + 8, rinc_BUNDLE_MAGIC, 8)) { memcpy(size, t + 4, 4); *at = end - 12 - (long)*size; return *at >= 0 ? 0 : -1; }
+  if (memcmp(t + 8, rinc_TOOLS_MAGIC, 8)) return -1;
+  memcpy(hex, t, 8); hex[8] = 0;
+  *size = (uint32_t)strtoul(hex, 0, 16); *at = end - 16 - (long)*size;
+  return *at >= 0 ? 1 : -1;
+}
+/* the program in f (n long): its length, before what's after it (an export's bundle, a Rinc's tools) */
+static long rinc_programLength(FILE *f, long n) {
+  long at; uint32_t size;
+  while (rinc_sectionAt(f, n, &at, &size) >= 0) n = at;
+  return n;
+}
+/* what this program carries after it, malloc'd (the tools: 1; a bundle: 0), its size in *size; or 0 */
+static uint8_t *rinc_selfSection(int tools, uint32_t *size) {
+  char path[4096]; FILE *f; long end, at; int kind; uint8_t *b = 0;
+  if (!rinc_selfPath(path, sizeof path) || !(f = fopen(path, "rb"))) return 0;
+  if (!fseek(f, 0, SEEK_END) && (end = ftell(f)) > 0)
+    while ((kind = rinc_sectionAt(f, end, &at, size)) >= 0) {
+      if (kind == tools) {
+        if ((b = (uint8_t *)malloc(*size ? *size : 1)) && (fseek(f, at, SEEK_SET) || fread(b, 1, *size, f) != *size)) { free(b); b = 0; }
+        break;
+      }
+      end = at;
+    }
+  fclose(f);
+  return b;
+}
+/* one of this Rinc's tools, by its name (WASM, WFUL: the web players, gzipped; UF2Z: the board's firmware,
+   gzipped; CARD: its card's files, a zip), its size in *size; or 0, if it hasn't that one */
+const uint8_t *rinc_tool(const char *name, uint32_t *size) {
+  static uint8_t *tools; static uint32_t n; static int read;
+  uint32_t at = 0;
+  if (!read) { read = 1; tools = rinc_selfSection(1, &n); }
+  while (tools && at + 12 <= n) {
+    char hex[9]; uint32_t k;
+    memcpy(hex, tools + at + 4, 8); hex[8] = 0; k = (uint32_t)strtoul(hex, 0, 16);
+    if (k > n - at - 12) break;
+    if (!memcmp(tools + at, name, 4)) { *size = k; return tools + at + 12; }
+    at += 12 + k;
+  }
+  *size = 0;
+  return 0;
 }
 
 /* apps (their .rio files), each compiled to an image, as a bundle in rinc_bundleBuf: home names the app
@@ -317,12 +360,16 @@ static uint32_t rinc_makeBundle(const char *const *apps, int n, const char *home
   return size;
 }
 static int rinc_exportNative(const char *path, const char *runner, uint32_t size) {
-  size_t n; char *self = runner ? rinc_readAll(runner, &n) : rinc_selfFile(&n), tail[12]; int r;
-  if (!self) { fprintf(stderr, runner ? "rinc: can't read %s\n" : "rinc: can't read my own program file\n", runner); return 1; }
-  if (rinc_carried(self, n)) n -= rinc_carried(self, n) + 12; /* (exporting from an export: just this bundle) */
+  char self[4096], tail[12], *prog = 0; FILE *f; long n = 0; int r;
+  if (!runner && !rinc_selfPath(self, sizeof self)) self[0] = 0;
+  if ((f = fopen(runner ? runner : self, "rb"))) { /* (the program alone: not an export's bundle, nor a Rinc's tools) */
+    if (!fseek(f, 0, SEEK_END) && (n = rinc_programLength(f, ftell(f))) > 0 && (prog = malloc((size_t)n)) && (fseek(f, 0, SEEK_SET) || fread(prog, 1, (size_t)n, f) != (size_t)n)) { free(prog); prog = 0; }
+    fclose(f);
+  }
+  if (!prog) { fprintf(stderr, runner ? "rinc: can't read %s\n" : "rinc: can't read my own program file\n", runner); return 1; }
   memcpy(tail, &size, 4); memcpy(tail + 4, rinc_BUNDLE_MAGIC, 8);
-  r = rinc_writeFile(path, self, n, rinc_bundleBuf, size, tail, 12);
-  free(self);
+  r = rinc_writeFile(path, prog, (size_t)n, rinc_bundleBuf, size, tail, 12);
+  free(prog);
 #ifndef _WIN32
   if (!r) chmod(path, 0755);
 #endif
@@ -330,9 +377,7 @@ static int rinc_exportNative(const char *path, const char *runner, uint32_t size
 }
 
 #if rinc_WEB
-extern const unsigned char rinc_webWasm[], rinc_webWasmFull[]; /* (gzipped) */
-extern const unsigned rinc_webWasmSize, rinc_webWasmFullSize;
-extern const char rinc_webPage[];
+extern const char rinc_webPage[]; /* (the players: rinc's tools, WASM and WFUL) */
 #endif
 /* base64 of b (n long) into out, which has room for 4 * ((n + 2) / 3) characters */
 static size_t rinc_base64(const uint8_t *b, size_t n, char *out) {
@@ -352,9 +397,9 @@ static int rinc_webEmpty;
 static int rinc_exportWeb(const char *path, const char *app, uint32_t size) {
 #if rinc_WEB
   const char *p = rinc_webPage, *name = app, *q; char *wasm, *img, title[256]; size_t nw, ni, k = 0; FILE *f; int bad = 0;
-  const unsigned char *player = rinc_nested ? rinc_webWasmFull : rinc_webWasm;
-  unsigned nplayer = rinc_nested ? rinc_webWasmFullSize : rinc_webWasmSize;
-  if (!nplayer) { fprintf(stderr, "rinc: an app runs Rio itself, and this rinc was built without the web player that can (RINC_WEB_WASM_FULL)\n"); return 1; }
+  uint32_t nplayer; const uint8_t *player = rinc_tool(rinc_nested ? "WFUL" : "WASM", &nplayer);
+  if (!player && rinc_nested) { fprintf(stderr, "rinc: an app runs Rio itself, and this rinc hasn't the web player that can (built without RINC_WEB_WASM_FULL)\n"); return 1; }
+  if (!player) { fprintf(stderr, "rinc: this rinc hasn't its web player (its tools, after its program in its file: a copy without them?)\n"); return 1; }
   if (rinc_webEmpty) name = "Rinc";
   for (q = name; *q; q++) if (*q == '/' || *q == '\\') name = q + 1;
   while (name[k] && name[k] != '.' && k < sizeof title - 1) { title[k] = strchr("<>&\"", name[k]) ? '_' : name[k]; k++; }
@@ -1062,8 +1107,8 @@ int main(int argc, char **argv) {
   if (napps > 1) { fprintf(stderr, "rinc: several apps are for a bundle: -export or -web\n"); return 2; }
   app = napps ? apps[0] : 0;
   if (!app && !named) { /* an exported program: the bundle it carries */
-    size_t n;
-    if ((self = rinc_selfFile(&n)) && (size = rinc_carried(self, n)) && !rinc_bundleRead(self + n - 12 - size, size)) { named = "home"; play = 1; }
+    if ((self = (char *)rinc_selfSection(0, &size)) && !rinc_bundleRead(self, size)) { named = "home"; play = 1; } /* (the end of the file read, not all of it) */
+    else size = 0;
   }
   if (play) rinc_boardSlack = 1.2; /* (an exported game plays: a frame the board just makes isn't dropped here) */
   if (data) root = rinc_storageAt(data); /* (apps, and their save spaces) */
