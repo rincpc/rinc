@@ -86,12 +86,14 @@ Every Rinc reads the same format, all numbers little-endian:
 A desktop program carries its bundle at its end, followed by the bundle's size (4 bytes) and `RINCBUN1`
 again. A web page carries it in base64.
 
-A desktop Rinc carries its tools after its program the same way: the web players (for `-web`) and the
+A desktop Rinc build carries its tools after its program the same way: the web players (for `-web`) and the
 board's firmware and card files (for `-setup-board`), each a 4-letter name (`WASM`, `WFUL`, `UF2Z`,
 `CARD`), its size in 8 hex digits and its bytes, then their size in 8 hex digits and `RINCTLS1`. They
 aren't compiled in, so `-export` copies the program alone, then the game's bundle: a game doesn't carry
-1.4 MB of tools it never uses. Exporting from an export, or with `-runner` (another system's Rinc), leaves
-out what that file carries too.
+1.4 MB of tools it never uses. Exporting from an export, or with `-for` or `-runner` (another system's
+Rinc), leaves out what that file carries too; `-tools` keeps them (Studio's program: it makes pages and
+sets up boards). A release (tools/package.py) has rinc with its tools, and `runners/` beside it with each
+system's program, slim, for `-for`.
 
 ## Finding apps
 

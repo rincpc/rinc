@@ -4,6 +4,8 @@
 #   desktop  rinc for Windows, macOS (Apple silicon) and Linux (x86-64 and arm64), with the web players
 #            and the board's firmware built in, so rinc -web, rinc -export and rinc -setup-board work
 #            without anything else installed; tests run every app headless
+#   package  the downloads, one a system (tools/package.py): that system's rinc, and runners/ beside it
+#            with the other systems' programs, the web players and the board's files
 #   board    rinc.uf2 for the Fruit Jam, with the Pico SDK and Arm's toolchain
 #   apps     rinc-system-apps.zip (the system apps, and Rinc's and Rio's docs as help texts) and
 #            rinc-demo-apps.zip, each a /rinc folder to unzip onto an SD card's top, since the firmware
@@ -112,19 +114,29 @@ jobs:
         run: cmake --build build --config Release --parallel
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - uses: actions/upload-artifact@v4 # (the program as built, its tools after it: the package job's)
+        with:
+          name: build-${{ matrix.name }}
+          path: ${{ matrix.exe }}
+
+  package:
+    needs: desktop
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: build-*
+          path: builds
       - name: Package
-        shell: bash
         run: |
-          # just the one program (rinc -help and rinc -license say the rest): rinc.exe zipped, or rinc in
-          # a gzipped tar (which keeps it executable)
+          # one a system: Windows' a zip, the rest a gzipped tar (which keeps them runnable)
           version=$([ "$GITHUB_REF_TYPE" = tag ] && echo "$GITHUB_REF_NAME" || echo nightly)
-          name="rinc-$version-${{ matrix.name }}"
-          mkdir dist
-          if [ "${{ runner.os }}" = Windows ]; then 7z a "dist/$name.zip" ./${{ matrix.exe }} > /dev/null
-          else tar czf "dist/$name.tar.gz" -C build rinc; fi
+          python3 tools/package.py --version "$version" --out dist windows-x86_64=builds/build-windows-x86_64/rinc.exe \
+            macos-arm64=builds/build-macos-arm64/rinc linux-x86_64=builds/build-linux-x86_64/rinc linux-arm64=builds/build-linux-arm64/rinc
       - uses: actions/upload-artifact@v4
         with:
-          name: rinc-${{ matrix.name }}
+          name: rinc-downloads
           path: dist/*
 
   board:
@@ -183,13 +195,14 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    needs: [web, desktop, board, apps]
+    needs: [web, package, board, apps]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: rinc* # (not the package job's builds)
           path: dist
           merge-multiple: true
       - name: Publish

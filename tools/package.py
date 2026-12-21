@@ -1,0 +1,70 @@
+"""python tools/package.py --version v0.1.0 --out dist windows-x86_64=rinc.exe linux-x86_64=rinc ...
+
+A release's downloads, one a system: for Windows a zip, for the rest a .tar.gz (so the programs stay
+runnable). Each is a folder, rinc-<version>-<system>/, with that system's rinc at its top, as built: its
+tools after it (tools/tools.cmake: the web players, the board's firmware and card's files), so it works
+moved anywhere. Beside it runners/: each system's program, slim (the program alone, as an export copies
+it), runners/<system>/rinc (.exe for Windows), which rinc -export -for takes. Each given rinc is a build's,
+its tools after it. See ROADMAP.md (exports for every platform)."""
+import argparse, io, os, sys, tarfile, time, zipfile
+
+TOOLS = [b'WASM', b'WFUL', b'UF2Z', b'CARD'] # (each top rinc's, after its program)
+
+def sections(data):
+  """the program alone, and the tools after it ({} if none): an export's bundle and a Rinc's tools left off"""
+  end, tools = len(data), {}
+  while end >= 16:
+    t = data[end - 16:end]
+    if t[8:] == b'RINCBUN1':
+      end -= 12 + int.from_bytes(t[4:8], 'little')
+    elif t[8:] == b'RINCTLS1':
+      size = int(t[:8], 16)
+      at, stop = end - 16 - size, end - 16
+      while at + 12 <= stop:
+        name, k = data[at:at + 4], int(data[at + 4:at + 12], 16)
+        tools[name] = data[at + 12:at + 12 + k]
+        at += 12 + k
+      end -= 16 + size
+    else:
+      break
+  if end < 0: sys.exit('package.py: a rinc that ends wrongly')
+  return data[:end], tools
+
+def main():
+  ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+  ap.add_argument('--version', required=True)
+  ap.add_argument('--out', required=True)
+  ap.add_argument('rincs', nargs='+', help='system=path, a build\'s rinc each (windows-x86_64, macos-arm64, linux-x86_64, linux-arm64)')
+  a = ap.parse_args()
+  built, programs = {}, {}
+  for arg in a.rincs:
+    system, _, path = arg.partition('=')
+    if not path: sys.exit('package.py: system=path, not ' + arg)
+    built[system] = open(path, 'rb').read()
+    programs[system], tools = sections(built[system])
+    missing = [n.decode() for n in TOOLS if n not in tools]
+    if missing: sys.exit('package.py: %s hasn\'t its tools (%s): build it with the web players and the board\'s firmware' % (path, ', '.join(missing)))
+  os.makedirs(a.out, exist_ok=True)
+  now = time.time()
+  for system in programs:
+    top = 'rinc-%s-%s' % (a.version, system)
+    exe = lambda s: 'rinc.exe' if s.startswith('windows') else 'rinc'
+    files = [(exe(system), built[system], True)] + [('runners/%s/%s' % (o, exe(o)), programs[o], True) for o in programs]
+    if system.startswith('windows'):
+      path = os.path.join(a.out, top + '.zip')
+      with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for name, data, run in files:
+          info = zipfile.ZipInfo(top + '/' + name, time.localtime(now)[:6])
+          info.external_attr = (0o100755 if run else 0o100644) << 16 # (unzipped on Linux or macOS: still runnable)
+          info.compress_type = zipfile.ZIP_DEFLATED
+          z.writestr(info, data)
+    else:
+      path = os.path.join(a.out, top + '.tar.gz')
+      with tarfile.open(path, 'w:gz', compresslevel=9) as t:
+        for name, data, run in files:
+          info = tarfile.TarInfo(top + '/' + name)
+          info.size, info.mode, info.mtime = len(data), 0o755 if run else 0o644, int(now)
+          t.addfile(info, io.BytesIO(data))
+    print('%s: %d bytes' % (path, os.path.getsize(path)))
+
+main()

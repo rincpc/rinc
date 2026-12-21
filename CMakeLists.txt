@@ -425,6 +425,10 @@ else()
       add_test(NAME setup_board COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/boardsetup.py $<TARGET_FILE:rinc> ${uf2} ${RIO_DIR}
         ${CMAKE_CURRENT_BINARY_DIR}/setup-board-work)
       set_tests_properties(setup_board PROPERTIES PASS_REGULAR_EXPRESSION "setting up a board came through")
+      if(RINC_WEB_WASM AND RINC_WEB_WASM_FULL) # a release's downloads (tools/package.py), this one unpacked and run: its tools from runners/, -export -for
+        add_test(NAME package COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/package.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/package-work)
+        set_tests_properties(package PROPERTIES PASS_REGULAR_EXPRESSION "packaging came through")
+      endif()
     endif()
     add_test(NAME hold_frame COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/holdframe.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/hold-frame-data)
     set_tests_properties(hold_frame PROPERTIES PASS_REGULAR_EXPRESSION "held frames came through")

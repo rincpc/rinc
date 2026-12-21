@@ -6,9 +6,20 @@ cmake --build build-desktop --config Release
 ```
 
 The result is one program, with SDL3 (and, with MSVC, the C runtime) linked in. `-DRINC_SDL=OFF` builds
-it without a window. A release is that one program, zipped on Windows and a `.tar.gz` on macOS (Apple silicon) and Linux (x86-64, and
-arm64 for a Raspberry Pi 4 or 5 with 64-bit Raspberry Pi OS), so `rinc -help` and `rinc -license`
-carry what would otherwise be files beside it.
+it without a window, and a build carries its tools after it (below). A release is a download a system,
+zipped on Windows and a `.tar.gz` on macOS (Apple silicon) and Linux (x86-64, and arm64 for a Raspberry
+Pi 4 or 5 with 64-bit Raspberry Pi OS): a folder with that system's rinc, its tools after it, and
+beside it `runners/`, each system's program, slim:
+
+```
+rinc-v0.1.0-linux-x86_64/
+  rinc                     with its tools: works moved anywhere (-web, -setup-board, Setup)
+  runners/
+    windows-x86_64/rinc.exe  macos-arm64/rinc  linux-x86_64/rinc  linux-arm64/rinc   (-export -for)
+```
+
+rinc finds `runners/` beside its real file (a link to it followed), or wherever `-runners folder` says.
+`rinc -help` and `rinc -license` say the rest.
 
 ```
 rinc app.rio                      play, in a window (closing it quits); it's home until then
@@ -48,7 +59,12 @@ rinc a.rio b.rio -export game     a program to hand out (game.exe on Windows): r
   -docs rinc=docs                 help texts for the help app: the folder's .md files, as rinc/... (repeatable)
   -files apps/rinc=system/rinc    other files: all of the folder, as apps/rinc/... (under apps/, help/ or
                                   lib/; repeatable), such as the themes
-  -runner path/to/rinc            a copy of that rinc instead, such as another system's from a release
+  -for system                     for a system, from runners/: windows, macos, linux-x86_64 or
+                                  linux-arm64 (a name's start will do, if it fits just one)
+  -runners folder                 the runners there, instead of beside rinc
+  -tools                          the tools kept (the web players, the board's files): a program that
+                                  makes pages and sets up boards, as Studio
+  -runner path/to/rinc            a copy of that rinc instead, such as another system's
   -turbo                          it plays as fast as the computer goes, not the board (below)
 rinc a.rio b.rio -web game.html   a page that plays them (see the web); -turbo too
 rinc -setup-board                 Rinc onto a Fruit Jam: its firmware, then its card's files (see the
@@ -134,5 +150,6 @@ then runs them and prints what they say.
 [bundles](../spec/apps.md#bundles)): each app compiled to an image. Started without an app, rinc looks
 for a bundle at its own end, and starts its home app, in a window, or headless with `-frames`. An
 exported game keeps its save files in a storage folder of its own name (`-name`), not Rinc's. With
-`-runner`, one machine can make games for all three systems (on Linux and macOS, `chmod +x` a game made
-elsewhere).
+`-for`, one machine makes games for every system: `rinc game.rio -export game -for linux-arm64` takes the
+release's slim runner for a 64-bit Raspberry Pi (on Linux and macOS, `chmod +x` a game made elsewhere).
+`-runner` names any rinc file instead.

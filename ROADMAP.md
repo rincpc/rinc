@@ -149,6 +149,13 @@ app is a Rio program.
     Done (2026-12-20): tools/tools.cmake appends them after each link (cmake -E cat: no Python), linked
     again when one changes; a game's 3.7 MB, not 5.1 (Windows); startup reads only the file's end for a
     bundle, not all of it. tests/exportlean.py.
+  - Done (2026-12-21): exports for every platform, and the downloads. Decided (the user, 2026-12-21): a
+    download a system; the top program with its tools after it (it works moved anywhere: Studio's too, an
+    export of its own with -tools), and runners/ beside it with every system's program, slim, for new
+    exports. tools/package.py makes the four (Windows a zip; macOS, Linux x86-64 and Linux arm64, a 64-bit
+    Raspberry Pi, a .tar.gz) from CI's builds. `-export game -for linux-arm64` (a name's start will do, if
+    it fits one); runners/ found beside rinc's real file (a link followed, macOS too), or -runners folder.
+    Studio's download: its program and the same runners/. tests/package.py, studio's tests/export.py.
   - Exports for every platform from one machine (the user, 2026-12-20: exports stay command-line, for any
     build pipeline). Now `-export` copies the running Rinc, so it makes a program for its own platform
     only; `-web` uses the players built in. Recommended: a release carries the runners for every platform
@@ -162,8 +169,8 @@ app is a Rio program.
       export's: about 3.7 MB each), which `-export game -for linux` takes; and Studio's own files as
       now. An itch upload a system (butler channels: windows, linux, mac). One zip of every system
       instead: simpler to make, but Windows' zip loses Linux's and macOS's execute bits, and each
-      download carries two programs its user can't run. Recommended: one a system. Open (the user, not
-      sure the design's right yet): whether the tools stay after rinc or become files in the folder.
+      download carries two programs its user can't run. Decided: one a system, the top program
+      with its tools, runners/ slim (above).
   - Words for the site and README (the user, 2026-12-20): "A computer that's yours alone: your card, your
     files. No accounts, no cloud, no network." Claims kept literal: Rinc and Rio CC0 from the firmware up;
     "all the way down" avoided (the RP2350 isn't open silicon, and Studio isn't open for now).
