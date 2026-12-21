@@ -76,15 +76,16 @@ def lastText(rgb): # (the lowest row with text: a tutorial's lines taller, its t
   return max(y for y in range(12, 228) if any(rgb[(y * 320 + x) * 3:(y * 320 + x) * 3 + 3] != back for x in range(4, 316)))
 check(lastText(tall) > lastText(plain) + 6, "a tutorial's page: taller lines (the font whole)", '%d, and %d' % (lastText(tall), lastText(plain)))
 
-# a button's badge (Ⓐ, pc.print's circled capital, 3 bytes of UTF-8, 9 pixels drawn): 2 columns, as a
-# wide character is (2026-12-19: one a byte, 3), centred in them, the text after it in line
+# a button's badge (Ⓐ, pc.print's circled capital, 3 bytes of UTF-8): 2 columns, as a wide character is
+# (2026-12-19: one a byte, 3), filling them as print draws it (11 pixels, and a letter's gap: 2026-12-20),
+# the text after it in line
 put('help/pages/badge.md', '# Badge\n\nxⒶx\n')
 _, badge = shot('pages/badge')
 back = badge[(30 * 320 + 318) * 3:(30 * 320 + 318) * 3 + 3]
 ink = lambda x0, x1: sum(1 for y in range(28, 40) for x in range(x0, x1) if badge[(y * 320 + x) * 3:(y * 320 + x) * 3 + 3] != back)
 X = 4 + 6 # (Help's text at 4; the badge after one letter)
-check(ink(X, X + 1) == 0 and ink(X + 1, X + 10) > 40 and ink(X + 10, X + 12) == 0 and ink(X + 12, X + 17) > 0,
-      "a badge: 2 columns, centred in them, the next letter after them",
+check(ink(X - 1, X) == 0 and ink(X, X + 1) > 6 and ink(X + 1, X + 10) > 40 and ink(X + 10, X + 11) > 6 and ink(X + 11, X + 12) == 0 and ink(X + 12, X + 17) > 0,
+      "a badge: its 2 columns, filled, the next letter after them",
       '%d, %d, %d, %d' % (ink(X, X + 1), ink(X + 1, X + 10), ink(X + 10, X + 12), ink(X + 12, X + 17)))
 
 # rows wrap by columns, not bytes: 40 é's (2 bytes each), a space and 10 x's, 51 columns, fit one row of

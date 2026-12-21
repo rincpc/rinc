@@ -361,7 +361,8 @@ app is a Rio program.
     abstract buttons, on the keyboard (V, C, X and Z now) or a controller alike, from context; a markup
     for it (in a help page's text and a hint's: [A], say), the ui library and Help both drawing it.
     - Done (2026-12-19): circled capitals, Ⓐ to Ⓩ, are the markup: `pc.print` draws each as a badge
-      (its letter cut out of a rounded box, 10 pixels wide), so every app, help page and hint has them
+      (its letter cut out of a rounded box; 2 characters wide since 2026-12-20, 12 pixels, so text
+      after one stays in Edit's and Help's columns), so every app, help page and hint has them
       with nothing to parse. Edit types them (Ctrl+Shift+A, B, X, Y). Edit and Help count columns on
       the screen, not bytes: a badge 2 (as a Chinese character's would be), é 1, so the cursor, up and
       down, selection, clicks, Help's wrapping and its tables line up. The ui's controller hints, bars and fly use them. Left: Studio's apps and

@@ -45,6 +45,8 @@ check(fixedGap.gap == 1 and pc.textSize("AB", {font = fixedGap}) == {9, 5} and p
 fixedTight := pc.fontRead("/save/fixedtight.png", room)
 check(fixedTight.gap == -1 and pc.textSize("AB", {font = fixedTight}) == {7, 5}, "fixed, gap -1: a column closer")
 propTight := pc.fontRead("/save/proptight.png", room)
+check(pc.textSize("Ⓐ", {font = fixedGap}) == {9, 5} and pc.textSize("AⒶ", {font = fixedGap}) == {14, 5}, "a badge, fixed: 2 cells (and their gaps), as in Rinc's own")
+check(pc.textSize("Ⓐ", {font = prop}) == {7, 5} and pc.textSize("AⒶ", {font = prop}) == {11, 5}, "a badge, proportional: its letter's width, and 2 each side")
 check(propTight.gap == -1 and pc.textSize("AB", {font = propTight}) == {4, 5}, "proportional, gap -1")
 check(pc.fontRead("/save/colored.png", room).gap == 1, "proportional, its gap left out: 1")
 plain := pc.fontRead("/save/plain.png", room)

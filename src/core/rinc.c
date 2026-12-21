@@ -1160,13 +1160,16 @@ static void rinc_fontOf(rio_Vm *v, const pc_Font *f, rinc_Font *u) {
   u->nglyphs = u->glyphs ? (int)f->glyphs.len / 2 : 0;
 }
 /* a button, as text names it: a circled capital (U+24B6 Ⓐ to U+24CF Ⓩ: Ⓐ Ⓑ Ⓧ Ⓨ for the buttons), drawn as a
-   badge, its letter cut out of a rounded box (docs/spec/screen.md#buttons): the letter, or 0 */
+   badge, its letter cut out of a rounded box (docs/spec/screen.md#buttons): the letter, or 0. In a font of one
+   width (Rinc's own, or an app's fixed one) it's 2 characters wide, as Edit and Help count it (2 columns), the
+   letter in its middle; in a proportional font, its letter's width and 2 pixels each side */
 static int rinc_badgeOf(int c) { return c >= 0x24B6 && c <= 0x24CF ? 'A' + c - 0x24B6 : 0; }
-#define rinc_BADGE_PAD 2 /* (its box past its letter, each side) */
+#define rinc_BADGE_PAD 2 /* (a proportional font's: its box past its letter, each side) */
 /* how far a character moves on (its glyph's width and the gap after it), and the gap past a line's last */
 static int rinc_advance(const rinc_Font *u, int c) {
   int g;
-  if (rinc_badgeOf(c)) return rinc_advance(u, rinc_badgeOf(c)) + 2 * rinc_BADGE_PAD; /* (a badge: its letter's, and its box's sides) */
+  if (rinc_badgeOf(c)) /* (a badge: 2 characters; proportional, its letter's and its box's sides) */
+    return !u->px || !u->glyphs ? 2 * rinc_advance(u, rinc_badgeOf(c)) : rinc_advance(u, rinc_badgeOf(c)) + 2 * rinc_BADGE_PAD;
   if (!u->px) return rinc_CHAR_W;
   if (!u->glyphs) return u->cw + u->gap; /* (fixed: its cell, and its gap: negative, closer) */
   g = c - u->first;
@@ -1184,11 +1187,11 @@ static int rinc_tmGlyphAt(const void *ud, int i, int j) {
   return p ? (t->u->colors ? p : t->color) : 0;
 }
 /* a badge's pixel (rinc_badge): its box, but its rounded corners and its letter's pixels (where it's cut out) */
-typedef struct { rinc_TmGlyph letter; int w, h, dy; } rinc_TmBadge;
+typedef struct { rinc_TmGlyph letter; int w, h, dy, pad; } rinc_TmBadge;
 static int rinc_badgeAt(const void *ud, int i, int j) {
   const rinc_TmBadge *b = (const rinc_TmBadge *)ud;
   if ((i == 0 || i == b->w - 1) && (j == 0 || j == b->h - 1)) return 0;
-  if (i >= rinc_BADGE_PAD && i < b->w - rinc_BADGE_PAD && rinc_tmGlyphAt(&b->letter, i - rinc_BADGE_PAD, j - b->dy)) return 0;
+  if (i >= b->pad && i < b->w - b->pad && rinc_tmGlyphAt(&b->letter, i - b->pad, j - b->dy)) return 0;
   return b->letter.color;
 }
 /* letter as a badge at x, y (where its line's glyphs start): Rinc's own font, a box round its capitals' rows
@@ -1199,7 +1202,8 @@ static void rinc_badge(const rinc_Font *u, int letter, int x, int y, int color) 
   rinc_TmBadge b; int top, i, j, cx0 = rinc_clipX0, cx1 = rinc_clipX1, shade = rinc_shade != 0, grad = rinc_gradOn;
   memset(&b, 0, sizeof b);
   b.letter.u = u; b.letter.c = letter; b.letter.color = color;
-  b.w = rinc_advance(u, letter) - (u->px ? u->gap : 1) + 2 * rinc_BADGE_PAD;
+  b.w = rinc_advance(u, 0x24B6 + letter - 'A') - rinc_trailing(u); /* (its advance but the gap after it) */
+  b.pad = (b.w - (rinc_advance(u, letter) - rinc_trailing(u))) / 2; /* (the letter in its middle) */
   if (!u->px) {
     int r0;
     if (capTop < 0)

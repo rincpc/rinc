@@ -122,19 +122,21 @@ log(pc.textSize("a\nbc"))
 ## Buttons
 
 A circled capital, Ⓐ to Ⓩ (U+24B6 to U+24CF), is drawn as a button's badge: its letter cut out of a
-rounded box of `c`, 2 pixels past the letter each side, over the capitals' rows and one more above and
-below. Ⓐ Ⓑ Ⓧ Ⓨ are the abstract buttons, V C X Z on the keyboard and A B X Y on a controller, so a hint
-that names one ("Ⓐ jump  Ⓑ run") reads the same on either and isn't taken for a key to type. It's 10
-pixels wide in Rinc's own font, the letter's advance and the box's 4 (in another font, its letter's and
-4), and `pc.textSize` counts it so. Edit types them with Ctrl+Shift+A, B, X and Y; there, and in Help,
-it takes 2 columns of 6 pixels, as a wide character (Chinese, Japanese, Korean) does in a terminal.
+rounded box of `c`, over the capitals' rows and one more above and below. Ⓐ Ⓑ Ⓧ Ⓨ are the abstract
+buttons, V C X Z on the keyboard and A B X Y on a controller, so a hint that names one ("Ⓐ jump  Ⓑ run")
+reads the same on either and isn't taken for a key to type. In Rinc's own font it's 2 characters wide,
+12 pixels: a box of 11, the letter in its middle, and the gap after it any letter has, so text after a
+badge stays in its columns, as a wide character's (Chinese, Japanese, Korean) does in a terminal. Edit
+and Help count it as 2 columns, and Edit types them with Ctrl+Shift+A, B, X and Y. In a fixed font of
+an app's it's 2 cells too; in a proportional one, its letter's width and 2 pixels each side.
+`pc.textSize` counts it so.
 
 ```rio
 log(pc.textSize("Ⓐ jump"))
 ```
 
 ```output
-{39, 8}
+{41, 8}
 ```
 
 ## Fonts
