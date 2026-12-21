@@ -43,3 +43,56 @@ for _ in 0..<100 do pc.blit(odd, {60, 60})
 slow := took(t)
 _ = pc.transform(was)
 log("board paths: radial", times(radial, plain), "shaded", times(shaded, plain), "ellipse", times(ellipse, plain), "turned 48 wide", times(slow, fast))
+# the next fit's (each against its plain one, as the board measured them: badges in text 1.75 times
+# plain text; a proportional font's glyphs 0.62 times a fixed one's; a byte-a-pixel picture through a
+# colour map 4.6 times one as it is; text mostly outside the clip 0.45 times; a half screen's cls a pixel
+# 1.46 times the whole screen's (a row at a time); a rect a pixel wide 0.75 times one 8 wide)
+glyphs: Blob[64 * 2]
+for k in 0..<64
+  glyphs[k * 2] = k % 2
+  glyphs[k * 2 + 1] = 3 + k % 5
+end
+fixed := pc.Font{image = sheet, cell = {8, 8}, first = 32, last = 95}
+wide := pc.Font{image = sheet, cell = {8, 8}, first = 32, last = 95, gap = 1, glyphs = glyphs[]}
+colorMap: [16]Int
+for k in 0..<16 do colorMap[k] = k % 15 + 1
+caps := "FORTY CHARACTERS OF TEXT, TO BE PRINTED!"
+t = pc.appTime()
+for i in 0..<50 do pc.print("forty characters of text, to be printed!", {0, i * 4 % 220}, 7)
+text := took(t)
+t = pc.appTime()
+for i in 0..<50 do pc.print("Ⓐ jump Ⓑ fire Ⓧ look Ⓨ menu, then more", {0, i * 4 % 220}, 7)
+badges := took(t)
+t = pc.appTime()
+for i in 0..<50 do pc.print(caps, {0, i * 4 % 220}, 7, {font = fixed})
+fixedText := took(t)
+t = pc.appTime()
+for i in 0..<50 do pc.print(caps, {0, i * 4 % 220}, 7, {font = wide})
+wideText := took(t)
+t = pc.appTime()
+for i in 0..<50 do pc.blit(sheet, {i * 5 % 280, i * 4 % 200}, {size = {32, 32}})
+asItIs := took(t)
+t = pc.appTime()
+for i in 0..<50 do pc.blit(sheet, {i * 5 % 280, i * 4 % 200}, {size = {32, 32}, map = colorMap[]})
+mapped := took(t)
+saved := pc.clip(pc.Rect.of({100, 80}, {120, 80}))
+t = pc.appTime()
+for i in 0..<50 do pc.print("forty characters of text, to be printed!", {0, i * 4 % 220}, 7)
+clipped := took(t)
+_ = pc.clip(saved)
+t = pc.appTime()
+for _ in 0..<10 do pc.cls(1)
+whole := took(t)
+pc.screen(.half)
+t = pc.appTime()
+for _ in 0..<40 do pc.cls(1)
+half := took(t)
+pc.screen(.full)
+t = pc.appTime()
+for i in 0..<200 do pc.rect({i % 300, i % 220}, {8, 9}, 3)
+eight := took(t)
+t = pc.appTime()
+for i in 0..<1600 do pc.rect({i % 300, i % 220}, {1, 9}, 3)
+one := took(t)
+log("board paths 2: badges", times(badges, text), "proportional", times(wideText, fixedText), "mapped", times(mapped, asItIs),
+    "clipped text", times(clipped, text), "half cls", times(half, whole), "narrow rect", times(one, eight * 8.0))

@@ -99,6 +99,31 @@ triangles, polygons, lines, curves, rounded and turned rects, turned and doubled
 and natives() (each instruction test as a native proc: only those are machine code now). Every test
 within 13% of the board but a native call loop (19%).
 
+## The next fit (2026-12-21)
+
+apps/speed.rio's more(): badges in text, a proportional font and a fixed one (each with glyphs it has,
+and lowercase it hasn't), a byte-a-pixel picture through a colour map, the half and quarter screens, a
+colour list, a map's tiles as the maps library draws a layer, a native loop calling cls, the clip and a
+target. Before, these were up to 105% off (clipped text: charged every glyph; badges 40% low; a
+proportional font 61% high; a colour map 38% high; a small or zoomed cls up to 51% low). Now:
+
+- Text by the pixels its loops walk: layout by its bytes (textSize, print's too); Rinc's own font, each
+  glyph's rows with ink by its columns inside the clip (counted in rinc_charRows); a sheet font, a glyph
+  it has, its rows inside the clip by its width; a badge, about 28 us. Spaces cost little, and glyphs a
+  font hasn't are only an advance.
+- cls a row at a time when it isn't one memset (a half or quarter screen, a target): 0.16 us a row.
+- A byte-a-pixel picture through a colour map: its own path, 200 ns a pixel (a packed one's 276).
+- A filled rect's rows, their first 8 pixels each (14 ns): short rows cost more a byte (rect1x9 was 18%
+  off, now 0%).
+- Unchanged, and right already: a colour list (shown, not drawn: it costs drawing nothing), clipped
+  rects and blits, a target's rects and blits, the zoomed screens' rects and blits, a map's tiles (2%).
+- A native proc can call a host proc only with numbers: a vector or struct argument (pset's position,
+  rect's or blit's optional ones left out) is a copy, which native code can't make. So a native loop
+  draws only by cls, and the loop calling drawing stays bytecode.
+
+Every test within 15% of the board (nCall, a native loop of native calls, the worst; 19% before).
+tests/boardpaths.rio's second line checks each new path against its plain one.
+
 ## How it's measured
 
 - `apps/speed.rio` (bench.rio and drawbench.rio grown together) times each item above and logs one

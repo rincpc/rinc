@@ -201,10 +201,15 @@ app is a Rio program.
       web; the board ignores it. Off by default.
     - A web page's own switch meanwhile (exports take -turbo already; a page has none): the setting
       above covers it.
-  - Board speed's next fit: buttons' badges in print, proportional text, sprite flags, half and quarter
-    screens, colour lists, map drawing, native loops calling drawing, clip and target; native calls
-    (their cost fits to 0, charged through others), lists' (fits to 0 with natives in); the old misses,
-    small rects' rows and app starts.
+  - Done (2026-12-21): board speed's next fit (plans/board-speed.md). Text by the pixels its loops walk
+    (badges, proportional fonts, clipped text, glyphs a font hasn't), cls a row at a time (half and
+    quarter screens, targets), a picture through a colour map (sprites recoloured), narrow rects' rows.
+    Colour lists, maps, the clip and targets were right already. Every test within 15% (was 105% with
+    the new ones). tests/boardpaths.rio's second line.
+    - Left: native calls (their cost still fits to 0, charged through others: nCall 15% off) and lists'
+      (0 with natives in); app starts.
+    - Found: a native proc can't pass a vector or struct to a host proc (pset, rect, blit), so drawing
+      from native code is cls only. Open (the user to decide): whether native code should copy them.
   - Ways to make apps fit (the user: keep thinking about it): code shared by apps (the ui library
     compiled once, kept in flash, as the firmware's own), an app's rarely used parts in modules loaded
     when needed, strings (messages, help) read from a file instead of held in the compile, tables sized

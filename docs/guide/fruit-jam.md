@@ -169,6 +169,8 @@ on, as apps run, unless noted:
 | 8x8 sprites at 2x (16x16 on the screen), solid | 299 |
 | 400 actors, each moved and drawn as an 8x8 sprite | 1,418 |
 | 8x8 rectangles (`pc.rect`) | 2,960 |
+| 40-character lines of text (`pc.print`, Rinc's font; 2026-12-21) | 76 |
+| buttons' badges in text (Ⓐ: each a little picture; 2026-12-21) | 350 |
 
 A sprite's see-through pixels (color 0) cost less than solid ones; scaled sprites take a slower path
 (each pixel drawn as a block), and so do mirrored ones. Drawing is C, so Rio's own speed barely shows

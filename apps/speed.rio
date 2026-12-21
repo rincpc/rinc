@@ -551,6 +551,127 @@ shapes :: proc()
   done("fontPrint40")
 end
 
+# the next fit: buttons' badges in text, a proportional font, a sprite's colours mapped, the half and
+# quarter screens, a colour list, a map's tiles (as the maps library draws a layer: a Rio loop of 8x8
+# blits), native loops drawing, the clip and a target
+glyphs: Blob[64 * 2]
+tiles: Blob[40 * 30 * 2]
+colorMap: [16]Int
+sky: [240]Int
+canvasPixels: Blob[64 * 64]
+# (a native proc's drawing: only calls whose arguments are numbers, as cls: a vector or struct, even a
+# global's or an optional one left out, is copied, so pset, rect and blit can't be called from one)
+nCls :: native proc() -> Int
+  for _ in 0..<50 do pc.cls(1)
+  return 0
+end
+mapDraw :: proc(sheet: pc.Image, camera: [2]Int)
+  lo := camera / 8
+  for y in lo.y..<lo.y + 31
+    k := (y % 30 * 40 + lo.x % 40) * 2
+    for x in lo.x..<lo.x + 41
+      t := tiles.getInt(k % (40 * 30 * 2), 16)
+      k += 2
+      if t != 65535
+        pc.blit(sheet, {x, y} * 8 - camera, {from = {t % 8, t / 8} * 8, size = {8, 8}})
+      end
+    end
+  end
+end
+more :: proc()
+  sheet := pc.Image{pixels = sheetPixels[], size = {64, 64}}
+  four := pc.Image{pixels = packed[], size = {32, 32}, depth = 4}
+  for k in 0..<64
+    glyphs[k * 2] = k % 2
+    glyphs[k * 2 + 1] = 3 + k % 5
+  end
+  wide := pc.Font{image = sheet, cell = {8, 8}, first = 32, last = 95, gap = 1, glyphs = glyphs[]}
+  for k in 0..<16 do colorMap[k] = (k * 3) % 15 + 1
+  for k in 0..<240 do sky[k] = 0x102040 + k * 0x000101
+  for k in 0..<40 * 30
+    t := k % 64
+    if k % 7 == 0 do t = 65535 # (every 7th empty)
+    tiles.setInt(k * 2, 16, t)
+  end
+  canvas := pc.Image{pixels = canvasPixels[], size = {64, 64}}
+  start()
+  for i in 0..<N / 20 do pc.print("Ⓐ jump Ⓑ fire Ⓧ look Ⓨ menu, then more", {0, i % 220}, 7)
+  done("badges40")
+  start()
+  for i in 0..<N / 20 do pc.print("forty characters of text, to be printed!", {0, i % 220}, 7, {font = wide})
+  done("wideFont40")
+  start()
+  for i in 0..<N / 20 do pc.print("FORTY CHARACTERS OF TEXT, TO BE PRINTED!", {0, i % 220}, 7, {font = wide})
+  done("wideCaps40")
+  font := pc.Font{image = sheet, cell = {8, 8}, first = 32, last = 95}
+  start()
+  for i in 0..<N / 20 do pc.print("FORTY CHARACTERS OF TEXT, TO BE PRINTED!", {0, i % 220}, 7, {font = font})
+  done("fontCaps40")
+  start()
+  for i in 0..<N / 20 do pc.print("FORTY CHARACTERS OF TEXT, TO BE PRINTED!", {0, i % 220}, 7)
+  done("printCaps40")
+  start()
+  for i in 0..<N / 20 do pc.blit(sheet, {i % 280, i % 200}, {size = {32, 32}, map = colorMap[]})
+  done("mapped32")
+  start()
+  for i in 0..<N / 20 do pc.blit(four, {i % 280, i % 200}, {map = colorMap[]})
+  done("mappedPacked32")
+  pc.screen(.half)
+  start()
+  for _ in 0..<50 do pc.cls(1)
+  done("clsHalf")
+  start()
+  for i in 0..<N / 10 do pc.rect({i % 120, i % 80}, {32, 32}, 3)
+  done("rect32Half")
+  start()
+  for i in 0..<N / 20 do pc.blit(sheet, {i % 120, i % 80}, {size = {32, 32}})
+  done("blit32Half")
+  pc.screen(.quarter)
+  start()
+  for _ in 0..<50 do pc.cls(1)
+  done("clsQuarter")
+  start()
+  for i in 0..<N / 10 do pc.rect({i % 40, i % 20}, {32, 32}, 3)
+  done("rect32Quarter")
+  pc.screen(.full)
+  pc.colorList(sky[])
+  start()
+  for _ in 0..<50 do pc.cls(0)
+  done("clsColorList")
+  start()
+  for i in 0..<N / 10 do pc.rect({i % 280, i % 200}, {32, 32}, 0)
+  done("rect32ColorList")
+  pc.colorList(sky[0..<0])
+  start()
+  for i in 0..<N / 400 do mapDraw(sheet, {i * 3, i * 2})
+  done("map40x30")
+  start()
+  _ = nCls()
+  done("nCls")
+  was := pc.clip(pc.Rect.of({100, 80}, {120, 80}))
+  start()
+  for i in 0..<N / 10 do pc.rect({i % 280, i % 200}, {32, 32}, 3)
+  done("clippedRect32")
+  start()
+  for i in 0..<N / 20 do pc.blit(sheet, {i % 280, i % 200}, {size = {32, 32}})
+  done("clippedBlit32")
+  start()
+  for i in 0..<N / 20 do pc.print("forty characters of text, to be printed!", {0, i % 220}, 7)
+  done("clippedPrint40")
+  _ = pc.clip(was)
+  pc.target(canvas)
+  start()
+  for _ in 0..<1000 do pc.cls(1)
+  done("targetCls")
+  start()
+  for i in 0..<N / 4 do pc.rect({i % 48, i % 40}, {16, 16}, 3)
+  done("targetRect16")
+  start()
+  for i in 0..<N / 4 do pc.blit(sheet, {i % 56, i % 50}, {from = {i % 8 * 8, 0}, size = {8, 8}})
+  done("targetBlit8")
+  pc.target()
+end
+
 # files
 data: Blob[..8192]
 back: Blob[..8192]
@@ -598,6 +719,7 @@ instructions()
 natives()
 drawing()
 shapes()
+more()
 files()
 _ = pc.fileWrite("save:speed.txt", out[].asString())
 said := "speed: done (in /save/speed/speed.txt)"

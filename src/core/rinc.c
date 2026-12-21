@@ -114,6 +114,7 @@ static uint64_t rinc_meterKinds[rinc_Cost_count][2]; /* (calls, and their pixels
 static uint8_t *rinc_meterNative; static uint32_t rinc_meterNativeCap;
 int rinc_meterJit = 1; /* (-nojit: nothing counted as native) */
 void (*rinc_meterOut)(const char *line); /* (-meter's: the counts, each time pc.appTime's asked, for tools/boardspeed.py) */
+uint32_t rinc_glyphWalked;
 void rinc_charge(int kind, uint32_t units) { rinc_meterKinds[kind][0]++; rinc_meterKinds[kind][1] += units; }
 /* everything counted so far, in the board's nanoseconds */
 static double rinc_meterNs(void) {
@@ -195,6 +196,7 @@ static void rinc_hostCls(rio_Vm *v, rio_Val *a) {
   (void)v;
   rinc_charge(rinc_Cost_cls, (uint32_t)(rinc_tgtW * rinc_tgtH));
   if (!rinc_zoom && !rinc_tgtOn) { memset(rinc_screen, (uint8_t)a[0].i, sizeof rinc_screen); return; }
+  rinc_charge(rinc_Cost_clsRows, (uint32_t)rinc_tgtH); /* (a row at a time) */
   for (y = 0; y < rinc_tgtH; y++) memset(rinc_ROW(y), (uint8_t)a[0].i, (size_t)rinc_tgtW); /* (the target's: all of it, not clipped) */
 }
 /* colorList(colors: static []Int, from?, to?: [2]Float): colour 0, as the app draws it, shown in colors
@@ -536,7 +538,7 @@ static void rinc_hostBlit(rio_Vm *v, rio_Val *a) {
     int i0 = x0 < rinc_clipX0 ? rinc_clipX0 - x0 : 0, i1 = x0 + w > rinc_clipX1 ? rinc_clipX1 - x0 : w;
 #ifdef rio_METER
     { int r0 = y0 < rinc_clipY0 ? rinc_clipY0 - y0 : 0, r1 = y0 + h > rinc_clipY1 ? rinc_clipY1 - y0 : h; /* (the pixels drawn, for board speed) */
-      rinc_charge(plain ? rinc_Cost_blit : rinc_Cost_blitPacked, i1 > i0 && r1 > r0 ? (uint32_t)((i1 - i0) * (r1 - r0)) : 0);
+      rinc_charge(plain ? rinc_Cost_blit : q.depth == 8 ? rinc_Cost_blitMapped : rinc_Cost_blitPacked, i1 > i0 && r1 > r0 ? (uint32_t)((i1 - i0) * (r1 - r0)) : 0);
       if (rinc_shade) rinc_charge(rinc_Cost_shadeBlit, i1 > i0 && r1 > r0 ? (uint32_t)((i1 - i0) * (r1 - r0)) : 0); }
 #endif
     /* (the rows the clip leaves, and the target, read once: a byte written could be any global) */
@@ -750,6 +752,7 @@ static void rinc_hostRect(rio_Vm *v, rio_Val *a) {
     if (y1 > rinc_clipY1) y1 = rinc_clipY1;
     rinc_charge(rinc_Cost_rect, x1 > x0 && y1 > y0 ? (uint32_t)((x1 - x0) * (y1 - y0)) : 0);
     rinc_charge(rinc_Cost_rectRows, x1 > x0 && y1 > y0 ? (uint32_t)(y1 - y0) : 0);
+    rinc_charge(rinc_Cost_rectNarrow, x1 > x0 && y1 > y0 ? (uint32_t)((x1 - x0 < 8 ? x1 - x0 : 8) * (y1 - y0)) : 0);
     if (x0 < x1 && y0 < y1) rinc_shapeBox(x0, y0, x1 - x0, y1 - y0, (uint8_t)a[4].i);
     return;
   }
@@ -1239,13 +1242,30 @@ static void rinc_badge(const rinc_Font *u, int letter, int x, int y, int color) 
 }
 static void rinc_glyph(const rinc_Font *u, int c, int x, int y, int color) {
   int g = c - u->first, gx, gy, left = 0, w = u->cw, i, j;
+#ifdef rio_METER
+  if (!rinc_tmOn) { /* (a badge, any of its rows inside the clip; a sheet font's glyph it has, its rows inside the clip by its width) */
+    int h = u->px ? u->ch : rinc_fontHeight(), r0 = y < rinc_clipY0 ? rinc_clipY0 - y : 0, r1 = y + h > rinc_clipY1 ? rinc_clipY1 - y : h;
+    if (rinc_badgeOf(c)) { if (r1 > r0) rinc_charge(rinc_Cost_badge, 0); }
+    else if (g >= 0 && c <= u->last && (!u->glyphs || g < u->nglyphs) && r1 > r0)
+      rinc_charge(rinc_Cost_printFont, (uint32_t)((r1 - r0) * (u->glyphs ? u->glyphs[g * 2 + 1] : u->cw)));
+  }
+#endif
   if (rinc_badgeOf(c)) { rinc_badge(u, rinc_badgeOf(c), x, y, color); return; }
   if (rinc_tmOn && !u->px) { /* (transformed, Rinc's own font: its cell) */
     rinc_TmGlyph t = {u, c, 0, 0, color};
     rinc_blitTm(0, 0, 0, 0, rinc_CHAR_W, u->rows, x, y, 1, 1, 0, 0, rinc_tmGlyphAt, &t);
     return;
   }
-  if (!u->px) { rinc_charRows(c, x, y, color, -1, u->top, u->rows | rinc_CLIPPED); return; } /* (an app's text: clipped) */
+  if (!u->px) { /* (an app's text: clipped; for board speed, the pixels its rows walked) */
+#ifdef rio_METER
+    uint32_t was = rinc_glyphWalked;
+#endif
+    rinc_charRows(c, x, y, color, -1, u->top, u->rows | rinc_CLIPPED);
+#ifdef rio_METER
+    rinc_charge(rinc_Cost_print, rinc_glyphWalked - was);
+#endif
+    return;
+  }
   if (g < 0 || c > u->last) return;
   if (u->glyphs) { if (g >= u->nglyphs) return; left = u->glyphs[g * 2]; w = u->glyphs[g * 2 + 1]; }
   gx = g % u->across * u->cw + left; gy = g / u->across * u->ch;
@@ -1312,7 +1332,7 @@ static void rinc_hostPrint(rio_Vm *v, rio_Val *a) {
   memset(&how, 0, sizeof how);
   rio_getStruct(v, a + 5, &how, sizeof how);
   rinc_fontOf(v, &how.font, &u);
-  rinc_charge(u.px ? rinc_Cost_printFont : rinc_Cost_print, s ? a[1].u : 0);
+  rinc_charge(rinc_Cost_textSize, s ? a[1].u : 0); /* (laid out as textSize does; each glyph drawn, rinc_glyph's) */
   if (s) rinc_textLay(s, (int)a[1].u, how.width, u.line, &u, 1, a[2].i, a[3].i, a[4].i & 255, size);
 }
 static void rinc_hostTextSize(rio_Vm *v, rio_Val *a) {

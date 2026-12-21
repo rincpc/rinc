@@ -109,6 +109,9 @@ void rinc_charRows(int c, int x, int y, int fg, int bg, int top, int rows) {
     int py = y + r, bits = top + r < rinc_fontH ? (row[0] << 8 | row[1]) >> sh : 0;
     uint8_t *out;
     if (!bits && bg < 0) continue; /* (a row of the glyph with nothing in it) */
+#ifdef rio_METER
+    if (app && k1 > k0) rinc_glyphWalked += (uint32_t)(k1 - k0);
+#endif
     out = base + (size_t)py * (size_t)stride + x;
     for (k = k0; k < k1; k++) {
       if (k < rinc_fontW && bits >> (rinc_fontW - 1 - k) & 1) {
