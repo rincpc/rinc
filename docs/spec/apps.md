@@ -67,8 +67,9 @@ space) with its description in `apps/<name>/<name>.info`. A bundle also names it
 What a bundle carries comes first: a bundled app, its files, its help and the library built into the
 Rinc carrying it are a set made to go together, so an app, file or library module in storage under the
 same name (an older install's, say) doesn't take their place, and an exported game just works. A bundle
-carries only apps, help and library (`apps/`, `help/`, `lib/`), never `save/` or `projects/`: a player's
-saves and projects are storage's alone. With no bundle (the Fruit Jam's firmware, the desktop), storage's
+carries only apps, help and library (`apps/`, `help/`, `lib/`), and settings' defaults (`settings/`,
+read only when storage hasn't the setting), never `save/` or `projects/`: a player's saves and projects
+are storage's alone. With no bundle (the Fruit Jam's firmware, the desktop), storage's
 library comes before the one built in, so `tools/install.py --lib` updates it.
 
 Every Rinc reads the same format, all numbers little-endian:
@@ -396,6 +397,12 @@ makes the app picked there active and opens the editor, and marks the active one
 for a home app of another name. Without it, home is the app named `home`.
 
 `theme` names the theme in use, `rinc/slate` say (see themes).
+
+`turbo`, `on`: on the desktop and the web, apps run as fast as the computer goes, not as the board would
+(each app's start reads it). Off, or not set, they run at the board's speed. The board itself ignores it.
+
+A bundle can carry settings too, as `settings/<key>` (a game exported with `-turbo` carries `turbo`): they
+are defaults, read when storage hasn't that setting, so the player's own win.
 
 `files/appreg/<ext>` names the app picked to open files ending `.ext`: `files/appreg/png` holding
 `paint`, say (see [the app for a file](#the-app-for-a-file)).

@@ -241,7 +241,7 @@ const uint8_t *rinc_tool(const char *name, uint32_t *size) {
 int rinc_walkFolder(const char *folder, void (*each)(const char *path, void *ud), void *ud); /* (files.c) */
 /* (any: every file, but skip, not just help texts) */
 /* the bundle's files, as many as there are (their paths pointed at once all are in: the lists grow) */
-static rinc_File *rinc_bFiles; static char (*rinc_bPaths)[96]; static int rinc_bCount, rinc_bCap;
+static rinc_File *rinc_bFiles; static char (*rinc_bPaths)[96]; static int rinc_bCount, rinc_bCap, rinc_exportTurbo;
 static int rinc_bAdd(const char *data, uint32_t len) { /* (its path: rinc_bPaths[the index]) */
   if (rinc_bCount == rinc_bCap) {
     int cap = rinc_bCap ? rinc_bCap * 2 : 64; rinc_File *f = (rinc_File *)realloc(rinc_bFiles, (size_t)cap * sizeof *f); char (*p)[96];
@@ -351,6 +351,10 @@ static uint32_t rinc_makeBundle(const char *const *apps, int n, const char *home
       if (rinc_walkFolder(walk.top, rinc_docFound, &walk)) { fprintf(stderr, "rinc: can't read the folder %s\n", walk.top); return 0; }
       walk.any = 0;
       if (walk.bad) return 0;
+    }
+    if (rinc_exportTurbo) { /* (-turbo: the game's turbo setting, a default the player's own setting wins over) */
+      if ((i = rinc_bAdd("on", 2)) < 0) return 0;
+      snprintf(rinc_bPaths[i], 96, "settings/turbo");
     }
     for (i = 0; i < rinc_bCount; i++) rinc_bFiles[i].path = rinc_bPaths[i];
     size = rinc_bundleSize(rinc_bFiles, rinc_bCount);
@@ -1072,7 +1076,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "-meter") && i + 1 < argc) { if (!(rinc_meterFile = fopen(argv[++i], "w"))) { fprintf(stderr, "rinc: can't write %s\n", argv[i]); return 2; } } /* (what's counted, at each pc.appTime: tools/boardspeed.py) */
     else if (argv[i][0] == '-' || napps == rinc_ARGS_APPS) {
       fprintf(stderr, "usage: rinc [app.rio | -app name] [-m] [-frames n] [-o screen.ppm] [-wav sound.wav] [-type text] [-hold buttons] [-ctrl frames] [-shift frames] [-i app.rioi]\n"
-                      "            [-turbo] [-board] [-nojit] [-meter counts.txt]   (board speed: off, on with -frames, no JIT counted, the counts)\n"
+                      "            [-turbo] [-board] [-nojit] [-meter counts.txt]   (board speed: off (with -export or -web: the game's), on with -frames, no JIT counted, the counts)\n"
                       "       rinc app.rio... -export program [-runner rinc] [-home name] [-name folder] [-docs name=folder]... [-files path=folder]...\n"
                       "       rinc app.rio... -web page.html [-home name]\n"
                       "       rinc -install name|app.rio...      (and -data folder with any of these: storage there)\n"
@@ -1085,7 +1089,9 @@ int main(int argc, char **argv) {
   }
   rinc_time = rinc_now;
   windowed = rinc_SDL && !out && !frames; /* (a window shows what goes wrong; without one, it ends rinc) */
-  rinc_boardSpeed = !turbo && (windowed || board); /* (board speed: in a window, and -frames with -board) */
+  rinc_boardWanted = !turbo && (windowed || board); /* (board speed, unless the turbo setting's on: in a window, and -frames with -board; -turbo never) */
+  rinc_boardSpeed = rinc_boardWanted > 0;
+  rinc_exportTurbo = turbo; /* (with -export or -web: the game's turbo, a setting in its bundle) */
   rinc_stickSave = rinc_stickSaveFile; /* (the stick's commands: new, and downloaded as a zip) */
   if (rinc_meterFile) rinc_meterOut = rinc_meterLine;
   if (exp || web) { /* a bundle of the apps, as a program or a page */

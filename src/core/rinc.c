@@ -103,7 +103,7 @@ double (*rinc_time)(void);
    tools/boardspeed.py makes from the board's measurements, says what each costs there. A frame's cost
    is how many 60ths of a second it takes on the board; the ones past its first are frames skipped
    (rinc_gameFrame), as the board would still be busy, and pc.appTime reads the board's clock. */
-int rinc_boardSpeed; /* (on: the platform's choice, -turbo off) */
+int rinc_boardSpeed, rinc_boardWanted; /* (on: the platform's choice, but the turbo setting's) */
 double rinc_boardSlack = 1;
 enum { rinc_COST_KINDS(rinc_COST_ENUM) rinc_Cost_count };
 #ifdef rio_METER
@@ -1717,12 +1717,13 @@ int rinc_hostOwn(const char *path, char *out, uint32_t cap) {
 }
 /* a file, from the bundle, else storage: as much as fits in buf (cap), and its whole length (total). The
    bundle's first: its apps, library and help a set made to go together, so what an older install left in
-   storage under the same names doesn't take their place (an exported game just works) */
+   storage under the same names doesn't take their place (an exported game just works). But a setting's
+   from storage first: a bundle's settings are defaults (an export's -turbo), the player's own win */
 static int rinc_readFile(const char *path, char *buf, uint32_t cap, uint32_t *total) {
-  char chunk[256]; int got; int32_t size;
+  char chunk[256]; int got; int32_t size, setting = !strncmp(path, "/rinc/settings/", 15);
   *total = 0;
-  if (!rinc_readBundled(path, buf, cap, total)) return 0;
-  if (!rinc_fs || rinc_fs->open(path, 0)) return -1;
+  if (!setting && !rinc_readBundled(path, buf, cap, total)) return 0;
+  if (!rinc_fs || rinc_fs->open(path, 0)) return setting ? rinc_readBundled(path, buf, cap, total) : -1;
   if ((size = rinc_fs->size()) >= 0) { /* (its size, from storage: only what fits read, straight into buf; none
                                          read just to be measured, as Files' plans measure every file) */
     uint32_t want = buf ? ((uint32_t)size < cap ? (uint32_t)size : cap) : 0, at = 0;
@@ -2602,6 +2603,14 @@ static int rinc_themeRead(const char *owner, int n, const char *id, int m, int c
   }
   return 0;
 }
+/* turbo (settings:turbo, "on"; an export's bundle may carry it, rinc -export -turbo): on the desktop and
+   the web, as fast as the computer goes, not the board (each app's start: a change shows in the next app).
+   The platform says whether board speed's wanted at all (rinc_boardWanted): the board itself, never */
+void rinc_turboLoad(void) {
+  char b[8]; uint32_t n = 0;
+  int on = rinc_boardWanted && !rinc_readFile("/rinc/settings/turbo", b, sizeof b, &n) && n >= 2 && !memcmp(b, "on", 2);
+  rinc_boardSpeed = rinc_boardWanted && !on;
+}
 /* the theme the setting names (each app's start: a change shows in the next app) */
 void rinc_themeLoad(void) {
   char name[80]; uint32_t len = 0; const char *slash; int n, copy;
@@ -3101,6 +3110,7 @@ int rinc_start(rio_Vm *vm, void *mem, uint32_t memsize, void (*put)(const char *
   rinc_drawReset(); /* (each app draws on all of its screen, till it clips or targets) */
   rinc_initPalette();
   rinc_themeLoad(); /* (each start: a change of theme shows in the next app) */
+  rinc_turboLoad(); /* (and of turbo) */
   if (rio_init(vm, mem, memsize, 0, 0)) return -1; /* no code buffer: the code goes in mem too */
   if (rinc_nativeSetup && !rinc_measureOff && rinc_nativeSetup(vm)) return -1; /* (native procs as machine code, compiling or loading) */
   rinc_audioReset();

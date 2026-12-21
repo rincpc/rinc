@@ -133,7 +133,7 @@ static void rinc_webStickSave(const uint8_t *zip, uint32_t size, const char *nam
 /* start the bundle in source() at its home app: 0, or -1 if it's no bundle (error() says why) */
 rinc_EXPORT(start) int rinc_webStart(int len) {
   rinc_time = js_now;
-  rinc_boardSpeed = 1; /* (as fast as the board: plans/board-speed.md) */
+  rinc_boardSpeed = rinc_boardWanted = 1; /* (as fast as the board, but the turbo setting's: plans/board-speed.md) */
 #ifndef rio_NO_COMPILER
   rinc_stickSave = rinc_webStickSave; /* (the stick's commands: new, and downloaded as a zip) */
 #endif

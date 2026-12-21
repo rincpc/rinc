@@ -147,6 +147,15 @@ app is a Rio program.
     as files beside rinc (rinc.exe, the Linux and macOS ones, the web players, the board's image), and
     `-export game -for linux` takes the one asked for; nothing downloaded, and no runner holds the
     others (only the small ones built in: the web players and the board's image).
+    - The download's layout (the user, 2026-12-20, asked): one per system, the same inside: Windows a
+      zip, Linux and macOS a .tar.gz (so the programs stay runnable). At its top, that system's rinc
+      (its tools after it: the web players, the board's firmware and card's files, so it works alone,
+      moved anywhere); beside it, runners/ with the other systems' programs, lean (tools left out, as an
+      export's: about 3.7 MB each), which `-export game -for linux` takes; and Studio's own files as
+      now. An itch upload a system (butler channels: windows, linux, mac). One zip of every system
+      instead: simpler to make, but Windows' zip loses Linux's and macOS's execute bits, and each
+      download carries two programs its user can't run. Recommended: one a system. Open (the user, not
+      sure the design's right yet): whether the tools stay after rinc or become files in the folder.
   - Words for the site and README (the user, 2026-12-20): "A computer that's yours alone: your card, your
     files. No accounts, no cloud, no network." Claims kept literal: Rinc and Rio CC0 from the firmware up;
     "all the way down" avoided (the RP2350 isn't open silicon, and Studio isn't open for now).
@@ -167,9 +176,11 @@ app is a Rio program.
     site and tutorials alike (its site/sharp.js, tests/sharp.py).
   - Turbo (the user, 2026-12-20). Rinc and Studio start at board speed on the desktop and the web, as
     now, so developing without it is on purpose. To add:
-    - Exporting with turbo chosen: `rinc game.rio -export game -turbo` (and `-web game.html -turbo`), the
-      bundle saying so, so the game runs as fast as the computer goes with nothing given; `-board` at
-      run time puts board speed back.
+    - Done (2026-12-20): exporting with turbo chosen, `rinc game.rio -export game -turbo` (and `-web
+      game.html -turbo`): the bundle carries the turbo setting (settings/turbo, on), a default the
+      player's own setting wins over (a bundle's settings: storage's first); the setting itself, read at
+      each app's start, on the desktop and the web (the board ignores it). -board headless as a window
+      (board speed, unless the setting's on). tests/turbo.py. Left: changing it while running (below).
     - A system setting, turbo on or off, saved to Rinc's own storage (its settings, as the theme's are),
       changed while running (in Themes' or a Settings app, or the command list), on the desktop and the
       web; the board ignores it. Off by default.

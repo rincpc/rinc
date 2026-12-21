@@ -114,7 +114,9 @@ extern double (*rinc_time)(void);         /* seconds since start, from the platf
 #define rinc_COST_ENUM(k) rinc_Cost_##k,
 #define rinc_COST_NAME(k) #k,
 extern double rinc_boardSlack; /* a frame skipped only past this many of the board's 60ths: 1 (exact, as a developer sees it), 1.2 playing (an exported game, a page) */
-extern int rinc_boardSpeed;  /* 1: the desktop and the web as fast as the board (the platform sets it; -turbo not) */
+extern int rinc_boardSpeed;  /* 1: the desktop and the web as fast as the board (rinc_turboLoad, each app's start) */
+extern int rinc_boardWanted; /* the platform's: 1, board speed unless the turbo setting's on (a window, the web, rinc -board); 0 never (the board itself, a test run, rinc -turbo) */
+void rinc_turboLoad(void);
 #ifdef rio_METER
 extern int rinc_meterJit;    /* 0: no code counted as the board's JIT would compile it (-nojit) */
 extern void (*rinc_meterOut)(const char *line); /* the counts, a line at each pc.appTime and each frame's end (-meter) */

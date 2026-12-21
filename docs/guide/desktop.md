@@ -49,7 +49,8 @@ rinc a.rio b.rio -export game     a program to hand out (game.exe on Windows): r
   -files apps/rinc=system/rinc    other files: all of the folder, as apps/rinc/... (under apps/, help/ or
                                   lib/; repeatable), such as the themes
   -runner path/to/rinc            a copy of that rinc instead, such as another system's from a release
-rinc a.rio b.rio -web game.html   a page that plays them (see the web)
+  -turbo                          it plays as fast as the computer goes, not the board (below)
+rinc a.rio b.rio -web game.html   a page that plays them (see the web); -turbo too
 rinc -setup-board                 Rinc onto a Fruit Jam: its firmware, then its card's files (see the
                                   Fruit Jam's guide); flash or files for one of them, -to E: for a card
                                   in a reader here
@@ -67,7 +68,11 @@ board. Drawing is charged by the path the board's code takes (a gradient's kind,
 drawn turned through the RP2350's interpolator or not, a shape's rows and edges). It's within about 13%
 on Rinc's own tests of each cost and within 15 to 20% on apps (Paint, falling sand), so a frame kept
 under about 10 ms of board time (Sys+M) plays smoothly everywhere, with room for the model's misses.
-`-turbo` turns it off, an exported game's too (`game.exe -turbo`; a web page has no way yet). That's as
+`-turbo` turns it off, an exported game's too (`game.exe -turbo`), and so does the `turbo` setting (`on`,
+in `/settings/turbo`: see settings), on the desktop and the web, from the next app started. A game
+exported with `-turbo` (`-export game -turbo`, or `-web game.html -turbo`) carries the setting, so it
+plays as fast as the computer goes with nothing given: for a game made for a computer, or one over the
+board's budget. It's a default: a player's own setting wins. That's as
 a developer sees it; an exported game and a web page play with slack, a frame skipped only once the
 board's time passes 120% of a 60th of a second, so a game that just keeps up on the board isn't the one
 that stutters on a computer (`-play` shows it so). Sys+M shows each frame's board time either way. What each thing costs is measured on the board by
