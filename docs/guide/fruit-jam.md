@@ -7,7 +7,9 @@ a headphone jack.
 
 The desktop Rinc carries the board's firmware and its SD card's files (the system apps, the library,
 and Rinc's and Rio's docs), the same version as itself. With the board plugged into this computer by
-USB, and a FAT32 SD card in it:
+USB, and a FAT32 SD card in it, start the Setup app from Home: it asks what to put on and where, then
+shows each step as it goes, with the first time's BOOT and RESET when they're needed. Setup is on the
+desktop Rinc only. Or, from a terminal:
 
 ```sh
 rinc -setup-board

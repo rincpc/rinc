@@ -1,0 +1,136 @@
+# Setup: Rinc onto a Fruit Jam, from this computer, its steps on the screen: the firmware, then the
+# card's files (the system apps, the library, the docs), as rinc -setup-board does. The desktop's only
+# (the desktop module: desktop.txt keeps it off other Rincs' lists). What to put on and where are picked
+# first; then each step's said as it goes (the first time, how to put the board in its bootloader by
+# hand), the files counted, and Stop where it can. On the ui library
+
+import ui
+import desktop
+
+backColor := pc.theme(pc.Role.bg)
+textColor := pc.theme(pc.Role.text)
+faintColor := pc.theme(pc.Role.faint)
+accentColor := pc.theme(pc.Role.accent)
+errorColor := pc.theme(pc.Role.error)
+
+what := 0 # (the firmware and the files, the firmware, the files)
+where := 0 # (the files: to the board over USB, or into a card in a reader here)
+card := 0 # (which reader: cards' line)
+cards: Blob[..400]
+said: Blob[..400]
+now := desktop.Setup{}
+going := false # (started, from here: not idle, done or failed yet)
+
+# the readers with a card in them, a line each: as a choice's names, apart by |
+cardNames: Blob[..400]
+findCards :: proc()
+  _ = desktop.setup(.cards, "", cards)
+  cardNames.clear()
+  for i in 0..<cards.len()
+    if cards[i] == '\n'
+      if i + 1 < cards.len() do _ = cardNames.push('|')
+    else
+      _ = cardNames.push(cards[i])
+    end
+  end
+end
+# reader k's folder (cards' line k)
+cardAt :: proc(k: Int) -> String
+  at := 0
+  line := 0
+  for i in 0..<cards.len()
+    if cards[i] == '\n'
+      if line == k do return cards[at..<i].asString()
+      line += 1
+      at = i + 1
+    end
+  end
+  return ""
+end
+
+start :: proc()
+  ask := switch what
+  case 0 do desktop.SetupAsk.all
+  case 1 do desktop.SetupAsk.firmware
+  else do desktop.SetupAsk.files
+  end
+  folder := ""
+  if what == 2 and where == 1 do folder = cardAt(card)
+  said.clear()
+  now = desktop.setup(ask, folder, said)
+  going = true
+end
+
+# what the step it's at means, for the one doing it
+stepSays :: proc(step: desktop.SetupStep) -> String
+  return switch step
+  case .looking do "Looking for the board..."
+  case .boot do "No board running Rinc found. The first time, put it in its bootloader by hand: hold its BOOT button, tap RESET, then let go of BOOT. It shows up as a drive, RP2350, and this goes on by itself."
+  case .firmware do "Writing the firmware onto the board..."
+  case .restarting do "The board's restarting into Rinc..."
+  case .files do "Putting the card's files on: the system apps, the library and the docs..."
+  case .done do "Done."
+  case .failed do "It stopped:"
+  else do ""
+  end
+end
+
+findCards()
+pc.pointer(pc.Pointer.ui)
+update* :: proc()
+end
+
+draw* :: proc()
+  said.clear()
+  now = desktop.setup(.look, "", said)
+  pc.cls(backColor)
+  ui.begin()
+  ui.title("Set up a Fruit Jam")
+  if not going or now.step == .idle
+    going = false
+    ui.text("Rinc onto a Fruit Jam board on USB: its firmware, then its SD card's files. Your projects and saves on the card stay.")
+    _ = ui.choice("&What", &what, "Firmware and files|Firmware only|Files only")
+    if what == 2
+      _ = ui.choice("&Where", &where, "The board, over USB|A card in a reader here")
+      if where == 1
+        if cardNames.len() == 0
+          ui.text("No card found in a reader. Put one in, then Look again.")
+          if ui.button("&Look again") do findCards()
+        else
+          _ = ui.choice("&Card", &card, cardNames.asString())
+        end
+      end
+    end
+    if not (what == 2 and where == 1 and cardNames.len() == 0) and ui.button("&Start") do start()
+    if said.len() > 0 do ui.text(said.asString()) # (the last one's end: stopped, say)
+  else
+    ui.text(stepSays(now.step))
+    if now.step == .files and now.of > 0 # (how far: a bar, and the count)
+      bar := ui.space(10)
+      pc.rect(bar.pos, {bar.size.x, 8}, faintColor)
+      pc.rect(bar.pos, {bar.size.x * now.done / now.of, 8}, accentColor)
+      count: Blob[..40]
+      _ = count.print(now.done, " of ", now.of, " files")
+      ui.text(count.asString())
+    end
+    if now.step == .failed
+      ui.text(said.asString())
+    case now.step != .done and now.step != .boot and said.len() > 0
+      ui.text(said.asString())
+    end
+    if now.step == .done or now.step == .failed
+      if ui.button("&Again") do going = false
+    case now.step != .firmware # (not partway through the firmware: a board half written won't start)
+      if ui.button("&Stop") do _ = desktop.setup(.cancel, "", said)
+    end
+  end
+  ui.done()
+  if ui.back()
+    if going and now.step != .done and now.step != .failed
+      _ = desktop.setup(.cancel, "", said) # (Esc while it goes: stops it first)
+    else
+      pc.done("")
+    end
+  end
+  ui.hints()
+end

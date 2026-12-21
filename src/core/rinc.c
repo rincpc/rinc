@@ -1678,6 +1678,10 @@ static int rinc_findApps(void) {
     dot = path + strlen(path) - 4;
     if (!project && !strcmp(rinc_appNames[i], *rinc_bundleStorage ? rinc_bundleStorage : "rinc")) continue; /* (the system's own: its themes) */
     if (!rinc_exists(path)) { memcpy(dot, ".rioi", 6); if (!rinc_exists(path)) continue; }
+    if (!rinc_platformProcs) { /* (a desktop app, desktop.txt in its folder: listed only where the desktop module is) */
+      snprintf(path, sizeof path, "/rinc/%s/%.*s/desktop.txt", project ? "projects" : "apps", n, rinc_appNames[i]);
+      if (rinc_exists(path)) continue;
+    }
     if (i != j) memcpy(rinc_appNames[j], rinc_appNames[i], sizeof rinc_appNames[0]);
     j++;
   }
@@ -2842,12 +2846,18 @@ static void rinc_hostFromhex(rio_Vm *v, rio_Val *a) {
   if (k) rinc_outAdd(v, &o, k);
   a[0].u = k;
 }
-/* moduleSource(name, out): pc's or core's source, added to out, as much as fits, and its whole length (-1: neither) */
+/* moduleSource(name, out): a built-in module's source (pc's, core's, or one this Rinc adds: the desktop's,
+   desktop), added to out, as much as fits, and its whole length (-1: none here, so an app can ask whether
+   this Rinc has one) */
 static void rinc_hostModulesource(rio_Vm *v, rio_Val *a) {
   const char *name = (const char *)rio_sliceBytes(v, a), *s = 0;
   uint32_t n = 0;
   if (name && a[1].u == 2 && !memcmp(name, "pc", 2)) s = pc_SOURCE, n = sizeof pc_SOURCE - 1;
   if (name && a[1].u == 4 && !memcmp(name, "core", 4)) s = core_SOURCE, n = sizeof core_SOURCE - 1;
+#ifndef rio_NO_COMPILER
+  for (int i = 0; name && !s && i < v->sourceCount; i++) /* (one the platform added: rinc_platformProcs) */
+    if (strlen(v->sources[i].name) == a[1].u && !memcmp(name, v->sources[i].name, a[1].u) && strcmp(v->sources[i].name, "pc")) s = v->sources[i].src, n = v->sources[i].len;
+#endif
   a[0].i = s ? rinc_addOut(v, a + 2, s, (int)n) : -1;
 }
 /* formatRio(out, code): rio_format's (rio fmt's), added to out (nothing, unless it all fits); -2 (left as
@@ -3857,6 +3867,7 @@ static void rinc_hostPointerState(rio_Vm *v, rio_Val *a) { /* (a PointerState: a
   rio_putStruct(v, a, &r, sizeof r);
 }
 
+int (*rinc_platformProcs)(rio_Vm *vm); /* (a platform's own modules: the desktop's, desktop.setup) */
 /* pc's source, pc.rio, as pc_host.h has it (rio -H: with the sigs above), for compiling apps against */
 static int rinc_pcSource(rio_Vm *vm) {
 #ifdef rio_NO_COMPILER
@@ -3885,7 +3896,7 @@ int rinc_hostProcs(rio_Vm *vm) {
          rio_addFfi(vm, "pc.rioEval", pc_rioEval_SIG, rinc_hostRioEval) || rio_addFfi(vm, "pc.rioFrame", pc_rioFrame_SIG, rinc_hostRioFrame) ||
          rio_addFfi(vm, "pc.rioType", pc_rioType_SIG, rinc_hostRioType) || rio_addFfi(vm, "pc.rioError", pc_rioError_SIG, rinc_hostRioError) ||
          rio_addFfi(vm, "pc.rioLog", pc_rioLog_SIG, rinc_hostRioLog) || rio_addFfi(vm, "pc.rioIndent", pc_rioIndent_SIG, rinc_hostRioIndent) || rio_addFfi(vm, "pc.checkRio", pc_checkRio_SIG, rinc_hostCheckrio) || rio_addFfi(vm, "pc.completeRio", pc_completeRio_SIG, rinc_hostCompleterio) || rio_addFfi(vm, "pc.lookupRio", pc_lookupRio_SIG, rinc_hostLookuprio) ||
-         rinc_pcSource(vm);
+         rinc_pcSource(vm) || (rinc_platformProcs && rinc_platformProcs(vm));
 }
 
 /* a game's frame: update then draw */

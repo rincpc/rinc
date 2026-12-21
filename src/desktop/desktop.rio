@@ -1,0 +1,37 @@
+# desktop.rio: what only the desktop Rinc has, the desktop module (import desktop). A board's and the
+# web's Rinc haven't it, so an app that imports it compiles only on the desktop (and its folder has a
+# desktop.txt, so it's listed only there). Built into rinc (src/desktop/desktop_host.h, which rinc -H
+# makes from this), as pc is. One host proc, for now: every Rinc's room for host procs is pc's, but one.
+
+# setting up a Fruit Jam from here, as rinc -setup-board does (docs/guide/fruit-jam.md): what to do
+SetupAsk* :: enum
+  look      # nothing: how it's going
+  all       # start: the firmware onto the board, then the card's files (the system apps, library, docs)
+  firmware  # start: the firmware alone
+  files     # start: the card's files alone (over USB to a board running Rinc, or into card's folder)
+  cancel    # stop, where it can (not partway through writing the firmware)
+  cards     # the drives here a card could be in (removable ones), a line each into said: nothing started
+end
+
+# where setting it up is
+SetupStep* :: enum
+  idle        # not started (or cancelled)
+  looking     # finding the board: Rinc on USB, or its bootloader's drive
+  boot        # none found: the first time, hold BOOT, tap RESET, let go of BOOT (waiting for its drive)
+  firmware    # writing the firmware onto the board's drive
+  restarting  # the board restarting into Rinc, then Rinc answering on USB
+  files       # the card's files going on (done of of)
+  done        # set up: Rinc's at home on the board's screen (or the card's ready)
+  failed      # said says why
+end
+
+Setup* :: struct
+  step: SetupStep
+  done: Int  # the card's files put so far
+  of: Int    # of how many
+end
+
+# ask it (card: a card in a reader here, its folder, for files; "": the board over USB); said gets what
+# it said last, a line (cards: the drives, a line each). Setting up goes on in the background, so the
+# app keeps drawing: ask .look each frame
+setup* :: host proc(ask: SetupAsk, card: String, said: Blob[..]) -> Setup

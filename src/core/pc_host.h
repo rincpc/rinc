@@ -306,7 +306,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0xf980b070u /* (rio_hashText of the source) */
+#define pc_HASH 0xdd59c36cu /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -687,8 +687,9 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "# how long, or -1 (too little room in out: nothing added) or -2 (it couldn't be sure of keeping the code\n" \
   "# the same)\n" \
   "formatRio* :: host proc(out: Blob[..], code: String) -> Int\n" \
-  "# a module's source, in Rio, added to out, as much as fits (for an editor's completion): pc's (this), or\n" \
-  "# core's (the builtins: Rio's core.rio); its whole length, or -1 for another\n" \
+  "# a module's source, in Rio, added to out, as much as fits (for an editor's completion): pc's (this),\n" \
+  "# core's (the builtins: Rio's core.rio), or one this Rinc adds (the desktop's, desktop); its whole length,\n" \
+  "# or -1 for one it hasn't (so an app can ask: moduleSource(\"desktop\", out) < 0 on a board)\n" \
   "moduleSource* :: host proc(name: String, out: Blob[..]) -> Int\n" \
   "# an editor's completion, in two steps. checkRio: main (an app's main file, by its path: path itself if\n" \
   "# it's the one) checked, up to path's text, code: the file being edited as the editor has it, cut at the\n" \

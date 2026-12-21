@@ -1,0 +1,1 @@
+Sets up a Fruit Jam from this computer (rinc -setup-board), so only the desktop Rinc lists it: it needs the desktop module.

@@ -238,6 +238,7 @@ const uint8_t *rinc_tool(const char *name, uint32_t *size) {
    home app's). Its size, or 0 after saying why not. A bundle with an app that runs Rio or writes apps
    (rinc_nested) carries the apps' sources instead, which it can compile. And help texts, from -docs
    name=folder: each .md file under the folder, as help/<name>/<its path there> */
+int rinc_desktopProcs(rio_Vm *vm); /* (board.c: the desktop module) */
 int rinc_walkFolder(const char *folder, void (*each)(const char *path, void *ud), void *ud); /* (files.c) */
 /* (any: every file, but skip, not just help texts) */
 /* the bundle's files, as many as there are (their paths pointed at once all are in: the lists grow) */
@@ -1091,6 +1092,7 @@ int main(int argc, char **argv) {
   windowed = rinc_SDL && !out && !frames; /* (a window shows what goes wrong; without one, it ends rinc) */
   rinc_boardWanted = !turbo && (windowed || board); /* (board speed, unless the turbo setting's on: in a window, and -frames with -board; -turbo never) */
   rinc_boardSpeed = rinc_boardWanted > 0;
+  rinc_platformProcs = rinc_desktopProcs; /* (the desktop module: board setup) */
   rinc_exportTurbo = turbo; /* (with -export or -web: the game's turbo, a setting in its bundle) */
   rinc_stickSave = rinc_stickSaveFile; /* (the stick's commands: new, and downloaded as a zip) */
   if (rinc_meterFile) rinc_meterOut = rinc_meterLine;

@@ -252,10 +252,24 @@ end
 # app name's line added to out, if it's an app (its main file there, or its compiled image in the bundle) and
 # there's room for all of it: its name, a tab, its description (its first line after # and any spaces;
 # a bundled image's, its .info file's), a newline. False if it's no app
+# whether this Rinc has the desktop module (an app of the desktop's only, desktop.txt in its folder, is
+# listed only where it has: Setup, say)
+desktopAsked := false
+desktopHere := false
+desktopOnly :: proc(name: String) -> Bool
+  probe: Blob[..1]
+  if not desktopAsked
+    desktopAsked = true
+    desktopHere = pc.moduleSource("desktop", probe) >= 0
+  end
+  if desktopHere do return false
+  path: Blob[..112]
+  return folderInto(path, name) and path.print("/desktop.txt") and pc.fileRead(path.asString(), probe) >= 0
+end
 listed :: proc(out: Blob[..], name: String) -> Bool
   path: Blob[..100]
   head: Blob[..128]
-  if not mainInto(path, name)
+  if not mainInto(path, name) or desktopOnly(name)
     return false
   end
   got := pc.fileReadAt(path.asString(), 0, head)

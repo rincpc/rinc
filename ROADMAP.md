@@ -127,10 +127,18 @@ app is a Rio program.
       bootloader (the Pico SDK's), flashed by copying onto its RP2350 drive, then its files put over
       serial: 39 s on the board, files alone 18 s; `-to E:` for a card in a reader. tests/boardsetup.py:
       the reader's files, the flash onto a drive, another board's drive refused (Windows and Linux).
-    - Not yet: setup with steps on the screen: a Rinc app, on the desktop only, through host procs of
-      its own (the user, 2026-12-20: after the priorities before it); macOS run on a real Mac (built by
-      CI, not yet run against a board); and by hand, each release: a new board through BOOT and RESET; a
-      board with no card (its message); a card in a reader (-to).
+    - Done (2026-12-21): the Setup app (system/setup), the same steps on the screen. The desktop's own
+      module, desktop (src/desktop/desktop.rio: one host proc, setup, asked to start, to stop, for the
+      step it's at and what it said, or for the card readers), its steps on a thread so the app draws
+      meanwhile. desktop.txt in an app's folder lists it only on a Rinc with the desktop module
+      (appfiles.list; pc.moduleSource("desktop") says whether). It adds 3.5 KB to the desktop program,
+      exports included; the firmware and card files stay in the tools after it, not in exports.
+      tests/boardsetup.py (from an app: the same files; stopped), tests/desktoponly.py.
+    - Later, with packaging (the download's runners and the like): the board's image and the card's files
+      may move beside rinc as files, Setup reading them from there.
+    - Not yet: macOS run on a real Mac (built by CI, not yet run against a board); and by hand, each
+      release: a new board through BOOT and RESET; a board with no card (its message); a card in a reader
+      (-to, and Setup's card choice).
     - Linux's likely snags, each to be said plainly: a serial port the user can't open (many systems
       give them to the dialout group only: now it looks like no Rinc, and asks for BOOT by hand), and a
       bootloader's drive not mounted by itself (a system without a desktop: -drive).

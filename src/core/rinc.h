@@ -117,6 +117,7 @@ extern double rinc_boardSlack; /* a frame skipped only past this many of the boa
 extern int rinc_boardSpeed;  /* 1: the desktop and the web as fast as the board (rinc_turboLoad, each app's start) */
 extern int rinc_boardWanted; /* the platform's: 1, board speed unless the turbo setting's on (a window, the web, rinc -board); 0 never (the board itself, a test run, rinc -turbo) */
 void rinc_turboLoad(void);
+extern int (*rinc_platformProcs)(rio_Vm *vm); /* a platform's own host procs and modules, after pc's (the desktop's: desktop.setup): its apps' folders' desktop.txt lists them only there */
 #ifdef rio_METER
 extern int rinc_meterJit;    /* 0: no code counted as the board's JIT would compile it (-nojit) */
 extern void (*rinc_meterOut)(const char *line); /* the counts, a line at each pc.appTime and each frame's end (-meter) */

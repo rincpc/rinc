@@ -6,8 +6,9 @@ fromHex* :: host proc(out: Blob[..], text: String) -> Int
 # how long, or -1 (too little room in out: nothing added) or -2 (it couldn't be sure of keeping the code
 # the same)
 formatRio* :: host proc(out: Blob[..], code: String) -> Int
-# a module's source, in Rio, added to out, as much as fits (for an editor's completion): pc's (this), or
-# core's (the builtins: Rio's core.rio); its whole length, or -1 for another
+# a module's source, in Rio, added to out, as much as fits (for an editor's completion): pc's (this),
+# core's (the builtins: Rio's core.rio), or one this Rinc adds (the desktop's, desktop); its whole length,
+# or -1 for one it hasn't (so an app can ask: moduleSource("desktop", out) < 0 on a board)
 moduleSource* :: host proc(name: String, out: Blob[..]) -> Int
 # an editor's completion, in two steps. checkRio: main (an app's main file, by its path: path itself if
 # it's the one) checked, up to path's text, code: the file being edited as the editor has it, cut at the
