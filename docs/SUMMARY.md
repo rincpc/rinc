@@ -4,7 +4,7 @@
 
 [Rinc](README.md)
 
-<!-- (The built-in apps' own help, system/<app>/help, goes in as "Using Rinc" when the site's made.) -->
+<!-- (The built-in apps' own help, system/<app>/help, goes in here as "Using Rinc" when the site's made: tools/docsbook.py.) -->
 
 # Making apps
 

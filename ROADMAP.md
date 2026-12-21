@@ -162,8 +162,16 @@ app is a Rio program.
     device pixels, again on resizing, zooming or moving to another screen; tests/websharp.py, and
     headless Chrome's shots at 1, 1.25 and 1.5 (each pixel 4 device pixels; 4 and 5 before). Studio's
     site and tutorials alike (its site/sharp.js, tests/sharp.py).
-  - A turbo switch for web pages (the user, 2026-12-20: exports take -turbo; a page has none): a query
-    in the page's address (?turbo), or a key, the page's own.
+  - Turbo (the user, 2026-12-20). Rinc and Studio start at board speed on the desktop and the web, as
+    now, so developing without it is on purpose. To add:
+    - Exporting with turbo chosen: `rinc game.rio -export game -turbo` (and `-web game.html -turbo`), the
+      bundle saying so, so the game runs as fast as the computer goes with nothing given; `-board` at
+      run time puts board speed back.
+    - A system setting, turbo on or off, saved to Rinc's own storage (its settings, as the theme's are),
+      changed while running (in Themes' or a Settings app, or the command list), on the desktop and the
+      web; the board ignores it. Off by default.
+    - A web page's own switch meanwhile (exports take -turbo already; a page has none): the setting
+      above covers it.
   - Board speed's next fit: buttons' badges in print, proportional text, sprite flags, half and quarter
     screens, colour lists, map drawing, native loops calling drawing, clip and target; native calls
     (their cost fits to 0, charged through others), lists' (fits to 0 with natives in); the old misses,

@@ -37,15 +37,11 @@ jobs:
         run: python3 tools/demosite.py build/rinc site # (tests/demosite.py makes the same pages, and plays each)
       - name: Make the docs
         run: |
-          # the built-in apps' own help (system/<app>/help) as "Using Rinc", after Rinc's intro
-          for d in system/*/help; do app=$(basename "$(dirname "$d")"); mkdir -p "docs/using/$app"; cp -r "$d"/. "docs/using/$app/"; done
-          { sed -n '1,/^\[Rinc\]/p' docs/SUMMARY.md; echo; echo '# Using Rinc'; echo
-            for app in home help edit console; do [ -f "docs/using/$app/README.md" ] &&
-              echo "- [$(head -1 "docs/using/$app/README.md" | sed 's/^# *//')](using/$app/README.md)"; done
-            sed -n '/^\[Rinc\]/,$p' docs/SUMMARY.md | tail -n +2; } > docs/SUMMARY.new && mv docs/SUMMARY.new docs/SUMMARY.md
+          # the docs, and the built-in apps' own help as "Using Rinc", Rio's code colored (tools/docsbook.py)
+          python3 tools/docsbook.py docsbook
           v=0.4.40
           curl -sSL "https://github.com/rust-lang/mdBook/releases/download/v$v/mdbook-v$v-x86_64-unknown-linux-gnu.tar.gz" | tar -xz
-          ./mdbook build docs --dest-dir ../site/docs
+          ./mdbook build docsbook --dest-dir ../site/docs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

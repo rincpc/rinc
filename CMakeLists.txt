@@ -468,6 +468,8 @@ else()
     # on the board takes more, the ones after skipped; a loop the board's JIT compiles costs what it would there
     add_test(NAME board_text COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/boardtext.rio -board -frames 60)
     set_tests_properties(board_text PROPERTIES PASS_REGULAR_EXPRESSION "board text: draws by 0.9 s: (18|19|20)[^0-9]")
+    add_test(NAME docs_book COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/docsbook.py ${CMAKE_CURRENT_BINARY_DIR}/docsbook ${RIO_DIR}) # (the docs as the site's book: every app's help page in it, Rio's code colored)
+    set_tests_properties(docs_book PROPERTIES PASS_REGULAR_EXPRESSION "the docs book came through")
     add_test(NAME board_paths COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/boardpaths.rio -board -frames 1) # (each drawing path its own cost: a radial gradient, shade, an ellipse's rows, a transformed blit off the interpolator)
     set_tests_properties(board_paths PROPERTIES PASS_REGULAR_EXPRESSION "board paths: radial [1-9][0-9][0-9] shaded [2-9][0-9] ellipse [1-4][0-9] turned 48 wide [2-6][0-9][^0-9]")
     add_test(NAME board_slack_exact COMMAND rinc ${CMAKE_CURRENT_LIST_DIR}/tests/boardslack.rio -board -frames 60)
