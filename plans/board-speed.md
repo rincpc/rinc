@@ -117,12 +117,17 @@ proportional font 61% high; a colour map 38% high; a small or zoomed cls up to 5
   off, now 0%).
 - Unchanged, and right already: a colour list (shown, not drawn: it costs drawing nothing), clipped
   rects and blits, a target's rects and blits, the zoomed screens' rects and blits, a map's tiles (2%).
-- A native proc can call a host proc only with numbers: a vector or struct argument (pset's position,
-  rect's or blit's optional ones left out) is a copy, which native code can't make. So a native loop
-  draws only by cls, and the loop calling drawing stays bytecode.
+- Found: a native proc could call a host proc only with numbers: a vector or struct argument (pset's
+  position, rect's or blit's optional ones left out) is a copy (movn), which native code couldn't make,
+  so a native loop drew only by cls. Fixed in Rio (the same day): movn is native, a word at a time.
+  nRect32, nBlit8 and nPset are native drawing loops, each within 6%.
+- Native calls: Rio's plan (the desktop's guess of what the board runs natively) took a call's operand as
+  the callee's entry, though it's the proc's index, so a native proc calling another was counted as
+  bytecode: nCall's loop at bytecode's rate, its native calls at none (n_call fit 0, 15% over). Now n_call
+  fits 139 ns a call and nCall is exact. tests/meternative.py checks both counts.
 
-Every test within 15% of the board (nCall, a native loop of native calls, the worst; 19% before).
-tests/boardpaths.rio's second line checks each new path against its plain one.
+Every test within 10% of the board (convert, nFloat, rounded32, wideCaps40 the worst; 15% before, 19%
+with the new tests). tests/boardpaths.rio's second line checks each new path against its plain one.
 
 ## How it's measured
 

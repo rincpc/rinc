@@ -61,7 +61,7 @@ GROUPS = {
   'other': 'fail halt jit',
 }
 NATIVE = { # (in code the JIT compiles: fewer kinds)
-  'n_alu': 'move int mul load store vector',
+  'n_alu': 'move movn int mul load store vector', # (movn: a vector or struct passed, a word at a time)
   'n_div': 'div',
   'n_float': 'float',
   'n_fdiv': 'fdiv',
@@ -71,7 +71,7 @@ NATIVE = { # (in code the JIT compiles: fewer kinds)
   'n_loop': 'loop',
   'n_call': 'call calli',
   'n_ffi': 'ffi',
-  'n_other': 'movn list bytes strcmp log other',
+  'n_other': 'list bytes strcmp log other',
 }
 KINDS = re.findall(r'X\((\w+)\)', re.search(r'#define rinc_COST_KINDS\(X\)(.*?)\n#define', open(os.path.join(ROOT, 'src', 'core', 'rinc.h'), encoding='utf-8').read(), re.S).group(1))
 

@@ -559,10 +559,21 @@ tiles: Blob[40 * 30 * 2]
 colorMap: [16]Int
 sky: [240]Int
 canvasPixels: Blob[64 * 64]
-# (a native proc's drawing: only calls whose arguments are numbers, as cls: a vector or struct, even a
-# global's or an optional one left out, is copied, so pset, rect and blit can't be called from one)
+# native loops drawing (each vector or struct passed a word at a time: rio's movn, native since 2026-12-21)
 nCls :: native proc() -> Int
   for _ in 0..<50 do pc.cls(1)
+  return 0
+end
+nRects :: native proc() -> Int
+  for i in 0..<N / 10 do pc.rect({i % 280, i % 200}, {32, 32}, 3)
+  return 0
+end
+nBlits :: native proc(sheet: pc.Image) -> Int
+  for i in 0..<N / 4 do pc.blit(sheet, {i % 300, i % 220}, {from = {i % 8 * 8, 0}, size = {8, 8}})
+  return 0
+end
+nPsets :: native proc() -> Int
+  for i in 0..<N / 2 do pc.pset({i % 320, i % 240}, 5)
   return 0
 end
 mapDraw :: proc(sheet: pc.Image, camera: [2]Int)
@@ -648,6 +659,15 @@ more :: proc()
   start()
   _ = nCls()
   done("nCls")
+  start()
+  _ = nRects()
+  done("nRect32")
+  start()
+  _ = nBlits(sheet)
+  done("nBlit8")
+  start()
+  _ = nPsets()
+  done("nPset")
   was := pc.clip(pc.Rect.of({100, 80}, {120, 80}))
   start()
   for i in 0..<N / 10 do pc.rect({i % 280, i % 200}, {32, 32}, 3)

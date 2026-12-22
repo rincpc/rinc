@@ -206,10 +206,14 @@ app is a Rio program.
     quarter screens, targets), a picture through a colour map (sprites recoloured), narrow rects' rows.
     Colour lists, maps, the clip and targets were right already. Every test within 15% (was 105% with
     the new ones). tests/boardpaths.rio's second line.
-    - Left: native calls (their cost still fits to 0, charged through others: nCall 15% off) and lists'
-      (0 with natives in); app starts.
-    - Found: a native proc can't pass a vector or struct to a host proc (pset, rect, blit), so drawing
-      from native code is cls only. Open (the user to decide): whether native code should copy them.
+    - Done (2026-12-21, asked by the user): native procs draw. A vector or struct passed to a host proc
+      (pset, rect, blit, print) is native now (Rio's movn); before, drawing from native code was cls
+      only. And native calls are counted native: Rio's plan took a call's operand as an entry, so a
+      native proc calling another counted as bytecode (its cost fit to 0, nCall 15% off); now n_call
+      fits 139 ns and nCall is exact. apps/speed.rio's nRect32, nBlit8, nPset; tests/meternative.py.
+      Every test within 10%.
+      Lists' tests are exact (27 ns an element now that native time isn't charged to them).
+    - Left: app starts (compiling, loading: not counted).
   - Ways to make apps fit (the user: keep thinking about it): code shared by apps (the ui library
     compiled once, kept in flash, as the firmware's own), an app's rarely used parts in modules loaded
     when needed, strings (messages, help) read from a file instead of held in the compile, tables sized
