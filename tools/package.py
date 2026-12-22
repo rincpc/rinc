@@ -9,9 +9,11 @@ slim (the program alone, as an export copies it); beside it runners/, everything
   runners/web/page.html              the page they go in ({{WASM}}, {{APP}}...: rinc fills it, -web)
   runners/boards/rinc-fruitjam.uf2   the Fruit Jam's firmware (to drop on its drive by hand, or Setup)
   runners/boards/rinc-card.zip       its SD card's files (the system apps, the library, the docs)
-Rinc reads each there (rinc_tool, src/desktop/main.c) when it hasn't them after its program. Each given rinc
+Rinc reads each there (rinc_tool, src/desktop/main.c) when it hasn't them after its program. On macOS the
+program's an app, Rinc.app (no terminal opened with it), runners/ inside it, and beside it links: rinc
+(the command line) and runners (macApp). Each given rinc
 is a build's, its tools after it (tools/tools.cmake). See ROADMAP.md (exports for every platform)."""
-import argparse, gzip, io, os, sys, tarfile, time, zipfile
+import argparse, gzip, html, io, os, re, sys, tarfile, time, zipfile
 
 TOOLS = [b'WASM', b'WFUL', b'UF2Z', b'CARD'] # (each top rinc's, after its program)
 
@@ -47,7 +49,60 @@ def toolFiles(tools):
   return [('runners/' + TOOL_FILES[n], gzip.decompress(tools[n]) if n == b'UF2Z' else tools[n]) for n in TOOLS] + \
          [('runners/web/page.html', open(PAGE, 'rb').read())]
 
+ICNS = os.path.join(os.path.dirname(PAGE), '..', 'desktop', 'rinc.icns')
+
+def plist(name, exe, ident, version):
+  """a macOS app's Info.plist"""
+  v = re.sub(r'[^0-9.]', '', version).strip('.') or '0.0.0' # (nightly: 0.0.0)
+  keys = [('CFBundleName', name), ('CFBundleDisplayName', name), ('CFBundleExecutable', exe), ('CFBundleIdentifier', ident),
+          ('CFBundlePackageType', 'APPL'), ('CFBundleIconFile', 'rinc.icns'), ('CFBundleShortVersionString', v),
+          ('CFBundleVersion', v), ('LSMinimumSystemVersion', '11.0'), ('LSApplicationCategoryType', 'public.app-category.developer-tools')]
+  body = ''.join('  <key>%s</key><string>%s</string>\n' % (k, html.escape(x)) for k, x in keys)
+  return ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
+          '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n%s'
+          '  <key>NSHighResolutionCapable</key><true/>\n</dict>\n</plist>\n' % body).encode()
+
+def macApp(name, exe, ident, version, program, runners):
+  """macOS: the program as an app (Name.app: opened from Finder without a terminal), its runners inside it
+  (a downloaded app opened where it was unpacked runs from a copy of the .app alone: runners/ beside it
+  would be left behind), and beside it two links: exe, for the command line, and runners/, to see them.
+  rinc, in a .app's Contents/MacOS, looks in its Contents/Resources/runners (rinc_runners). runners: (path
+  under runners/, data, runnable). Each entry: (path, data, runnable, link to or None)"""
+  app = name + '.app/Contents/'
+  return [(app + 'MacOS/' + exe, program, True, None), (app + 'Info.plist', plist(name, exe, ident, version), False, None),
+          (app + 'Resources/rinc.icns', open(ICNS, 'rb').read(), False, None)] + \
+         [(app + 'Resources/' + where, data, run, None) for where, data, run in runners] + \
+         [(exe, b'', True, app + 'MacOS/' + exe), ('runners', b'', False, app + 'Resources/runners')]
+
+def writeTar(path, top, entries, now):
+  with tarfile.open(path, 'w:gz', compresslevel=9) as t:
+    for name, data, run, link in entries:
+      info = tarfile.TarInfo(top + '/' + name)
+      if link: info.type, info.linkname, info.mode, info.mtime = tarfile.SYMTYPE, link, 0o755, int(now); t.addfile(info); continue
+      info.size, info.mode, info.mtime = len(data), 0o755 if run else 0o644, int(now)
+      t.addfile(info, io.BytesIO(data))
+
+def appMain(argv):
+  """--app: another program made a macOS app, as Rinc's download is (Studio's release):
+  package.py --app "Rinc Studio" --exe rinc-studio --id com.rincpc.studio --version v1 --program path --runners dir --out dir"""
+  ap = argparse.ArgumentParser()
+  for k in ('--app', '--exe', '--id', '--version', '--program', '--runners', '--out'): ap.add_argument(k, required=True)
+  a = ap.parse_args(argv)
+  runners = []
+  for d, _, fs in os.walk(a.runners, followlinks=True):
+    for f in fs:
+      full = os.path.join(d, f)
+      runners.append(('runners/' + os.path.relpath(full, a.runners).replace(os.sep, '/'), open(full, 'rb').read(), os.access(full, os.X_OK)))
+  for name, data, run, link in macApp(a.app, a.exe, a.id, a.version, open(a.program, 'rb').read(), runners):
+    full = os.path.join(a.out, name)
+    os.makedirs(os.path.dirname(full) or '.', exist_ok=True)
+    if link: os.symlink(link, full); continue
+    open(full, 'wb').write(data)
+    if run: os.chmod(full, 0o755)
+  print('made', os.path.join(a.out, a.app + '.app'))
+
 def main():
+  if '--app' in sys.argv: return appMain(sys.argv[1:])
   ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
   ap.add_argument('--version', required=True)
   ap.add_argument('--out', required=True)
@@ -67,9 +122,12 @@ def main():
   for system in programs:
     top = 'rinc-%s-%s' % (a.version, system)
     exe = lambda s: 'rinc.exe' if s.startswith('windows') else 'rinc'
-    files = [(exe(system), programs[system], True)] + [('runners/%s/%s' % (o, exe(o)), programs[o], True) for o in programs]
-    files += [(where, data, False) for where, data in toolFiles(toolsOf[system])]
-    if system.startswith('windows'):
+    runners = [('runners/%s/%s' % (o, exe(o)), programs[o], True) for o in programs] + [(where, data, False) for where, data in toolFiles(toolsOf[system])]
+    files = [(exe(system), programs[system], True)] + runners
+    if system.startswith('macos'):
+      path = os.path.join(a.out, top + '.tar.gz')
+      writeTar(path, top, macApp('Rinc', 'rinc', 'com.rincpc.rinc', a.version, programs[system], runners), now)
+    elif system.startswith('windows'):
       path = os.path.join(a.out, top + '.zip')
       with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name, data, run in files:
@@ -79,11 +137,7 @@ def main():
           z.writestr(info, data)
     else:
       path = os.path.join(a.out, top + '.tar.gz')
-      with tarfile.open(path, 'w:gz', compresslevel=9) as t:
-        for name, data, run in files:
-          info = tarfile.TarInfo(top + '/' + name)
-          info.size, info.mode, info.mtime = len(data), 0o755 if run else 0o644, int(now)
-          t.addfile(info, io.BytesIO(data))
+      writeTar(path, top, [(n, d, r, None) for n, d, r in files], now)
     print('%s: %d bytes' % (path, os.path.getsize(path)))
 
 if __name__ == '__main__': main() # (imported: Studio's tests/export.py, for toolFiles)

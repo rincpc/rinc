@@ -2,6 +2,7 @@
 Paint on a Rinc) everywhere a program shows one, each scaled up by whole pixels so it stays crisp:
   src/desktop/icon.h      32x32, its pixels (RGBA), for the desktop window's icon (SDL_SetWindowIcon)
   src/desktop/rinc.ico    16, 32, 48, 64 and 256, for rinc.exe (and exported games) in Windows' Explorer
+  src/desktop/rinc.icns   16 to 512, for Rinc.app on macOS (tools/package.py)
                           and taskbar, through src/desktop/rinc.rc
   src/web/page.html       its favicon, 32x32 (between the icon's markers)
 Run again after the icon changes."""
@@ -61,6 +62,10 @@ at = 6 + 16 * len(sizes); entries = b''
 for n, im in zip(sizes, images):
   entries += struct.pack('<BBBBHHII', n % 256, n % 256, 0, 0, 1, 32, len(im), at); at += len(im)
 write('src/desktop/rinc.ico', struct.pack('<HHH', 0, 1, len(sizes)) + entries + b''.join(images))
+# macOS: Rinc.app's icon (tools/package.py puts it in the bundle), each size a PNG
+icns = b''.join(t + struct.pack('>I', 8 + len(im)) + im for t, im in
+                ((t, png(scaled(w, rows, n))) for t, n in ((b'icp4', 16), (b'icp5', 32), (b'icp6', 64), (b'ic07', 128), (b'ic08', 256), (b'ic09', 512))))
+write('src/desktop/rinc.icns', b'icns' + struct.pack('>I', 8 + len(icns)) + icns)
 write('src/desktop/rinc.rc', b'// rinc.rc: rinc.exe\'s icon in Windows (tools/icon.py makes rinc.ico)\n1 ICON "rinc.ico"\n')
 
 page = os.path.join(root, 'src', 'web', 'page.html')

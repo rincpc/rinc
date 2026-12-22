@@ -179,6 +179,16 @@ app is a Rio program.
     pages grow with a wide window (text 17 px to 21 from about 1550 px wide: a 1920 screen reads as zoomed
     to 125%, its shots at twice); phones and Windows-scaled screens as before, the docs and tutorials as
     they were. tests/sharp.py's 1920 case, tests/package.py's page checks.
+  - Done (2026-12-22, the user's macOS try): Rinc.app (Finder opens it without a terminal; ./rinc, a link
+    into it, for the command line), its runners inside it (an app opened where it's unpacked runs from a
+    copy of the .app alone), runners a link beside it; its icon, src/desktop/rinc.icns (tools/icon.py).
+    Studio's the same, "Rinc Studio.app" (tools/package.py --app). A held key repeats instead of macOS's
+    accent menu (SDL_HINT_MAC_PRESS_AND_HOLD: C held for B, in Fly). Full screen: Ctrl+Cmd+F too (F11 is
+    macOS's Show Desktop), and Rinc follows the window's own (the green button), so Sys+Enter, F11 or
+    Ctrl+Cmd+F leave it, and the mouse is kept to the screen there as with Rinc's own. tests/package.py
+    (the layout; in an app, its runners found inside it). The press-and-hold and full-screen changes need a
+    Mac's window: for the user to try. Unsigned, a first open is right-click, Open (or System Settings,
+    Privacy, Open Anyway).
   - Exports for every platform from one machine (the user, 2026-12-20: exports stay command-line, for any
     build pipeline). Now `-export` copies the running Rinc, so it makes a program for its own platform
     only; `-web` uses the players built in. Recommended: a release carries the runners for every platform

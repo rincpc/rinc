@@ -272,6 +272,8 @@ static int rinc_runners(char *path, size_t cap) {
   if (!rinc_selfPath(path, cap)) return 0;
   k = strlen(path);
   while (k > 0 && path[k - 1] != '/' && path[k - 1] != '\\') k--;
+  if (k >= 20 && !strncmp(path + k - 20, ".app/Contents/MacOS/", 20)) /* (macOS: in an app, its runners are inside it, Contents/Resources: tools/package.py's macApp) */
+    return snprintf(path + k - 6, cap - (k - 6), "Resources/runners") < (int)(cap - (k - 6));
   return snprintf(path + k, cap - k, "runners") < (int)(cap - k);
 }
 /* -for name: a release's slim program for that system, runners/<system>/rinc (.exe for Windows), into
@@ -973,6 +975,7 @@ static void rinc_sdlKey(const SDL_KeyboardEvent *k) {
 static int rinc_window(const char *title) {
   SDL_Window *w; SDL_Renderer *r; SDL_Texture *tex; uint64_t next; int running = 1, fullscreen = 0; SDL_Rect mouseRect = {0, 0, 0, 0};
   SDL_AudioSpec spec;
+  SDL_SetHint(SDL_HINT_MAC_PRESS_AND_HOLD, "0"); /* (macOS: a key held repeats, as a button; not a menu of its accented letters, C held for B) */
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) { fprintf(stderr, "rinc: %s\n", SDL_GetError()); return 1; }
   spec.format = SDL_AUDIO_S16; spec.channels = 2; spec.freq = rinc_RATE;
   if ((rinc_audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, rinc_audioMore, 0))) { /* (no sound device: play on silently) */
@@ -1005,7 +1008,12 @@ static int rinc_window(const char *title) {
       if (e.type == SDL_EVENT_QUIT) running = 0;
       if (e.type == SDL_EVENT_DROP_FILE && e.drop.data) rinc_drop(e.drop.data);
       if (e.type == SDL_EVENT_KEY_UP && e.key.key == SDLK_PRINTSCREEN) { rinc_shotAsk(); continue; } /* (the screen saved; on its release, which Windows always sends) */
-      if (e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_F11 && !e.key.repeat) { rinc_fullscreen = !rinc_fullscreen; continue; } /* (the window's own: apps get the other F keys) */
+      if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && (e.key.key == SDLK_F11 || /* (the window's own: apps get the other F keys) */
+          (e.key.key == SDLK_F && (e.key.mod & SDL_KMOD_GUI) && (e.key.mod & SDL_KMOD_CTRL)))) { rinc_fullscreen = !rinc_fullscreen; continue; } /* (Ctrl+Cmd+F: macOS's, its F11 the desktop's) */
+      if (e.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN || e.type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN) { /* (the window's own way too: macOS's green button) */
+        rinc_fullscreen = fullscreen = e.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN;
+        if (!fullscreen) { SDL_SetWindowMouseRect(w, 0); mouseRect.w = 0; }
+      }
       if (rinc_systemHeld() && (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_TEXT_INPUT)) continue; /* (a system combination: not the app's) */
       if (e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_ESCAPE) rinc_textEsc(); /* (Esc is the app's: closing the window quits) */
       if (e.type == SDL_EVENT_TEXT_INPUT && !(rinc_ctrlText && rinc_textChar(e.text.text) == rinc_ctrlText)) { const char *t = e.text.text; while (*t) rinc_textPush((unsigned char)*t++); } /* (key(): typing) */

@@ -21,6 +21,11 @@ rinc-v0.1.0-linux-x86_64/
     boards/rinc-card.zip                         its SD card's files (Setup)
 ```
 
+On macOS, rinc is an app, `Rinc.app`, so Finder opens it without a terminal, and its `runners/` are inside
+it (`Rinc.app/Contents/Resources/runners`: a downloaded app opened where it was unpacked runs from a copy of
+the app alone). Beside it, `rinc` and `runners` are links into it: `./rinc` for the command line, and the
+runners to see. Full screen there is Ctrl+Cmd+F (or the window's green button), as F11 is the desktop's.
+
 rinc finds `runners/` beside its real file (a link to it followed), or wherever `-runners folder` says.
 Moved away from it alone, rinc still runs apps and exports for its own system, and says where it looked
 for the rest.

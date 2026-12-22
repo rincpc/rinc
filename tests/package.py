@@ -47,6 +47,17 @@ for s in systems:
   top = 'rinc-vtest-' + s
   tools = ['runners/web/rinc.wasm.gz', 'runners/web/rinc-full.wasm.gz', 'runners/web/page.html', 'runners/boards/rinc-fruitjam.uf2', 'runners/boards/rinc-card.zip']
   want = sorted([exe(s)] + ['runners/%s/%s' % (o, exe(o)) for o in systems] + tools)
+  if s.startswith('macos'): # (an app, runners inside it, and links beside it: rinc and runners)
+    members = {i.name[len(top) + 1:]: i for i in tarfile.open(os.path.join(work, 'dist', top + '.tar.gz')).getmembers()}
+    app = 'Rinc.app/Contents/'
+    wantMac = sorted([app + 'MacOS/rinc', app + 'Info.plist', app + 'Resources/rinc.icns'] + [app + 'Resources/' + n for n in want if n != 'rinc'])
+    gotMac = sorted(n for n, i in members.items() if i.isfile())
+    links = {n: i.linkname for n, i in members.items() if i.issym()}
+    plist = tarfile.open(os.path.join(work, 'dist', top + '.tar.gz')).extractfile(top + '/' + app + 'Info.plist').read().decode()
+    check(gotMac == wantMac and members[app + 'MacOS/rinc'].mode & 0o111 and links == {'rinc': app + 'MacOS/rinc', 'runners': app + 'Resources/runners'}
+          and '<key>CFBundleExecutable</key><string>rinc</string>' in plist,
+          "macos-arm64: Rinc.app (no terminal from Finder), runners inside it, links rinc and runners beside it", '%s vs %s; %s' % (gotMac, wantMac, links))
+    continue
   if s.startswith('windows'):
     names = {i.filename: i.external_attr >> 16 for i in zipfile.ZipFile(os.path.join(work, 'dist', top + '.zip')).infolist()}
   else:
@@ -95,6 +106,16 @@ code, out = run(moved, '-setup-board', '-to', os.path.join(work, 'card-alone'))
 check(code != 0 and 'runners/boards' in out, 'moved alone: -setup-board says where the firmware would be', out)
 code, out = run(moved, app, '-export', os.path.join(work, 'alone-game'), '-for', 'linux-x86_64')
 check(code != 0 and 'runners' in out, '-for, moved alone (no runners/ beside it): says where it looked', out)
+
+# in a macOS app (X.app/Contents/MacOS/rinc): its runners inside it, Contents/Resources/runners (a downloaded app
+# opened where it's unpacked runs from a copy of the .app alone). Off Windows (its paths, backslashes)
+if not windows:
+  inApp = os.path.join(work, 'Inside.app', 'Contents')
+  os.makedirs(os.path.join(inApp, 'MacOS'))
+  shutil.copy2(top, os.path.join(inApp, 'MacOS', exe(me)))
+  shutil.copytree(os.path.join(mine, 'runners'), os.path.join(inApp, 'Resources', 'runners'))
+  code, out = run(os.path.join(inApp, 'MacOS', exe(me)), app, '-web', os.path.join(work, 'inapp.html'))
+  check(code == 0 and os.path.getsize(os.path.join(work, 'inapp.html')) > 100000, 'in an app: -web finds the player in Contents/Resources/runners', out)
 
 # -for: each system's slim runner, from runners/ beside rinc
 for s in systems:
