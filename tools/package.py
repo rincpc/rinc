@@ -6,6 +6,7 @@ unzips into a folder of the zip's name already: a folder in it would nest). At t
 slim (the program alone, as an export copies it); beside it runners/, everything it makes things for:
   runners/<system>/rinc (.exe for Windows)   each system's program, slim (rinc -export -for takes it)
   runners/web/rinc.wasm.gz, rinc-full.wasm.gz   the web players (gzipped, as a page carries them)
+  runners/web/page.html              the page they go in ({{WASM}}, {{APP}}...: rinc fills it, -web)
   runners/boards/rinc-fruitjam.uf2   the Fruit Jam's firmware (to drop on its drive by hand, or Setup)
   runners/boards/rinc-card.zip       its SD card's files (the system apps, the library, the docs)
 Rinc reads each there (rinc_tool, src/desktop/main.c) when it hasn't them after its program. Each given rinc
@@ -37,9 +38,14 @@ def sections(data):
 # where each tool goes in runners/ (rinc_toolFiles in src/desktop/main.c, which reads them there)
 TOOL_FILES = {b'WASM': 'web/rinc.wasm.gz', b'WFUL': 'web/rinc-full.wasm.gz', b'UF2Z': 'boards/rinc-fruitjam.uf2', b'CARD': 'boards/rinc-card.zip'}
 
+PAGE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', 'web', 'page.html')
+
 def toolFiles(tools):
-  """the tools as files in runners/: the firmware unzipped (a .uf2 to drop on the board's drive by hand)"""
-  return [('runners/' + TOOL_FILES[n], gzip.decompress(tools[n]) if n == b'UF2Z' else tools[n]) for n in TOOLS]
+  """the tools as files in runners/: the firmware unzipped (a .uf2 to drop on the board's drive by hand), and
+  the web page's template beside the players (src/web/page.html, as rinc builds it in: rinc uses this one
+  when it's there, so it can be changed)"""
+  return [('runners/' + TOOL_FILES[n], gzip.decompress(tools[n]) if n == b'UF2Z' else tools[n]) for n in TOOLS] + \
+         [('runners/web/page.html', open(PAGE, 'rb').read())]
 
 def main():
   ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])

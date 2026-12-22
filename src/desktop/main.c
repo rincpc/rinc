@@ -484,9 +484,25 @@ static size_t rinc_base64(const uint8_t *b, size_t n, char *out) {
    runs Rio itself) and the bundle in place of {{TITLE}}, {{WASM}} and {{APP}}; and {{EMPTY}}, whether it
    has no apps: a Rinc with nothing installed (rinc_webEmpty), with the compiler, to run what's dropped */
 static int rinc_webEmpty;
+#if rinc_WEB
+/* the page's template: runners/web/page.html, if there (a release's: to see the whole page, and to change
+   it), else the one built in (src/web/page.html). {{TITLE}}, {{APP}}, {{WASM}} and {{EMPTY}} filled in */
+static const char *rinc_webTemplate(void) {
+  static char *got; static int looked;
+  char path[4096]; size_t n, used;
+  if (!looked) {
+    looked = 1;
+    if (rinc_runners(path, sizeof path) && (used = strlen(path)) + 16 < sizeof path) {
+      snprintf(path + used, sizeof path - used, "/web/page.html");
+      if ((got = rinc_readAll(path, &n)) && (got = realloc(got, n + 1))) got[n] = 0;
+    }
+  }
+  return got ? got : rinc_webPage;
+}
+#endif
 static int rinc_exportWeb(const char *path, const char *app, uint32_t size) {
 #if rinc_WEB
-  const char *p = rinc_webPage, *name = app, *q; char *wasm, *img, title[256]; size_t nw, ni, k = 0; FILE *f; int bad = 0;
+  const char *p = rinc_webTemplate(), *name = app, *q; char *wasm, *img, title[256]; size_t nw, ni, k = 0; FILE *f; int bad = 0;
   uint32_t nplayer; const uint8_t *player = rinc_tool(rinc_nested ? "WFUL" : "WASM", &nplayer);
   if (!player && rinc_nested) { fprintf(stderr, "rinc: an app runs Rio itself, and no web player here that can (a release has it, runners/web/rinc-full.wasm.gz beside rinc; a build, with RINC_WEB_WASM_FULL)\n"); return 1; }
   if (!player) { fprintf(stderr, "rinc: no web player here (a release has it, runners/web/rinc.wasm.gz beside rinc; a build, after its program)\n"); return 1; }

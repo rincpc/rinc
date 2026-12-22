@@ -10,35 +10,39 @@
   /* (Rinc's palette: navy 1, ink 7, gray 6, yellow 10, blue 12) */
   :root { --bg: #111d35; --panel: #1d2b53; --ink: #fff1e8; --dim: #c2c3c7; --accent: #ffec27; --link: #29adff; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 system-ui, sans-serif; }
-  main { max-width: 880px; margin: auto; padding: 48px 20px 64px; }
+  /* the page grows with a wide window (17 px text to 21, from about 1550 px wide to 1900: a 1920 one reads
+     as zoomed to 125%, and its shots fit at twice): every size in rem, of this. A phone's, and a screen
+     Windows already scales, as they were */
+  html { font-size: clamp(17px, 1.1vw, 21px); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+  main { max-width: 51.765rem; margin: auto; padding: 2.824rem 1.176rem 3.765rem; }
   a { color: var(--link); }
   h1, h2, .button, code { font-family: ui-monospace, Menlo, Consolas, monospace; }
-  header { display: flex; align-items: center; gap: 16px; }
-  h1 sup { font-size: 14px; vertical-align: super; }
-  header img { width: 64px; height: 64px; image-rendering: pixelated; }
-  h1 { font-size: 34px; margin: 0; }
-  .lede { font-size: 21px; color: var(--ink); margin: 20px 0 8px; max-width: 40em; }
-  .sub { color: var(--dim); margin: 0 0 28px; }
-  .buttons { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  .button { display: inline-block; padding: 11px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; }
+  header { display: flex; align-items: center; gap: 0.941rem; }
+  h1 sup { font-size: 0.824rem; vertical-align: super; }
+  header img { width: 3.765rem; height: 3.765rem; image-rendering: pixelated; }
+  h1 { font-size: 2rem; margin: 0; }
+  .lede { font-size: 1.235rem; color: var(--ink); margin: 1.176rem 0 0.471rem; max-width: 40em; }
+  .sub { color: var(--dim); margin: 0 0 1.647rem; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 0.706rem; align-items: center; }
+  .button { display: inline-block; padding: 0.647rem 1.176rem; border-radius: 0.353rem; text-decoration: none; font-weight: 600; }
   .primary { background: var(--accent); color: #1d2b53; }
   .secondary { border: 2px solid var(--accent); color: var(--accent); }
-  .systems { color: var(--dim); font-size: 14px; }
-  h2 { font-size: 20px; margin: 56px 0 16px; color: var(--accent); }
-  .top { margin-top: 36px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .systems { color: var(--dim); font-size: 0.824rem; }
+  h2 { font-size: 1.176rem; margin: 3.294rem 0 0.941rem; color: var(--accent); }
+  .top { margin-top: 2.118rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.412rem; }
   @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
   figure { margin: 0; }
-  figure img { width: 100%; aspect-ratio: 4 / 3; image-rendering: pixelated; border-radius: 4px; display: block; background: #000; }
-  figcaption { color: var(--dim); font-size: 15px; margin-top: 8px; }
+  figure img { width: 100%; aspect-ratio: 4 / 3; image-rendering: pixelated; border-radius: 0.235rem; display: block; background: #000; }
+  figcaption { color: var(--dim); font-size: 0.882rem; margin-top: 0.471rem; }
   figcaption b { color: var(--ink); }
   .grid a { text-decoration: none; }
-  .also { color: var(--dim); margin-top: 20px; }
-  .rinc { background: var(--panel); border-radius: 8px; padding: 4px 24px 20px; margin-top: 56px; }
-  .rinc h2 { margin-top: 20px; }
-  ul.links { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
-  footer { color: var(--dim); font-size: 14px; margin-top: 48px; }
+  .also { color: var(--dim); margin-top: 1.176rem; }
+  .rinc { background: var(--panel); border-radius: 0.471rem; padding: 0.235rem 1.412rem 1.176rem; margin-top: 3.294rem; }
+  .rinc h2 { margin-top: 1.176rem; }
+  ul.links { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.471rem 1.412rem; }
+  footer { color: var(--dim); font-size: 0.824rem; margin-top: 2.824rem; }
 </style>
 </head>
 <body>

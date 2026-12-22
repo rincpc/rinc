@@ -45,7 +45,7 @@ check(code == 0, 'packaged: one a system', out)
 
 for s in systems:
   top = 'rinc-vtest-' + s
-  tools = ['runners/web/rinc.wasm.gz', 'runners/web/rinc-full.wasm.gz', 'runners/boards/rinc-fruitjam.uf2', 'runners/boards/rinc-card.zip']
+  tools = ['runners/web/rinc.wasm.gz', 'runners/web/rinc-full.wasm.gz', 'runners/web/page.html', 'runners/boards/rinc-fruitjam.uf2', 'runners/boards/rinc-card.zip']
   want = sorted([exe(s)] + ['runners/%s/%s' % (o, exe(o)) for o in systems] + tools)
   if s.startswith('windows'):
     names = {i.filename: i.external_attr >> 16 for i in zipfile.ZipFile(os.path.join(work, 'dist', top + '.zip')).infolist()}
@@ -78,6 +78,11 @@ code, out = run(top, '-setup-board', '-to', os.path.join(work, 'card'))
 check(code == 0 and len(files(os.path.join(work, 'card'))) > 50, "-setup-board -to puts the card's files, from runners/boards/ (%d)" % len(files(os.path.join(work, 'card'))), out)
 code, out = run(top, app, '-web', os.path.join(work, 'game.html'))
 check(code == 0 and os.path.getsize(os.path.join(work, 'game.html')) > 100000, '-web makes the page, from runners/web/', out)
+page = os.path.join(mine, 'runners', 'web', 'page.html')
+check(open(page, 'rb').read() == open(os.path.join(root, 'src', 'web', 'page.html'), 'rb').read(), "runners/web/page.html: the page's template, as built in")
+open(page, 'ab').write(b'<!-- changed here -->\n')
+code, out = run(top, app, '-web', os.path.join(work, 'changed.html'))
+check(code == 0 and b'<!-- changed here -->' in open(os.path.join(work, 'changed.html'), 'rb').read(), '-web uses runners/web/page.html: a change there is in the page made', out)
 
 # moved away alone: no runners/, and it says where they'd be
 alone = os.path.join(work, 'alone')

@@ -174,6 +174,11 @@ app is a Rio program.
     the whole site (the front page, the demos, the tutorials, Rinc's docs, Rio's). tests/site.py,
     tests/sharp.py, tests/tutorials.py (ctest site, site_sharp, tutorials). rincpc.com's custom domain
     belongs on this repo's Pages now (Settings, Pages).
+  - Done (2026-12-22, the user): runners/web/page.html, the web page's template beside the players (rinc
+    uses it when it's there, else its own), so the whole web runner's in view. The site's front and demos
+    pages grow with a wide window (text 17 px to 21 from about 1550 px wide: a 1920 screen reads as zoomed
+    to 125%, its shots at twice); phones and Windows-scaled screens as before, the docs and tutorials as
+    they were. tests/sharp.py's 1920 case, tests/package.py's page checks.
   - Exports for every platform from one machine (the user, 2026-12-20: exports stay command-line, for any
     build pipeline). Now `-export` copies the running Rinc, so it makes a program for its own platform
     only; `-web` uses the players built in. Recommended: a release carries the runners for every platform
