@@ -191,6 +191,12 @@ app is a Rio program.
     hoc (tools/package.py's signApp: codesign -s -), so Rinc's package job and Studio's build job run on
     macOS runners. Without an Apple Developer ID and notarizing, the first open is still right-click,
     Open (or System Settings, Privacy & Security, Open Anyway). tests/package.py's app checks.
+    On CI's Mac, tests/package.py expects the signature (_CodeSignature/CodeResources, the program's bytes
+    its own) and checks it with codesign --verify --deep --strict.
+- Helpers off Home (2026-12-22, the user: Snippet does nothing much alone): an app whose description
+    starts "(helper)" (# Snippet: (helper) ...) isn't on Home's list; Files and the console still have
+    it, and other apps open it. tests/home.py's two helpers. Snippet the only one; "UI demo" retitled
+    "UI Demo" (kept: the user, good to explore).
   - Done (2026-12-22, the user's macOS try): Rinc.app (Finder opens it without a terminal; ./rinc, a link
     into it, for the command line), its runners inside it (an app opened where it's unpacked runs from a
     copy of the .app alone), runners a link beside it; its icon, src/desktop/rinc.icns (tools/icon.py).

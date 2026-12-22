@@ -1,4 +1,4 @@
-# UI demo: the ui library's widgets, each once, to try them and check how they look (library/ui.rio).
+# UI Demo: the ui library's widgets, each once, to try them and check how they look (library/ui.rio).
 import ui
 
 name: Blob[..24]

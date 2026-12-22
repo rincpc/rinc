@@ -2,7 +2,8 @@
 #
 # Type to narrow the list, up and down to choose, Enter to start one (or the d-pad and A). Esc clears
 # what's typed. On the ui library: its search steering its list. A Rinc starts here, and Windows+Esc (or a controller's Xbox+Back) comes back. An app's title and description come from its first line, as
-# "# Title: what it does".
+# "# Title: what it does". A helper, which other apps open (studio's Snippet), isn't listed: its description starts
+# "(helper)", as "# Snippet: (helper) the code to load a file".
 
 import appfiles     # (rinc's library: the apps, listed)
 import ui           # (and its screen: a search, the list it narrows)
@@ -28,6 +29,11 @@ faintColor := pc.theme(pc.Role.faint)
 accentColor := pc.theme(pc.Role.accent)
 pickColor := pc.theme(pc.Role.pick)
 
+HELPER :: " (helper)"
+helper :: proc(i: Int) -> Bool # (its description, after the colon, starts "(helper)")
+  if titleLen[i] == 0 or infoLen[i] < titleLen[i] + 1 + HELPER.len() do return false
+  return listing[infoAt[i] + titleLen[i] + 1..<infoAt[i] + titleLen[i] + 1 + HELPER.len()].asString() == HELPER
+end
 refresh :: proc() # (the apps, a line each: a name, a tab, its first line)
   listing.clear()
   count = min(appfiles.list(listing), 64)
@@ -49,10 +55,11 @@ refresh :: proc() # (the apps, a line each: a name, a tab, its first line)
       end
     end
     at = e + 1
-    i += 1
+    if not helper(i) do i += 1 # (a helper's left off: the next app takes its place)
   end
   count = i
 end
+
 refresh()
 
 lower :: proc(c: Int) -> Int

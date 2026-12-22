@@ -27,4 +27,6 @@ The first time on a machine, home says a word on the keys, once; [Start here](st
 again, and Help keeps it as the first link of its contents.
 
 An app's title and description come from its first line, a comment: `# Bounce: the arrow keys tilt
-gravity`. An app named `home` in storage takes this one's place.
+gravity`. A helper, which other apps open and which does nothing much alone, says so first in its
+description, `# Snippet: (helper) the code to load a file`, and Home leaves it off the list (Files and the
+console still have it). An app named `home` in storage takes this one's place.
