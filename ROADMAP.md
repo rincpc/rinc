@@ -179,6 +179,11 @@ app is a Rio program.
     pages grow with a wide window (text 17 px to 21 from about 1550 px wide: a 1920 screen reads as zoomed
     to 125%, its shots at twice); phones and Windows-scaled screens as before, the docs and tutorials as
     they were. tests/sharp.py's 1920 case, tests/package.py's page checks.
+    Then (2026-12-22, the user: the text didn't grow with the shots): the text's sized from the shots
+    instead (site/sharp.js): their grid on whole device pixels, in 80% of the window up to 1400 CSS
+    pixels, and the text's column as wide, so the page keeps its proportions on any screen, at any
+    Windows scaling or zoom (1920 at 100% and 1536 at 125% alike: shots 640 device pixels, text 26 px);
+    phones as before. tests/sharp.py's cases (14).
   - Done (2026-12-22, the user's macOS try): Rinc.app (Finder opens it without a terminal; ./rinc, a link
     into it, for the command line), its runners inside it (an app opened where it's unpacked runs from a
     copy of the .app alone), runners a link beside it; its icon, src/desktop/rinc.icns (tools/icon.py).

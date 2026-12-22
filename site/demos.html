@@ -10,10 +10,9 @@
   /* (Rinc's palette: navy 1, ink 7, gray 6, yellow 10, blue 12) */
   :root { --bg: #111d35; --panel: #1d2b53; --ink: #fff1e8; --dim: #c2c3c7; --accent: #ffec27; --link: #29adff; }
   * { box-sizing: border-box; }
-  /* the page grows with a wide window (17 px text to 21, from about 1550 px wide to 1900: a 1920 one reads
-     as zoomed to 125%, and its shots fit at twice): every size in rem, of this. A phone's, and a screen
-     Windows already scales, as they were */
-  html { font-size: clamp(17px, 1.1vw, 21px); }
+  /* every size in rem, of the text's: 17 px, more on a wide screen (sharp.js: the text's column as wide as
+     the shots, as they grow on whole pixels), so the page keeps its proportions on any screen */
+  html { font-size: 17px; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
   main { max-width: 51.765rem; margin: auto; padding: 2.824rem 1.176rem 3.765rem; }
   a { color: var(--link); }

@@ -2,36 +2,49 @@
 // own (device pixels: CSS pixels times devicePixelRatio, 1.25 or 1.5 on many laptops), the same for
 // every pixel, so none is drawn wider than the next or blurred between. Again as the window's size, the
 // zoom or the screen it's on changes, and as each picture loads.
-//   A grid of shots (.grid): two across, each as many device pixels a pixel as fit, the grid as wide as
-// they make it (past the text's column, up to 1100 CSS pixels, more as the page's text grows in a wide
-// window: its CSS), centered on whole device pixels; one across when two can't have one each, or the
-// window's narrow (600 or under).
+//   A grid of shots (.grid): two across, each as many device pixels a pixel as fit in 80% of the window (up
+// to 1400 CSS pixels), centered on whole device pixels; one across, as wide as fits, when two can't have
+// one each, or the window's narrow (600 or under).
+//   The page's text (the site's pages, not the tutorials) grows to match: its column as wide as such a grid
+// of Rinc's 320-pixel screens, so the text and the shots keep their proportions on any screen, at any
+// system scaling or zoom; never under its CSS's 17 px (a phone's, a small window's: as they were).
 //   A picture on its own (img.sharp, and in the tutorials each picture in the page): the whole number
 // nearest the size it's meant to show at (its own, or the tutorials' twice), never past its column.
 // Where even one each won't fit, the page's own size stands (shrunk, as before)
 (() => {
-  const GAP = 24, WIDEST = 1100, TEXT = 17; // (at the page's text size, 17 px: more as it grows)
+  const GAP = 24, WIDEST = 1400, SHARE = 0.8, TEXT = 17, SCREEN = 320;
+  const COLUMN = 49.41; // (main's text, in rem: its max-width, 51.765, less its padding)
   const book = !!document.querySelector("#mdbook-content, .content main"); // (the tutorials, an mdbook)
   const grids = () => [...document.querySelectorAll(".grid")].filter(g => g.querySelector("img"));
   const singles = () => [...document.querySelectorAll(book ? ".content main img" : "img.sharp")];
+  // the grid for shots nat wide: its columns, each one's width and the grid's; or null, if none fits
+  const layout = (nat, d) => {
+    let cols = innerWidth > 600 ? 2 : 1;
+    const room = cols === 2 ? Math.min(innerWidth - 40, innerWidth * SHARE, WIDEST) : innerWidth - 40;
+    let k = Math.floor((room - GAP * (cols - 1)) / cols * d / nat);
+    if (k < 1 && cols === 2) { cols = 1; k = Math.floor((innerWidth - 40) * d / nat); }
+    return k < 1 ? null : { cols, w: nat * k / d, width: cols * nat * k / d + (cols - 1) * GAP };
+  };
+  const fitText = d => { // (the text's column as wide as a grid of Rinc's screens would be)
+    const root = document.documentElement.style;
+    root.fontSize = "";
+    if (book) return;
+    const g = layout(SCREEN, d);
+    if (g && g.width / COLUMN > TEXT) root.fontSize = g.width / COLUMN + "px";
+  };
   const fitGrid = (g, d) => {
     const imgs = [...g.querySelectorAll("img")], nat = imgs[0].naturalWidth, high = imgs[0].naturalHeight;
     g.removeAttribute("style"); imgs.forEach(i => i.removeAttribute("style"));
     if (!nat) return;
-    const s = grow(), gap = GAP * s, room = Math.min(innerWidth - 40, WIDEST * s);
-    let cols = innerWidth > 600 ? 2 : 1, k = Math.floor((room - gap * (cols - 1)) / cols * d / nat);
-    if (k < 1 && cols === 2) { cols = 1; k = Math.floor(room * d / nat); }
-    if (k < 1) return;
-    const w = nat * k / d, width = cols * w + (cols - 1) * gap;
+    const at = layout(nat, d);
+    if (!at) return;
+    const { cols, w, width } = at;
     g.style.gridTemplateColumns = `repeat(${cols}, ${w}px)`;
+    g.style.gap = GAP + "px";
     g.style.width = width + "px";
-    imgs.forEach(i => { i.style.width = w + "px"; i.style.height = high * k / d + "px"; i.style.aspectRatio = "auto"; });
+    imgs.forEach(i => { i.style.width = w + "px"; i.style.height = high * w / nat + "px"; i.style.aspectRatio = "auto"; });
     const left = g.getBoundingClientRect().left; // (centered in the window, its left edge on a device pixel)
     g.style.marginLeft = Math.round((innerWidth - width) / 2 * d) / d - left + "px";
-  };
-  const grow = () => { // (the page's text over its least, 17 px: its html's font-size, which grows with the window)
-    const px = typeof getComputedStyle === "function" ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 0;
-    return book || !px ? 1 : Math.max(1, px / TEXT);
   };
   const fitOne = (i, d) => {
     i.removeAttribute("style");
@@ -45,6 +58,7 @@
   };
   const sharp = () => {
     const d = devicePixelRatio || 1;
+    fitText(d); // (first: the column, the logo's size and the grid's place follow it)
     singles().forEach(i => fitOne(i, d));
     grids().forEach(g => fitGrid(g, d));
   };
