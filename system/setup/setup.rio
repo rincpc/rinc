@@ -69,8 +69,8 @@ stepSays :: proc(step: desktop.SetupStep) -> String
   case .firmware do "Writing the firmware onto the board..."
   case .restarting do "The board's restarting into Rinc..."
   case .files do "Putting the card's files on: the system apps, the library and the docs..."
-  case .done do "Done."
-  case .failed do "It stopped:"
+  case .done do "Finished."
+  case .failed do "It couldn't finish:"
   else do ""
   end
 end

@@ -1,7 +1,8 @@
 """python tools/package.py --version v0.1.0 --out dist windows-x86_64=rinc.exe linux-x86_64=rinc ...
 
 A release's downloads, one a system: for Windows a zip, for the rest a .tar.gz (so the programs stay
-runnable). Each is a folder, rinc-<version>-<system>/, with that system's rinc at its top, as built: its
+runnable). A .tar.gz holds a folder, rinc-<version>-<system>/; the zip holds its files at its top (Windows
+unzips into a folder of the zip's name already: a folder in it would nest). At the top, that system's rinc, as built: its
 tools after it (tools/tools.cmake: the web players, the board's firmware and card's files), so it works
 moved anywhere. Beside it runners/: each system's program, slim (the program alone, as an export copies
 it), runners/<system>/rinc (.exe for Windows), which rinc -export -for takes. Each given rinc is a build's,
@@ -54,7 +55,7 @@ def main():
       path = os.path.join(a.out, top + '.zip')
       with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name, data, run in files:
-          info = zipfile.ZipInfo(top + '/' + name, time.localtime(now)[:6])
+          info = zipfile.ZipInfo(name, time.localtime(now)[:6]) # (no folder: Windows' unzip makes one)
           info.external_attr = (0o100755 if run else 0o100644) << 16 # (unzipped on Linux or macOS: still runnable)
           info.compress_type = zipfile.ZIP_DEFLATED
           z.writestr(info, data)

@@ -49,14 +49,15 @@ for s in systems:
     names = {i.filename: i.external_attr >> 16 for i in zipfile.ZipFile(os.path.join(work, 'dist', top + '.zip')).infolist()}
   else:
     names = {i.name: i.mode for i in tarfile.open(os.path.join(work, 'dist', top + '.tar.gz')).getmembers() if i.isfile()}
-  got = sorted(n[len(top) + 1:] for n in names if n.startswith(top + '/'))
-  check(got == want and all(names[top + '/' + n] & 0o111 for n in got), "%s: its rinc, and every system's runner, runnable" % s, '%s vs %s' % (got, want))
+  at = '' if s.startswith('windows') else top + '/' # (the zip's files at its top: Windows unzips into a folder of its own)
+  got = sorted(n[len(at):] for n in names if n.startswith(at))
+  check(len(got) == len(names) and got == want and all(names[at + n] & 0o111 for n in got), "%s: its rinc, and every system's runner, runnable%s" % (s, '' if at else ', at the zip\'s top'), '%s vs %s' % (sorted(names), want))
 
 # this system's, unpacked
 mine = os.path.join(work, 'mine')
 archive = os.path.join(work, 'dist', 'rinc-vtest-' + me + ('.zip' if windows else '.tar.gz'))
 (zipfile.ZipFile(archive) if windows else tarfile.open(archive)).extractall(mine)
-mine = os.path.join(mine, 'rinc-vtest-' + me)
+if not windows: mine = os.path.join(mine, 'rinc-vtest-' + me)
 top = os.path.join(mine, exe(me))
 check(open(top, 'rb').read() == data, 'its rinc: as built, its tools after it (%d bytes)' % len(data))
 runners = {s: open(os.path.join(mine, 'runners', s, exe(s)), 'rb').read() for s in systems}
