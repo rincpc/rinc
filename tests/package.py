@@ -51,6 +51,8 @@ for s in systems:
     members = {i.name[len(top) + 1:]: i for i in tarfile.open(os.path.join(work, 'dist', top + '.tar.gz')).getmembers()}
     app = 'Rinc.app/Contents/'
     wantMac = sorted([app + 'MacOS/rinc', app + 'Info.plist', app + 'Resources/rinc.icns'] + [app + 'Resources/' + n for n in want if n != 'rinc'])
+    code = tarfile.open(os.path.join(work, 'dist', top + '.tar.gz')).extractfile(top + '/' + app + 'MacOS/rinc').read()
+    check(b'RINCTLS1' not in code[-16:] and b'RINCBUN1' not in code[-16:], "macos-arm64: the app's program its code alone (a signature covers it whole)")
     gotMac = sorted(n for n, i in members.items() if i.isfile())
     links = {n: i.linkname for n, i in members.items() if i.issym()}
     plist = tarfile.open(os.path.join(work, 'dist', top + '.tar.gz')).extractfile(top + '/' + app + 'Info.plist').read().decode()
@@ -116,6 +118,20 @@ if not windows:
   shutil.copytree(os.path.join(mine, 'runners'), os.path.join(inApp, 'Resources', 'runners'))
   code, out = run(os.path.join(inApp, 'MacOS', exe(me)), app, '-web', os.path.join(work, 'inapp.html'))
   check(code == 0 and os.path.getsize(os.path.join(work, 'inapp.html')) > 100000, 'in an app: -web finds the player in Contents/Resources/runners', out)
+  # an export made an app (Studio's: package.py --app): its code in MacOS/, its bundle in Resources/<name>.rinc
+  game, gameApp = os.path.join(work, 'appgame'), os.path.join(work, 'appgame-src', 'appgame.rio')
+  os.makedirs(os.path.dirname(gameApp))
+  open(gameApp, 'w').write('frames := 0\ndraw* :: proc()\n  frames += 1\n  if frames == 1 do log("the app game ran")\n  pc.cls(3)\nend\n')
+  code, out = run(top, gameApp, '-export', game)
+  sys.path.insert(0, os.path.join(root, 'tools'))
+  import package
+  made = os.path.join(work, 'madeapp')
+  package.writeTree(made, package.macApp('Game', 'game', 'org.example.game', 'v1', open(game, 'rb').read(), []))
+  inGame = os.path.join(made, 'Game.app', 'Contents')
+  code2, out2 = run(os.path.join(inGame, 'MacOS', 'game'), '-frames', '3', '-o', os.path.join(work, 'appgame.ppm'))
+  check(code == 0 and code2 == 0 and os.path.isfile(os.path.join(inGame, 'Resources', 'game.rinc')) and 'the app game ran' in out2
+        and b'RINCBUN1' not in open(os.path.join(inGame, 'MacOS', 'game'), 'rb').read()[-16:],
+        "an export as an app: its code alone, its bundle in Resources/game.rinc, and it runs from there", out + out2)
 
 # -for: each system's slim runner, from runners/ beside rinc
 for s in systems:

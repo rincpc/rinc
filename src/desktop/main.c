@@ -209,10 +209,10 @@ static long rinc_programLength(FILE *f, long n, int tools) {
   while ((kind = rinc_sectionAt(f, n, &at, &size)) >= 0) { if (kind == 1 && keep < 0) keep = n; n = at; }
   return tools && keep >= 0 ? keep : n;
 }
-/* what this program carries after it, malloc'd (the tools: 1; a bundle: 0), its size in *size; or 0 */
-static uint8_t *rinc_selfSection(int tools, uint32_t *size) {
-  char path[4096]; FILE *f; long end, at; int kind; uint8_t *b = 0;
-  if (!rinc_selfPath(path, sizeof path) || !(f = fopen(path, "rb"))) return 0;
+/* what file path carries at its end, malloc'd (the tools: 1; a bundle: 0), its size in *size; or 0 */
+static uint8_t *rinc_sectionOf(const char *path, int tools, uint32_t *size) {
+  FILE *f; long end, at; int kind; uint8_t *b = 0;
+  if (!(f = fopen(path, "rb"))) return 0;
   if (!fseek(f, 0, SEEK_END) && (end = ftell(f)) > 0)
     while ((kind = rinc_sectionAt(f, end, &at, size)) >= 0) {
       if (kind == tools) {
@@ -223,6 +223,20 @@ static uint8_t *rinc_selfSection(int tools, uint32_t *size) {
     }
   fclose(f);
   return b;
+}
+/* what this program carries after it; or, in a macOS app (X.app/Contents/MacOS/name), what's in its
+   Contents/Resources/name.rinc, the same: an app's program is its code alone, so its signature holds
+   (tools/package.py's macApp: a signature can't cover what's after the code) */
+static uint8_t *rinc_selfSection(int tools, uint32_t *size) {
+  char path[4096]; uint8_t *b; size_t k, n;
+  if (!rinc_selfPath(path, sizeof path)) return 0;
+  if ((b = rinc_sectionOf(path, tools, size))) return b;
+  n = strlen(path);
+  for (k = n; k > 0 && path[k - 1] != '/'; k--) {}
+  if (k < 20 || strncmp(path + k - 20, ".app/Contents/MacOS/", 20) || n + 16 >= sizeof path) return 0;
+  { char name[256]; snprintf(name, sizeof name, "%s", path + k);
+    snprintf(path + k - 6, sizeof path - (k - 6), "Resources/%s.rinc", name); }
+  return rinc_sectionOf(path, tools, size);
 }
 #ifdef _WIN32
 #define rinc_WINDOWS 1

@@ -13,7 +13,7 @@ Rinc reads each there (rinc_tool, src/desktop/main.c) when it hasn't them after 
 program's an app, Rinc.app (no terminal opened with it), runners/ inside it, and beside it links: rinc
 (the command line) and runners (macApp). Each given rinc
 is a build's, its tools after it (tools/tools.cmake). See ROADMAP.md (exports for every platform)."""
-import argparse, gzip, html, io, os, re, sys, tarfile, time, zipfile
+import argparse, gzip, html, io, os, re, shutil, subprocess, sys, tarfile, tempfile, time, zipfile
 
 TOOLS = [b'WASM', b'WFUL', b'UF2Z', b'CARD'] # (each top rinc's, after its program)
 
@@ -69,10 +69,37 @@ def macApp(name, exe, ident, version, program, runners):
   rinc, in a .app's Contents/MacOS, looks in its Contents/Resources/runners (rinc_runners). runners: (path
   under runners/, data, runnable). Each entry: (path, data, runnable, link to or None)"""
   app = name + '.app/Contents/'
-  return [(app + 'MacOS/' + exe, program, True, None), (app + 'Info.plist', plist(name, exe, ident, version), False, None),
+  code = sections(program)[0]; after = program[len(code):] # (what's after the code, a bundle, tools: in Resources/<exe>.rinc, so the signature covers the code whole)
+  return [(app + 'MacOS/' + exe, code, True, None), (app + 'Info.plist', plist(name, exe, ident, version), False, None),
           (app + 'Resources/rinc.icns', open(ICNS, 'rb').read(), False, None)] + \
+         ([(app + 'Resources/' + exe + '.rinc', after, False, None)] if after else []) + \
          [(app + 'Resources/' + where, data, run, None) for where, data, run in runners] + \
          [(exe, b'', True, app + 'MacOS/' + exe), ('runners', b'', False, app + 'Resources/runners')]
+
+def writeTree(folder, entries):
+  """entries written into folder: files, runnable ones so, and links as links"""
+  for name, data, run, link in entries:
+    full = os.path.join(folder, name)
+    os.makedirs(os.path.dirname(full) or '.', exist_ok=True)
+    if link: os.symlink(link, full); continue
+    open(full, 'wb').write(data)
+    if run: os.chmod(full, 0o755)
+
+def signApp(app):
+  """macOS: the app signed whole, ad hoc (codesign -s -: no Apple ID), its resources sealed. Without it, a
+  downloaded app is "damaged and can't be opened"; with it, a first open is right-click, Open (or Open
+  Anyway). Only where codesign is (macOS: CI's package job runs there); else said, and left"""
+  if not shutil.which('codesign'): print('package.py: no codesign here: %s left unsigned (macOS opens it as "damaged")' % app); return
+  r = subprocess.run(['codesign', '--force', '--deep', '--sign', '-', app], capture_output=True, text=True)
+  if r.returncode: sys.exit('package.py: codesign %s: %s' % (app, r.stdout + r.stderr))
+  r = subprocess.run(['codesign', '--verify', '--deep', '--strict', app], capture_output=True, text=True)
+  if r.returncode: sys.exit('package.py: codesign --verify %s: %s' % (app, r.stdout + r.stderr))
+  print('signed', app)
+
+def macFolder(folder, name, exe, ident, version, program, runners):
+  """the app and its links (macApp) written into folder, and signed"""
+  writeTree(folder, macApp(name, exe, ident, version, program, runners))
+  signApp(os.path.join(folder, name + '.app'))
 
 def writeTar(path, top, entries, now):
   with tarfile.open(path, 'w:gz', compresslevel=9) as t:
@@ -93,12 +120,7 @@ def appMain(argv):
     for f in fs:
       full = os.path.join(d, f)
       runners.append(('runners/' + os.path.relpath(full, a.runners).replace(os.sep, '/'), open(full, 'rb').read(), os.access(full, os.X_OK)))
-  for name, data, run, link in macApp(a.app, a.exe, a.id, a.version, open(a.program, 'rb').read(), runners):
-    full = os.path.join(a.out, name)
-    os.makedirs(os.path.dirname(full) or '.', exist_ok=True)
-    if link: os.symlink(link, full); continue
-    open(full, 'wb').write(data)
-    if run: os.chmod(full, 0o755)
+  macFolder(a.out, a.app, a.exe, a.id, a.version, open(a.program, 'rb').read(), runners)
   print('made', os.path.join(a.out, a.app + '.app'))
 
 def main():
@@ -124,9 +146,15 @@ def main():
     exe = lambda s: 'rinc.exe' if s.startswith('windows') else 'rinc'
     runners = [('runners/%s/%s' % (o, exe(o)), programs[o], True) for o in programs] + [(where, data, False) for where, data in toolFiles(toolsOf[system])]
     files = [(exe(system), programs[system], True)] + runners
-    if system.startswith('macos'):
+    if system.startswith('macos'): # (made in a folder, signed there, then packed: links kept as links)
       path = os.path.join(a.out, top + '.tar.gz')
-      writeTar(path, top, macApp('Rinc', 'rinc', 'com.rincpc.rinc', a.version, programs[system], runners), now)
+      if not shutil.which('codesign'): # (not on macOS: packed as it is, unsigned, said)
+        print('package.py: no codesign here: Rinc.app left unsigned (macOS opens it as "damaged")')
+        writeTar(path, top, macApp('Rinc', 'rinc', 'com.rincpc.rinc', a.version, programs[system], runners), now)
+      else:
+        with tempfile.TemporaryDirectory() as work:
+          macFolder(os.path.join(work, top), 'Rinc', 'rinc', 'com.rincpc.rinc', a.version, programs[system], runners)
+          with tarfile.open(path, 'w:gz', compresslevel=9) as t: t.add(os.path.join(work, top), arcname=top)
     elif system.startswith('windows'):
       path = os.path.join(a.out, top + '.zip')
       with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:

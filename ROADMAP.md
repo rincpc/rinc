@@ -184,6 +184,13 @@ app is a Rio program.
     pixels, and the text's column as wide, so the page keeps its proportions on any screen, at any
     Windows scaling or zoom (1920 at 100% and 1536 at 125% alike: shots 640 device pixels, text 26 px);
     phones as before. tests/sharp.py's cases (14).
+- macOS: "Rinc Studio is damaged and can't be opened" (2026-12-22, the user's Mac). An app's program now
+    holds its code alone, with what rinc -export puts after the code (a bundle, tools) moved to
+    Contents/Resources/<name>.rinc, which rinc reads from there (src/desktop/main.c's
+    rinc_selfSection). A signature can't cover bytes after the code. The app is also signed whole, ad
+    hoc (tools/package.py's signApp: codesign -s -), so Rinc's package job and Studio's build job run on
+    macOS runners. Without an Apple Developer ID and notarizing, the first open is still right-click,
+    Open (or System Settings, Privacy & Security, Open Anyway). tests/package.py's app checks.
   - Done (2026-12-22, the user's macOS try): Rinc.app (Finder opens it without a terminal; ./rinc, a link
     into it, for the command line), its runners inside it (an app opened where it's unpacked runs from a
     copy of the .app alone), runners a link beside it; its icon, src/desktop/rinc.icns (tools/icon.py).
