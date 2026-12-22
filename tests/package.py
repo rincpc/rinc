@@ -42,6 +42,7 @@ for s in systems:
   given.append('%s=%s' % (s, path))
 code, out = run(sys.executable, os.path.join(root, 'tools', 'package.py'), '--version', 'vtest', '--out', os.path.join(work, 'dist'), *given)
 check(code == 0, 'packaged: one a system', out)
+signed = bool(shutil.which('codesign')) # (on macOS: the app signed, its seal and its program's signature in it)
 
 for s in systems:
   top = 'rinc-vtest-' + s
@@ -50,7 +51,8 @@ for s in systems:
   if s.startswith('macos'): # (an app, runners inside it, and links beside it: rinc and runners)
     members = {i.name[len(top) + 1:]: i for i in tarfile.open(os.path.join(work, 'dist', top + '.tar.gz')).getmembers()}
     app = 'Rinc.app/Contents/'
-    wantMac = sorted([app + 'MacOS/rinc', app + 'Info.plist', app + 'Resources/rinc.icns'] + [app + 'Resources/' + n for n in want if n != 'rinc'])
+    wantMac = sorted([app + 'MacOS/rinc', app + 'Info.plist', app + 'Resources/rinc.icns'] + [app + 'Resources/' + n for n in want if n != 'rinc']
+                     + ([app + '_CodeSignature/CodeResources'] if signed else []))
     code = tarfile.open(os.path.join(work, 'dist', top + '.tar.gz')).extractfile(top + '/' + app + 'MacOS/rinc').read()
     check(b'RINCTLS1' not in code[-16:] and b'RINCBUN1' not in code[-16:], "macos-arm64: the app's program its code alone (a signature covers it whole)")
     gotMac = sorted(n for n, i in members.items() if i.isfile())
@@ -74,7 +76,12 @@ archive = os.path.join(work, 'dist', 'rinc-vtest-' + me + ('.zip' if windows els
 (zipfile.ZipFile(archive) if windows else tarfile.open(archive)).extractall(mine)
 if not windows: mine = os.path.join(mine, 'rinc-vtest-' + me)
 top = os.path.join(mine, exe(me))
-check(open(top, 'rb').read() == slim(data), 'its rinc: slim, the program alone (%d bytes)' % len(slim(data)))
+if signed and me.startswith('macos'): # (its bytes the signature's own: no section after them, and the app's seal holds)
+  code, out = run('codesign', '--verify', '--deep', '--strict', os.path.join(mine, 'Rinc.app'))
+  mineCode = open(top, 'rb').read()
+  check(code == 0 and b'RINCTLS1' not in mineCode[-16:] and b'RINCBUN1' not in mineCode[-16:], 'its rinc: slim, the program alone, Rinc.app signed (codesign --verify)', out)
+else:
+  check(open(top, 'rb').read() == slim(data), 'its rinc: slim, the program alone (%d bytes)' % len(slim(data)))
 uf2 = open(os.path.join(mine, 'runners', 'boards', 'rinc-fruitjam.uf2'), 'rb').read()
 check(uf2[:4] == b'UF2\n' and len(uf2) % 512 == 0 and len(uf2) > 100000, 'runners/boards/rinc-fruitjam.uf2: the firmware, as a .uf2 (%d bytes)' % len(uf2))
 wasm = gzip.decompress(open(os.path.join(mine, 'runners', 'web', 'rinc.wasm.gz'), 'rb').read())
