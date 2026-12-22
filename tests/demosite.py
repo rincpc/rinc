@@ -1,5 +1,5 @@
 """python demosite.py path/to/rinc work-folder: the demo site's pages, made as the site is (tools/demosite.py), each
-played in node (webplay.mjs) for 120 frames: each starts, draws something, says no error, and has Rinc's
+played in node (webplay.mjs) for 120 frames: each starts, draws something, says no error (its app didn't fail), and has Rinc's
 icon; the index lists every demo. And the whole Rinc exported as a program, run for 120 frames. (The whole
 Rinc's page once showed only black: its bundle ran over the player's memory.) Without node, the pages
 are made but not played (77: skipped)."""
@@ -54,6 +54,10 @@ for page in pages:
   if not oneIcon(open(path, encoding='utf-8').read()): fail(page + ' has no icon')
   r = subprocess.run([node, os.path.join(here, 'webplay.mjs'), path, '120', shot], capture_output=True, text=True, timeout=180)
   out = r.stdout + r.stderr
-  if r.returncode or 'FAIL' in out or 'error' in out.lower(): fail('%s: %s' % (page, out))
+  name = page[:-len('.html')] # (an app that couldn't start says so as "name: why" or "name.rio:line: why", on the screen and in the page's
+                               # console: its screen has text, so drawing something isn't enough. Shapes' page once said its image's
+                               # native procs were bytecode, and played on)
+  failed = [l for l in out.split('\n') if l.startswith(name + ': ') or l.startswith(name + '.rio:')]
+  if r.returncode or 'FAIL' in out or 'error' in out.lower() or failed: fail('%s: %s' % (page, out))
   if colors(shot) < 2: fail(page + ': nothing on the screen')
 print('demo site came through: %d pages, and the whole Rinc as a program' % len(pages))

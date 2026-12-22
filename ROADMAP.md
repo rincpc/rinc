@@ -197,6 +197,11 @@ app is a Rio program.
     starts "(helper)" (# Snippet: (helper) ...) isn't on Home's list; Files and the console still have
     it, and other apps open it. tests/home.py's two helpers. Snippet the only one; "UI demo" retitled
     "UI Demo" (kept: the user, good to explore).
+- Web demos with a native proc (Shapes, Fly) didn't start (2026-12-22, the user, on rincpc.com): Rio refused
+    their images where native procs are only measured (Rio's fix, tests/image.c). demo_site played them
+    and passed anyway: the failure was only on the screen (text, so "something drawn"), its line never
+    ended, so the page's console never had it (rinc_back now ends it: rinc_outEnded). tests/demosite.py
+    fails a page whose app says "name: ..." or "name.rio:...", as a failed start does.
   - Done (2026-12-22, the user's macOS try): Rinc.app (Finder opens it without a terminal; ./rinc, a link
     into it, for the command line), its runners inside it (an app opened where it's unpacked runs from a
     copy of the .app alone), runners a link beside it; its icon, src/desktop/rinc.icns (tools/icon.py).

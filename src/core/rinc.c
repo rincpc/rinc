@@ -2952,7 +2952,8 @@ static void rinc_logStart(const char *app) { /* (the last app's written; this on
     rinc_logLen = total < rinc_LOG ? (int)total : rinc_LOG;
   rinc_logAdd("-- started\n", 11);
 }
-static void rinc_out(const char *s, int n) { rinc_put(s, n); if (rinc_showLog) rinc_consolePut(s, n); rinc_logAdd(s, n); }
+static char rinc_outEnded = 1; /* (what's put so far ends a line: rinc_back ends it, if not) */
+static void rinc_out(const char *s, int n) { rinc_put(s, n); if (rinc_showLog) rinc_consolePut(s, n); rinc_logAdd(s, n); if (n > 0) rinc_outEnded = s[n - 1] == '\n'; }
 void rinc_say(const char *s) { rinc_out(s, (int)strlen(s)); }
 void rinc_noHome(char *out, int size, const char *how) { /* (wrapped between words, for the screen's width) */
   char text[400]; const char *s = text; int n = 0, col = 0;
@@ -2984,7 +2985,7 @@ static void rinc_logRepeats(void) { /* (a line's repeats, counted: kept in the l
 }
 static void rinc_logLine(void *ud, const char *s, int n) { /* (printed each time, as logged; kept in the log once, counted) */
   (void)ud;
-  rinc_put(s, n); rinc_put("\r\n", 2);
+  rinc_put(s, n); rinc_put("\r\n", 2); rinc_outEnded = 1;
   if (rinc_showLog) { rinc_consolePut(s, n); rinc_consolePut("\r\n", 2); }
   if (n == rinc_logLastLen && !memcmp(s, rinc_logLast, (size_t)n)) { rinc_logMore++; rinc_logDirty = 1; return; }
   rinc_logRepeats();
@@ -2993,7 +2994,12 @@ static void rinc_logLine(void *ud, const char *s, int n) { /* (printed each time
   rinc_logAdd(s, n); rinc_logAdd("\n", 1);
 }
 /* the way home: on the screen (it's for whoever's looking at it), not in what's printed */
-static void rinc_back(void) { static const char s[] = "\r\n(Sys+Esc: back home)\r\n"; if (rinc_showLog) rinc_consolePut(s, (int)sizeof s - 1); }
+static void rinc_back(void) { /* (stopped: what it said ended as a line, where it's put and logged too: a web page's console has
+                                  only whole lines, and an error said last, unended, never reached it) */
+  static const char s[] = "\r\n(Sys+Esc: back home)\r\n";
+  if (!rinc_outEnded && rinc_put) { rinc_put("\n", 1); rinc_logAdd("\n", 1); rinc_logFlush(); rinc_outEnded = 1; }
+  if (rinc_showLog) rinc_consolePut(s, (int)sizeof s - 1);
+}
 
 /* the modules and files Rinc has for apps (docs/spec/apps.md#more-files): (pc is pc.rio, registered with
    the host procs: rinc_hostProcs) an app's own files, in its folder, for include "parts/a.rio"
