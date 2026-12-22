@@ -2,12 +2,15 @@
 
 A release's downloads, one a system: for Windows a zip, for the rest a .tar.gz (so the programs stay
 runnable). A .tar.gz holds a folder, rinc-<version>-<system>/; the zip holds its files at its top (Windows
-unzips into a folder of the zip's name already: a folder in it would nest). At the top, that system's rinc, as built: its
-tools after it (tools/tools.cmake: the web players, the board's firmware and card's files), so it works
-moved anywhere. Beside it runners/: each system's program, slim (the program alone, as an export copies
-it), runners/<system>/rinc (.exe for Windows), which rinc -export -for takes. Each given rinc is a build's,
-its tools after it. See ROADMAP.md (exports for every platform)."""
-import argparse, io, os, sys, tarfile, time, zipfile
+unzips into a folder of the zip's name already: a folder in it would nest). At the top, that system's rinc,
+slim (the program alone, as an export copies it); beside it runners/, everything it makes things for:
+  runners/<system>/rinc (.exe for Windows)   each system's program, slim (rinc -export -for takes it)
+  runners/web/rinc.wasm.gz, rinc-full.wasm.gz   the web players (gzipped, as a page carries them)
+  runners/boards/rinc-fruitjam.uf2   the Fruit Jam's firmware (to drop on its drive by hand, or Setup)
+  runners/boards/rinc-card.zip       its SD card's files (the system apps, the library, the docs)
+Rinc reads each there (rinc_tool, src/desktop/main.c) when it hasn't them after its program. Each given rinc
+is a build's, its tools after it (tools/tools.cmake). See ROADMAP.md (exports for every platform)."""
+import argparse, gzip, io, os, sys, tarfile, time, zipfile
 
 TOOLS = [b'WASM', b'WFUL', b'UF2Z', b'CARD'] # (each top rinc's, after its program)
 
@@ -31,18 +34,26 @@ def sections(data):
   if end < 0: sys.exit('package.py: a rinc that ends wrongly')
   return data[:end], tools
 
+# where each tool goes in runners/ (rinc_toolFiles in src/desktop/main.c, which reads them there)
+TOOL_FILES = {b'WASM': 'web/rinc.wasm.gz', b'WFUL': 'web/rinc-full.wasm.gz', b'UF2Z': 'boards/rinc-fruitjam.uf2', b'CARD': 'boards/rinc-card.zip'}
+
+def toolFiles(tools):
+  """the tools as files in runners/: the firmware unzipped (a .uf2 to drop on the board's drive by hand)"""
+  return [('runners/' + TOOL_FILES[n], gzip.decompress(tools[n]) if n == b'UF2Z' else tools[n]) for n in TOOLS]
+
 def main():
   ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
   ap.add_argument('--version', required=True)
   ap.add_argument('--out', required=True)
   ap.add_argument('rincs', nargs='+', help='system=path, a build\'s rinc each (windows-x86_64, macos-arm64, linux-x86_64, linux-arm64)')
   a = ap.parse_args()
-  built, programs = {}, {}
+  built, programs, toolsOf = {}, {}, {}
   for arg in a.rincs:
     system, _, path = arg.partition('=')
     if not path: sys.exit('package.py: system=path, not ' + arg)
     built[system] = open(path, 'rb').read()
     programs[system], tools = sections(built[system])
+    toolsOf[system] = tools
     missing = [n.decode() for n in TOOLS if n not in tools]
     if missing: sys.exit('package.py: %s hasn\'t its tools (%s): build it with the web players and the board\'s firmware' % (path, ', '.join(missing)))
   os.makedirs(a.out, exist_ok=True)
@@ -50,7 +61,8 @@ def main():
   for system in programs:
     top = 'rinc-%s-%s' % (a.version, system)
     exe = lambda s: 'rinc.exe' if s.startswith('windows') else 'rinc'
-    files = [(exe(system), built[system], True)] + [('runners/%s/%s' % (o, exe(o)), programs[o], True) for o in programs]
+    files = [(exe(system), programs[system], True)] + [('runners/%s/%s' % (o, exe(o)), programs[o], True) for o in programs]
+    files += [(where, data, False) for where, data in toolFiles(toolsOf[system])]
     if system.startswith('windows'):
       path = os.path.join(a.out, top + '.zip')
       with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -68,4 +80,4 @@ def main():
           t.addfile(info, io.BytesIO(data))
     print('%s: %d bytes' % (path, os.path.getsize(path)))
 
-main()
+if __name__ == '__main__': main() # (imported: Studio's tests/export.py, for toolFiles)

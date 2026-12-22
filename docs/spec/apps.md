@@ -92,8 +92,10 @@ board's firmware and card files (for `-setup-board`), each a 4-letter name (`WAS
 aren't compiled in, so `-export` copies the program alone, then the game's bundle: a game doesn't carry
 1.4 MB of tools it never uses. Exporting from an export, or with `-for` or `-runner` (another system's
 Rinc), leaves out what that file carries too; `-tools` keeps them (Studio's program: it makes pages and
-sets up boards). A release (tools/package.py) has rinc with its tools, and `runners/` beside it with each
-system's program, slim, for `-for`.
+sets up boards; from a slim rinc, `-tools` puts in the ones it finds in runners/). A release
+(tools/package.py) has rinc slim, and `runners/` beside it with each system's program, slim, for `-for`,
+and the tools as files: `web/rinc.wasm.gz`, `web/rinc-full.wasm.gz`, `boards/rinc-fruitjam.uf2` (the
+firmware, unzipped) and `boards/rinc-card.zip`. rinc reads a tool there when it hasn't it after its program.
 
 ## Finding apps
 

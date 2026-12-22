@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rinc PC</title>
+<meta name="description" content="Rinc PC: your new personal computer platform. Write code. Make games. Rinc Studio has the apps to make them, start to finish.">
+<link rel="icon" type="image/png" href="rinc-icon-32.png">
+<style>
+  /* (Rinc's palette: navy 1, ink 7, gray 6, yellow 10, blue 12) */
+  :root { --bg: #111d35; --panel: #1d2b53; --ink: #fff1e8; --dim: #c2c3c7; --accent: #ffec27; --link: #29adff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 system-ui, sans-serif; }
+  main { max-width: 880px; margin: auto; padding: 48px 20px 64px; }
+  a { color: var(--link); }
+  h1, h2, .button, code { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  header { display: flex; align-items: center; gap: 16px; }
+  h1 sup { font-size: 14px; vertical-align: super; }
+  header img { width: 64px; height: 64px; image-rendering: pixelated; }
+  h1 { font-size: 34px; margin: 0; }
+  .lede { font-size: 21px; color: var(--ink); margin: 20px 0 8px; max-width: 40em; }
+  .sub { color: var(--dim); margin: 0 0 28px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .button { display: inline-block; padding: 11px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; }
+  .primary { background: var(--accent); color: #1d2b53; }
+  .secondary { border: 2px solid var(--accent); color: var(--accent); }
+  .systems { color: var(--dim); font-size: 14px; }
+  h2 { font-size: 20px; margin: 56px 0 16px; color: var(--accent); }
+  .top { margin-top: 36px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+  figure { margin: 0; }
+  figure img { width: 100%; aspect-ratio: 4 / 3; image-rendering: pixelated; border-radius: 4px; display: block; background: #000; }
+  figcaption { color: var(--dim); font-size: 15px; margin-top: 8px; }
+  figcaption b { color: var(--ink); }
+  .grid a { text-decoration: none; }
+  .also { color: var(--dim); margin-top: 20px; }
+  .rinc { background: var(--panel); border-radius: 8px; padding: 4px 24px 20px; margin-top: 56px; }
+  .rinc h2 { margin-top: 20px; }
+  ul.links { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+  footer { color: var(--dim); font-size: 14px; margin-top: 48px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img class="sharp" src="rinc-icon-64.png" alt="">
+    <h1>Rinc PC<sup>&trade;</sup></h1>
+  </header>
+  <p class="lede">Your new personal computer platform. Write code. Make games.</p>
+  <p class="sub">Small on purpose: a 320&times;240 screen, 256 colors, 16 channels of sound, and a language that fits in your head.</p>
+  <div class="buttons">
+    <a class="button primary" href="https://rincpc.itch.io/studio">Download Rinc Studio</a>
+    <a class="button secondary" href="demos.html">Try Rinc in your browser</a>
+    <span class="systems">Windows, macOS, Linux, Raspberry Pi</span>
+  </div>
+  <div class="grid top">
+    <figure><img src="shots/edit.png" alt="Edit: a game's code, in Rio"><figcaption><b>Edit</b>: the code, in Rio.</figcaption></figure>
+    <figure><img src="shots/colors.png" alt="Colors: Rinc's 256 colors, one picked"><figcaption><b>Colors</b>: Rinc's 256, to look through.</figcaption></figure>
+  </div>
+
+  <h2>Rinc Studio&trade;</h2>
+  <p>Make games, start to finish: the pictures, the levels, the sounds, the music, and the code.</p>
+  <div class="grid">
+    <figure><img src="shots/paint.png" alt="Paint: a blue gem, drawn on its sprite sheet"><figcaption><b>Paint</b>: sprites and pictures, a pixel at a time.</figcaption></figure>
+    <figure><img src="shots/maps.png" alt="Maps: a maze of walls and gems, laid out in tiles"><figcaption><b>Maps</b>: levels, from your sprites.</figcaption></figure>
+    <figure><img src="shots/sound.png" alt="Sound: a sound's notes, its pitch and volume over time"><figcaption><b>Sound</b>: effects and instruments, note by note.</figcaption></figure>
+    <figure><img src="shots/songs.png" alt="Songs: a theme's notes on a piano roll"><figcaption><b>Songs</b>: tunes on a roll, played by your sounds.</figcaption></figure>
+  </div>
+  <p class="also">And Ramps for rows of colors, Snippet for trying a line of code, and Help, with every tutorial and doc.</p>
+
+  <h2>Tutorials</h2>
+  <div class="grid">
+    <a href="tutorials/gem-hunt/"><figure><img src="shots/gem-hunt.png" alt="Gem Hunt: a maze with gems and a door"><figcaption><b>Gem Hunt</b>: a maze of walls and gems, with sounds and a tune. Start here.</figcaption></figure></a>
+    <a href="tutorials/mountain-king/"><figure><img src="shots/mountain-king.png" alt="Mountain King: notes falling in lanes"><figcaption><b>Mountain King</b>: a rhythm game, its notes read from the song you write.</figcaption></figure></a>
+  </div>
+
+  <section class="rinc">
+    <h2>Rinc</h2>
+    <p>Rinc is a small computer that's yours all the way down: the same apps run on your desktop, in a browser, and on a board you can hold (an Adafruit Fruit Jam), with support coming for more RP2350-based computers. No accounts, no camera, no network needed.</p>
+    <ul class="links">
+      <li><a href="docs/">Rinc docs</a></li>
+      <li><a href="rio/">Rio language docs</a></li>
+      <li><a href="demos.html">Demos</a></li>
+    </ul>
+  </section>
+
+  <footer>Rinc and its language, Rio, are open source, in the public domain (CC0), and so are this site and the tutorials: <a href="https://github.com/rincpc/rinc">Rinc on GitHub</a>. Rinc Studio's own apps are not. Rinc, Rinc PC and Rinc Studio are trademarks of Context Free LLC (<a href="https://github.com/rincpc/rinc/blob/main/TRADEMARKS.md">how to use the names</a>).</footer>
+</main>
+<script src="sharp.js"></script>
+</body>
+</html>

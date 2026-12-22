@@ -229,19 +229,37 @@ static uint8_t *rinc_selfSection(int tools, uint32_t *size) {
 #else
 #define rinc_WINDOWS 0
 #endif
+static int rinc_runners(char *path, size_t cap);
+/* where a release keeps each tool, in its runners/ (tools/package.py): files to see and use by hand (the
+   firmware's a .uf2 to drop on the board's drive), the program beside them slim like the rest */
+static const char *const rinc_toolFiles[][2] = {
+  {"WASM", "web/rinc.wasm.gz"}, {"WFUL", "web/rinc-full.wasm.gz"},
+  {"UF2Z", "boards/rinc-fruitjam.uf2"}, {"CARD", "boards/rinc-card.zip"}};
 /* one of this Rinc's tools, by its name (WASM, WFUL: the web players, gzipped; UF2Z: the board's firmware,
-   gzipped; CARD: its card's files, a zip), its size in *size; or 0, if it hasn't that one */
+   gzipped, or as a .uf2 from runners/; CARD: its card's files, a zip), its size in *size; or 0, if it
+   hasn't that one. Its own first (after its program: a build's), else its runners/ folder's (a release's) */
 const uint8_t *rinc_tool(const char *name, uint32_t *size) {
   static uint8_t *tools; static uint32_t n; static int read;
-  uint32_t at = 0;
+  static char *fromFile[4]; static size_t fileSize[4]; static int looked[4];
+  uint32_t at = 0; int k;
   if (!read) { read = 1; tools = rinc_selfSection(1, &n); }
   while (tools && at + 12 <= n) {
-    char hex[9]; uint32_t k;
-    memcpy(hex, tools + at + 4, 8); hex[8] = 0; k = (uint32_t)strtoul(hex, 0, 16);
-    if (k > n - at - 12) break;
-    if (!memcmp(tools + at, name, 4)) { *size = k; return tools + at + 12; }
-    at += 12 + k;
+    char hex[9]; uint32_t len;
+    memcpy(hex, tools + at + 4, 8); hex[8] = 0; len = (uint32_t)strtoul(hex, 0, 16);
+    if (len > n - at - 12) break;
+    if (!memcmp(tools + at, name, 4)) { *size = len; return tools + at + 12; }
+    at += 12 + len;
   }
+  for (k = 0; k < 4; k++)
+    if (!strcmp(rinc_toolFiles[k][0], name)) {
+      char path[4096]; size_t used;
+      if (!looked[k] && rinc_runners(path, sizeof path) && (used = strlen(path)) + 1 + strlen(rinc_toolFiles[k][1]) < sizeof path) {
+        snprintf(path + used, sizeof path - used, "/%s", rinc_toolFiles[k][1]);
+        fromFile[k] = rinc_readAll(path, &fileSize[k]);
+      }
+      looked[k] = 1;
+      if (fromFile[k] && fileSize[k] <= 0xFFFFFFFFu) { *size = (uint32_t)fileSize[k]; return (const uint8_t *)fromFile[k]; }
+    }
   *size = 0;
   return 0;
 }
@@ -412,6 +430,24 @@ static uint32_t rinc_makeBundle(const char *const *apps, int n, const char *home
   return size;
 }
 static int rinc_exportTools; /* (-tools) */
+static int rinc_hasTools(const char *prog, long n) { return n >= 16 && !memcmp(prog + n - 8, rinc_TOOLS_MAGIC, 8); }
+/* -tools from a slim program (a release's: its tools in runners/): the tools this Rinc finds (rinc_tool: its
+   own, else runners/'s) put after prog, as a build carries them; prog realloc'd, *n its new length (0: no room) */
+static char *rinc_withTools(char *prog, long *n) {
+  static const char *const names[] = {"WASM", "WFUL", "UF2Z", "CARD"};
+  uint32_t size, total = 0; const uint8_t *data; char *p, *at; int k;
+  for (k = 0; k < 4; k++) if (rinc_tool(names[k], &size)) total += 12 + size;
+  if (!(p = (char *)realloc(prog, (size_t)*n + total + 16))) { free(prog); return 0; }
+  at = p + *n;
+  for (k = 0; k < 4; k++)
+    if ((data = rinc_tool(names[k], &size))) {
+      char hex[9]; snprintf(hex, sizeof hex, "%08lx", (unsigned long)size);
+      memcpy(at, names[k], 4); memcpy(at + 4, hex, 8); memcpy(at + 12, data, size); at += 12 + size;
+    }
+  { char hex[9]; snprintf(hex, sizeof hex, "%08lx", (unsigned long)total); memcpy(at, hex, 8); memcpy(at + 8, rinc_TOOLS_MAGIC, 8); }
+  *n += total + 16;
+  return p;
+}
 static int rinc_exportNative(const char *path, const char *runner, uint32_t size) {
   char self[4096], tail[12], *prog = 0; FILE *f; long n = 0; int r;
   if (!runner && !rinc_selfPath(self, sizeof self)) self[0] = 0;
@@ -420,6 +456,7 @@ static int rinc_exportNative(const char *path, const char *runner, uint32_t size
     fclose(f);
   }
   if (!prog) { fprintf(stderr, runner ? "rinc: can't read %s\n" : "rinc: can't read my own program file\n", runner); return 1; }
+  if (rinc_exportTools && !rinc_hasTools(prog, n) && !(prog = rinc_withTools(prog, &n))) { fprintf(stderr, "rinc: no room for the tools\n"); return 1; }
   memcpy(tail, &size, 4); memcpy(tail + 4, rinc_BUNDLE_MAGIC, 8);
   r = rinc_writeFile(path, prog, (size_t)n, rinc_bundleBuf, size, tail, 12);
   free(prog);
@@ -451,8 +488,8 @@ static int rinc_exportWeb(const char *path, const char *app, uint32_t size) {
 #if rinc_WEB
   const char *p = rinc_webPage, *name = app, *q; char *wasm, *img, title[256]; size_t nw, ni, k = 0; FILE *f; int bad = 0;
   uint32_t nplayer; const uint8_t *player = rinc_tool(rinc_nested ? "WFUL" : "WASM", &nplayer);
-  if (!player && rinc_nested) { fprintf(stderr, "rinc: an app runs Rio itself, and this rinc hasn't the web player that can (built without RINC_WEB_WASM_FULL)\n"); return 1; }
-  if (!player) { fprintf(stderr, "rinc: this rinc hasn't its web player (its tools, after its program in its file: a copy without them?)\n"); return 1; }
+  if (!player && rinc_nested) { fprintf(stderr, "rinc: an app runs Rio itself, and no web player here that can (a release has it, runners/web/rinc-full.wasm.gz beside rinc; a build, with RINC_WEB_WASM_FULL)\n"); return 1; }
+  if (!player) { fprintf(stderr, "rinc: no web player here (a release has it, runners/web/rinc.wasm.gz beside rinc; a build, after its program)\n"); return 1; }
   if (rinc_webEmpty) name = "Rinc";
   for (q = name; *q; q++) if (*q == '/' || *q == '\\') name = q + 1;
   while (name[k] && name[k] != '.' && k < sizeof title - 1) { title[k] = strchr("<>&\"", name[k]) ? '_' : name[k]; k++; }
@@ -920,12 +957,6 @@ static void rinc_sdlKey(const SDL_KeyboardEvent *k) {
 static int rinc_window(const char *title) {
   SDL_Window *w; SDL_Renderer *r; SDL_Texture *tex; uint64_t next; int running = 1, fullscreen = 0; SDL_Rect mouseRect = {0, 0, 0, 0};
   SDL_AudioSpec spec;
-#ifdef _WIN32
-  { /* started on its own (a double-click), Windows made a console just for rinc: closed, as the window's enough */
-    unsigned long ids[2];
-    if (GetConsoleProcessList(ids, 2) == 1) FreeConsole();
-  }
-#endif
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) { fprintf(stderr, "rinc: %s\n", SDL_GetError()); return 1; }
   spec.format = SDL_AUDIO_S16; spec.channels = 2; spec.freq = rinc_RATE;
   if ((rinc_audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, rinc_audioMore, 0))) { /* (no sound device: play on silently) */
@@ -933,6 +964,15 @@ static int rinc_window(const char *title) {
     SDL_ResumeAudioStreamDevice(rinc_audio);
   }
   if (!SDL_CreateWindowAndRenderer(title, rinc_W * 2, rinc_H * 2, SDL_WINDOW_RESIZABLE, &w, &r)) { fprintf(stderr, "rinc: %s\n", SDL_GetError()); return 1; }
+#ifdef _WIN32
+  { /* started on its own (a double-click), Windows made a console just for rinc: closed, as the window's
+       enough. Only now the window's up: closed first, the front went back to Explorer, and the window
+       opened behind what was there (Windows lets a program just started come to the front, while it's
+       the front one) */
+    unsigned long ids[2];
+    if (GetConsoleProcessList(ids, 2) == 1) FreeConsole();
+  }
+#endif
   { SDL_Surface *icon = SDL_CreateSurfaceFrom(32, 32, SDL_PIXELFORMAT_RGBA32, (void *)rinc_icon, 32 * 4); /* (its bytes R, G, B, A, in that order) */
     if (icon) { SDL_SetWindowIcon(w, icon); SDL_DestroySurface(icon); } }
   SDL_SetRenderLogicalPresentation(r, rinc_W, rinc_H, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);

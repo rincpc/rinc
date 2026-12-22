@@ -156,6 +156,24 @@ app is a Rio program.
     Raspberry Pi, a .tar.gz) from CI's builds. `-export game -for linux-arm64` (a name's start will do, if
     it fits one); runners/ found beside rinc's real file (a link followed, macOS too), or -runners folder.
     Studio's download: its program and the same runners/. tests/package.py, studio's tests/export.py.
+  - Done (2026-12-22, from the user's testing): the tools moved out beside the runners (the user, 2026-12-22):
+    runners/web/rinc.wasm.gz and rinc-full.wasm.gz, runners/boards/rinc-fruitjam.uf2 (the firmware, to drop
+    on the drive by hand too; other boards' later, beside it) and rinc-card.zip. The top program's slim
+    like the rest; rinc reads a tool there when it hasn't it after its program (a build's), and moved away
+    alone says where it looked. `-export -tools` from a slim rinc puts runners/' in. Studio's program is
+    slim too, Rinc's runners/ beside it. Windows' zips hold their files at the top (Windows unzips into a
+    folder already). A double-clicked rinc.exe closes its console only once its window's up (closed first,
+    the window opened behind others: to be tried by hand). Setup's endings, "Finished." and "It couldn't
+    finish:". tests/package.py, studio's tests/export.py.
+  - Fixed (2026-12-22, the user's Setup run: "apps/colors/parts/screen.rio: saved"): a line from the board
+    was taken before its end had come, so "saved 1234 bytes", read in two, failed a good file. Lines are
+    taken whole now (src/desktop/boardlines.h); tests/boardlines.c (ctest board_lines). On the board:
+    135 files over USB and the firmware from runners/boards/, from a download's layout.
+  - Done (2026-12-22, the user): the site and the tutorials moved here from Rinc Studio's repo (CC0, the
+    user: fine): site/ (the front page), tutorials/, tools/site.py, and .github/workflows/pages.yml makes
+    the whole site (the front page, the demos, the tutorials, Rinc's docs, Rio's). tests/site.py,
+    tests/sharp.py, tests/tutorials.py (ctest site, site_sharp, tutorials). rincpc.com's custom domain
+    belongs on this repo's Pages now (Settings, Pages).
   - Exports for every platform from one machine (the user, 2026-12-20: exports stay command-line, for any
     build pipeline). Now `-export` copies the running Rinc, so it makes a program for its own platform
     only; `-web` uses the players built in. Recommended: a release carries the runners for every platform

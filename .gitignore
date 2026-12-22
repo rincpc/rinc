@@ -3,3 +3,6 @@ ignore/
 *.ppm
 *.pyc
 docs/book/
+site-out/
+book/
+docsbook/

@@ -26,6 +26,7 @@
 #include <stdarg.h>
 #include "rinc.h"
 #include "desktop_host.h"
+#include "boardlines.h"
 /* desktop.rio's enums, in its order */
 enum { rinc_Step_idle, rinc_Step_looking, rinc_Step_boot, rinc_Step_firmware, rinc_Step_restarting, rinc_Step_files, rinc_Step_done, rinc_Step_failed };
 enum { rinc_Ask_look, rinc_Ask_all, rinc_Ask_firmware, rinc_Ask_files, rinc_Ask_cancel, rinc_Ask_cards };
@@ -174,25 +175,14 @@ static void rinc_portsOf(char *out, size_t cap) {
 }
 #endif
 
-/* what the board says, until a line (its console's prompt taken off) starts with one of ends: that line
-   in *line, 1; or 0, quiet for wait ms */
+/* what the board says, until a whole line (its console's prompt taken off) starts with one of ends: that
+   line in *line, 1; or 0, quiet for wait ms */
 static int rinc_portUntil(rinc_Port p, const char *const *ends, int wait, char *line, size_t cap) {
-  static char got[8192]; int n = 0, quiet = 0, k, i, at;
+  static char got[8192]; int n = 0, quiet = 0, k;
   while (quiet < wait) {
     k = rinc_portRead(p, got + n, (int)sizeof got - 1 - n);
     if (k > 0) { n += k; quiet = 0; } else { rinc_nap(10); quiet += 10; }
-    got[n] = 0;
-    for (at = 0, i = 0; i <= n; i++) {
-      if (got[i] != '\n' && got[i] != '\r' && got[i]) continue;
-      { const char *s = got + at; int len = i - at, e;
-        while (len > 0 && (*s == '>' || *s == ' ')) { s++; len--; }
-        for (e = 0; ends[e]; e++)
-          if (len >= (int)strlen(ends[e]) && !strncmp(s, ends[e], strlen(ends[e]))) {
-            snprintf(line, cap, "%.*s", len, s);
-            return 1;
-          } }
-      at = i + 1;
-    }
+    if (rinc_lineIn(got, n, ends, line, cap)) return 1;
     if (n > (int)sizeof got - 512) { memmove(got, got + n - 256, 256); n = 256; }
   }
   return 0;
@@ -277,6 +267,11 @@ static int rinc_gzRead(char *buf, int n) {
 /* the firmware, unzipped (malloc'd): its size in *size, or 0 */
 static uint8_t *rinc_boardUf2(uint32_t *size) {
   uint32_t n, at = 10, usize; const uint8_t *g = rinc_tool("UF2Z", &n); uint8_t *out;
+  if (g && n >= 512 && !memcmp(g, "UF2\n", 4)) { /* (a release's runners/boards/rinc-fruitjam.uf2: as it is) */
+    if (!(out = (uint8_t *)malloc(n))) return 0;
+    memcpy(out, g, n); *size = n;
+    return out;
+  }
   if (!g || n < 18 || g[0] != 0x1F || g[1] != 0x8B || g[2] != 8) return 0;
   if (g[3] & 4) at += 2 + (g[at] | g[at + 1] << 8); /* (FEXTRA) */
   if (g[3] & 8) while (at < n && g[at++]) {} /* (FNAME) */
@@ -374,7 +369,7 @@ int rinc_setupBoard(int how, const char *port, const char *drive, const char *to
   char name[300], at[600]; rinc_Port p; int waited;
   uint32_t firmware;
   if (!(rinc_boardFiles = rinc_tool("CARD", &rinc_boardFilesSize)) || !rinc_tool("UF2Z", &firmware)) {
-    rinc_tell(1, "rinc: this rinc hasn't the board's firmware and files (a release's has, after its program in its file: or build with RINC_BOARD_UF2)\n");
+    rinc_tell(1, "rinc: no board firmware and files here (a release has them in runners/boards/, beside rinc: or build with RINC_BOARD_UF2)\n");
     return 1;
   }
   rinc_fileCount = 0; rinc_cardDone = 0;

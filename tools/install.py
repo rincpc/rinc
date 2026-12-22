@@ -9,8 +9,8 @@ in a reader on this computer, say). The firmware carries none of them (docs/spec
   uv run tools/install.py COM5            another port
   uv run tools/install.py home chord      just these apps, by name (system apps and demos)
   uv run tools/install.py ../studio/sound an app's folder, by its path (studio's apps), under its folder's name
-  uv run tools/install.py ../studio/tutorials  a folder of help texts (no app in it: its README.md, no
-                                          <name>.rio), as /help/<its name>/... (studio's tutorials)
+  uv run tools/install.py tutorials        a folder of help texts (no app in it: its README.md, no
+                                          <name>.rio), as /help/<its name>/... (the tutorials)
   uv run tools/install.py --system        the system apps, the library and the docs (rinc-system-apps.zip in a release)
   uv run tools/install.py --demos         the demos (rinc-demo-apps.zip in a release)
   uv run tools/install.py --apps          all the apps, no docs

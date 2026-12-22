@@ -1,7 +1,7 @@
-# The apps as web pages, on GitHub Pages (rincpc.com): each push to main builds the web player and a
-# headless rinc, makes a page of each app (rinc -web), a page of the whole Rinc (home, the console, the
-# editor and every app), and an index linking them, from each app's first comment line, and the docs
-# (mdbook, from docs/) under /docs.
+# Rinc's web site, on GitHub Pages (rincpc.com: Settings, Pages, Custom domain): each push to main builds
+# the web player and a headless rinc, and tools/site.py makes the pages: the front page (site/), the
+# demos, each a page (rinc -web), and the whole Rinc; with mdbook, the tutorials under /tutorials, Rinc's
+# docs under /docs and Rio's under /rio. (Moved from Rinc Studio's repo, 2026-12-22.)
 name: pages
 
 on:
@@ -34,17 +34,20 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRINC_PLATFORM=desktop -DRINC_SDL=OFF -DRINC_WEB_WASM=rinc.wasm -DRINC_WEB_WASM_FULL=rinc-full.wasm
           cmake --build build --parallel
       - name: Make the pages
-        run: python3 tools/demosite.py build/rinc site # (tests/demosite.py makes the same pages, and plays each)
-      - name: Make the docs
+        run: python3 tools/site.py --rinc build/rinc --out site-out --book book # (tests/site.py makes the same; tests/demosite.py plays each demo)
+      - name: Make the tutorials and the docs (Rinc's and Rio's)
         run: |
-          # the docs, and the built-in apps' own help as "Using Rinc", Rio's code colored (tools/docsbook.py)
-          python3 tools/docsbook.py docsbook
           v=0.4.40
           curl -sSL "https://github.com/rust-lang/mdBook/releases/download/v$v/mdbook-v$v-x86_64-unknown-linux-gnu.tar.gz" | tar -xz
-          ./mdbook build docsbook --dest-dir ../site/docs
+          ./mdbook build book --dest-dir ../site-out/tutorials
+          # the docs, and the built-in apps' own help as "Using Rinc", Rio's code colored (tools/docsbook.py);
+          # Rio's (its book.toml colors its code)
+          python3 tools/docsbook.py docsbook
+          ./mdbook build docsbook --dest-dir ../site-out/docs
+          ./mdbook build lib/rio/docs --dest-dir ../../../site-out/rio
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: site-out
 
   deploy:
     needs: build

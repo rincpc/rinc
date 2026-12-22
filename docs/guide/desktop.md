@@ -8,17 +8,22 @@ cmake --build build-desktop --config Release
 The result is one program, with SDL3 (and, with MSVC, the C runtime) linked in. `-DRINC_SDL=OFF` builds
 it without a window, and a build carries its tools after it (below). A release is a download a system,
 zipped on Windows and a `.tar.gz` on macOS (Apple silicon) and Linux (x86-64, and arm64 for a Raspberry
-Pi 4 or 5 with 64-bit Raspberry Pi OS): a folder with that system's rinc, its tools after it, and
-beside it `runners/`, each system's program, slim:
+Pi 4 or 5 with 64-bit Raspberry Pi OS): that system's rinc, and beside it `runners/`, everything it
+makes things for (the zip has them at its top, as Windows unzips into a folder already):
 
 ```
 rinc-v0.1.0-linux-x86_64/
-  rinc                     with its tools: works moved anywhere (-web, -setup-board, Setup)
+  rinc
   runners/
     windows-x86_64/rinc.exe  macos-arm64/rinc  linux-x86_64/rinc  linux-arm64/rinc   (-export -for)
+    web/rinc.wasm.gz  web/rinc-full.wasm.gz      the web players (-web)
+    boards/rinc-fruitjam.uf2                     the Fruit Jam's firmware (Setup; or drop it on its drive)
+    boards/rinc-card.zip                         its SD card's files (Setup)
 ```
 
 rinc finds `runners/` beside its real file (a link to it followed), or wherever `-runners folder` says.
+Moved away from it alone, rinc still runs apps and exports for its own system, and says where it looked
+for the rest.
 `rinc -help` and `rinc -license` say the rest.
 
 ```

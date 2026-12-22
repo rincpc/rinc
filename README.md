@@ -43,8 +43,8 @@ cmake -S . -B build-desktop -DRINC_PLATFORM=desktop && cmake --build build-deskt
 build-desktop/rinc apps/breakout.rio        # (build-desktop/Release/rinc.exe with MSVC)
 ```
 
-Or get Rinc for your system (a folder: rinc, and runners/ beside it for exporting games to every
-system) or the Fruit Jam's firmware from the
+Or get Rinc for your system (rinc, and runners/ beside it: each system's program for exporting games,
+the web players, and the Fruit Jam's firmware and SD card files) or the Fruit Jam's firmware alone from the
 [nightly release](https://github.com/rincpc/rinc/releases/tag/nightly).
 
 ## License
