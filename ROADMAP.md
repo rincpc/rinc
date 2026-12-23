@@ -54,8 +54,12 @@ app is a Rio program.
   - Turbo while running: a system setting, on or off (the turbo item below).
   - Native procs past 16 words, and small arrays stored natively (Rio's ROADMAP).
   - Rio's compile timing on the board (Rio's ROADMAP: big apps starting faster).
-  - tests/boardsetup.py (setup_board) sometimes fails in a full parallel ctest run, passing alone: find
-    what it shares with the others (its folder, a port or the built rinc) and make it independent.
+  - tests/boardsetup.py (setup_board) sometimes fails, in a full parallel run and (2026-12-23, the
+    machine heavily loaded) alone too: its app part logs "first: looking" and then nothing, not even
+    "ended" (not the old 200 million looks running out: that bound is gone, a hang is the run's 300 s
+    timeout now). Run by itself it passes every time. Likely the app crashing or quitting early under
+    load, a race in the desktop's setup thread (src/desktop/board.c); the test now says the exit code.
+    Next: run it in a loop under load, the exit code, then the thread's shared state.
 
 - **Toward sharing more publicly (the user, 2026-12-04: by Christmas or the New Year):** backward
   compatibility (apps written now still run after), usability, a clean look, and good features. So,

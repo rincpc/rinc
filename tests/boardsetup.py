@@ -33,11 +33,14 @@ check(r.returncode == 0 and same, "a card in a reader: the files install.py --sy
 app, card2 = os.path.join(work, 'byapp.rio'), os.path.join(work, 'card2')
 open(app, 'w').write('import desktop\nsaid: Blob[..400]\n'
   'draw* :: proc()\n  said.clear()\n  s := desktop.setup(.files, "%s", said)\n  log("first: ", s.step)\n'
-  '  looks := 0\n  for looks < 200000000 and s.step != .done and s.step != .failed # (headless frames wait for nothing: looked at till it ends)\n'
-  '    said.clear()\n    s = desktop.setup(.look, "", said)\n    looks += 1\n  end\n'
+  '  for s.step != .done and s.step != .failed # (headless frames wait for nothing: looked at till it ends, however long the thread takes; a hang is the run\'s timeout)\n'
+  '    said.clear()\n    s = desktop.setup(.look, "", said)\n  end\n'
   '  log("ended: ", s.step, " ", s.done, " of ", s.of, ": ", said[].asString())\n  pc.done("")\nend\n' % card2.replace('\\', '/'))
-r = subprocess.run([rinc, app, '-frames', '1'], capture_output=True, text=True, timeout=300)
-out = r.stdout + r.stderr
+try:
+  r = subprocess.run([rinc, app, '-frames', '1'], capture_output=True, text=True, timeout=300)
+  out = r.stdout + r.stderr + (' (exit code %d)' % r.returncode if r.returncode else '') # (a crash: its code, its last lines perhaps unflushed)
+except subprocess.TimeoutExpired as e: # (the thread never ended: said, not a crash)
+  out = (e.stdout or b'').decode('utf-8', 'replace') + ' (hung: 300 s)'
 mine2 = files(os.path.join(card2, 'rinc')) if os.path.isdir(card2) else []
 check('first:  looking' in out or 'first:  files' in out, 'from an app: started, going on behind it', out[-300:])
 ended = re.search(r'ended:\s+done\s+(\d+)\s+of\s+(\d+)\s*:\s*the card.s ready', out)

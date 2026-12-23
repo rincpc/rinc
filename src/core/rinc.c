@@ -3913,6 +3913,11 @@ void rinc_mouseMove(float x, float y) {
   rinc_pointerY = y < 0 ? 0 : y > rinc_H - 1 ? rinc_H - 1 : y;
   rinc_pointerShow(1);
 }
+int rinc_mouseOver(float x, float y) {
+  if ((x < 0 || y < 0 || x >= rinc_W || y >= rinc_H) && !rinc_mouseHeld) { rinc_mouseGone(); return 0; }
+  rinc_mouseMove(x, y);
+  return 1;
+}
 void rinc_mouseBy(float dx, float dy) { rinc_mouseMove(rinc_pointerX + dx, rinc_pointerY + dy); }
 void rinc_mouseButtons(int held) { if (held & ~rinc_mouseHeld) rinc_pointerShow(1); rinc_mouseHeld = held; } /* (pressing one shows it) */
 void rinc_mouseGone(void) { if (!rinc_mouseHeld) rinc_pointerOn = rinc_pointerOnScreen = 0; } /* (not while dragging) */

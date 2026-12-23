@@ -231,7 +231,12 @@ extern int rinc_modsHeld; /* the mods rinc_systemKey last had (-1: none yet, or 
 /* a mouse's, from the platform: where it is in screen pixels (fractions as they come), the buttons held
    (1 primary, 2 secondary, 4 middle), and its wheel (steps, + right and up) */
 void rinc_mouseMove(float x, float y);
-void rinc_mouseBy(float dx, float dy); /* (a mouse that says how far it moved, not where it is: a board's USB one) */
+void rinc_mouseBy(float dx, float dy);
+/* a window's mouse, where it is in screen pixels, which may be past the screen's edges (the margins of a
+   window or a full screen the screen doesn't fill): over the screen, as rinc_mouseMove; past it, the
+   pointer hidden as when it leaves the window (the system's own then shown over the margins), unless a
+   button's held (a drag: kept at the edge). 1 if it's Rinc's pointer, over the screen or dragging */
+int rinc_mouseOver(float x, float y); /* (a mouse that says how far it moved, not where it is: a board's USB one) */
 void rinc_mouseButtons(int held);
 void rinc_mouseWheel(float dx, float dy);
 void rinc_mouseGone(void); /* it left the window: the pointer hides, unless a button's held (dragging) */

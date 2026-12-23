@@ -640,6 +640,11 @@ else()
   add_executable(rinc_capslock_test tests/capslock.c)
   target_link_libraries(rinc_capslock_test PRIVATE rinccore)
   add_test(NAME caps_lock COMMAND rinc_capslock_test)
+  # the desktop's mouse over the margins past Rinc's screen: the system's pointer there, never held at the edge
+  add_executable(rinc_mouseover_test tests/mouseover.c)
+  target_link_libraries(rinc_mouseover_test PRIVATE rinccore)
+  add_test(NAME mouse_over COMMAND rinc_mouseover_test)
+  set_tests_properties(mouse_over PROPERTIES PASS_REGULAR_EXPRESSION "the mouse goes past the screen")
   # a USB mouse on the board: its buttons, X, Y and wheel, where its report descriptor puts them
   add_executable(rinc_mouselayout_test tests/mouselayout.c)
   target_link_libraries(rinc_mouselayout_test PRIVATE rinccore)

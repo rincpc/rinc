@@ -1050,7 +1050,10 @@ static int rinc_window(const char *title) {
       if (e.type == SDL_EVENT_MOUSE_MOTION || e.type == SDL_EVENT_MOUSE_WHEEL || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_UP) {
         int held; /* the mouse: in screen pixels (Rinc draws the pointer, not the desktop) */
         SDL_ConvertEventToRenderCoordinates(r, &e);
-        if (e.type == SDL_EVENT_MOUSE_MOTION) rinc_mouseMove(e.motion.x, e.motion.y);
+        if (e.type == SDL_EVENT_MOUSE_MOTION) { /* (over the margins: the system's pointer, free to go on past Rinc's screen) */
+          int ours = rinc_mouseOver(e.motion.x, e.motion.y);
+          if (ours != !SDL_CursorVisible()) { if (ours) SDL_HideCursor(); else SDL_ShowCursor(); }
+        }
         if (e.type == SDL_EVENT_MOUSE_WHEEL) rinc_mouseWheel(e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -e.wheel.x : e.wheel.x, e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -e.wheel.y : e.wheel.y);
         if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_UP) {
           SDL_MouseButtonFlags b = SDL_GetMouseState(0, 0);
