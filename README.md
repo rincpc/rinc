@@ -47,6 +47,10 @@ Or get Rinc for your system (rinc, and runners/ beside it: each system's program
 the web players, and the Fruit Jam's firmware and SD card files) or the Fruit Jam's firmware alone from the
 [nightly release](https://github.com/rincpc/rinc/releases/tag/nightly).
 
+## Community
+
+Questions, help, and games to share: [the Rinc Discord](https://discord.gg/nzR48p4gGj).
+
 ## License
 
 CC0 1.0: dedicated to the public domain (see LICENSE). Code from others keeps its own license: see
