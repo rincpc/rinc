@@ -1,0 +1,220 @@
+"""Builds the Rinc board's schematic: Raspberry Pi's RP2350A Minimal design (rinc-board.kicad_sch, its
+headers, micro-USB, NCP1117 and RESET taken off by prune.py) plus Rinc's sheets, written from the
+netlists here. Run again after changing a netlist: it rewrites the sub-sheets and the root's links.
+python board.py   (then kicad-cli sch erc rinc-board.kicad_sch)"""
+import os, uuid as uuidlib
+from kicadlib import Sym, parse, dump, find, one
+from sheetgen import Sheet, Part, sheet_symbol, box_symbol
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROJECT = 'rinc-board'
+NS = uuidlib.UUID('6f1c8a52-3d1e-4c47-9b0e-52696e630000')  # (stable sheet ids: uuid5 of the sheet's name)
+
+R0402 = 'Resistor_SMD:R_0402_1005Metric'; C0402 = 'Capacitor_SMD:C_0402_1005Metric'
+C0603 = 'Capacitor_SMD:C_0603_1608Metric'; C1206 = 'Capacitor_SMD:C_1206_3216Metric'
+USBLC6 = 'Power_Protection:USBLC6-2SC6'
+
+class Numbers:
+  """references for the passives, after the reference design's (R1-R10, C1-C19)"""
+  def __init__(self): self.n = {'R': 10, 'C': 19}
+  def __call__(self, kind):
+    self.n[kind] += 1; return '%s%d' % (kind, self.n[kind])
+num = Numbers()
+
+def R(value, a, b, desc='', fp=R0402):
+  return Part(num('R'), 'Device:R', value, fp, {'1': a, '2': b}, desc=desc)
+
+def C(value, a, b='GND', desc='', fp=C0402):
+  return Part(num('C'), 'Device:C', value, fp, {'1': a, '2': b}, desc=desc)
+
+def esd(ref, dp, dm, vbus):
+  return Part(ref, USBLC6, 'USBLC6-2SC6', '', {'1': dp, '6': dp, '3': dm, '4': dm, '5': vbus, '2': 'GND'},
+    desc='ESD: next to the connector, the pair running through it')
+
+def power():
+  usb_c = {p: 'VBUS' for p in ('A4', 'A9', 'B4', 'B9')}
+  usb_c.update({p: 'GND' for p in ('A1', 'A12', 'B1', 'B12', 'SH')})
+  usb_c.update({'A5': 'CC1', 'B5': 'CC2', 'A6': 'USB_D+', 'B6': 'USB_D+', 'A7': 'USB_D-', 'B7': 'USB_D-', 'A8': 'NC', 'B8': 'NC'})
+  return 'Power: USB-C in, 3.3 V, the power button', [
+    Part('J1', 'Connector:USB_C_Receptacle_USB2.0_16P', 'USB-C (GCT USB4105)',
+      'Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal', usb_c,
+      desc='5 V in, and the RP2350\'s own USB (serial console, flashing)'),
+    R('5.1k', 'CC1', 'GND', 'USB-C: a sink, 5 V asked'), R('5.1k', 'CC2', 'GND', 'USB-C: a sink, 5 V asked'),
+    esd('U11', 'USB_D+', 'USB_D-', 'VBUS'),
+    Part('U2', 'Regulator_Linear:AP2112K-3.3', 'AP2112K-3.3', '', {'1': 'VBUS', '2': 'GND', '3': 'PWR_EN', '4': 'NC', '5': '+3V3'},
+      desc='3.3 V, 600 mA; off while EN is low (the power latch). C1 and C5 (the root) are its input and output'),
+    Part('D1', 'Diode:BAT54C', 'BAT54C', '', {'1': 'PWR_KEY', '2': 'PWR_HOLD', '3': 'PWR_EN'},
+      desc='the power latch: the button or the firmware (GPIO 9) holds EN high'),
+    R('100k', 'PWR_EN', 'GND', 'the power latch: EN low unless held'),
+    C('10u', 'PWR_EN', 'GND', 'the power latch: EN held about a second after a tap', C0603),
+    Part('SW2', 'Switch:SW_Push', 'POWER', 'Button_Switch_SMD:SW_SPST_PTS810', {'1': 'VBUS', '2': 'PWR_KEY'},
+      desc='power: a tap turns it on; a long press asks the firmware to turn it off'),
+    R('10k', 'PWR_KEY', 'PWR_BTN', 'the button to GPIO 10: 5 V divided to 3 V'),
+    R('15k', 'PWR_BTN', 'GND', 'the button to GPIO 10: 5 V divided to 3 V'),
+    Part('JP1', 'Jumper:SolderJumper_2_Open', 'ALWAYS ON', 'Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm',
+      {'1': 'VBUS', '2': 'PWR_EN'}, desc='bridged: on whenever 5 V is in'),
+    Part('D2', 'Device:LED', 'green', 'LED_SMD:LED_0603_1608Metric', {'1': 'GND', '2': 'LED_A'}, desc='power'),
+    R('2.2k', '+3V3', 'LED_A', 'the power LED (dim)'),
+    Part('#FLG101', 'power:PWR_FLAG', 'PWR_FLAG', '', {'1': 'VBUS'}, desc='VBUS comes from the USB-C (a passive pin)'),
+    Part('#FLG102', 'power:PWR_FLAG', 'PWR_FLAG', '', {'1': 'GND'}, desc='GND comes from the USB-C (a passive pin)'),
+    Part('J2', 'Connector_Generic:Conn_01x10', 'TEST', 'Connector_PinHeader_2.54mm:PinHeader_1x10_P2.54mm_Vertical',
+      {'1': '+3V3', '2': 'GPIO0', '3': 'GPIO3', '4': 'GPIO23', '5': 'GPIO25', '6': 'GPIO28_ADC2', '7': 'GPIO29_ADC3',
+       '8': 'RUN', '9': 'VBUS', '10': 'GND'}, dnp=True, desc='the free GPIO, RUN and power: not fitted'),
+  ]
+
+def hdmi():
+  conn = {'1': 'TMDS_D2+', '3': 'TMDS_D2-', '4': 'TMDS_D1+', '6': 'TMDS_D1-', '7': 'TMDS_D0+', '9': 'TMDS_D0-',
+    '10': 'TMDS_CK+', '12': 'TMDS_CK-', '2': 'GND', '5': 'GND', '8': 'GND', '11': 'GND', '17': 'GND', 'SH': 'GND',
+    '18': 'VBUS', '13': 'NC', '14': 'NC', '15': 'NC', '16': 'NC', '19': 'NC'}
+  def pack(ref, pairs):
+    nets = {}
+    for i, (a, b) in enumerate(pairs):
+      nets[str(i + 1)] = a; nets[str(8 - i)] = b
+    return Part(ref, 'Device:R_Pack04', '220', 'Resistor_SMD:R_Array_Convex_4x0402', nets,
+      desc='220 ohm in series on each HSTX pin, as the Fruit Jam; next to the RP2350')
+  return 'HDMI (DVI signalling, HDMI audio) from the HSTX pins, as the Fruit Jam', [
+    Part('J3', 'Connector:HDMI_A', 'HDMI', 'Connector_Video:HDMI_A_Amphenol_10029449-x01xLF_Horizontal', conn,
+      desc='pairs of 100 ohm; DDC, CEC and hot-plug unused (the firmware reads no EDID)'),
+    pack('RN1', [('HSTX_CK-', 'TMDS_CK-'), ('HSTX_CK+', 'TMDS_CK+'), ('HSTX_D0-', 'TMDS_D0-'), ('HSTX_D0+', 'TMDS_D0+')]),
+    pack('RN2', [('HSTX_D1-', 'TMDS_D1-'), ('HSTX_D1+', 'TMDS_D1+'), ('HSTX_D2-', 'TMDS_D2-'), ('HSTX_D2+', 'TMDS_D2+')]),
+  ]
+
+def usb():
+  hub = {'30': 'USBH_D-', '31': 'USBH_D+', '1': 'P1_D-', '2': 'P1_D+', '3': 'P2_D-', '4': 'P2_D+',
+    '6': 'P3_D-', '7': 'P3_D+', '8': 'P4_D-', '9': 'P4_D+', '12': 'NC', '16': 'NC', '18': 'NC', '20': 'NC',
+    '13': 'OC_A', '17': 'OC_A', '19': 'OC_B', '21': 'OC_B', '14': 'HUB_CRFILT', '34': 'HUB_PLLFILT', '35': 'HUB_RBIAS',
+    '26': 'HUB_RST', '27': '+3V3', '11': 'GND', '24': 'HUB_CFG0', '25': 'HUB_CFG1', '22': 'HUB_NR1', '28': 'HUB_NR0',
+    '33': 'HUB_XI', '32': 'HUB_XO', '15': '+3V3', '23': '+3V3', '5': '+3V3', '10': '+3V3', '29': '+3V3', '36': '+3V3', '37': 'GND'}
+  def switch(ref, out, oc):
+    return Part(ref, 'Power_Management:TPS2069CDBV', 'TPS2069C', '', {'5': 'VBUS', '2': 'GND', '4': 'USB_PWR_EN', '1': out, '3': oc},
+      desc='1.5 A current limit for two ports; on with GPIO 11')
+  def stacked(ref, vbus, a, b):
+    return Part(ref, 'Connector:USB_A_Stacked', 'USB-A x2', 'Connector_USB:USB_A_Wuerth_61400826021_Horizontal_Stacked',
+      {'1': vbus, '2': a + '_D-', '3': a + '_D+', '4': 'GND', '5': vbus, '6': b + '_D-', '7': b + '_D+', '8': 'GND', 'SH': 'GND'},
+      desc='two USB-A ports, stacked')
+  return 'USB host: PIO-USB (GPIO 1, 2) to a 4-port hub, four USB-A ports', [
+    Part('U4', 'Interface_USB:USB2514B_Bi', 'USB2514B', '', hub, desc='4-port USB 2.0 hub; straps to check in its datasheet'),
+    Part('Y2', 'Device:Crystal_GND24', '24MHz', 'Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm',
+      {'1': 'HUB_XI', '3': 'HUB_XO', '2': 'GND', '4': 'GND'}, desc='the hub\'s clock: 24 MHz, 12 pF load (to check)'),
+    C('18p', 'HUB_XI', desc='the hub crystal\'s load'), C('18p', 'HUB_XO', desc='the hub crystal\'s load'),
+    R('1M', 'HUB_XI', 'HUB_XO', 'across the hub\'s crystal'),
+    C('1u', 'HUB_CRFILT', desc='the hub\'s core regulator'), C('1u', 'HUB_PLLFILT', desc='the hub\'s PLL regulator'),
+    R('12k 1%', 'HUB_RBIAS', 'GND', 'the hub\'s bias'),
+    R('10k', '+3V3', 'HUB_RST', 'the hub\'s reset: released as 3.3 V comes up'), C('100n', 'HUB_RST', desc='the hub\'s reset'),
+    R('10k', 'HUB_CFG0', 'GND', 'strap: CFG_SEL0 (internal defaults)'), R('10k', 'HUB_CFG1', 'GND', 'strap: CFG_SEL1 (internal defaults)'),
+    R('10k', 'HUB_NR0', 'GND', 'strap: NON_REM0 (all ports removable)'), R('10k', 'HUB_NR1', 'GND', 'strap: NON_REM1 (all ports removable)'),
+    C('100n', '+3V3', desc='VDD33 (pin 15)'), C('100n', '+3V3', desc='VDD33 (pin 23)'),
+    C('100n', '+3V3', desc='VDDA33 (pin 5)'), C('100n', '+3V3', desc='VDDA33 (pin 10)'),
+    C('100n', '+3V3', desc='VDDA33 (pin 29)'), C('100n', '+3V3', desc='VDDA33 (pin 36)'),
+    C('4.7u', '+3V3', desc='the hub\'s bulk', fp=C0603),
+    switch('U5', 'VBUS_A', 'OC_A'), switch('U6', 'VBUS_B', 'OC_B'),
+    R('100k', 'USB_PWR_EN', 'GND', 'the ports off while the chip starts'),
+    R('10k', '+3V3', 'OC_A', 'over-current, to the hub'), R('10k', '+3V3', 'OC_B', 'over-current, to the hub'),
+    C('1u', 'VBUS', desc='U5\'s input'), C('1u', 'VBUS', desc='U6\'s input'),
+    C('100u', 'VBUS_A', desc='ports 1 and 2', fp=C1206), C('100u', 'VBUS_B', desc='ports 3 and 4', fp=C1206),
+    stacked('J5', 'VBUS_A', 'P1', 'P2'), stacked('J6', 'VBUS_B', 'P3', 'P4'),
+    esd('U7', 'P1_D+', 'P1_D-', 'VBUS_A'), esd('U8', 'P2_D+', 'P2_D-', 'VBUS_A'),
+    esd('U9', 'P3_D+', 'P3_D-', 'VBUS_B'), esd('U10', 'P4_D+', 'P4_D-', 'VBUS_B'),
+  ]
+
+def sd():
+  return 'microSD over SPI0 (GPIO 4-8)', [
+    Part('J7', 'Connector:Micro_SD_Card_Det_Hirose_DM3AT', 'microSD', 'Connector_Card:microSD_HC_Hirose_DM3AT-SF-PEJM5',
+      {'1': 'SD_DAT2', '2': 'SD_CS', '3': 'SD_MOSI', '4': '+3V3', '5': 'SD_SCK', '6': 'GND', '7': 'SD_MISO', '8': 'SD_DAT1',
+       '9': 'GND', '10': 'SD_DET', 'SH': 'GND'}, desc='push-push, card detect to GPIO 8 (pulled up by the firmware)'),
+    Part('RN3', 'Device:R_Pack04', '10k', 'Resistor_SMD:R_Array_Convex_4x0402',
+      {'1': '+3V3', '8': 'SD_CS', '2': '+3V3', '7': 'SD_MISO', '3': '+3V3', '6': 'SD_DAT1', '4': '+3V3', '5': 'SD_DAT2'},
+      desc='pull-ups: CS, DAT0 (MISO), and DAT1, DAT2 (unused in SPI)'),
+    C('100n', '+3V3', desc='the card\'s supply'), C('10u', '+3V3', desc='the card\'s supply', fp=C0603),
+  ]
+
+def dac_symbol():
+  P = [('2', 'IOVDD', 'power_in', 'L'), ('3', 'DVDD', 'power_in', 'L'), ('17', 'AVDD', 'power_in', 'L'), ('28', 'HPVDD', 'power_in', 'L'),
+    ('21', 'SPKVDD', 'power_in', 'L'), ('24', 'SPKVDD', 'passive', 'L'), ('31', '~{RESET}', 'input', 'L'),
+    ('9', 'SDA', 'bidirectional', 'L'), ('10', 'SCL', 'input', 'L'), ('7', 'BCLK', 'bidirectional', 'L'),
+    ('6', 'WCLK', 'bidirectional', 'L'), ('5', 'DIN', 'input', 'L'), ('8', 'MCLK', 'input', 'L'),
+    ('32', 'GPIO1', 'bidirectional', 'L'), ('4', 'NC', 'no_connect', 'L'), ('15', 'NC', 'no_connect', 'L'),
+    ('27', 'HPL', 'output', 'R'), ('30', 'HPR', 'output', 'R'), ('22', 'SPKP', 'output', 'R'), ('26', 'SPKP', 'passive', 'R'),
+    ('19', 'SPKM', 'output', 'R'), ('23', 'SPKM', 'passive', 'R'), ('11', 'VOL/MICDET', 'input', 'R'),
+    ('12', 'MICBIAS', 'output', 'R'), ('13', 'AIN1', 'input', 'R'), ('14', 'AIN2', 'input', 'R'),
+    ('1', 'IOVSS', 'power_in', 'R'), ('16', 'AVSS', 'power_in', 'R'), ('18', 'DVSS', 'power_in', 'R'),
+    ('29', 'HPVSS', 'power_in', 'R'), ('20', 'SPKVSS', 'power_in', 'R'), ('25', 'SPKVSS', 'passive', 'R'), ('33', 'EP', 'power_in', 'R')]
+  return box_symbol('TLV320DAC3100', P, 'Stereo audio DAC, headphone and speaker drivers (TI SLAS671C pin functions)',
+    'Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.45x3.45mm')
+
+def sound():
+  nets = {'2': '+3V3', '3': '+1V8', '17': '+3V3', '28': '+3V3', '21': '+3V3', '24': '+3V3', '31': 'DAC_RST',
+    '9': 'DAC_SDA', '10': 'DAC_SCL', '7': 'I2S_BCLK', '6': 'I2S_WS', '5': 'I2S_DIN', '8': 'GND', '32': 'NC', '4': 'NC', '15': 'NC',
+    '27': 'HP_L', '30': 'HP_R', '22': 'NC', '26': 'NC', '19': 'NC', '23': 'NC', '11': 'NC', '12': 'NC', '13': 'NC', '14': 'NC',
+    '1': 'GND', '16': 'GND', '18': 'GND', '29': 'GND', '20': 'GND', '25': 'GND', '33': 'GND'}
+  return 'Sound: TLV320DAC3100 (I2S, I2C setup), headphones, as the Fruit Jam (no speaker: the firmware leaves it off)', [
+    Part('U12', 'rinc:TLV320DAC3100', 'TLV320DAC3100', 'Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.45x3.45mm', nets,
+      desc='clocked from BCLK by its PLL (MCLK unused); the thermal pad to ground', sym=dac_symbol()),
+    Part('U13', 'Regulator_Linear:AP2112K-1.8', 'AP2112K-1.8', '', {'1': '+3V3', '2': 'GND', '3': '+3V3', '4': 'NC', '5': '+1V8'},
+      desc='the DAC\'s 1.8 V core'),
+    C('1u', '+1V8', desc='U13\'s output'), C('100n', '+1V8', desc='DVDD (pin 3)'),
+    C('100n', '+3V3', desc='IOVDD (pin 2)'), C('100n', '+3V3', desc='AVDD (pin 17)'), C('100n', '+3V3', desc='HPVDD (pin 28)'),
+    C('100n', '+3V3', desc='SPKVDD (pins 21, 24)'), C('10u', '+3V3', desc='the DAC\'s bulk', fp=C0603),
+    R('4.7k', '+3V3', 'DAC_SDA', 'I2C pull-up'), R('4.7k', '+3V3', 'DAC_SCL', 'I2C pull-up'),
+    R('10k', 'DAC_RST', 'GND', 'the DAC held in reset until the firmware starts it'),
+    C('100u', 'HP_L', 'JACK_T', 'headphones: DC blocking, left', C1206), C('100u', 'HP_R', 'JACK_R', 'headphones: DC blocking, right', C1206),
+    Part('J8', 'Connector_Audio:AudioJack3', 'headphones', 'Connector_Audio:Jack_3.5mm_CUI_SJ-3523-SMT_Horizontal',
+      {'T': 'JACK_T', 'R': 'JACK_R', 'S': 'GND'}, desc='3.5 mm stereo'),
+  ]
+
+SHEETS = [('power', power), ('hdmi', hdmi), ('usb', usb), ('sd', sd), ('sound', sound)]
+
+# the root's labels at the RP2350, as global labels named for what they carry (the rest stay local)
+ROOT_LABELS = {'GPIO1': 'USBH_D+', 'GPIO2': 'USBH_D-', 'GPIO4': 'SD_MISO', 'GPIO5': 'SD_CS', 'GPIO6': 'SD_SCK',
+  'GPIO7': 'SD_MOSI', 'GPIO8': 'SD_DET', 'GPIO9': 'PWR_HOLD', 'GPIO10': 'PWR_BTN', 'GPIO11': 'USB_PWR_EN',
+  'GPIO12': 'HSTX_CK-', 'GPIO13': 'HSTX_CK+', 'GPIO14': 'HSTX_D0-', 'GPIO15': 'HSTX_D0+', 'GPIO16': 'HSTX_D1-',
+  'GPIO17': 'HSTX_D1+', 'GPIO18': 'HSTX_D2-', 'GPIO19': 'HSTX_D2+', 'GPIO20': 'DAC_SDA', 'GPIO21': 'DAC_SCL',
+  'GPIO22': 'DAC_RST', 'GPIO24': 'I2S_DIN', 'GPIO26_ADC0': 'I2S_BCLK', 'GPIO27_ADC1': 'I2S_WS',
+  'USB_D+': 'USB_D+', 'USB_D-': 'USB_D-', 'GPIO0': 'GPIO0', 'GPIO3': 'GPIO3', 'GPIO23': 'GPIO23', 'GPIO25': 'GPIO25',
+  'GPIO28_ADC2': 'GPIO28_ADC2', 'GPIO29_ADC3': 'GPIO29_ADC3', 'RUN': 'RUN'}
+STALE_TEXT = ('IOs', 'RUN Button')  # the reference design's notes for parts taken off
+
+def to_global(label, name):
+  at = one(label, 'at'); angle = int(float(at[3]))
+  just = Sym('left') if angle in (0, 90) else Sym('right')
+  return [Sym('global_label'), name, [Sym('shape'), Sym('bidirectional')], at, [Sym('fields_autoplaced'), Sym('yes')],
+    [Sym('effects'), [Sym('font'), [Sym('size'), 1.27, 1.27]], [Sym('justify'), just]], one(label, 'uuid'),
+    [Sym('property'), 'Intersheetrefs', '${INTERSHEET_REFS}', [Sym('at'), at[1], at[2], 0],
+      [Sym('effects'), [Sym('font'), [Sym('size'), 1.27, 1.27]], [Sym('justify'), just], [Sym('hide'), Sym('yes')]]]]
+
+def main():
+  path = os.path.join(HERE, PROJECT + '.kicad_sch')
+  root = parse(open(path, encoding='utf-8').read())
+  root_uuid = one(root, 'uuid')[1]
+  # the root: labels to global ones, stale notes off, the old sheet boxes off (rewritten below)
+  for i, x in enumerate(root):
+    if isinstance(x, list) and x[0] == 'label' and x[1] in ROOT_LABELS: root[i] = to_global(x, ROOT_LABELS[x[1]])
+  root[:] = [x for x in root if not (isinstance(x, list) and (x[0] == 'sheet' or (x[0] == 'text' and x[1] in STALE_TEXT)))]
+  tb = one(root, 'title_block')
+  tb[:] = [Sym('title_block'), [Sym('title'), 'Rinc board'], [Sym('date'), '2026-12-23'], [Sym('rev'), 'A'],
+    [Sym('comment'), 1, 'From Raspberry Pi\'s RP2350A Minimal Design Example R4-S1 (MIT license: LICENSE-raspberrypi.txt)'],
+    [Sym('comment'), 2, 'RP2350A block: Raspberry Pi Ltd (Mike Stimson); Rinc\'s sheets: CC0']]
+  boxes = []
+  for page, (name, block) in enumerate(SHEETS, start=2):
+    title, parts = block()
+    su = str(uuidlib.uuid5(NS, name))
+    sheet = Sheet(PROJECT, '/%s/%s' % (root_uuid, su), title, paper='A2' if name == 'usb' else 'A3')
+    sheet.text(title)
+    for p in parts: sheet.add(p)
+    open(os.path.join(HERE, name + '.kicad_sch'), 'w', encoding='utf-8', newline='\n').write(sheet.dump(str(uuidlib.uuid5(NS, name + '.file'))))
+    boxes.append(sheet_symbol(name, name + '.kicad_sch', 30 + (page - 2) * 50, 255, page, PROJECT, root_uuid, su))
+  si = root.index(one(root, 'sheet_instances'))
+  root[si:si] = boxes
+  inst = one(root, 'sheet_instances')
+  inst[:] = [Sym('sheet_instances'), [Sym('path'), '/', [Sym('page'), '1']]]
+  open(path, 'w', encoding='utf-8', newline='\n').write(dump(root) + '\n')
+  # Rinc's own symbols, as a project library (the sheets embed them as well)
+  lib = [Sym('kicad_symbol_lib'), [Sym('version'), Sym('20251024')], [Sym('generator'), 'kicad_symbol_editor'],
+    [Sym('generator_version'), '10.0'], dac_symbol()]
+  open(os.path.join(HERE, 'rinc.kicad_sym'), 'w', encoding='utf-8', newline='\n').write(dump(lib) + '\n')
+  open(os.path.join(HERE, 'sym-lib-table'), 'w', encoding='utf-8', newline='\n').write(
+    '(sym_lib_table\n  (version 7)\n  (lib (name "rinc") (type "KiCad") (uri "${KIPRJMOD}/rinc.kicad_sym") (options "") (descr "Rinc\'s own symbols")))\n')
+  print('wrote', ', '.join(n + '.kicad_sch' for n, _ in SHEETS), 'and the root')
+
+if __name__ == '__main__':
+  main()
