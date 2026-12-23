@@ -183,8 +183,6 @@ key :: proc(k: Int)
       confirm = 0
       callFiles("pick")
     end
-  case base == 'p' | pc.CTRL and shift # Ctrl+Shift+P: every command
-    pc.showCommands()
   case base == 'n' | pc.CTRL # Ctrl+N (unsaved: asked first)
     if modified()
       askingNew = true

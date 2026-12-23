@@ -1,7 +1,7 @@
-"""Home's welcome, the first time on a machine: a word on the keys (the buttons, the system key) and
-where it is again (Help's first link, Start here), once. Enter (Start here) opens Help there, Esc (OK)
-closes it; either way settings:welcomed keeps it from showing again. And Help's contents start with
-Start here, and Start here with the way out. docs/spec/apps.md#home
+"""Home's welcome, the first time on a machine: quick tips on the keys (the buttons, the system key, the
+command list), once. Enter or Esc (OK) closes it, and settings:welcomed keeps it from showing again; Home's
+command list has it again ("Welcome message"). And Help's contents start with Start here, and Start here
+with the way out. docs/spec/apps.md#home
 
   python tests/welcome.py path/to/rinc path/to/system work-folder"""
 import os, shutil, subprocess, sys
@@ -30,11 +30,12 @@ def place(): # (Help's last place, from its stash)
 fresh()
 first = run()
 check(not welcomed(), 'the first start: the welcome up, nothing kept yet')
-run('\\n', 120) # (Enter, at once: Start here, the answer picked first; not the list's, under it)
-check(welcomed() and place() == 'home/start', 'Enter: Help opened at Start here, and the welcome kept from showing again',
-      '%s, %r' % (welcomed(), place()))
+run('\\n', 120) # (Enter, at once: OK; not the list's, under it)
+check(welcomed() and place() == '', 'Enter: closed, the welcome kept from showing again, no app started', '%s, %r' % (welcomed(), place()))
 again = run()
 check(again != first, 'the next start: no welcome')
+shown = run('\\sp\\wwelcome\\n\\w', 120) # (the system key with P: Home's own command, "Welcome message")
+check(shown == first, "Home's command list: the welcome again")
 
 fresh()
 run('\\e', 60) # (Esc: OK)

@@ -130,6 +130,16 @@ static void rinc_consumerReport(uint8_t dev, uint8_t instance, const uint8_t *r,
   rinc_held[dev][instance] = (uint8_t)now;
 }
 
+/* the mouse with full reports (rinc_hidMouseLayout's): the last plugged in that has a wheel; dev 0: none */
+static rinc_MouseLayout rinc_mouse; static uint8_t rinc_mouseDev, rinc_mouseInstance;
+static void rinc_mouseLayout(uint8_t dev, uint8_t instance, uint8_t const *d, uint16_t len) {
+  rinc_MouseLayout m;
+  if (rinc_hidMouseLayout(d, len, &m)) { rinc_mouse = m; rinc_mouseDev = dev; rinc_mouseInstance = instance; }
+  else if (rinc_mouseDev == dev && rinc_mouseInstance == instance) rinc_mouseDev = 0;
+}
+static int rinc_fullMouse(uint8_t dev, uint8_t instance) { return dev && rinc_mouseDev == dev && rinc_mouseInstance == instance; }
+/* a mouse interface that carries a keyboard's volume keys (rinc_consumer's): not a mouse */
+static int rinc_volumeKeys(uint8_t dev, uint8_t instance) { return dev < rinc_NDEV && instance < CFG_TUH_HID && rinc_consumer[dev][instance]; }
 void tuh_hid_mount_cb(uint8_t dev, uint8_t instance, uint8_t const *desc, uint16_t len) {
   tuh_hid_report_info_t info[8]; uint8_t p = tuh_hid_interface_protocol(dev, instance), n, k;
   rinc_note("[usb] device %u: hid %u, protocol %u (1 keyboard, 2 mouse)\r\n", dev, instance, p);
@@ -151,14 +161,19 @@ void tuh_hid_mount_cb(uint8_t dev, uint8_t instance, uint8_t const *desc, uint16
     tuh_vid_pid_get(dev, &vid, &pid);
     if (rinc_hidPadMount(dev, instance, desc, len, vid, pid)) { tuh_hid_receive_report(dev, instance); return; }
   }
-  if (p == HID_ITF_PROTOCOL_KEYBOARD || (dev < rinc_NDEV && instance < CFG_TUH_HID && rinc_consumer[dev][instance] && p != HID_ITF_PROTOCOL_MOUSE))
+  if (p == HID_ITF_PROTOCOL_MOUSE && !rinc_volumeKeys(dev, instance)) {
+    rinc_mouseLayout(dev, instance, desc, len);
+    if (rinc_fullMouse(dev, instance)) return; /* (its full reports asked for once the device is set up: rinc_fullReports) */
+  }
+  if (p == HID_ITF_PROTOCOL_KEYBOARD || p == HID_ITF_PROTOCOL_MOUSE && !rinc_volumeKeys(dev, instance) ||
+      (dev < rinc_NDEV && instance < CFG_TUH_HID && rinc_consumer[dev][instance] && p != HID_ITF_PROTOCOL_MOUSE))
     tuh_hid_receive_report(dev, instance);
 }
-/* the next of a device's volume interfaces that needs full reports (one request at a time) */
+/* the next of a device's interfaces that needs full reports, its volume keys' or a wheel mouse's (one request at a time) */
 static void rinc_fullReports(uint8_t dev, uint8_t from) {
   uint8_t i;
   for (i = from; dev < rinc_NDEV && i < CFG_TUH_HID; i++)
-    if (rinc_consumer[dev][i] && tuh_hid_interface_protocol(dev, i) == HID_ITF_PROTOCOL_MOUSE) {
+    if ((rinc_consumer[dev][i] || rinc_fullMouse(dev, i)) && tuh_hid_interface_protocol(dev, i) == HID_ITF_PROTOCOL_MOUSE) {
       if (tuh_hid_set_protocol(dev, i, HID_PROTOCOL_REPORT)) return;
       tuh_hid_receive_report(dev, i);
     }
@@ -167,12 +182,39 @@ void tuh_hid_set_protocol_complete_cb(uint8_t dev, uint8_t instance, uint8_t pro
   (void)protocol; tuh_hid_receive_report(dev, instance); rinc_fullReports(dev, (uint8_t)(instance + 1));
 }
 void tuh_hid_umount_cb(uint8_t dev, uint8_t instance) {
-  if (dev < rinc_NDEV && instance < CFG_TUH_HID) rinc_consumer[dev][instance] = 0;
+  if (tuh_hid_interface_protocol(dev, instance) == HID_ITF_PROTOCOL_MOUSE && !rinc_volumeKeys(dev, instance)) { rinc_mouseButtons(0); rinc_mouseGone(); } /* (a mouse unplugged: nothing held, the pointer hidden) */
+  if (dev < rinc_NDEV && instance < CFG_TUH_HID) rinc_consumer[dev][instance] = rinc_held[dev][instance] = 0;
   rinc_hidPadGone(dev, instance);
   rinc_repeatKey = 0; memset(rinc_keysDown, 0, sizeof rinc_keysDown);
 }
+/* a mouse's report, in the boot protocol (TinyUSB's for a mouse): its buttons (1 primary, 2 secondary, 4
+   middle, as rinc_mouseButtons takes them), how far it moved (counts, -127 to 127 each), and its wheel
+   when a fourth byte's sent (as most do, though the boot protocol hasn't one): + up, as rinc_mouseWheel */
+static void rinc_mouseReport(uint8_t dev, uint8_t instance, uint8_t const *r, uint16_t len) {
+  float dx, dy, fast; int buttons, wheel = 0;
+  int full = rinc_fullMouse(dev, instance) && tuh_hid_get_protocol(dev, instance) == HID_PROTOCOL_REPORT;
+  if (len < 3 || (full && rinc_mouse.id && r[0] != rinc_mouse.id)) return; /* (another report of its: not the mouse's) */
+  if (!rinc_held[dev][instance]) { /* (its first report: what it sends, for the log) */
+    rinc_note("[usb] device %u: mouse, %u bytes a report, full %u\r\n", dev, len, (unsigned)full); /* (full 1: its own layout, its wheel too) */
+    rinc_held[dev][instance] = 0x80;
+  }
+  if (full) {
+    dx = (float)rinc_hidField(r, len, rinc_mouse.xAt, rinc_mouse.xSize); dy = (float)rinc_hidField(r, len, rinc_mouse.yAt, rinc_mouse.ySize);
+    wheel = rinc_hidField(r, len, rinc_mouse.wheelAt, rinc_mouse.wheelSize);
+    buttons = rinc_mouse.buttons ? rinc_hidField(r, len, rinc_mouse.buttonAt, rinc_mouse.buttons) & 7 : 0;
+  } else { dx = (float)(int8_t)r[1]; dy = (float)(int8_t)r[2]; buttons = r[0] & 7; } /* (the boot protocol's: buttons, X, Y) */
+  fast = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+  fast = 0.35f + 0.025f * (fast < 28 ? fast : 28); /* (a third of a pixel a count, up to one as it's moved faster) */
+  if (dx || dy) rinc_mouseBy(dx * fast, dy * fast);
+  if (buttons != (rinc_held[dev][instance] & 7)) rinc_mouseButtons(buttons);
+  rinc_held[dev][instance] = (uint8_t)(0x80 | buttons);
+  if (wheel) rinc_mouseWheel(0, (float)wheel); /* (+ up, as both take it) */
+}
 void tuh_hid_report_received_cb(uint8_t dev, uint8_t instance, uint8_t const *r, uint16_t len) {
   if (rinc_hidPadReport(dev, instance, r, len)) {} /* (a controller's) */
+  else if (tuh_hid_interface_protocol(dev, instance) == HID_ITF_PROTOCOL_MOUSE && !rinc_volumeKeys(dev, instance)) {
+    if (dev < rinc_NDEV && instance < CFG_TUH_HID) rinc_mouseReport(dev, instance, r, len);
+  }
   else if (tuh_hid_interface_protocol(dev, instance) == HID_ITF_PROTOCOL_KEYBOARD && len >= sizeof(hid_keyboard_report_t))
     rinc_report(dev, instance, (const hid_keyboard_report_t *)(const void *)r);
   else if (dev < rinc_NDEV && instance < CFG_TUH_HID && rinc_consumer[dev][instance]) rinc_consumerReport(dev, instance, r, len);
@@ -185,6 +227,7 @@ void rinc_keyboardSetup(void) {
   gpio_init(11); gpio_set_dir(11, GPIO_OUT); gpio_put(11, 1); /* power the USB-A ports */
   cfg.pin_dp = 1;
   cfg.tx_ch = 11; /* a DMA channel well past the video's */
+  cfg.alarm_pool = alarm_pool_get_default(); /* (its 1 ms timer on the SDK's own pool, made without malloc: its own would calloc, and the board has no heap) */
   tuh_configure(BOARD_TUH_RHPORT, TUH_CFGID_RPI_PIO_USB_CONFIGURATION, &cfg);
 }
 void rinc_keyboardStart(void) { rinc_padNotes(rinc_note); if (!tuh_inited()) tuh_init(BOARD_TUH_RHPORT); }

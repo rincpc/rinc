@@ -1,0 +1,7 @@
+WELCOME_AGAIN :: pc.COMMAND # (picked: what it types, the welcome again; ui.key() has it, as Ctrl+Enter)
+commands := [_]pc.Command{
+  {label = "Welcome message", key = WELCOME_AGAIN},
+}
+commandList* :: proc() -> []pc.Command
+  return commands[]
+end

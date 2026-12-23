@@ -1,7 +1,8 @@
 """python recentapps.py path/to/rinc work-folder: the recent apps (Sys+Tab's) kept in rinc's own stash
 (/stash/rinc/recent), so they're there after a restart: two apps started, each a run of its own, both
 listed, the latest first; an app deleted since, left out; a kept list that's garbage (bytes, long lines)
-neither stops an app starting nor stays; and the system key with Q at home forgets them (but home)."""
+neither stops an app starting nor stays; the system key with Q at home starts it again, the recent apps kept, and
+with Shift+R forgets them (but home)."""
 import os, shutil, subprocess, sys
 
 rinc, work = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
@@ -32,6 +33,8 @@ open(recent, 'wb').write(bytes(range(1, 150)) + b'\n' + b'x' * 60 + b'\n\n\ntwo'
 said = run('three')
 check('three runs' in said and kept() == 'three\ntwo\n', 'a kept list of garbage: the app starts anyway, and what\'s kept is sane (%r %s)' % (kept(), said))
 said = run('two', '\\sq') # (an app run alone is home: the system key with Q there)
-check(kept() == 'two\n', 'the system key with Q at home: the recent apps forgotten, but home (%r %s)' % (kept(), said))
+check(kept() == 'two\nthree\n', 'the system key with Q at home: home again, the recent apps kept (%r %s)' % (kept(), said))
+said = run('three') + run('two', '\\sR') # (with Shift+R: from scratch; three among them first, to be forgotten)
+check(kept() == 'two\n', 'the system key with Shift+R at home: the recent apps forgotten, but home (%r %s)' % (kept(), said))
 print('%d failed' % failed if failed else 'the recent apps came through')
 sys.exit(1 if failed else 0)

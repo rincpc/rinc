@@ -231,6 +231,7 @@ extern int rinc_modsHeld; /* the mods rinc_systemKey last had (-1: none yet, or 
 /* a mouse's, from the platform: where it is in screen pixels (fractions as they come), the buttons held
    (1 primary, 2 secondary, 4 middle), and its wheel (steps, + right and up) */
 void rinc_mouseMove(float x, float y);
+void rinc_mouseBy(float dx, float dy); /* (a mouse that says how far it moved, not where it is: a board's USB one) */
 void rinc_mouseButtons(int held);
 void rinc_mouseWheel(float dx, float dy);
 void rinc_mouseGone(void); /* it left the window: the pointer hides, unless a button's held (dragging) */
@@ -305,6 +306,11 @@ int rinc_frame(rio_Vm *vm);
 /* a USB keyboard's key (a HID usage) typed shifted: with Shift, or with Caps Lock on a letter (A to Z:
    4 to 29), not both, as the desktop's and the browser's typing has it (the board's keyboard.c) */
 int rinc_hidShifted(int key, int shift, int capsLock);
+/* a USB mouse's full reports, laid out (a board's: keyboard.c): its report id (0: none), its buttons (up
+   to 3, from bit buttonAt), and X, Y and its wheel, each so many bits from bit so-and-so */
+typedef struct { uint8_t id, buttons, xSize, ySize, wheelSize; uint16_t buttonAt, xAt, yAt, wheelAt; } rinc_MouseLayout;
+int rinc_hidMouseLayout(const uint8_t *desc, uint32_t len, rinc_MouseLayout *m);
+int rinc_hidField(const uint8_t *report, uint32_t len, uint32_t at, uint32_t size);
 float rinc_msSince(double t0); /* milliseconds since t0 (rinc_clock's), kept apart in double: a Float of seconds since start loses them */
 void rinc_frameSummary(char *said, size_t cap); /* the frames' times since last asked, a line (the firmware console's frame) */
 /* Print Screen, as a platform sees it: the screen saved after this frame (/rinc/shots/<app>-<n>.png) */
@@ -353,6 +359,11 @@ int rinc_hostOwn(const char *path, char *out, uint32_t cap);
 void rinc_storageChanged(const char *path);
 void rinc_cacheDrop(const char *name);
 extern const char rinc_buildId[];
+/* where this build came from (build_id.c, tools/buildid.cmake): "rinc <commit>\nrio <commit>\nbuilt <UTC time>\n",
+   a + after a commit built with changes not committed; /sys/version.txt has it, with a bundle's own
+   version.txt after it (Studio's: its commit), and rinc -version prints that */
+extern const char rinc_version[];
+const char *rinc_versionText(void);
 void rinc_appFail(const char *name, const char *why);
 void rinc_say(const char *s);
 /* a builder argument, Blob[..] (where its length is, where its bytes start, its capacity): rinc_into

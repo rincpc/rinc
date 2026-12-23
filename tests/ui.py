@@ -72,6 +72,8 @@ saved := 0
 asking := false
 answered := -1
 frame := 0
+from := 0
+pc.pointer(pc.Pointer.ui) # (a pointer app's, as Home: the right stick scrolls, as a wheel)
 names := [10]String{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"}
 commands := [1]pc.Command{{label = "&Save", keys = "Ctrl+S", key = 's' | pc.CTRL}}
 draw* :: proc()
@@ -80,6 +82,7 @@ draw* :: proc()
   _ = ui.tabs("&List|M&ore||less", &page)
   if page == 0
     r := ui.list("", &pick, 10, 4)
+    from = r.x
     for i in r.x..<r.y do ui.item(names[i])
     if ui.chosen() do chose += 1
   else
@@ -94,19 +97,21 @@ draw* :: proc()
     end
   end
   ui.done()
-  if frame == 40 do log(page, pick, chose, saved, answered)
+  if frame == 40 do log(page, pick, chose, saved, answered, from)
 end
 ''')
 DOWN, CTRL_PGDN, CTRL_S = B + 'x1b[B', B + 'x1b[6;5~', B + 'x1b[27;5;115~'
 pageCases = [
-  ('a list: Down, Down, Enter', ['-type', DOWN + W + DOWN + W + B + 'n'], ['0 2 1 0 -1']),
-  ('past its end: scrolled, kept to its last', ['-type', (DOWN + W) * 12], ['0 9 0 0 -1']),
-  ('a click on a row, then again: chosen', ['-click', '30,38@5, 30,38@10', '-hold', 'y 99-99'], ['0 1 1 0 -1']), # (-hold: no A at the start)
-  ("the next page (Ctrl+Page Down), a command's key", ['-type', CTRL_PGDN + W + CTRL_S], ['1 0 0 1 -1']),
-  ("a question: an answer's letter", ['-type', CTRL_PGDN + W + alt('d') + W + 'y'], ['1 0 0 0 0']),
-  ('a question: Esc, the last', ['-type', CTRL_PGDN + W + alt('d') + W + B + 'e'], ['1 0 0 0 1']),
-  ('LB and RB: the pages', ['-hold', 'rb 3-3'], ['1 0 0 0 -1']),
-  ("a page's Alt letter", ['-type', alt('o')], ['1 0 0 0 -1']),
+  ('a list: Down, Down, Enter', ['-type', DOWN + W + DOWN + W + B + 'n'], ['0 2 1 0 -1 0']),
+  ('past its end: scrolled, kept to its last', ['-type', (DOWN + W) * 12], ['0 9 0 0 -1 6']),
+  ('a click on a row, then again: chosen', ['-click', '30,38@5, 30,38@10', '-hold', 'y 99-99'], ['0 1 1 0 -1 0']), # (-hold: no A at the start)
+  ("the next page (Ctrl+Page Down), a command's key", ['-type', CTRL_PGDN + W + CTRL_S], ['1 0 0 1 -1 0']),
+  ("a question: an answer's letter", ['-type', CTRL_PGDN + W + alt('d') + W + 'y'], ['1 0 0 0 0 0']),
+  ('a question: Esc, the last', ['-type', CTRL_PGDN + W + alt('d') + W + B + 'e'], ['1 0 0 0 1 0']),
+  ('LB and RB: the pages', ['-hold', 'rb 3-3'], ['1 0 0 0 -1 0']),
+  ('the wheel (the right stick, the pointer hidden): scrolled, the pick kept', ['-hold', 'rsdown 3-30'], ['0 0 0 0 -1 6']),
+  ('scrolled away, then Down (the d-pad): the pick moved, brought back into view', ['-hold', 'rsdown 2-24, down 30-30'], ['0 1 0 0 -1 1']),
+  ("a page's Alt letter", ['-type', alt('o')], ['1 0 0 0 -1 0']),
 ]
 dup = os.path.join(work, 'dup.rio') # (two widgets with one letter: said in the log, once)
 with open(dup, 'w', newline='\n') as f:

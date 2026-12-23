@@ -3,7 +3,9 @@
 - what's typed narrows it a word at a time, each word anywhere in a label: "delete line" picks "Delete
   the lines" (it used to need the label's own run of letters)
 - another app started while it's up (Sys+H here; Ctrl-C over serial starting the console, on a board)
-  starts without it: the list closed, not left over the new app taking its typing and its frames"""
+  starts without it: the list closed, not left over the new app taking its typing and its frames
+- Ctrl+Shift+P opens it too, in any app, as Sys+P does, and isn't typed to the app (Edit's and Files' own
+  had been the only ones)"""
 import os, shutil, subprocess, sys
 
 rinc, work = os.path.abspath(sys.argv[1]), sys.argv[2]
@@ -40,6 +42,15 @@ if 'key 11' not in out.split('\n'):
 out = run(r'\sp\w\sh')
 if 'help ran its frames' not in out.split('\n'):
   print('FAIL: the app started with the command list up ran no frames (the list left over it):\n' + out[-400:]); failed += 1
+out = run(r'\x1b[112;6u\wdelete line\n\w') # (Ctrl+Shift+P: p, with Shift and Ctrl, as a terminal's kitty keys send it)
+keys = [l for l in out.split('\n') if l.startswith('key ')]
+if keys != ['key 11']:
+  print('FAIL: Ctrl+Shift+P opened no command list, or reached the app (wanted only key 11, picked from it): %s\n%s' % (keys, out[-300:])); failed += 1
+put('data/apps/still/still.rio', 'draw* :: proc()\n  pc.cls(5)\nend\n') # (an app reading no keys: Ctrl+Shift+P still opens the list)
+put('data/apps/still/help/README.md', '# still\n')
+r = subprocess.run([rinc, '-data', os.path.join(work, 'data'), '-app', 'still', '-frames', '40', '-type', r'\x1b[27;6;112~\whelp\n\w'], capture_output=True, text=True, timeout=60)
+if 'help ran its frames' not in (r.stdout + r.stderr).split('\n'):
+  print('FAIL: Ctrl+Shift+P in an app reading no keys opened no list (its help picked from it):\n' + (r.stdout + r.stderr)[-300:]); failed += 1
 shutil.rmtree(work, ignore_errors=True)
 if failed: sys.exit(1)
 print('the command list came through')

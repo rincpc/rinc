@@ -20,6 +20,9 @@ A Rinc provides:
 - **[Sound](sound.md):** 16 voices playing from the app's memory.
 - **[Memory](memory.md):** 256 KB for each app, and nothing allocated while it runs.
 - **[Apps and storage](apps.md):** apps, home, the console and the system key.
+- **Where it came from:** `/sys/version.txt`, read only: `rinc <commit>`, `rio <commit>` (a `+` after one
+  built with changes not committed) and `built <UTC time>`, a line each, then any lines of an export's own
+  (`rinc -export ... -version-line "studio 5d6e7f8"`). The desktop's `rinc -version` prints the same.
 - **[Rio inside an app](rio.md):** a session of Rio that an app runs, for a console or an editor.
 
 A Rinc can have more than this, such as a debugger or a volume knob, but an app can't depend on it.

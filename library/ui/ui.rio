@@ -265,6 +265,7 @@ said: Blob[..64]     # a toast's words (a copy: what the app passed may change),
 saidLeft := 0
 scrollIds: [4]Int    # each list's scroll, by its id (four lists at once at most)
 scrolls: [4]Int
+scrollPicks: [4]Int # (each one's pick last frame: a pick that's moved is brought into view, one the wheel scrolled away from isn't)
 pad := false      # a controller used last (the hints say its buttons)
 
 # this frame's

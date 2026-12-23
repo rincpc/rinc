@@ -166,6 +166,51 @@ static double rinc_clock(void) {
 #endif
   return rinc_time ? rinc_time() : 0;
 }
+/* a mouse's full reports (the report protocol), as its report descriptor lays them out: where its buttons,
+   X, Y and wheel are, in bits, into m; 1 if it has all three (the boot protocol has no wheel: a board
+   switches a mouse that has one to full reports) */
+int rinc_hidMouseLayout(const uint8_t *d, uint32_t len, rinc_MouseLayout *m) {
+  uint32_t page = 0, size = 0, count = 0, id = 0, at = 0, usages[4], nUsages = 0, min = 0, max = 0, i, k, v;
+  memset(m, 0, sizeof *m);
+  for (i = 0; i < len; i += 1 + k) {
+    uint8_t item = d[i]; k = item & 3; k = k == 3 ? 4 : k;
+    if (item == 0xfe) { k = i + 1 < len ? 2u + d[i + 1] : 0; continue; } /* (a long item: skipped) */
+    if (i + k >= len) break;
+    v = k == 0 ? 0 : k == 1 ? d[i + 1] : k == 2 ? (uint32_t)(d[i + 1] | d[i + 2] << 8) : (uint32_t)(d[i + 1] | d[i + 2] << 8 | d[i + 3] << 16 | (uint32_t)d[i + 4] << 24);
+    switch (item & 0xfc) {
+      case 0x04: page = v; break;                                 /* (usage page) */
+      case 0x74: size = v; break;                                 /* (report size, bits) */
+      case 0x94: count = v; break;                                /* (report count) */
+      case 0x84: if (m->xSize) i = len; else { id = v; at = 8; } break; /* (a report id: its fields after the id's byte; after X's, the end) */
+      case 0x08: if (nUsages < 4) usages[nUsages++] = v; break;   /* (a usage) */
+      case 0x18: min = v; break;                                  /* (usage minimum) */
+      case 0x28: max = v; break;                                  /* (usage maximum) */
+      case 0x80: {                                                /* (an input: count fields of size bits) */
+        uint32_t f;
+        if (!(v & 1)) /* (not a constant: padding) */
+          for (f = 0; f < count; f++) {
+            uint32_t u = f < nUsages ? usages[f] : nUsages ? usages[nUsages - 1] : min + f <= max ? min + f : 0;
+            if (page == 9 && u == 1 && size == 1) { m->buttonAt = (uint16_t)(at + f); m->buttons = (uint8_t)(count < 3 ? count : 3); }
+            else if (page == 1 && u == 0x30 && size <= 16) { m->xAt = (uint16_t)(at + f * size); m->xSize = (uint8_t)size; m->id = (uint8_t)id; }
+            else if (page == 1 && u == 0x31 && size <= 16) { m->yAt = (uint16_t)(at + f * size); m->ySize = (uint8_t)size; }
+            else if (page == 1 && u == 0x38 && size <= 16) { m->wheelAt = (uint16_t)(at + f * size); m->wheelSize = (uint8_t)size; }
+          }
+        at += size * count;
+        nUsages = min = max = 0;
+        break;
+      }
+      case 0x90: case 0xb0: case 0xa0: case 0xc0: nUsages = min = max = 0; break; /* (an output, a feature, a collection: its usages used up) */
+    }
+  }
+  return m->xSize && m->ySize && m->wheelSize;
+}
+/* a field of a full report: size bits at bit at, signed (0 past the report's end) */
+int rinc_hidField(const uint8_t *r, uint32_t len, uint32_t at, uint32_t size) {
+  uint32_t v = 0, i;
+  if (!size || size > 32 || (at + size + 7) / 8 > len) return 0;
+  for (i = 0; i < size; i++) v |= (uint32_t)(r[(at + i) / 8] >> ((at + i) % 8) & 1) << i;
+  return size == 32 ? (int)v : (int)(v << (32 - size)) >> (32 - size);
+}
 int rinc_hidShifted(int key, int shift, int capsLock) { return !shift != !(capsLock && key >= 4 && key <= 29); }
 float rinc_msSince(double t0) { return (float)((rinc_clock() - t0) * 1000.0); }
 uint16_t rinc_buttons;
@@ -1366,9 +1411,13 @@ static int rinc_locked(int c) {
   return c | rinc_locks;
 }
 static int rinc_pointerOn; /* (the pointer's, below) */
+#define rinc_KEY_LIST (rinc_Key_base + 0xFF00) /* (Ctrl+Shift+P, typed: the command list, never the app's) */
 static void rinc_queue(rinc_Text *t, int c) {
   int next = (t->head + 1) % rinc_TEXT_CAP;
   if (t == &rinc_typed) { c = rinc_locked(c); rinc_pointerOn = rinc_pointerOnScreen = 0; } /* (typing hides the pointer) */
+  if (t == &rinc_typed && (c & (rinc_Mod_ctrl | rinc_Mod_shift | rinc_Mod_alt)) == (rinc_Mod_ctrl | rinc_Mod_shift) &&
+      ((c & rinc_KEY_MASK) | 32) == 'p') c = rinc_KEY_LIST; /* Ctrl+Shift+P: the command list, as Sys+P, in every app: in the typing, so
+                                                                what came before is the app's first (rinc_hostKey, rinc_frame) */
   if (next != t->tail) { t->q[t->head] = c; t->head = next; }
 }
 static int rinc_dequeue(rinc_Text *t) {
@@ -1612,8 +1661,29 @@ static const char *rinc_pcPath(int k) {
   snprintf(path, sizeof path, "sys/pc/%s.rio", rinc_pcNames[k]);
   return path;
 }
+#define rinc_VERSION_PATH "sys/version.txt"
+#ifndef rinc_VERSION_ROOM
+#define rinc_VERSION_ROOM 512 /* (the board's 0: no exports there, so no maker's lines, and its RAM kept) */
+#endif
+const char *rinc_versionText(void) { /* (this build's, then the bundle's own version.txt: an export's maker, say Studio) */
+#if rinc_VERSION_ROOM
+  static char text[rinc_VERSION_ROOM]; const rinc_File *own = rinc_bundleFile("version.txt");
+  int n;
+  if (!own) return rinc_version;
+  n = snprintf(text, sizeof text, "%s", rinc_version);
+  if (n >= 0 && n < (int)sizeof text) snprintf(text + n, sizeof text - (size_t)n, "%.*s", (int)own->len, own->data);
+  return text;
+#else
+  return rinc_version;
+#endif
+}
 const rinc_File *rinc_bundleFile(const char *path) {
   static rinc_File f; int i;
+  if (!strcmp(path, rinc_VERSION_PATH)) { /* (/sys/version.txt: where this build came from) */
+    const char *t = rinc_versionText();
+    f.path = rinc_VERSION_PATH; f.data = t; f.len = (uint32_t)strlen(t);
+    return &f;
+  }
 #ifndef rio_NO_COMPILER
   if (!strncmp(path, "sys/pc", 6) && rinc_pcParts())
     for (i = 0; i <= rinc_PC_PARTS; i++)
@@ -1967,9 +2037,11 @@ static char rinc_nestApp[rinc_REF]; /* (the app the session's own paths start in
    one frame's not enough (a library reading what it kept from the last frame first, the ui's, needn't
    read ahead to keep the rest) */
 static int rinc_keyAsked, rinc_keyIdle;
+static void rinc_cmdAsk(int typedTo); /* (the command list asked for: below) */
 static void rinc_hostKey(rio_Vm *v, rio_Val *a) {
   if (v != &rinc_nest) rinc_keyAsked = 1;
   a[0].i = v == &rinc_nest ? rinc_dequeue(&rinc_nestTyped) : rinc_cmdWanted ? -1 : rinc_dequeue(&rinc_typed); /* (the command list asked for: the rest is its) */
+  if (v != &rinc_nest && a[0].i == rinc_KEY_LIST) { rinc_cmdAsk(rinc_typed.tail); a[0].i = -1; } /* (Ctrl+Shift+P, reached: what came before read) */
 }
 extern int rinc_pointerMode; /* (below) */
 static int rinc_cmdOn; /* (the command list's up: below) */
@@ -2273,8 +2345,9 @@ static int rinc_dirBundled(const char *path) {
   size_t n; int i, any = 0;
   if (!rel) return 0;
   for (n = strlen(rel); n && rel[n - 1] == '/'; n--) {}
-  for (i = 0; i < rinc_bundleCount + (rinc_pcParts() ? rinc_PC_PARTS + 1 : 0); i++) { /* (and pc's parts, after: sys/pc/..., sys/pc.rio) */
-    const char *e = i < rinc_bundleCount ? rinc_entryPath(i) : rinc_pcPath(i - rinc_bundleCount), *rest, *slash; char name[64]; size_t k, len = strnlen(e, 96);
+  int parts = rinc_pcParts() ? rinc_PC_PARTS + 1 : 0;
+  for (i = 0; i < rinc_bundleCount + parts + 1; i++) { /* (and pc's parts, after: sys/pc/..., sys/pc.rio; and sys/version.txt) */
+    const char *e = i < rinc_bundleCount ? rinc_entryPath(i) : i < rinc_bundleCount + parts ? rinc_pcPath(i - rinc_bundleCount) : rinc_VERSION_PATH, *rest, *slash; char name[64]; size_t k, len = strnlen(e, 96);
     if (n && (len <= n || strncmp(e, rel, n) || e[n] != '/')) continue;
     rest = e + (n ? n + 1 : 0);
     slash = memchr(rest, '/', len - (size_t)(rest - e));
@@ -2771,7 +2844,6 @@ static void rinc_hostBtnp(rio_Vm *v, rio_Val *a) {
   rinc_buttonsTell(v, a[0].i);
   a[0].i = h == 1 || (h >= 16 && (h - 16) % 4 == 0);
 }
-static void rinc_cmdAsk(int typedTo); /* (the command list asked for: below) */
 static void rinc_hostShowCommands(rio_Vm *v, rio_Val *a) { (void)a; if (v != &rinc_nest) rinc_cmdAsk(rinc_typed.tail); } /* (all the app hasn't read came after its key for it) */
 /* stick(i) -> Float: 0 the left stick's x, 1 its y, 2 and 3 the right one's; -1 to 1, + right and down,
    0 when it's near the middle (it gets there on its own only roughly). trigger(i) -> Float: 0 left, 1
@@ -3770,12 +3842,8 @@ static int rinc_sysDo(int pressed, int mods, int held) {
       rinc_switching = 1; rinc_pick = back ? rinc_recentCount - 1 : 1;
       rinc_switchHeld = held;
     } else if ((pressed & rinc_SysKey_q) && (!strcmp(rinc_appRef, "home") || !strcmp(rinc_appRef, rinc_appFor("home")))) {
-      /* at home (nothing before it to go back to): the recent apps forgotten, rinc's stash of them, home
-         starting again (its own stash kept, as anywhere) */
-      rinc_recentLoad();
-      rinc_recentCount = 0;
-      rinc_recentKeep();
-      rinc_noticeSay("Recent apps forgotten", "");
+      /* at home (nothing before it to go back to): home starting again, the recent apps kept (Sys+Shift+R
+         there forgets them) */
       snprintf(rinc_launchName, sizeof rinc_launchName, "home");
       go = 1;
     } else if (pressed & rinc_SysKey_q) { /* back to the app before, this one off the recent list; left as ever
@@ -3790,6 +3858,12 @@ static int rinc_sysDo(int pressed, int mods, int held) {
                                              it loses what the app kept). Its compiled image kept either way: it's
                                              used only while it's its source's and this build's, so it's as fresh */
       if (mods & 1) { rinc_stashDrop(rinc_appNow); rinc_forgetting = 1; }
+      if ((mods & 1) && (!strcmp(rinc_appRef, "home") || !strcmp(rinc_appRef, rinc_appFor("home")))) { /* (at home, from scratch: the recent apps too, rinc's stash of them) */
+        rinc_recentLoad();
+        rinc_recentCount = 0;
+        rinc_recentKeep();
+        rinc_noticeSay("Recent apps forgotten", "");
+      }
       snprintf(rinc_launchName, sizeof rinc_launchName, "%s", rinc_appRef);
       go = 1;
     } else if (pressed & rinc_SysKey_o) { /* this app's log, in the log app, which comes back here */
@@ -3839,6 +3913,7 @@ void rinc_mouseMove(float x, float y) {
   rinc_pointerY = y < 0 ? 0 : y > rinc_H - 1 ? rinc_H - 1 : y;
   rinc_pointerShow(1);
 }
+void rinc_mouseBy(float dx, float dy) { rinc_mouseMove(rinc_pointerX + dx, rinc_pointerY + dy); }
 void rinc_mouseButtons(int held) { if (held & ~rinc_mouseHeld) rinc_pointerShow(1); rinc_mouseHeld = held; } /* (pressing one shows it) */
 void rinc_mouseGone(void) { if (!rinc_mouseHeld) rinc_pointerOn = rinc_pointerOnScreen = 0; } /* (not while dragging) */
 void rinc_mouseWheel(float dx, float dy) { rinc_scrolled[0] += dx; rinc_scrolled[1] += dy; }
@@ -4442,7 +4517,10 @@ static void rinc_cmdPrint(const char *s, int n, int x, int y, int c) { /* (n cha
 static void rinc_cmdFrame(void) {
   int c, i, step = 0, from, all = rinc_allButtons(), held = all & (rinc_Button_up | rinc_Button_down), click = rinc_pointerHeld & ~rinc_cmdClicked & 1,
       pressed = all & ~rinc_cmdButtons;
-  while (rinc_cmdOn && (c = rinc_dequeue(&rinc_typed)) >= 0) rinc_cmdKey(c);
+  while (rinc_cmdOn && (c = rinc_dequeue(&rinc_typed)) >= 0) {
+    if (c == rinc_KEY_LIST) { rinc_cmdClose(); break; } /* (Ctrl+Shift+P again: closed, as Sys+P) */
+    rinc_cmdKey(c);
+  }
   if (!rinc_cmdOn) return;
   if (pressed & rinc_Button_b) { rinc_cmdClose(); return; } /* (any controller's: B closes it, A picks) */
   if ((pressed & rinc_Button_a) && rinc_cmdPick < rinc_cmdNShown) { rinc_cmdButtons = all; rinc_cmdRun(rinc_cmdShown[rinc_cmdPick]); return; }
@@ -4589,6 +4667,11 @@ int rinc_frame(rio_Vm *vm) {
   if (d >= 0 && rio_call(vm, d)) return -1;
   t2 = rinc_clock();
   if (vm != &rinc_nest) { /* (a frame without key(): what's typed isn't the app's, not kept) */
+    if (!rinc_keyAsked && !rinc_cmdWanted) { /* (Ctrl+Shift+P waiting, in an app reading no keys: as Sys+P, at once) */
+      int i;
+      for (i = rinc_typed.tail; i != rinc_typed.head; i = (i + 1) % rinc_TEXT_CAP)
+        if (rinc_typed.q[i] == rinc_KEY_LIST) { rinc_cmdAsk((i + 1) % rinc_TEXT_CAP); break; }
+    }
     rinc_keyIdle = rinc_keyAsked || rinc_cmdWanted ? 0 : rinc_keyIdle + 1;
     if (rinc_keyIdle >= 2) rinc_typed.tail = rinc_typed.head;
     rinc_keyAsked = 0;

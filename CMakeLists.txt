@@ -51,10 +51,11 @@ target_compile_definitions(riocore PUBLIC rio_SMALL rio_MAX_FFI=${RINC_MAX_FFI} 
 if(NOT RINC_PLATFORM STREQUAL rp2350)
   target_compile_definitions(riocore PUBLIC rio_METER)
 endif()
-# the build's id (rinc_buildId): made again with every build, so another build's cached app images go
+# the build's id (rinc_buildId): made again with every build, so another build's cached app images go; and
+# rinc_version (/sys/version.txt, rinc -version): Rinc's and Rio's commits, and when it was built
 set(RINC_BUILD_ID ${CMAKE_BINARY_DIR}/build_id.c)
-execute_process(COMMAND ${CMAKE_COMMAND} -DOUT=${RINC_BUILD_ID} -P ${CMAKE_CURRENT_LIST_DIR}/tools/buildid.cmake)
-add_custom_target(rinc_build_id COMMAND ${CMAKE_COMMAND} -DOUT=${RINC_BUILD_ID} -P ${CMAKE_CURRENT_LIST_DIR}/tools/buildid.cmake
+execute_process(COMMAND ${CMAKE_COMMAND} -DOUT=${RINC_BUILD_ID} -DSRC=${CMAKE_CURRENT_LIST_DIR} -P ${CMAKE_CURRENT_LIST_DIR}/tools/buildid.cmake)
+add_custom_target(rinc_build_id COMMAND ${CMAKE_COMMAND} -DOUT=${RINC_BUILD_ID} -DSRC=${CMAKE_CURRENT_LIST_DIR} -P ${CMAKE_CURRENT_LIST_DIR}/tools/buildid.cmake
                   BYPRODUCTS ${RINC_BUILD_ID})
 # Rinc's library (library/*.rio), built in: what an app imports when the card hasn't its own (tools/library.cmake)
 file(GLOB_RECURSE RINC_LIBS ${CMAKE_CURRENT_LIST_DIR}/library/*.rio) # (its folders' too: library/ui/...)
@@ -78,6 +79,7 @@ if(RINC_PLATFORM STREQUAL rp2350)
   endif()
   target_compile_definitions(rinccore PRIVATE rinc_HOT_SECTION=".time_critical.rinc") # the sound mixer, in RAM
   target_compile_definitions(rinccore PRIVATE rinc_HOST_FOLDER=1) # (no app run from a host's files there)
+  target_compile_definitions(rinccore PRIVATE rinc_VERSION_ROOM=0) # (no export's lines after the version there: /sys/version.txt, Rinc's alone)
   target_compile_definitions(rinccore PRIVATE rinc_INTERP) # (transformed blits' rows through the interpolators)
   target_link_libraries(rinccore PRIVATE hardware_interp_headers)
   # video.c: HDMI out through the HSTX, on core 1. keyboard.c: TinyUSB's host stack over PIO-USB, its
@@ -115,7 +117,7 @@ if(RINC_PLATFORM STREQUAL rp2350)
     lib/fatfs/ff.c lib/fatfs/ffunicode.c
     ${TUSB}/host/usbh.c ${TUSB}/host/hub.c ${TUSB}/class/hid/hid_host.c ${TUSB}/class/msc/msc_host.c ${TUSB}/portable/raspberrypi/pio_usb/hcd_pio_usb.c)
   target_include_directories(rinc BEFORE PRIVATE src/rp2350 lib/fatfs) # (sd.c: the SD card, through FatFs)
-  target_compile_definitions(rinc PRIVATE PICO_STACK_SIZE=0x1000 PICO_CORE1_STACK_SIZE=0x4c0 PICO_HEAP_SIZE=0x100) # (no malloc: see main.c; core 1's stack: 776 bytes at most, fw:video says (audiobench's 16 voices at 48000, an angled list and the overlay too), so its 4 KB has room for an angled colour list's steps)
+  target_compile_definitions(rinc PRIVATE PICO_STACK_SIZE=0x1000 PICO_CORE1_STACK_SIZE=0x4c0 PICO_HEAP_SIZE=0) # (no heap: nothing calls malloc, see main.c; core 1's stack: 776 bytes at most, fw:video says (audiobench's 16 voices at 48000, an angled list and the overlay too), so its 4 KB has room for an angled colour list's steps)
   pico_generate_pio_header(rinc ${CMAKE_CURRENT_LIST_DIR}/src/rp2350/i2s.pio) # audio.c: sound out of the 3.5 mm jack
   target_link_libraries(rinc PRIVATE rinccore pico_stdlib pico_multicore hardware_dma hardware_irq hardware_clocks hardware_pio hardware_i2c hardware_spi hardware_watchdog
     tinyusb_pico_pio_usb)
@@ -543,6 +545,10 @@ else()
     add_test(NAME reopen COMMAND rinc -data ${CMAKE_CURRENT_BINARY_DIR}/reopen-work ${CMAKE_CURRENT_LIST_DIR}/tests/reopen.rio -frames 1)
     set_tests_properties(reopen PROPERTIES PASS_REGULAR_EXPRESSION "reopen: all ok")
     # the command list: Print Screen while it's up; an app started then starts without it
+    add_test(NAME version COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/version.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/version-work) # (where a build came from)
+    set_tests_properties(version PROPERTIES PASS_REGULAR_EXPRESSION "the version came through")
+    add_test(NAME pointer_free COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/pointerfree.py) # (the mouse never held in: desktop, web)
+    set_tests_properties(pointer_free PROPERTIES PASS_REGULAR_EXPRESSION "the pointer goes free")
     add_test(NAME command_list COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/cmdlist.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/command-list-work)
     set_tests_properties(command_list PROPERTIES PASS_REGULAR_EXPRESSION "the command list came through")
     add_test(NAME stale_lib COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/stalelib.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/stale-lib-work)
@@ -634,6 +640,11 @@ else()
   add_executable(rinc_capslock_test tests/capslock.c)
   target_link_libraries(rinc_capslock_test PRIVATE rinccore)
   add_test(NAME caps_lock COMMAND rinc_capslock_test)
+  # a USB mouse on the board: its buttons, X, Y and wheel, where its report descriptor puts them
+  add_executable(rinc_mouselayout_test tests/mouselayout.c)
+  target_link_libraries(rinc_mouselayout_test PRIVATE rinccore)
+  add_test(NAME mouse_layout COMMAND rinc_mouselayout_test)
+  set_tests_properties(mouse_layout PROPERTIES PASS_REGULAR_EXPRESSION "mouse layouts: all read")
   set_tests_properties(keys PROPERTIES PASS_REGULAR_EXPRESSION "all keys came through")
   # an exported program's own files, and -files', read as storage's are (pc.dir, pc.fileRead)
   set(bf ${CMAKE_CURRENT_BINARY_DIR}/bf-game${CMAKE_EXECUTABLE_SUFFIX})

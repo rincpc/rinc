@@ -9,7 +9,7 @@ TIMINGS = {'bench', 'micro', 'speed'}  # (timings, not demos)
 # the demos the whole Rinc starts with (rinc.html, and Rinc Studio's download: its tools/export.py reads
 # this): what Rinc can do, to read and learn from. Not the timings, nor combo (pads covers it), nor the
 # games (breakout, cloudlamp): games are the tutorials'
-DEMOS = ['hello', 'shapes', 'bounce', 'bars', 'fly', 'chord', 'pads', 'uidemo']
+DEMOS = ['shapes', 'bounce', 'bars', 'fly', 'chord', 'pads', 'uidemo']
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def demos():

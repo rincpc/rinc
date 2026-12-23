@@ -7,7 +7,7 @@ pages and sets up a card from runners/, and moved away alone, says where it look
 system's slim runner from runners/ beside rinc (a link to rinc followed, off Windows), or from -runners
 folder, and says which when a name fits two (linux), or when there's none; -export -tools puts the tools
 in the program it makes, from runners/ (a game that sets up a card alone), and without it they're left out."""
-import filecmp, gzip, os, shutil, subprocess, sys, tarfile, zipfile
+import filecmp, gzip, os, re, shutil, subprocess, sys, tarfile, zipfile
 
 rinc, work = (os.path.abspath(a) for a in sys.argv[1:3])
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -132,6 +132,10 @@ if not windows:
   code, out = run(top, gameApp, '-export', game)
   sys.path.insert(0, os.path.join(root, 'tools'))
   import package
+  versions = {v: re.search(r'CFBundleShortVersionString</key><string>([^<]*)', package.plist('R', 'r', 'org.example.r', v).decode()).group(1)
+              for v in ('v0.1.0', '202612231530Z', 'nightly')}
+  check(versions == {'v0.1.0': '0.1.0', '202612231530Z': '0.0.0', 'nightly': '0.0.0'},
+        "a Mac app's version: a tag's numbers; a nightly's time built (its files' names) none, 0.0.0", str(versions))
   made = os.path.join(work, 'madeapp')
   package.writeTree(made, package.macApp('Game', 'game', 'org.example.game', 'v1', open(game, 'rb').read(), []))
   inGame = os.path.join(made, 'Game.app', 'Contents')

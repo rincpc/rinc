@@ -112,8 +112,6 @@ listKey :: proc(c: Int)
   switch
   case c >= ACT and c < ACT + LABELS.len() # (one of the menu's, from the command list)
     actOn(c - ACT)
-  case c == 'p' | pc.CTRL | pc.SHIFT # Ctrl+Shift+P: every command, the system's list
-    pc.showCommands()
   case c == 'x' | pc.CTRL # Ctrl+X, Ctrl+C, Ctrl+V
     take(true)
   case c == 'c' | pc.CTRL

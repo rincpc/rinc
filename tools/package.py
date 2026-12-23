@@ -53,7 +53,7 @@ ICNS = os.path.join(os.path.dirname(PAGE), '..', 'desktop', 'rinc.icns')
 
 def plist(name, exe, ident, version):
   """a macOS app's Info.plist"""
-  v = re.sub(r'[^0-9.]', '', version).strip('.') or '0.0.0' # (nightly: 0.0.0)
+  v = (re.sub(r'[^0-9.]', '', version).strip('.') if version.startswith('v') else '') or '0.0.0' # (v0.1.0: 0.1.0; a nightly's time: 0.0.0)
   keys = [('CFBundleName', name), ('CFBundleDisplayName', name), ('CFBundleExecutable', exe), ('CFBundleIdentifier', ident),
           ('CFBundlePackageType', 'APPL'), ('CFBundleIconFile', 'rinc.icns'), ('CFBundleShortVersionString', v),
           ('CFBundleVersion', v), ('LSMinimumSystemVersion', '11.0'), ('LSApplicationCategoryType', 'public.app-category.developer-tools')]

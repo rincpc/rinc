@@ -324,6 +324,7 @@ int rinc_walkFolder(const char *folder, void (*each)(const char *path, void *ud)
 /* (any: every file, but skip, not just help texts) */
 /* the bundle's files, as many as there are (their paths pointed at once all are in: the lists grow) */
 static rinc_File *rinc_bFiles; static char (*rinc_bPaths)[96]; static int rinc_bCount, rinc_bCap, rinc_exportTurbo;
+static char rinc_exportVersion[256]; /* (-version-line's, a line each: the bundle's version.txt) */
 static int rinc_bAdd(const char *data, uint32_t len) { /* (its path: rinc_bPaths[the index]) */
   if (rinc_bCount == rinc_bCap) {
     int cap = rinc_bCap ? rinc_bCap * 2 : 64; rinc_File *f = (rinc_File *)realloc(rinc_bFiles, (size_t)cap * sizeof *f); char (*p)[96];
@@ -433,6 +434,10 @@ static uint32_t rinc_makeBundle(const char *const *apps, int n, const char *home
       if (rinc_walkFolder(walk.top, rinc_docFound, &walk)) { fprintf(stderr, "rinc: can't read the folder %s\n", walk.top); return 0; }
       walk.any = 0;
       if (walk.bad) return 0;
+    }
+    if (rinc_exportVersion[0]) { /* (-version-line: its maker's lines, after Rinc's in /sys/version.txt) */
+      if ((i = rinc_bAdd(rinc_exportVersion, (uint32_t)strlen(rinc_exportVersion))) < 0) return 0;
+      snprintf(rinc_bPaths[i], 96, "version.txt");
     }
     if (rinc_exportTurbo) { /* (-turbo: the game's turbo setting, a default the player's own setting wins over) */
       if ((i = rinc_bAdd("on", 2)) < 0) return 0;
@@ -987,7 +992,7 @@ static void rinc_sdlKey(const SDL_KeyboardEvent *k) {
 
 /* the screen in a window, scaled up by whole steps; a game gets a frame every 1/60 s */
 static int rinc_window(const char *title) {
-  SDL_Window *w; SDL_Renderer *r; SDL_Texture *tex; uint64_t next; int running = 1, fullscreen = 0; SDL_Rect mouseRect = {0, 0, 0, 0};
+  SDL_Window *w; SDL_Renderer *r; SDL_Texture *tex; uint64_t next; int running = 1, fullscreen = 0; /* (the mouse never held in: the OS's menu bar, dock, other screens reach it) */
   SDL_AudioSpec spec;
   SDL_SetHint(SDL_HINT_MAC_PRESS_AND_HOLD, "0"); /* (macOS: a key held repeats, as a button; not a menu of its accented letters, C held for B) */
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) { fprintf(stderr, "rinc: %s\n", SDL_GetError()); return 1; }
@@ -1026,7 +1031,6 @@ static int rinc_window(const char *title) {
           (e.key.key == SDLK_F && (e.key.mod & SDL_KMOD_GUI) && (e.key.mod & SDL_KMOD_CTRL)))) { rinc_fullscreen = !rinc_fullscreen; continue; } /* (Ctrl+Cmd+F: macOS's, its F11 the desktop's) */
       if (e.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN || e.type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN) { /* (the window's own way too: macOS's green button) */
         rinc_fullscreen = fullscreen = e.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN;
-        if (!fullscreen) { SDL_SetWindowMouseRect(w, 0); mouseRect.w = 0; }
       }
       if (rinc_systemHeld() && (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_TEXT_INPUT)) continue; /* (a system combination: not the app's) */
       if (e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_ESCAPE) rinc_textEsc(); /* (Esc is the app's: closing the window quits) */
@@ -1084,17 +1088,6 @@ static int rinc_window(const char *title) {
         rinc_launch = 1; /* (to rinc_launchName) */
       if (rinc_fullscreen != fullscreen) { /* (Sys+Enter, F11) */
         SDL_SetWindowFullscreen(w, (fullscreen = rinc_fullscreen) != 0);
-        if (!fullscreen) { SDL_SetWindowMouseRect(w, 0); mouseRect.w = 0; }
-      }
-      if (fullscreen) { /* (the mouse kept on Rinc's screen, not the bars around it: while it has the focus, so Alt+Tab, Cmd+Tab let it go) */
-        float x0, y0, x1, y1; SDL_Rect at;
-        SDL_RenderCoordinatesToWindow(r, 0, 0, &x0, &y0);
-        SDL_RenderCoordinatesToWindow(r, rinc_W, rinc_H, &x1, &y1);
-        at.x = (int)(x0 + 0.5f); at.y = (int)(y0 + 0.5f); at.w = (int)(x1 - x0); at.h = (int)(y1 - y0);
-        if (at.w > 0 && at.h > 0 && (at.x != mouseRect.x || at.y != mouseRect.y || at.w != mouseRect.w || at.h != mouseRect.h)) {
-          mouseRect = at;
-          SDL_SetWindowMouseRect(w, &mouseRect);
-        }
       }
       if (rinc_systemHeld()) { rinc_buttons = 0; memset(rinc_playerButtons, 0, sizeof rinc_playerButtons); } /* (a system combination: not the app's) */
     }
@@ -1156,6 +1149,11 @@ int main(int argc, char **argv) {
   for (i = 1; i < argc; i++) { /* (these on their own) */
     if (!strcmp(argv[i], "-help") || !strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) return fputs(rinc_help, stdout) < 0;
     if (!strcmp(argv[i], "-license") || !strcmp(argv[i], "--license")) return fputs(rinc_license, stdout) < 0;
+    if (!strcmp(argv[i], "-version") || !strcmp(argv[i], "--version")) { /* (an export's own bundle read first: its maker's version.txt) */
+      uint32_t n; char *self = (char *)rinc_selfSection(0, &n);
+      if (self) rinc_bundleRead(self, n);
+      return fputs(rinc_versionText(), stdout) < 0;
+    }
     if (!strcmp(argv[i], "-H") && i + 2 < argc) return rinc_writeHeader(argv[i + 1], argv[i + 2]);
     if (!strcmp(argv[i], "-setup-board")) { /* (rinc -setup-board [flash|files] [-port P] [-drive D] [-to card]: board.c) */
       const char *port = 0, *drive = 0, *to = 0; int how = 0, k;
@@ -1199,6 +1197,10 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "-ctrl") && i + 1 < argc) rinc_ctrlFrames = atoi(argv[++i]);
     else if (!strcmp(argv[i], "-shift") && i + 1 < argc) rinc_shiftFrames = atoi(argv[++i]);
     else if (!strcmp(argv[i], "-alt") && i + 1 < argc) rinc_altFrames = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "-version-line") && i + 1 < argc) { /* (a line each, as many as fit) */
+      size_t at = strlen(rinc_exportVersion);
+      snprintf(rinc_exportVersion + at, sizeof rinc_exportVersion - at, "%s\n", argv[++i]);
+    }
     else if (!strcmp(argv[i], "-turbo")) turbo = 1; /* (as fast as this computer goes, not the board) */
     else if (!strcmp(argv[i], "-play")) play = 1; /* (board speed with an exported game's slack: rinc_boardSlack) */
     else if (!strcmp(argv[i], "-board")) board = 1; /* (-frames: as the board would run them, frames skipped while it's busy) */
@@ -1212,7 +1214,7 @@ int main(int argc, char **argv) {
                       "       rinc -install name|app.rio...      (and -data folder with any of these: storage there)\n"
                       "       rinc -repl\n"
                       "       rinc -H out.h module.rio            (C for its host procs: src/core/pc_host.h from pc.rio)\n"
-                      "       rinc -help | -license\n");
+                      "       rinc -help | -license | -version\n");
       return 2;
     }
     else apps[napps++] = rinc_appArg(argv[i]); /* (a folder: its app) */

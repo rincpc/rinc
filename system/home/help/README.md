@@ -19,12 +19,13 @@ A controller's left stick moves the pointer, and its d-pad picks apps, as the ar
 From any app, the system key with Esc comes back here: the Windows key (on a Fruit Jam), a controller's
 guide button, or Ctrl and Shift tapped together, and then Esc. The system key with Tab switches among the apps used
 lately (on a Fruit Jam, Alt+Tab too), with Q goes back to the app before (this one off that list, what it kept kept), with R starts
-this one again (with Shift+R, from scratch: without what it kept of where it was), and with H shows its
-help. With the arrows it moves the
+this one again (with Shift+R, from scratch: without what it kept of where it was; here, the recent apps forgotten too), with H shows its
+help, and with P lists its commands (Ctrl+Shift+P does too, in any app). With the arrows it moves the
 pointer, and V and C click.
 
-The first time on a machine, home says a word on the keys, once; [Start here](start.md) says it all
-again, and Help keeps it as the first link of its contents.
+The first time on a machine, home shows quick tips on the keys, once; its command list (the system
+key with P) has them again, "Welcome message". [Start here](start.md) says more, and Help keeps it as the
+first link of its contents.
 
 An app's title and description come from its first line, a comment: `# Bounce: the arrow keys tilt
 gravity`. A helper, which other apps open and which does nothing much alone, says so first in its

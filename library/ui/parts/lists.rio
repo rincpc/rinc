@@ -1,7 +1,7 @@
 # ui: lists (one picked, or many) and pages (part of ui.rio, included there, in order: the names it uses are declared before it)
 
 # rows to pick from, count of them, rows high: pick, the app's, moved by Up and Down (Page Up and Down, Home,
-# End, the wheel), a click. Its rows shown: [from, to), each drawn by a call of ui.item, in order:
+# End), a click; the wheel scrolls the rows, the pick left where it is (a key brings it back into view). Its rows shown: [from, to), each drawn by a call of ui.item, in order:
 #   r := ui.list("&Files", &pick, count, 8)
 #   for i in r.x..<r.y do ui.item(names[i])
 #   if ui.chosen() do open(pick)    (Enter, A, or a click on the row picked)
@@ -57,6 +57,7 @@ list* :: proc(label: String, pick: &Int, count: Int, rows: Int, marks?: []Bool) 
       k = 0
       scrollIds[0] = id
     end
+    scrollPicks[k] = -1 # (a list new here: its pick brought into view)
   end
   multi := marks.len() > 0
   if id != listAnchorId
@@ -118,13 +119,9 @@ list* :: proc(label: String, pick: &Int, count: Int, rows: Int, marks?: []Bool) 
       listAnchor = pick
     end
     if act do choseNow = true
-    s := pc.pointerState().scrolled.y
-    if s != 0
-      pick -= s
-      moved = true
-      mods = 0
-    end
   end
+  ps := pc.pointerState() # (the wheel, the right stick: the rows scrolled, the pick left where it is; the list under the pointer, or with it hidden, the focused one)
+  if ps.shown and ps.at.x >= p.x and ps.at.x < p.x + placed and ps.at.y >= p.y and ps.at.y < p.y + rowsShown * lineH + 2 or not ps.shown and (focused or steered) do scrolls[k] -= ps.scrolled.y
   if click and not asked and clickAt.x >= p.x and clickAt.x < p.x + placed and clickAt.y >= p.y + 1 and clickAt.y < p.y + 1 + rowsShown * lineH
     r := scrolls[k] + (clickAt.y - p.y - 1) / lineH
     if r < count
@@ -153,8 +150,11 @@ list* :: proc(label: String, pick: &Int, count: Int, rows: Int, marks?: []Bool) 
       listAnchor = pick
     end
   end
-  if pick < scrolls[k] do scrolls[k] = pick
-  if pick >= scrolls[k] + rowsShown do scrolls[k] = pick - rowsShown + 1
+  if moved or pick != scrollPicks[k] # (the pick moved, by a key, a click or the app: brought into view)
+    if pick < scrolls[k] do scrolls[k] = pick
+    if pick >= scrolls[k] + rowsShown do scrolls[k] = pick - rowsShown + 1
+  end
+  scrollPicks[k] = pick
   scrolls[k] = max(0, min(scrolls[k], count - rowsShown))
   boxAt(p, {placed, rowsShown * lineH + 2}, plain)
   if count == 0 and not found do ink("Nothing matches", p + {6, 1}, c(.dim, style.dim))

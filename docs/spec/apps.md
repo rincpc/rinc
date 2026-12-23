@@ -478,7 +478,7 @@ An app that keeps its stash only now and then (once it's rested a moment, say, n
 arrow) can have a `leaving* :: proc()`. The Rinc calls it just before the app gives way to another
 (the system key with Tab, Esc or H, an app called, `pc.launch`), and before it stops (the desktop's
 window closed), so the app can keep where it is then, and coming back finds it as it was. Not when the
-app's being forgotten (the system key with Q or R: its stash dropped). It can't draw or wait: the next
+app's being forgotten (the system key with Shift+R: its stash dropped). It can't draw or wait: the next
 app's on its way. Rinc's own apps have one, and the editor keeps changes not yet saved with it, as a
 draft, to have again.
 
@@ -609,19 +609,20 @@ app checked once loads its image straight away from then on, without reading its
 The desktop and the web check every time: there, other programs (another editor, another tab of the
 page) can change storage while Rinc runs.
 
-**The system key.** With R, the app starts again fresh: its stash and its image are both dropped, so
-it's compiled anew. With Q, the app is left out of the recent apps and its stash is dropped, but its
-image stays: it's still the image of its source, and only makes the next start quicker.
+**The system key.** With R, the app starts again as it was left, its stash kept; with Shift+R, from
+scratch, its stash dropped (at home, the recent apps forgotten too). With Q, the app is left out of the
+recent apps, its stash kept (at home, home starts again). Its image stays either way: it's still the
+image of its source, and only makes the next start quicker.
 
 ## Home
 
 A Rinc with apps starts at `home` (on the Fruit Jam, `system/home/home.rio`), which lists the apps in order of
 title, and starts what's picked with `pc.launch`.
 
-The first time on a machine (no `settings:welcomed` yet), home says a word on the keys over its list:
-the buttons' keys, the system key, and where that's said again, Help's first link, **Start here**
-(`home/help/start.md`, help's `home/start`). Enter opens it there; Esc closes it. Either way
-`settings:welcomed` keeps it from showing again.
+The first time on a machine (no `settings:welcomed` yet), home shows quick tips over its list: the
+buttons' keys, the system key, the command list, and Help. Enter or Esc (OK) closes it, and
+`settings:welcomed` keeps it from showing again; home's command list has it again ("Welcome
+message"). Help's first link, **Start here** (`home/help/start.md`, help's `home/start`), says more.
 
 ## The system key
 
@@ -641,8 +642,8 @@ on, what's typed isn't the app's. It's:
 | system + Esc (or a controller's Back) | home, from any app |
 | system + Tab (or a controller's RB) | the switcher: the recent apps, the one before this picked |
 | system + Shift+Tab (or LB) | the switcher, from the other end |
-| system + Q | back to the app before, this one left out of the recent apps (its stash dropped); at home, the recent apps forgotten (home's stash dropped too) |
-| system + R | this app again, fresh: its stash and its compiled image dropped |
+| system + Q | back to the app before, this one left out of the recent apps (its stash kept); at home, home again, the recent apps kept |
+| system + R | this app again, as it was left (its stash kept); with Shift, from scratch: its stash dropped, and at home the recent apps forgotten too |
 | system + H | this app's help (its `help/README`), in the help app; or a notice, at the bottom, that it has none |
 | system + O | this app's log, in the Log app (see [its cache, and its log](#its-cache-and-its-log)); Esc there comes back |
 | system + arrows (or the d-pad) | move the pointer, faster the longer they're held |
@@ -685,10 +686,11 @@ frame has: the latest, and a bar for each of the last few seconds' frames, 8 pix
 
 ## Its commands
 
-The system key with P, or a controller's Back (a SNES pad's Select; any player's), shows a list of
-what the app can do, over its screen: the app's own commands, then the system's (home, switching apps,
-this app's help and log, and the rest of the system key's). Back again closes it.
-An app may also show it with a key of its own (the editor's Ctrl+Shift+P), with `pc.showCommands()`.
+The system key with P, Ctrl+Shift+P, or a controller's Back (a SNES pad's Select; any player's), shows
+a list of what the app can do, over its screen: the app's own commands, then the system's (home,
+switching apps, this app's help and log, and the rest of the system key's). Any of them again closes
+it. Ctrl+Shift+P is the system's in every app, never typed to one. An app may also show the list with
+a key of its own, with `pc.showCommands()`.
 Typing narrows the list to the commands with that in their names; up and down (or the d-pad) move,
 Enter (a controller's Ⓐ, any player's) does the one picked, as does a click on it; Esc (Ⓑ), or a click
 outside, closes it. While it's up, the app waits: no `update*` or `draw*`, and its sound held, silent, till it

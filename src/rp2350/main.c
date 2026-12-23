@@ -9,7 +9,7 @@
                                    reading its source from the SD card a part at a time)
      screen               150 KB  (drawn into, and the copy being shown)
      rio's interpreter     10 KB  (its loop runs from SRAM: see RINC_RIO_IN_RAM)
-     USB, console, stacks  the rest (no heap: nothing calls malloc, and stdout has no buffer) */
+     USB, console, stacks  the rest (no heap: nothing calls malloc, PIO-USB's timer on the SDK's own pool, and stdout has no buffer) */
 #include <stdio.h>
 #include <string.h>
 #include "pico/stdlib.h"

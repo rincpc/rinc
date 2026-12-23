@@ -12,6 +12,17 @@ import os, subprocess, sys, tempfile, time
 opts = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--') and '=' in a)
 if not opts.keys() & {'wasm', 'wasm-full'}: sys.exit(__doc__.strip())
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+def commit(folder):
+  """folder's commit, a + if it has changes not committed (tracked files only), as tools/buildid.cmake says it; or unknown"""
+  git = lambda *a: subprocess.run(['git', '-C', folder] + list(a), capture_output=True, text=True)
+  try:
+    sha = git('rev-parse', '--short=7', 'HEAD')
+    if sha.returncode or not sha.stdout.strip(): return 'unknown'
+    changed = git('status', '--porcelain', '--untracked-files=no', '--ignore-submodules=dirty').stdout.strip()
+    return sha.stdout.strip() + ('+' if changed else '')
+  except OSError:
+    return 'unknown'
 rio = opts.get('rio', os.path.join(root, 'lib', 'rio'))
 
 def build_wasm(path, full):
@@ -20,7 +31,10 @@ def build_wasm(path, full):
   rio_core = sorted(f for f in os.listdir(os.path.join(rio, 'src')) if f.endswith('.c') and f not in ('main.c', 'aot.c', 'header.c')) # (jit.c: its plan, for board speed)
   # the build's id (rinc_buildId, as tools/buildid.cmake makes it): another build's cached app images go
   build_id = os.path.join(tempfile.mkdtemp(), 'build_id.c')
-  with open(build_id, 'w') as f: f.write('const char rinc_buildId[] = "%s";\n' % time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
+  built = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+  with open(build_id, 'w') as f: # (and rinc_version, as tools/buildid.cmake has it: /sys/version.txt)
+    f.write('const char rinc_buildId[] = "%s";\nconst char rinc_version[] = "rinc %s\\nrio %s\\nbuilt %s\\n";\n'
+            % (built, commit(root), commit(os.path.join(root, 'lib', 'rio')), built))
   # Rinc's library, built in (as tools/library.cmake makes it): only the player with the compiler needs it,
   # for an app's import, but both have it (an empty table where nothing compiles)
   library = os.path.join(os.path.dirname(build_id), 'library.c')

@@ -8,6 +8,8 @@
 import appfiles     # (rinc's library: the apps, listed)
 import ui           # (and its screen: a search, the list it narrows)
 
+include "parts/commands.rio"
+
 listing: Blob[..8320] # every app's folder name and its first line, a line each (appfiles.list)
 nameAt: [64]Int
 nameLen: [64]Int
@@ -156,17 +158,27 @@ isActive :: proc(k: Int) -> Bool
   return active.len() > 0 and listing[nameAt[k]..<nameAt[k] + nameLen[k]].asString() == active.asString()
 end
 
-# the first time on a machine (no settings:welcomed yet): a word on the keys, once, saying where it is
-# again (Help's first link, Start here); either answer keeps it from showing again
+# the first time on a machine (no settings:welcomed yet): quick tips on the keys, once (OK keeps it from
+# showing again); the command list's "Welcome message" shows them again (parts/commands.rio)
 welcomed: Blob[..4]
 welcoming := pc.fileRead("settings:welcomed", welcomed) < 0
-WELCOME :: "Welcome to Rinc.\n\nⒶ Ⓑ Ⓧ Ⓨ are V C X Z, the four keys left of B (or a controller's buttons).\n\nThe system key: Ctrl and Shift tapped together, the Windows key on a Fruit Jam, or a controller's guide button. With Esc it comes home; with H, an app's help.\n\nThis again: in Help, its first link, Start here."
+WELCOME ::
+  "Welcome to Rinc. Quick tips:
+  "
+  "- Ⓐ Ⓑ Ⓧ Ⓨ are V C X Z on a keyboard (or a controller's buttons).
+  "- The Sys button is Ctrl+Shift tapped together and released (or just press Win key on bare metal).
+  "- Ctrl+Shift tap-release also deactivates the Sys button.
+  "- Sys+Esc goes to the home menu.
+  "- Sys+P brings up a command menu.
+  "- Try the Help app for more tips.
+  "- Try keyboard over mouse for the true Rinc experience. (Alt key helps with that.)
+  "- Have fun!
+  ""
 welcome :: proc()
-  got := ui.ask(WELCOME, "&Start here|&OK")
+  got := ui.ask(WELCOME, "&OK")
   if got < 0 do return
   welcoming = false
   _ = pc.fileWrite("settings:welcomed", "1")
-  if got == 0 do pc.call("help", "home/start")
 end
 
 pc.pointer(pc.Pointer.ui)
@@ -221,7 +233,8 @@ draw* :: proc()
     c := ui.key()
     if c < 0 do break
     if c == pc.ENTER | pc.CTRL do edit() # (Ctrl+Enter: the editor, at it)
+    if c == WELCOME_AGAIN do welcoming = true # (from the command list: the welcome again)
   end
   ui.hints()
-  if welcoming do welcome()
+  if welcoming do welcome() # (new here, or asked for again)
 end

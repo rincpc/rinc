@@ -44,6 +44,19 @@ app is a Rio program.
 
 ## Next
 
+- **Held while the user tests (2026-12-21 on; the user reorders these later):**
+  - Edit's selection on the Fruit Jam (the user, 2026-12-22): Shift+End or Shift+Home, then Shift+Left
+    or Shift+Right, collapses the selection instead of moving its end. Not reproduced on the desktop with
+    terminal key sequences (Shift+End then Shift+Left leaves all but the last selected, as it should), so
+    likely the board's keyboard path (keyboard.c's modifiers for End/Home); next: the user's details,
+    then an echo app on the board to see what each key arrives as. Under Known bugs too.
+  - Speed fit for app starts (compiling, loading: not counted yet; the turbo item below).
+  - Turbo while running: a system setting, on or off (the turbo item below).
+  - Native procs past 16 words, and small arrays stored natively (Rio's ROADMAP).
+  - Rio's compile timing on the board (Rio's ROADMAP: big apps starting faster).
+  - tests/boardsetup.py (setup_board) sometimes fails in a full parallel ctest run, passing alone: find
+    what it shares with the others (its folder, a port or the built rinc) and make it independent.
+
 - **Toward sharing more publicly (the user, 2026-12-04: by Christmas or the New Year):** backward
   compatibility (apps written now still run after), usability, a clean look, and good features. So,
   before then: the breaking changes decided and made (Rio's 1.0 list, its big values convention under
@@ -202,6 +215,18 @@ app is a Rio program.
     and passed anyway: the failure was only on the screen (text, so "something drawn"), its line never
     ended, so the page's console never had it (rinc_back now ends it: rinc_outEnded). tests/demosite.py
     fails a page whose app says "name: ..." or "name.rio:...", as a failed start does.
+- From the user's testing (2026-12-23): Ctrl+Shift+P opens the command list in every app, as Sys+P does
+    (rinc_queue: never typed to the app; Edit's and Files' own gone; tests/cmdlist.py). The mouse never
+    held in: the desktop's full-screen mouse rect and the web page's pointer lock gone (tests/pointerfree.py).
+    Hello out of the demos (DEMOS: the downloads, Studio, the site's demos page; still a test fixture).
+    A nightly's files named by when it was built, UTC to the minute (rinc-202612231530Z-linux-x86_64.tar.gz;
+    Studio's the same), the release still the "nightly" tag, replaced each time; a Mac app's version 0.0.0
+    for one (tests/package.py).
+- Also (2026-12-23): Sys+Q at home starts it again, the recent apps kept; Sys+Shift+R there forgets them
+    (tests/recentapps.py). Home's welcome from the user's board edits, its "Welcome message" command fixed
+    (a key, read in ui.key()'s loop; tests/welcome.py). Where a build came from: /sys/version.txt and
+    rinc -version, Rinc's and Rio's commits and the build time (tools/buildid.cmake, tools/web.py), an
+    export's -version-line after them (Studio's commit); tests/version.py, Studio's tests/export.py.
   - Done (2026-12-22, the user's macOS try): Rinc.app (Finder opens it without a terminal; ./rinc, a link
     into it, for the command line), its runners inside it (an app opened where it's unpacked runs from a
     copy of the .app alone), runners a link beside it; its icon, src/desktop/rinc.icns (tools/icon.py).
@@ -1690,6 +1715,8 @@ Grouped into chunks; their order isn't decided yet.
 
 ## Known bugs
 
+- Edit on the Fruit Jam (the user, 2026-12-22): Shift+End or Shift+Home, then Shift+Left or Shift+Right,
+  collapses the selection; not reproduced on the desktop (the held list under Next).
 - Fixed 2026-11-27, not yet checked on the board (the user's raceworld in Edit: Ctrl+Space after "level."
   listing wrong things): Edit's check (pc.checkRio, which completion and error marks rely on) failed for an
   app that imports a library of any size ("/maps.rio too many fields"), so completion fell back to
