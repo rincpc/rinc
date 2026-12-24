@@ -52,7 +52,7 @@ def power():
     Part('Q1', 'Transistor_FET:2N7002', '2N7002', '', {'1': 'PWR_OFF', '2': 'GND', '3': 'PWR_EN'},
       desc='off: GPIO 9 high pulls EN low (the firmware waits for the button to be let go)'),
     R('100k', 'PWR_OFF', 'GND', 'off only when the firmware says: a reset leaves it on'),
-    Part('SW2', 'Switch:SW_Push', 'POWER', 'Button_Switch_SMD:SW_SPST_PTS810', {'1': 'VBUS', '2': 'PWR_KEY'},
+    Part('SW2', 'Switch:SW_Push', 'POWER', 'rinc:SW_CK_PTS815_SidePush', {'1': 'VBUS', '2': 'PWR_KEY'},
       desc='power: a tap turns it on; a long press asks the firmware to turn it off'),
     R('10k', 'PWR_KEY', 'PWR_BTN', 'the button to GPIO 10: 5 V divided to 3 V'),
     R('15k', 'PWR_BTN', 'GND', 'the button to GPIO 10: 5 V divided to 3 V'),
@@ -70,7 +70,7 @@ def power():
 def hdmi():
   conn = {'1': 'TMDS_D2+', '3': 'TMDS_D2-', '4': 'TMDS_D1+', '6': 'TMDS_D1-', '7': 'TMDS_D0+', '9': 'TMDS_D0-',
     '10': 'TMDS_CK+', '12': 'TMDS_CK-', '2': 'GND', '5': 'GND', '8': 'GND', '11': 'GND', '17': 'GND', 'SH': 'GND',
-    '18': 'VBUS', '13': 'NC', '14': 'NC', '15': 'NC', '16': 'NC', '19': 'NC'}
+    '18': 'HDMI_5V', '13': 'NC', '14': 'NC', '15': 'NC', '16': 'NC', '19': 'NC'}
   def pack(ref, pairs):
     nets = {}
     for i, (a, b) in enumerate(pairs):
@@ -80,6 +80,9 @@ def hdmi():
   return 'HDMI (DVI signalling, HDMI audio) from the HSTX pins, as the Fruit Jam', [
     Part('J3', 'Connector:HDMI_A', 'HDMI', 'Connector_Video:HDMI_A_Amphenol_10029449-x01xLF_Horizontal', conn,
       desc='pairs of 100 ohm; DDC, CEC and hot-plug unused (the firmware reads no EDID)'),
+    Part('F1', 'Device:Polyfuse_Small', '0603L010YR', 'Fuse:Fuse_0603_1608Metric', {'1': 'VBUS', '2': 'HDMI_5V'},
+      desc='HDMI\'s +5 V limited: 100 mA held (55 mA asked), so a shorted cable can\'t pull down the board\'s 5 V'),
+    Part('#FLG103', 'power:PWR_FLAG', 'PWR_FLAG', '', {'1': 'HDMI_5V'}, desc='HDMI_5V comes through F1 (a passive part)'),
     pack('RN1', [('HSTX_CK-', 'TMDS_CK-'), ('HSTX_CK+', 'TMDS_CK+'), ('HSTX_D0-', 'TMDS_D0-'), ('HSTX_D0+', 'TMDS_D0+')]),
     pack('RN2', [('HSTX_D1-', 'TMDS_D1-'), ('HSTX_D1+', 'TMDS_D1+'), ('HSTX_D2-', 'TMDS_D2-'), ('HSTX_D2+', 'TMDS_D2+')]),
   ]
@@ -94,7 +97,7 @@ def usb():
     return Part(ref, 'Power_Management:TPS2069CDBV', 'TPS2069C', '', {'5': 'VBUS', '2': 'GND', '4': 'USB_PWR_EN', '1': out, '3': oc},
       desc='1.5 A current limit for two ports; on with GPIO 11')
   def stacked(ref, vbus, a, b):
-    return Part(ref, 'Connector:USB_A_Stacked', 'USB-A x2', 'Connector_USB:USB_A_Wuerth_61400826021_Horizontal_Stacked',
+    return Part(ref, 'Connector:USB_A_Stacked', 'Amphenol 87520-0010BLF', 'rinc:USB_A_Amphenol_87520-0010BLF_Stacked',
       {'1': vbus, '2': a + '_D-', '3': a + '_D+', '4': 'GND', '5': vbus, '6': b + '_D-', '7': b + '_D+', '8': 'GND', 'SH': 'GND'},
       desc='two USB-A ports, stacked')
   return 'USB host: PIO-USB (GPIO 1, 2) to a 4-port hub, four USB-A ports', [
@@ -187,6 +190,32 @@ def to_global(label, name):
     [Sym('property'), 'Intersheetrefs', '${INTERSHEET_REFS}', [Sym('at'), at[1], at[2], 0],
       [Sym('effects'), [Sym('font'), [Sym('size'), 1.27, 1.27]], [Sym('justify'), just], [Sym('hide'), Sym('yes')]]]]
 
+def tidy_reference(root):
+  """the reference design's ERC errors: power flags on its two supplies made through passives (+1V1 by
+  the core regulator's inductor, VREG_AVDD by its RC filter), and a GND symbol off the grid on a 0.635 mm
+  wire, put on the grid at the wire's other end"""
+  from kicadlib import symbol as libsym, placed_pins
+  libs = one(root, 'lib_symbols')
+  if not any(x[1] == 'power:PWR_FLAG' for x in find(libs, 'symbol')):
+    libs.append([Sym('symbol'), 'power:PWR_FLAG'] + libsym('power', 'PWR_FLAG')[2:])
+  have = {tuple(float(v) for v in one(x, 'at')[1:3]) for x in find(root, 'symbol') if one(x, 'lib_id')[1] == 'power:PWR_FLAG'}
+  root_uuid = one(root, 'uuid')[1]
+  for n, (x, y) in enumerate([(231.14, 121.92), (234.95, 87.63)], start=1):
+    if (x, y) in have: continue
+    ref = '#FLG%d' % n
+    fx = lambda name, value, hide: [Sym('property'), name, value, [Sym('at'), x, y - 3.81, 0]] + ([[Sym('hide'), Sym('yes')]] if hide else []) + [[Sym('effects'), [Sym('font'), [Sym('size'), 1.27, 1.27]]]]
+    root.append([Sym('symbol'), [Sym('lib_id'), 'power:PWR_FLAG'], [Sym('at'), x, y, 0], [Sym('unit'), 1],
+      [Sym('exclude_from_sim'), Sym('no')], [Sym('in_bom'), Sym('yes')], [Sym('on_board'), Sym('yes')], [Sym('dnp'), Sym('no')],
+      [Sym('uuid'), str(uuidlib.uuid5(NS, 'flag%d' % n))], fx('Reference', ref, True), fx('Value', 'PWR_FLAG', True),
+      fx('Footprint', '', True), fx('Datasheet', '', True), [Sym('pin'), '1', [Sym('uuid'), str(uuidlib.uuid5(NS, 'flagpin%d' % n))]],
+      [Sym('instances'), [Sym('project'), PROJECT, [Sym('path'), '/' + root_uuid, [Sym('reference'), ref], [Sym('unit'), 1]]]]])
+  for w in find(root, 'wire'):
+    a, b = [tuple(float(v) for v in p[1:3]) for p in find(one(w, 'pts'), 'xy')]
+    if {a, b} == {(354.33, 44.45), (354.33, 45.085)}: root.remove(w)
+  for x in find(root, 'symbol'):
+    at = one(x, 'at')
+    if (float(at[1]), float(at[2])) == (354.33, 45.085): at[2] = 44.45
+
 def main():
   path = os.path.join(HERE, PROJECT + '.kicad_sch')
   root = parse(open(path, encoding='utf-8').read())
@@ -195,6 +224,7 @@ def main():
   for i, x in enumerate(root):
     if isinstance(x, list) and x[0] == 'label' and x[1] in ROOT_LABELS: root[i] = to_global(x, ROOT_LABELS[x[1]])
   root[:] = [x for x in root if not (isinstance(x, list) and (x[0] == 'sheet' or (x[0] == 'text' and x[1] in STALE_TEXT)))]
+  tidy_reference(root)
   tb = one(root, 'title_block')
   tb[:] = [Sym('title_block'), [Sym('title'), 'Rinc board'], [Sym('date'), '2026-12-23'], [Sym('rev'), 'A'],
     [Sym('comment'), 1, 'From Raspberry Pi\'s RP2350A Minimal Design Example R4-S1 (MIT license: LICENSE-raspberrypi.txt)'],

@@ -291,9 +291,59 @@ Checked against the datasheets (2026-12-23):
 - **microSD detect**: the firmware only pulls it up so far, reading nothing, so either switch sense
   works; it reads it to match when it starts using it.
 
-Still open, for the parts list (by distributor, not datasheet): the stacked USB-A (Wuerth 61400826021
-or another stocked in both places), the microSD socket (the Hirose DM3AT is dear; a generic push-push
-one may do), and HDMI's +5 V straight from VBUS, as the Fruit Jam (no current limit).
+## Parts, stock and cost (2026-12-24)
+
+hardware/board/parts.csv lists them; hardware/board/stock.py checks them: JLCPCB's assembly library
+(LCSC's stock, China) and findchips.com's rows for Mouser, Newark, Arrow and TME (US, Europe). Digi-Key
+isn't on findchips, and its Mouser rows came and went between runs, so a part missing on the US side is
+unknown, not out of stock: Digi-Key's and Mouser's own sites (or their BOM tools, with parts.csv) are
+the check there.
+
+At JLCPCB, per board at 100 (US prices where seen were higher, often by half again):
+
+| Part | JLCPCB stock | At 100 | US/EU seen |
+|---|---|---|---|
+| RP2350A | 5,106 | $1.16 | (Digi-Key, Mouser: not seen) |
+| W25Q128JVSIQ (16 MB) | 73,565 (basic) | $1.44 | |
+| ABM8-272-T3, AOTA inductor | 3,874; 5,737 | $0.32; $0.29 | Newark, Mouser |
+| AP2112K-3.3, -1.8 | 69,886; 10,370 | $0.09; $0.14 | Newark, TME |
+| USB2514B (-AEZC/-AEZG) | 10,582 | $1.38 | Newark $2.35 |
+| 24 MHz crystal (ABM8) | 3,101 | $0.24 | Mouser, Newark, Arrow |
+| TPS2069C x2 | 2,982 | $0.17 | |
+| USBLC6-2SC6 x5 | 202,530 | $0.04 | Newark, TME |
+| TLV320DAC3100 | **329** | $1.33 | (Mouser had 6 on one run) |
+| USB-C (GCT USB4105) | 3,103 | $0.67 | Newark, TME |
+| HDMI (Amphenol 10029449) | 850 | $0.39 | Newark $1.03 |
+| USB-A stacked x2: **Amphenol 87520-0010BLF** (was Wuerth 61400826021: $1.83, 132 in stock) | 9,048 | $0.38 | Newark 2,838 |
+| microSD (Hirose DM3AT) | 1,809 | $0.90 | Newark, TME ~$2 |
+| jack (CUI SJ-3523-SMT) | 1,472 | $0.75 | Mouser, Arrow |
+| side-push buttons x2: **C&K PTS815** (the PTS810 first drawn pushes from the top) | 14,192 | $0.20 | TME |
+| HDMI 5 V fuse (Littelfuse 0603L010YR) | 16,333 | $0.04 | Newark |
+| the rest (BAT54C, 2N7002, LED, arrays, ~60 passives) | plenty | ~$0.35 | |
+
+About **$11 of parts a board** at 100, before the board itself and assembly (JLCPCB also charges about
+$3 an order for each "extended" part's loading: most of these are). So the parts alone are above the
+$10 hoped for. The levers, each to decide:
+
+- **The hub ($1.38 and its crystal)**: the CH334F is $0.42 with its own clock, but LCSC's alone.
+- **16 MB of flash ($1.44)**: 8 MB (W25Q64) is about a third of that.
+- **The jack ($0.75) and the microSD ($0.90)**: generic ones are a few cents at LCSC, but not stocked in
+  the US: a footprint for both (the generic fitted in China, the branded one in the US) is a way.
+- **The DAC**: its stock is thin at JLCPCB (329), the risk worth watching rather than the price.
+
+Decided (the user, 2026-12-24): the branded parts, which JLCPCB stocks as well, everywhere (one parts
+list for the US and China); the hub, jack and microSD kept. 8 MB of flash was to be taken if it saved a
+dollar: it doesn't (W25Q64JVSSIQ $1.41, against $1.44 for the W25Q128JVSIQ, a JLCPCB basic part, no
+setup fee), so 16 MB stays.
+
+DAC alternatives, should the TLV320DAC3100's stock stay thin (each a new setup driver, I2C, I2S as now):
+Nuvoton NAU88C22 ($0.78, 6,880 at JLCPCB) and Everest ES8388 ($0.70, 29,537), both stereo codecs with
+headphone drivers; Western stock to check (Digi-Key and Mouser refuse scripts: their links are checked
+by hand). The WM8960 and SGTL5000 were out of stock at JLCPCB; TI's TLV320AIC3100 is $2.15.
+
+The Amphenol 87520 and the PTS815 have no footprints in KiCad: drawn from their datasheets for the
+layout (rinc: footprints, hardware/board). The RP2350A block's BOOT button (SW1, the reference's
+top-push Wurth) becomes a PTS815 too, at the layout.
 
 ## Making it (the steps)
 

@@ -466,6 +466,124 @@
               (font
                 (size 1.27 1.27))))))
       (embedded_fonts no))
+    (symbol "Device:Polyfuse_Small"
+      (pin_numbers
+        (hide yes))
+      (pin_names
+        (offset 0))
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (in_pos_files yes)
+      (duplicate_pin_numbers_are_jumpers no)
+      (property "Reference" "F"
+        (at -1.905 0 90)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Value" "Polyfuse_Small"
+        (at 1.905 0 90)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at 1.27 -5.08 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (justify left)))
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Description" "Resettable fuse, polymeric positive temperature coefficient, small symbol"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_keywords" "resettable fuse PTC PPTC polyfuse polyswitch"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_fp_filters" "*polyfuse* *PTC*"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (symbol "Polyfuse_Small_0_1"
+        (polyline
+          (pts
+            (xy -1.016 1.27)
+            (xy -1.016 0.762)
+            (xy 1.016 -0.762)
+            (xy 1.016 -1.27))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (rectangle
+          (start -0.508 1.27)
+          (end 0.508 -1.27)
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 0 2.54)
+            (xy 0 -2.54))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none))))
+      (symbol "Polyfuse_Small_1_1"
+        (pin passive line
+          (at 0 2.54 270)
+          (length 0.635)
+          (name ""
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 0 -2.54 90)
+          (length 0.635)
+          (name ""
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27))))))
+      (embedded_fonts no))
     (symbol "power:VBUS"
       (power global)
       (pin_numbers
@@ -565,6 +683,92 @@
             (effects
               (font
                 (size 1.27 1.27))))))
+      (embedded_fonts no))
+    (symbol "power:PWR_FLAG"
+      (power global)
+      (pin_numbers
+        (hide yes))
+      (pin_names
+        (offset 0)
+        (hide yes))
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (in_pos_files yes)
+      (duplicate_pin_numbers_are_jumpers no)
+      (property "Reference" "#FLG"
+        (at 0 1.905 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Value" "PWR_FLAG"
+        (at 0 3.81 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Description" "Special symbol for telling ERC where power comes from"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_keywords" "flag power"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (symbol "PWR_FLAG_0_0"
+        (pin power_out line
+          (at 0 0 90)
+          (length 0)
+          (name ""
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27))))))
+      (symbol "PWR_FLAG_0_1"
+        (polyline
+          (pts
+            (xy 0 0)
+            (xy 0 1.27)
+            (xy -1.016 1.905)
+            (xy 0 2.54)
+            (xy 1.016 1.905)
+            (xy 0 1.27))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none))))
       (embedded_fonts no))
     (symbol "Device:R_Pack04"
       (pin_names
@@ -1369,48 +1573,25 @@
       (width 0)
       (type default))
     (uuid "1d00d4d4-bd77-598c-b689-34ea6706c701"))
-  (symbol
-    (lib_id "power:VBUS")
-    (at 64.77 45.72 0)
-    (unit 1)
-    (exclude_from_sim no)
-    (in_bom yes)
-    (on_board yes)
-    (dnp no)
+  (global_label "HDMI_5V"
+    (shape bidirectional)
+    (at 64.77 45.72 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
     (uuid "9808bdad-620d-5a96-a094-830e0846e446")
-    (property "Reference" "#PWR137"
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 64.77 45.72 0)
-      (hide yes)
       (effects
         (font
-          (size 1.27 1.27))))
-    (property "Value" "VBUS"
-      (at 64.77 41.91 0)
-      (effects
-        (font
-          (size 1.27 1.27))))
-    (property "Footprint" ""
-      (at 64.77 45.72 0)
-      (hide yes)
-      (effects
-        (font
-          (size 1.27 1.27))))
-    (property "Datasheet" ""
-      (at 64.77 45.72 0)
-      (hide yes)
-      (effects
-        (font
-          (size 1.27 1.27))))
-    (pin "1"
-      (uuid "c8a91cbe-06b8-52f2-8b37-ac02413dd19a"))
-    (instances
-      (project "rinc-board"
-        (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/afb76272-9e29-5956-b634-4663b191032d"
-          (reference "#PWR137")
-          (unit 1)))))
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
   (no_connect
     (at 54.61 93.98)
-    (uuid "31fc105e-81ec-5c6c-88e2-84fec9e4caa0"))
+    (uuid "c8a91cbe-06b8-52f2-8b37-ac02413dd19a"))
   (wire
     (pts
       (xy 72.39 104.14)
@@ -1418,7 +1599,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "db59f677-6e08-5f2c-8350-68b7e6b3193b"))
+    (uuid "31fc105e-81ec-5c6c-88e2-84fec9e4caa0"))
   (symbol
     (lib_id "power:GND")
     (at 72.39 106.68 0)
@@ -1427,8 +1608,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "cbef3814-2756-5b8b-b25b-09e9a576ca15")
-    (property "Reference" "#PWR138"
+    (uuid "db59f677-6e08-5f2c-8350-68b7e6b3193b")
+    (property "Reference" "#PWR137"
       (at 72.39 106.68 0)
       (hide yes)
       (effects
@@ -1452,238 +1633,58 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "61cf7432-4f18-5926-9559-0fac23c2d8d6"))
+      (uuid "cbef3814-2756-5b8b-b25b-09e9a576ca15"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/afb76272-9e29-5956-b634-4663b191032d"
-          (reference "#PWR138")
+          (reference "#PWR137")
           (unit 1)))))
   (symbol
-    (lib_id "Device:R_Pack04")
-    (at 128.27 53.34 0)
+    (lib_id "Device:Polyfuse_Small")
+    (at 123.19 50.8 0)
     (unit 1)
     (exclude_from_sim no)
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "797711e5-3c9d-5d85-bccd-8a3f8aca56aa")
-    (property "Reference" "RN1"
-      (at 128.27 45.72 0)
+    (uuid "61cf7432-4f18-5926-9559-0fac23c2d8d6")
+    (property "Reference" "F1"
+      (at 123.19 45.72 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "220"
-      (at 128.27 60.96 0)
+    (property "Value" "0603L010YR"
+      (at 123.19 55.88 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "Resistor_SMD:R_Array_Convex_4x0402"
-      (at 128.27 53.34 0)
+    (property "Footprint" "Fuse:Fuse_0603_1608Metric"
+      (at 123.19 50.8 0)
       (hide yes)
       (effects
         (font
           (size 1.27 1.27))))
     (property "Datasheet" ""
-      (at 128.27 53.34 0)
+      (at 123.19 50.8 0)
       (hide yes)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "220 ohm in series on each HSTX pin, as the Fruit Jam; next to the RP2350"
-      (at 128.27 53.34 0)
+    (property "Description" "HDMI's +5 V limited: 100 mA held (55 mA asked), so a shorted cable can't pull down the board's 5 V"
+      (at 123.19 50.8 0)
       (hide yes)
       (effects
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "b9b0b155-55b1-5d38-aaea-412fc70592f6"))
+      (uuid "797711e5-3c9d-5d85-bccd-8a3f8aca56aa"))
     (pin "2"
-      (uuid "cdfd9498-6bdb-5bb1-a296-8e8c12eb1883"))
-    (pin "3"
-      (uuid "0c498a56-2eb5-55ee-9c53-53fbd1430341"))
-    (pin "4"
-      (uuid "ba291d23-1054-5a50-b858-668cb57fe2c5"))
-    (pin "5"
-      (uuid "9066eb8b-426c-5d25-86ea-78c35d6d88b4"))
-    (pin "6"
-      (uuid "21f59414-a4b0-5b85-aff3-965ecf4c17b4"))
-    (pin "7"
-      (uuid "c85aeb5c-a10f-5fc0-8b6d-ebee2338979f"))
-    (pin "8"
-      (uuid "1873cc7b-0ef3-52b2-a5f8-33c3d482b132"))
+      (uuid "b9b0b155-55b1-5d38-aaea-412fc70592f6"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/afb76272-9e29-5956-b634-4663b191032d"
-          (reference "RN1")
+          (reference "F1")
           (unit 1)))))
-  (wire
-    (pts
-      (xy 123.19 58.42)
-      (xy 123.19 60.96))
-    (stroke
-      (width 0)
-      (type default))
-    (uuid "2a6a11ef-7583-5f3c-97fc-2aaabdb4a6fe"))
-  (global_label "HSTX_CK-"
-    (shape bidirectional)
-    (at 123.19 60.96 270)
-    (fields_autoplaced yes)
-    (effects
-      (font
-        (size 1.27 1.27))
-      (justify right))
-    (uuid "981b1867-a6ab-5ac2-8f7c-e41600c68697")
-    (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 123.19 60.96 0)
-      (effects
-        (font
-          (size 1.27 1.27))
-        (justify right)
-        (hide yes))))
-  (wire
-    (pts
-      (xy 125.73 58.42)
-      (xy 125.73 60.96))
-    (stroke
-      (width 0)
-      (type default))
-    (uuid "f8ce9881-c071-59d8-8eb3-b6adac266708"))
-  (global_label "HSTX_CK+"
-    (shape bidirectional)
-    (at 125.73 60.96 270)
-    (fields_autoplaced yes)
-    (effects
-      (font
-        (size 1.27 1.27))
-      (justify right))
-    (uuid "6cd96250-bac6-5c89-b74e-8d3e11689fe5")
-    (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 125.73 60.96 0)
-      (effects
-        (font
-          (size 1.27 1.27))
-        (justify right)
-        (hide yes))))
-  (wire
-    (pts
-      (xy 128.27 58.42)
-      (xy 128.27 60.96))
-    (stroke
-      (width 0)
-      (type default))
-    (uuid "0e54ab0c-6de7-5c1c-a238-0f5cb4ad528d"))
-  (global_label "HSTX_D0-"
-    (shape bidirectional)
-    (at 128.27 60.96 270)
-    (fields_autoplaced yes)
-    (effects
-      (font
-        (size 1.27 1.27))
-      (justify right))
-    (uuid "079c56f6-0790-5f1f-ab25-75e1e81cc7f4")
-    (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 128.27 60.96 0)
-      (effects
-        (font
-          (size 1.27 1.27))
-        (justify right)
-        (hide yes))))
-  (wire
-    (pts
-      (xy 130.81 58.42)
-      (xy 130.81 60.96))
-    (stroke
-      (width 0)
-      (type default))
-    (uuid "d4e060ea-18c4-55bb-a7b8-8d238c653750"))
-  (global_label "HSTX_D0+"
-    (shape bidirectional)
-    (at 130.81 60.96 270)
-    (fields_autoplaced yes)
-    (effects
-      (font
-        (size 1.27 1.27))
-      (justify right))
-    (uuid "5bb675fb-901f-56ef-aa1e-96ef8fd5821a")
-    (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 130.81 60.96 0)
-      (effects
-        (font
-          (size 1.27 1.27))
-        (justify right)
-        (hide yes))))
-  (wire
-    (pts
-      (xy 130.81 48.26)
-      (xy 130.81 45.72))
-    (stroke
-      (width 0)
-      (type default))
-    (uuid "2575953d-bf40-5d9d-b67c-04eba0937f26"))
-  (global_label "TMDS_D0+"
-    (shape bidirectional)
-    (at 130.81 45.72 90)
-    (fields_autoplaced yes)
-    (effects
-      (font
-        (size 1.27 1.27))
-      (justify left))
-    (uuid "d1f206c2-1fda-5bb2-8e77-6d52f5dd6607")
-    (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 130.81 45.72 0)
-      (effects
-        (font
-          (size 1.27 1.27))
-        (justify left)
-        (hide yes))))
-  (wire
-    (pts
-      (xy 128.27 48.26)
-      (xy 128.27 45.72))
-    (stroke
-      (width 0)
-      (type default))
-    (uuid "2e5435c2-2ae1-5d7b-84ff-f9fe95df2b1a"))
-  (global_label "TMDS_D0-"
-    (shape bidirectional)
-    (at 128.27 45.72 90)
-    (fields_autoplaced yes)
-    (effects
-      (font
-        (size 1.27 1.27))
-      (justify left))
-    (uuid "0a52add7-7fcc-556f-83df-6e5f6bb3a762")
-    (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 128.27 45.72 0)
-      (effects
-        (font
-          (size 1.27 1.27))
-        (justify left)
-        (hide yes))))
-  (wire
-    (pts
-      (xy 125.73 48.26)
-      (xy 125.73 45.72))
-    (stroke
-      (width 0)
-      (type default))
-    (uuid "262b4ff0-45c4-573f-9ff2-3a1b22a6bed9"))
-  (global_label "TMDS_CK+"
-    (shape bidirectional)
-    (at 125.73 45.72 90)
-    (fields_autoplaced yes)
-    (effects
-      (font
-        (size 1.27 1.27))
-      (justify left))
-    (uuid "6a773ebb-e1ff-560d-bcd1-fabcf48ed8f8")
-    (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 125.73 45.72 0)
-      (effects
-        (font
-          (size 1.27 1.27))
-        (justify left)
-        (hide yes))))
   (wire
     (pts
       (xy 123.19 48.26)
@@ -1691,18 +1692,383 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "7e5bc0d2-20a4-5279-be32-8ba68e146687"))
-  (global_label "TMDS_CK-"
+    (uuid "cdfd9498-6bdb-5bb1-a296-8e8c12eb1883"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 123.19 45.72 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "0c498a56-2eb5-55ee-9c53-53fbd1430341")
+    (property "Reference" "#PWR138"
+      (at 123.19 45.72 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 123.19 41.91 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 123.19 45.72 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 123.19 45.72 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "ba291d23-1054-5a50-b858-668cb57fe2c5"))
+    (instances
+      (project "rinc-board"
+        (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/afb76272-9e29-5956-b634-4663b191032d"
+          (reference "#PWR138")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 123.19 53.34)
+      (xy 123.19 55.88))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "9066eb8b-426c-5d25-86ea-78c35d6d88b4"))
+  (global_label "HDMI_5V"
     (shape bidirectional)
-    (at 123.19 45.72 90)
+    (at 123.19 55.88 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "21f59414-a4b0-5b85-aff3-965ecf4c17b4")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 123.19 55.88 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "power:PWR_FLAG")
+    (at 172.72 48.26 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "c85aeb5c-a10f-5fc0-8b6d-ebee2338979f")
+    (property "Reference" "#FLG103"
+      (at 172.72 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "PWR_FLAG"
+      (at 172.72 50.8 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 172.72 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 172.72 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "HDMI_5V comes through F1 (a passive part)"
+      (at 172.72 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "1873cc7b-0ef3-52b2-a5f8-33c3d482b132"))
+    (instances
+      (project "rinc-board"
+        (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/afb76272-9e29-5956-b634-4663b191032d"
+          (reference "#FLG103")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 172.72 48.26)
+      (xy 172.72 50.8))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "2a6a11ef-7583-5f3c-97fc-2aaabdb4a6fe"))
+  (global_label "HDMI_5V"
+    (shape bidirectional)
+    (at 172.72 50.8 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "981b1867-a6ab-5ac2-8f7c-e41600c68697")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 172.72 50.8 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:R_Pack04")
+    (at 227.33 53.34 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "f8ce9881-c071-59d8-8eb3-b6adac266708")
+    (property "Reference" "RN1"
+      (at 227.33 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "220"
+      (at 227.33 60.96 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_Array_Convex_4x0402"
+      (at 227.33 53.34 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 227.33 53.34 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "220 ohm in series on each HSTX pin, as the Fruit Jam; next to the RP2350"
+      (at 227.33 53.34 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "6cd96250-bac6-5c89-b74e-8d3e11689fe5"))
+    (pin "2"
+      (uuid "0e54ab0c-6de7-5c1c-a238-0f5cb4ad528d"))
+    (pin "3"
+      (uuid "079c56f6-0790-5f1f-ab25-75e1e81cc7f4"))
+    (pin "4"
+      (uuid "d4e060ea-18c4-55bb-a7b8-8d238c653750"))
+    (pin "5"
+      (uuid "5bb675fb-901f-56ef-aa1e-96ef8fd5821a"))
+    (pin "6"
+      (uuid "2575953d-bf40-5d9d-b67c-04eba0937f26"))
+    (pin "7"
+      (uuid "d1f206c2-1fda-5bb2-8e77-6d52f5dd6607"))
+    (pin "8"
+      (uuid "2e5435c2-2ae1-5d7b-84ff-f9fe95df2b1a"))
+    (instances
+      (project "rinc-board"
+        (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/afb76272-9e29-5956-b634-4663b191032d"
+          (reference "RN1")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 222.25 58.42)
+      (xy 222.25 60.96))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "0a52add7-7fcc-556f-83df-6e5f6bb3a762"))
+  (global_label "HSTX_CK-"
+    (shape bidirectional)
+    (at 222.25 60.96 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "262b4ff0-45c4-573f-9ff2-3a1b22a6bed9")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 222.25 60.96 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 224.79 58.42)
+      (xy 224.79 60.96))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "6a773ebb-e1ff-560d-bcd1-fabcf48ed8f8"))
+  (global_label "HSTX_CK+"
+    (shape bidirectional)
+    (at 224.79 60.96 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "7e5bc0d2-20a4-5279-be32-8ba68e146687")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 224.79 60.96 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 227.33 58.42)
+      (xy 227.33 60.96))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "070fd8b6-c381-59a7-a858-46ba868f6fda"))
+  (global_label "HSTX_D0-"
+    (shape bidirectional)
+    (at 227.33 60.96 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "e0fefa37-b2b1-58fd-af89-62439273fa70")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 227.33 60.96 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 229.87 58.42)
+      (xy 229.87 60.96))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "0b158529-dddc-5b99-95a8-9b7b12c41f65"))
+  (global_label "HSTX_D0+"
+    (shape bidirectional)
+    (at 229.87 60.96 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "8cf99572-bb80-5727-a4ad-a0a95493e896")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 229.87 60.96 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 229.87 48.26)
+      (xy 229.87 45.72))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "8a110d84-c67d-50c8-95f2-137d1cb86ce0"))
+  (global_label "TMDS_D0+"
+    (shape bidirectional)
+    (at 229.87 45.72 90)
     (fields_autoplaced yes)
     (effects
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid "070fd8b6-c381-59a7-a858-46ba868f6fda")
+    (uuid "629a282e-9693-506b-b59a-61010995487e")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 123.19 45.72 0)
+      (at 229.87 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 227.33 48.26)
+      (xy 227.33 45.72))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "1b036a55-d442-5747-84ae-5779f669c13a"))
+  (global_label "TMDS_D0-"
+    (shape bidirectional)
+    (at 227.33 45.72 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "3425ae03-c9eb-5274-aa20-3c15431b8253")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 227.33 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 224.79 48.26)
+      (xy 224.79 45.72))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "d51acd55-8a5b-594d-97bd-a4f234c7fcef"))
+  (global_label "TMDS_CK+"
+    (shape bidirectional)
+    (at 224.79 45.72 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "4dbbb143-be57-5bb1-b7a9-e5073b01e4ca")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 224.79 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 222.25 48.26)
+      (xy 222.25 45.72))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "3c7e6b1e-c9d6-585f-8f68-dc90d9dc27d4"))
+  (global_label "TMDS_CK-"
+    (shape bidirectional)
+    (at 222.25 45.72 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "cdd5cb5d-8a1d-5c34-b3d5-43ed181ca056")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 222.25 45.72 0)
       (effects
         (font
           (size 1.27 1.27))
@@ -1710,57 +2076,57 @@
         (hide yes))))
   (symbol
     (lib_id "Device:R_Pack04")
-    (at 185.42 53.34 0)
+    (at 285.75 53.34 0)
     (unit 1)
     (exclude_from_sim no)
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "e0fefa37-b2b1-58fd-af89-62439273fa70")
+    (uuid "e976fef5-cabe-50ff-9135-1e52b0dee539")
     (property "Reference" "RN2"
-      (at 185.42 45.72 0)
+      (at 285.75 45.72 0)
       (effects
         (font
           (size 1.27 1.27))))
     (property "Value" "220"
-      (at 185.42 60.96 0)
+      (at 285.75 60.96 0)
       (effects
         (font
           (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_Array_Convex_4x0402"
-      (at 185.42 53.34 0)
+      (at 285.75 53.34 0)
       (hide yes)
       (effects
         (font
           (size 1.27 1.27))))
     (property "Datasheet" ""
-      (at 185.42 53.34 0)
+      (at 285.75 53.34 0)
       (hide yes)
       (effects
         (font
           (size 1.27 1.27))))
     (property "Description" "220 ohm in series on each HSTX pin, as the Fruit Jam; next to the RP2350"
-      (at 185.42 53.34 0)
+      (at 285.75 53.34 0)
       (hide yes)
       (effects
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "0b158529-dddc-5b99-95a8-9b7b12c41f65"))
+      (uuid "a72cc11b-c4be-58b2-99c3-63ddda252f62"))
     (pin "2"
-      (uuid "8cf99572-bb80-5727-a4ad-a0a95493e896"))
+      (uuid "21d49dc4-4c7a-5c5e-ad15-649df6d587d9"))
     (pin "3"
-      (uuid "8a110d84-c67d-50c8-95f2-137d1cb86ce0"))
+      (uuid "e7bf7256-1901-5f91-869f-585bd313acbc"))
     (pin "4"
-      (uuid "629a282e-9693-506b-b59a-61010995487e"))
+      (uuid "90ad0c8f-3e47-5410-b182-8697b0949d18"))
     (pin "5"
-      (uuid "1b036a55-d442-5747-84ae-5779f669c13a"))
+      (uuid "ab9ad6c4-b37d-53c7-9f02-a68d540b5dc8"))
     (pin "6"
-      (uuid "3425ae03-c9eb-5274-aa20-3c15431b8253"))
+      (uuid "f27803fe-450e-56be-9882-12e0e7fc1980"))
     (pin "7"
-      (uuid "d51acd55-8a5b-594d-97bd-a4f234c7fcef"))
+      (uuid "79d1420e-7317-54c1-befe-f2370d4bed23"))
     (pin "8"
-      (uuid "4dbbb143-be57-5bb1-b7a9-e5073b01e4ca"))
+      (uuid "2eeefc89-12d5-5153-ada5-6098be997994"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/afb76272-9e29-5956-b634-4663b191032d"
@@ -1768,23 +2134,23 @@
           (unit 1)))))
   (wire
     (pts
-      (xy 180.34 58.42)
-      (xy 180.34 60.96))
+      (xy 280.67 58.42)
+      (xy 280.67 60.96))
     (stroke
       (width 0)
       (type default))
-    (uuid "3c7e6b1e-c9d6-585f-8f68-dc90d9dc27d4"))
+    (uuid "43231852-2ec8-5f89-ba30-417c019a20cd"))
   (global_label "HSTX_D1-"
     (shape bidirectional)
-    (at 180.34 60.96 270)
+    (at 280.67 60.96 270)
     (fields_autoplaced yes)
     (effects
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid "cdd5cb5d-8a1d-5c34-b3d5-43ed181ca056")
+    (uuid "a8b86589-7165-5ea2-b55a-1721cff0ac53")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 180.34 60.96 0)
+      (at 280.67 60.96 0)
       (effects
         (font
           (size 1.27 1.27))
@@ -1792,23 +2158,23 @@
         (hide yes))))
   (wire
     (pts
-      (xy 182.88 58.42)
-      (xy 182.88 60.96))
+      (xy 283.21 58.42)
+      (xy 283.21 60.96))
     (stroke
       (width 0)
       (type default))
-    (uuid "e976fef5-cabe-50ff-9135-1e52b0dee539"))
+    (uuid "eda93715-d220-5a70-9b11-1af2b774b506"))
   (global_label "HSTX_D1+"
     (shape bidirectional)
-    (at 182.88 60.96 270)
+    (at 283.21 60.96 270)
     (fields_autoplaced yes)
     (effects
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid "a72cc11b-c4be-58b2-99c3-63ddda252f62")
+    (uuid "b2aaf6ca-f9c5-5b47-a74e-6b0353e158d1")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 182.88 60.96 0)
+      (at 283.21 60.96 0)
       (effects
         (font
           (size 1.27 1.27))
@@ -1816,23 +2182,23 @@
         (hide yes))))
   (wire
     (pts
-      (xy 185.42 58.42)
-      (xy 185.42 60.96))
+      (xy 285.75 58.42)
+      (xy 285.75 60.96))
     (stroke
       (width 0)
       (type default))
-    (uuid "21d49dc4-4c7a-5c5e-ad15-649df6d587d9"))
+    (uuid "db908c18-c130-515e-8d88-b352cac555e3"))
   (global_label "HSTX_D2-"
     (shape bidirectional)
-    (at 185.42 60.96 270)
+    (at 285.75 60.96 270)
     (fields_autoplaced yes)
     (effects
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid "e7bf7256-1901-5f91-869f-585bd313acbc")
+    (uuid "27601b0e-fdad-5e7a-9028-7fa729bf2822")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 185.42 60.96 0)
+      (at 285.75 60.96 0)
       (effects
         (font
           (size 1.27 1.27))
@@ -1840,23 +2206,23 @@
         (hide yes))))
   (wire
     (pts
-      (xy 187.96 58.42)
-      (xy 187.96 60.96))
+      (xy 288.29 58.42)
+      (xy 288.29 60.96))
     (stroke
       (width 0)
       (type default))
-    (uuid "90ad0c8f-3e47-5410-b182-8697b0949d18"))
+    (uuid "5aeddb49-2122-519d-96eb-1ae705005dab"))
   (global_label "HSTX_D2+"
     (shape bidirectional)
-    (at 187.96 60.96 270)
+    (at 288.29 60.96 270)
     (fields_autoplaced yes)
     (effects
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid "ab9ad6c4-b37d-53c7-9f02-a68d540b5dc8")
+    (uuid "b01dee76-be63-56c1-a580-aa24380b5379")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 187.96 60.96 0)
+      (at 288.29 60.96 0)
       (effects
         (font
           (size 1.27 1.27))
@@ -1864,23 +2230,23 @@
         (hide yes))))
   (wire
     (pts
-      (xy 187.96 48.26)
-      (xy 187.96 45.72))
+      (xy 288.29 48.26)
+      (xy 288.29 45.72))
     (stroke
       (width 0)
       (type default))
-    (uuid "f27803fe-450e-56be-9882-12e0e7fc1980"))
+    (uuid "29f7af72-667e-5444-8869-644cce20bb8f"))
   (global_label "TMDS_D2+"
     (shape bidirectional)
-    (at 187.96 45.72 90)
+    (at 288.29 45.72 90)
     (fields_autoplaced yes)
     (effects
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid "79d1420e-7317-54c1-befe-f2370d4bed23")
+    (uuid "1ae2f093-88e5-51eb-804b-24e83342e839")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 187.96 45.72 0)
+      (at 288.29 45.72 0)
       (effects
         (font
           (size 1.27 1.27))
@@ -1888,23 +2254,23 @@
         (hide yes))))
   (wire
     (pts
-      (xy 185.42 48.26)
-      (xy 185.42 45.72))
+      (xy 285.75 48.26)
+      (xy 285.75 45.72))
     (stroke
       (width 0)
       (type default))
-    (uuid "2eeefc89-12d5-5153-ada5-6098be997994"))
+    (uuid "a3c0b911-9968-58bb-be1f-fbde266279c2"))
   (global_label "TMDS_D2-"
     (shape bidirectional)
-    (at 185.42 45.72 90)
+    (at 285.75 45.72 90)
     (fields_autoplaced yes)
     (effects
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid "43231852-2ec8-5f89-ba30-417c019a20cd")
+    (uuid "c62e698e-c9c5-59b6-8e56-e43e5f8751fc")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 185.42 45.72 0)
+      (at 285.75 45.72 0)
       (effects
         (font
           (size 1.27 1.27))
@@ -1912,23 +2278,23 @@
         (hide yes))))
   (wire
     (pts
-      (xy 182.88 48.26)
-      (xy 182.88 45.72))
+      (xy 283.21 48.26)
+      (xy 283.21 45.72))
     (stroke
       (width 0)
       (type default))
-    (uuid "a8b86589-7165-5ea2-b55a-1721cff0ac53"))
+    (uuid "3c5fc3c8-a6aa-5b89-a0e5-604aef414177"))
   (global_label "TMDS_D1+"
     (shape bidirectional)
-    (at 182.88 45.72 90)
+    (at 283.21 45.72 90)
     (fields_autoplaced yes)
     (effects
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid "eda93715-d220-5a70-9b11-1af2b774b506")
+    (uuid "3202735e-9227-5d82-9d5e-a41731fad09f")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 182.88 45.72 0)
+      (at 283.21 45.72 0)
       (effects
         (font
           (size 1.27 1.27))
@@ -1936,23 +2302,23 @@
         (hide yes))))
   (wire
     (pts
-      (xy 180.34 48.26)
-      (xy 180.34 45.72))
+      (xy 280.67 48.26)
+      (xy 280.67 45.72))
     (stroke
       (width 0)
       (type default))
-    (uuid "b2aaf6ca-f9c5-5b47-a74e-6b0353e158d1"))
+    (uuid "2be3da0b-846c-5f9d-ae43-3f3d8bfa64e8"))
   (global_label "TMDS_D1-"
     (shape bidirectional)
-    (at 180.34 45.72 90)
+    (at 280.67 45.72 90)
     (fields_autoplaced yes)
     (effects
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid "db908c18-c130-515e-8d88-b352cac555e3")
+    (uuid "0ef3c2ad-4586-546d-a6e0-468117890292")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
-      (at 180.34 45.72 0)
+      (at 280.67 45.72 0)
       (effects
         (font
           (size 1.27 1.27))
