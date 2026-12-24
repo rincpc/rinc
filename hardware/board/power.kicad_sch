@@ -4893,7 +4893,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "rinc:SW_CK_PTS815_SidePush"
+    (property "Footprint" "Button_Switch_SMD:SW_SPST_EVQP7A"
       (at 110.49 139.7 0)
       (hide yes)
       (effects

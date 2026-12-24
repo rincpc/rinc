@@ -8,8 +8,10 @@ Prices are rough, from memory of the usual distributors (not checked today), and
 
 ## Decided (the user, 2026-12-23)
 
-- **RP2350A with a 16 MB W25Q128JV** (first the RP2354A, then changed: the same cost or near it, 8 times
-  the flash for built-in apps and full CJK, and Raspberry Pi's reference design already has it laid out).
+- **RP2354A**, its own 2 MB of flash (first chosen; then the RP2350A with a 16 MB W25Q128JV, on prices
+  from memory; then the RP2354A again, 2026-12-24, on JLCPCB's: $1.19 against $1.16 + $1.44, so about
+  $1.40 a board saved, and the flash chip, its parts and its QSPI traces gone. 2 MB holds the firmware,
+  ~0.98 MB, and the CJK font, ~0.3 to 0.6 MB, with 0.4 to 0.7 MB to grow).
   An **RP2350B** version later (48 GPIO), for a keyboard computer driving its own key matrix, from
   Raspberry Pi's RP2350B reference design.
 - **TLV320DAC3100** for sound, as the Fruit Jam (first PCM5102A, then changed: the PCM5102A is a line
@@ -25,7 +27,7 @@ Recommended from those (not yet settled): Microchip's **USB2514B** as the hub (t
 LCSC's mainly), and two TI **TPS2069C** for the ports' power (1.5 A each, two ports each, their faults
 to the hub's over-current inputs).
 
-## Pins (RP2350A)
+## Pins (RP2354A)
 
 | GPIO | Use | As the Fruit Jam's firmware |
 |---|---|---|
@@ -69,25 +71,36 @@ TPS2069C's enable polarity (a pull-down on it, so the ports are off while the ch
 
 ## Shape, case and handling
 
-plans/pcb-sketch.svg (from hardware/board/sketch.py): the planned shape, to scale. Not a layout yet:
-the .kicad_pcb is still Raspberry Pi's board.
+plans/pcb-sketch.svg (from hardware/board/sketch.py): the planned shape, to scale, and the layout's
+guide. **One edge for cables, one end for hands** (the user, 2026-12-24), so the same board serves alone
+and in a keyboard: a keyboard computer later is this board in a keyboard's back corner (off to one side,
+as the user expects), its key matrix on the keyboard's own board, scanned through two or three shift
+registers on a small connector from the six free GPIO (0, 3, 23, 25, 28, 29), or a keyboard controller on
+an inner USB port. So no RP2354B board: one layout, one parts list, one firmware board header.
 
-- **70 x 50 mm, 4 layers, every part on top**, the bottom flat (only through-hole legs), so it sits on
-  four stick-on feet as it is, or in a case.
-- **The back edge** has what's plugged in once: USB-C (power, the console), HDMI, the 3.5 mm jack
-  (speakers, or headphones on a cable). **The front edge** has what hands reach for: the four USB-A
-  ports (two stacked pairs), the microSD, the power button (pressed from the front, its LED beside
-  it). BOOT is on the left edge, pushed from the side (below).
-- **Holes**: four M2.5, three in the corners and the fourth behind the right USB-A pair (the ports
-  fill that corner). They take feet, standoffs or a case's posts.
-- **A case** (optional): about 74 x 54 x 25 mm, a tray and a lid, 3D printable (files beside the board's,
-  CC0), the board on the tray's four posts, cut-outs in the front and back walls only, a light pipe or
-  a hole for the LED, the power button reached through the front wall (a printed cap on the
-  side-push switch), and BOOT in a fingertip slot in the left wall. The USB-A pairs (15.6 mm tall) set the height. A keyboard's case can take the board
-  the same way, its back edge at the keyboard's back.
-- **The connectors' strength**: USB-C, HDMI, the USB-A and the jack all with through-hole shell legs
-  (the parts chosen have them), since those take the pulling. The microSD is the delicate one (as on
-  any board): a push-push socket, set back a little behind the case's slot.
+- **About 116 x 40 mm, 4 layers, every part on top**, the bottom flat; **about 14 mm tall** with four
+  flat USB-A ports (the user chose flat over stacked: $1.15 more, about half the height).
+- **The back edge** has every cable: at its right corner the jack, facing back (the user: within reach
+  for headphones, and speakers' cables run off the back, not the side; the DAC beside it, so its analog
+  traces stay short), then the four USB-A ports (nearest a mouse and controllers, at the keyboard's
+  side), then HDMI and USB-C toward the left (plugged in once), and BOOT at the back left corner, beside
+  USB-C (the user, 2026-12-24): only for flashing (a new board's empty flash goes to BOOTSEL by itself,
+  and holding power ~3 s does it after), which needs USB-C plugged into a computer anyway, so the hand
+  is already there; far from the power button; and set back behind the case wall, so a plug's
+  overmold doesn't press it.
+- **The right end** has what hands reach for: the power button and its LED, and the microSD. In a keyboard's back right corner, that's its right side, reached
+  without lifting it; alone, it's the front. A keyboard on the left takes the board mirrored (a
+  second layout, the same parts), or the power button wired to a key.
+- **Holes**: five M2.5: the left end's two corners, the front edge's middle and right, and one at the
+  back right corner, beside the jack (the user asked, 2026-12-24): the right end takes
+  the most pushing and pulling (headphones in and out, the button, the card), and with no screw near,
+  a plug levered there bends the board at the jack's and the ports' solder joints.
+- **A case** (optional): about 120 x 44 x 16 mm, a tray and a lid, 3D printable (files beside the
+  board's, CC0), cut-outs in the back wall and the right end only, the power button through the end
+  wall (a printed cap on its side-push switch) and BOOT through the back wall (flush in a fingertip
+  slot), a light pipe or a hole for the LED.
+- **The connectors' strength**: USB-C, HDMI, the USB-A and the jack with through-hole shell legs. The
+  microSD is the delicate one (as on any board): set back a little behind the case's slot.
 
 **Flashing, with no tools** (the user, 2026-12-23: no paperclips or pinholes):
 
@@ -96,8 +109,8 @@ the .kicad_pcb is still Raspberry Pi's board.
 - After that, the firmware starts BOOTSEL itself: the power button held about 3 seconds while turning
   on (or picotool, as now). So most people never need BOOT.
 - BOOT is for a firmware that won't start: a side-push button flush in a small labelled slot in the
-  case's left wall, pressed with a fingertip; on a bare board, a button on its edge. Away from the
-  power button, so hands reaching for the front don't hold it by chance (and if they do, at worst the
+  case's back wall beside USB-C, pressed with a fingertip; on a bare board, a button on its edge. At the
+  far end from the power button, so a hand reaching for power doesn't hold it by chance (and if they do, at worst the
   board starts in BOOTSEL: unplug and plug in).
 
 What happens when things are plugged in or pressed:
@@ -147,19 +160,21 @@ Read from the firmware (src/rp2350/):
 So a Rinc board needs: the RP2350, flash, HDMI, USB-C (power and serial), USB host ports, microSD, and
 sound (HDMI's, and a headphone jack if wanted). That's all.
 
-## The chip: RP2350A and a 16 MB flash
+## The chip: RP2354A (the history: RP2354A, then RP2350A and 16 MB, then RP2354A again; see Decided)
 
 Rinc needs about 24 GPIO: HDMI 8 (GPIO 12-19, the HSTX pins: on both the A and the B), USB host 2, the
 USB ports' power 1, microSD 5 (SPI and card detect), the DAC's 6 (I2S 3, I2C 2, reset 1) and the power
 button's 2. The RP2350A (QFN-60, 30 GPIO) has those with room to spare, costs less than the B, and is
 easier to lay out.
 
-The RP2354A (2 MB of flash inside) was first chosen, then the RP2350A with a W25Q128JV (16 MB, the most
-the RP2350 addresses) instead: from memory (to check), the RP2350A is about $0.80 and the RP2354A $1.10,
-the W25Q128JV $0.80 to $1.00 (8 MB $0.40, 4 MB $0.30), so the cost is near the same, and the reference
-design lays the flash out already. The firmware is about 0.98 MB now (rinc.uf2 being twice its bytes);
-the CJK font the roadmap plans about 290 KB (the common 16,000 glyphs of Fusion Pixel 12px) or 600 KB
-(all of Chinese's 20,000 and every hangul). 16 MB holds those and many built-in apps.
+The RP2354A is the RP2350A with 2 MB of flash stacked in its package, pin for pin the same. Its prices
+were first guessed from memory (the RP2350A $0.80, the RP2354A $1.10), which made a separate 16 MB flash
+look free; JLCPCB's (2026-12-24) are $1.16 and $1.19, so the flash chip ($1.44) was nearly all extra.
+2 MB holds the firmware (about 0.98 MB now, rinc.uf2 being twice its bytes) and the CJK font the
+roadmap plans (about 290 KB for the common 16,000 glyphs of Fusion Pixel 12px, about 600 KB for all of
+Chinese's 20,000 and every hangul), with 0.4 to 0.7 MB to grow into. It's fixed: a firmware that
+outgrows 2 MB can't take a bigger chip (the RP2350A and a flash chip would then be the way, the board
+otherwise the same).
 
 ## Parts
 
@@ -185,13 +200,12 @@ Its values (from the guide and the R4 schematic):
 | Crystal | 12 MHz Abracon ABM8-272-T3 (10 pF load, 50 ohm ESR), 15 pF each side (C3, C4), 1 kohm in series on XOUT (R2): the guide warns any change needs extensive testing |
 | USB | 27 ohm in series on USB_DP and USB_DM (R7, R8), close to the chip, 90 ohm pairs |
 | BOOT | QSPI_SS through 1 kohm (R6) to the BOOT button to ground; the 10 kohm pull-up (R1) not fitted |
-| Flash | W25Q128JVS (SOIC-8, U3), its QSPI pins straight to the chip's, 100 nF |
+| Flash | the reference's W25Q128JVS (U3), its 100 nF (C2) and R1, R9, R10: taken off for the RP2354A |
 | RESET | the button on RUN (through R4, 1 kohm): left off here, the power button in its place |
 
 | Block | Recommended | Why | Rough cost |
 |---|---|---|---|
-| MCU | RP2350A (QFN-60) | above | ~$0.80 |
-| Flash | W25Q128JV (16 MB) | above | ~$0.90 |
+| MCU | RP2354A (QFN-60, 2 MB flash inside) | above | $1.19 |
 | Crystal | 12 MHz, as the reference design's (ABM8-272-T3) | the USB and the HSTX clocks rely on it | ~$0.20 |
 | 3.3 V | an LDO, 600 mA or more (AP2112K-3.3, or XC6220) | ~250 mA at most here; an LDO is cheaper than a buck at that | ~$0.10 |
 | Core 1.1 V | the RP2350's own switching regulator (its inductor) | as the reference design | ~$0.10 |
@@ -263,10 +277,31 @@ should be from a charger, or the ports' devices modest (keyboards and controller
 - The power latch: a long press on GPIO 10 asks the running app to save; when the button is let go,
   GPIO 9 high turns the board off. The watchdog then only reboots (the latch keeps it on).
 
+## Cost (estimates, 2026-12-24; the user checks real prices later)
+
+Parts at JLCPCB's prices for 100 (Parts, stock and cost, below), now with the RP2354A and four flat
+USB-A ports: **about $11 a board**. At 1,000 and more, perhaps 15 to 25% less; from US distributors at
+small quantities, about a third to a half more.
+
+| Run | Parts | Board (4 layers, 116 x 40) | Assembly | A board, all told |
+|---|---|---|---|---|
+| 10 (a first run, JLCPCB) | ~$12 (minimum buys, spares) | ~$4 | ~$15 (setup, stencil, ~$3 an order for each of ~22 extended parts, the through-hole connectors by hand) | **~$30** |
+| 100 | ~$11 | ~$1.20 | ~$2.50 | **~$15** |
+| 1,000+ | ~$8.50 | ~$0.60 | ~$1.20 | **~$10-11** |
+| 100, assembled in the US (MacroFab and the like) | ~$13 | ~$2 | ~$6-10 | **~$21-25** |
+
+Retail, roughly: makers selling direct usually price at 2.5 to 3 times what a board costs them, and
+through shops at 4 or so. At 1,000 that's about **$29-35 for the board, $39-45 with a case**. Before
+selling: FCC (US) and CE (Europe) testing for an unintentional radiator, about $5,000 to $15,000 once
+(HDMI and USB make it worth doing properly), and a case ($1-3 molded at volume, $3-8 printed), packaging
+and support. In a keyboard, the board's cost over the keyboard's is less than this (its USB-C, its
+case, its assembly shared), toward the $10 hoped for at volume.
+
 ## The schematic (hardware/board, 2026-12-23)
 
 - rinc-board.kicad_sch: Raspberry Pi's RP2350A Minimal R4-S1 (MIT, LICENSE-raspberrypi.txt), its pin
-  headers, micro-USB, NCP1117 and RESET button taken off (prune.py, the netlist otherwise unchanged:
+  headers, micro-USB, NCP1117 and RESET button taken off, then its flash (U3, C2, R1, R9, R10: the
+  RP2354A, as its own notes say; QSPI_SS kept for BOOT, the other QSPI pins no-connect) (prune.py, the netlist otherwise unchanged:
   checked), its GPIO labels turned global and named for what they carry.
 - power, hdmi, usb, sd, sound .kicad_sch: Rinc's sheets, written by board.py from the netlists in it
   (each pin a short wire and a label: a netlist to read, not a drawing; tidying the drawing in KiCad
@@ -317,7 +352,7 @@ At JLCPCB, per board at 100 (US prices where seen were higher, often by half aga
 | USB-A stacked x2: **Amphenol 87520-0010BLF** (was Wuerth 61400826021: $1.83, 132 in stock) | 9,048 | $0.38 | Newark 2,838 |
 | microSD (Hirose DM3AT) | 1,809 | $0.90 | Newark, TME ~$2 |
 | jack (CUI SJ-3523-SMT) | 1,472 | $0.75 | Mouser, Arrow |
-| side-push buttons x2: **C&K PTS815** (the PTS810 first drawn pushes from the top) | 14,192 | $0.20 | TME |
+| side-push buttons x2: **Panasonic EVQ-P7A01P** (the PTS810, then the PTS815, push from the top: the PTS815's datasheet, 2026-12-24) | 2,668 | $0.14 | Digi-Key, Mouser (to check) |
 | HDMI 5 V fuse (Littelfuse 0603L010YR) | 16,333 | $0.04 | Newark |
 | the rest (BAT54C, 2N7002, LED, arrays, ~60 passives) | plenty | ~$0.35 | |
 
@@ -331,7 +366,8 @@ $10 hoped for. The levers, each to decide:
   the US: a footprint for both (the generic fitted in China, the branded one in the US) is a way.
 - **The DAC**: its stock is thin at JLCPCB (329), the risk worth watching rather than the price.
 
-Decided (the user, 2026-12-24): the branded parts, which JLCPCB stocks as well, everywhere (one parts
+Decided (the user, 2026-12-24): the TLV320DAC3100 kept (Digi-Key has over 1,000; Mouser, on order).
+The RP2354A (above). The branded parts, which JLCPCB stocks as well, everywhere (one parts
 list for the US and China); the hub, jack and microSD kept. 8 MB of flash was to be taken if it saved a
 dollar: it doesn't (W25Q64JVSSIQ $1.41, against $1.44 for the W25Q128JVSIQ, a JLCPCB basic part, no
 setup fee), so 16 MB stays.
@@ -341,9 +377,9 @@ Nuvoton NAU88C22 ($0.78, 6,880 at JLCPCB) and Everest ES8388 ($0.70, 29,537), bo
 headphone drivers; Western stock to check (Digi-Key and Mouser refuse scripts: their links are checked
 by hand). The WM8960 and SGTL5000 were out of stock at JLCPCB; TI's TLV320AIC3100 is $2.15.
 
-The Amphenol 87520 and the PTS815 have no footprints in KiCad: drawn from their datasheets for the
-layout (rinc: footprints, hardware/board). The RP2350A block's BOOT button (SW1, the reference's
-top-push Wurth) becomes a PTS815 too, at the layout.
+The buttons' footprint is KiCad's own (SW_SPST_EVQP7A); BOOT (SW1, the reference's top-push Wurth)
+is an EVQ-P7A01P too (board.py). The UE27AC54100 USB-A has none in KiCad: drawn from its datasheet for
+the layout (rinc: footprints, hardware/board).
 
 ## Making it (the steps)
 

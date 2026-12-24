@@ -1,5 +1,6 @@
 """Builds the Rinc board's schematic: Raspberry Pi's RP2350A Minimal design (rinc-board.kicad_sch, its
-headers, micro-USB, NCP1117 and RESET taken off by prune.py) plus Rinc's sheets, written from the
+headers, micro-USB, NCP1117 and RESET taken off by prune.py, then its flash for the RP2354A: U3, C2, R1,
+R9, R10, the QSPI pins but QSPI_SS no-connect) plus Rinc's sheets, written from the
 netlists here. Run again after changing a netlist: it rewrites the sub-sheets and the root's links.
 python board.py   (then kicad-cli sch erc rinc-board.kicad_sch)"""
 import os, uuid as uuidlib
@@ -52,7 +53,7 @@ def power():
     Part('Q1', 'Transistor_FET:2N7002', '2N7002', '', {'1': 'PWR_OFF', '2': 'GND', '3': 'PWR_EN'},
       desc='off: GPIO 9 high pulls EN low (the firmware waits for the button to be let go)'),
     R('100k', 'PWR_OFF', 'GND', 'off only when the firmware says: a reset leaves it on'),
-    Part('SW2', 'Switch:SW_Push', 'POWER', 'rinc:SW_CK_PTS815_SidePush', {'1': 'VBUS', '2': 'PWR_KEY'},
+    Part('SW2', 'Switch:SW_Push', 'POWER', SIDE_PUSH, {'1': 'VBUS', '2': 'PWR_KEY'},
       desc='power: a tap turns it on; a long press asks the firmware to turn it off'),
     R('10k', 'PWR_KEY', 'PWR_BTN', 'the button to GPIO 10: 5 V divided to 3 V'),
     R('15k', 'PWR_BTN', 'GND', 'the button to GPIO 10: 5 V divided to 3 V'),
@@ -96,11 +97,10 @@ def usb():
   def switch(ref, out, oc):
     return Part(ref, 'Power_Management:TPS2069CDBV', 'TPS2069C', '', {'5': 'VBUS', '2': 'GND', '4': 'USB_PWR_EN', '1': out, '3': oc},
       desc='1.5 A current limit for two ports; on with GPIO 11')
-  def stacked(ref, vbus, a, b):
-    return Part(ref, 'Connector:USB_A_Stacked', 'Amphenol 87520-0010BLF', 'rinc:USB_A_Amphenol_87520-0010BLF_Stacked',
-      {'1': vbus, '2': a + '_D-', '3': a + '_D+', '4': 'GND', '5': vbus, '6': b + '_D-', '7': b + '_D+', '8': 'GND', 'SH': 'GND'},
-      desc='two USB-A ports, stacked')
-  return 'USB host: PIO-USB (GPIO 1, 2) to a 4-port hub, four USB-A ports', [
+  def port(ref, vbus, a):
+    return Part(ref, 'Connector:USB_A', 'Amphenol UE27AC54100', 'rinc:USB_A_Amphenol_UE27AC54100_Horizontal',
+      {'1': vbus, '2': a + '_D-', '3': a + '_D+', '4': 'GND', 'SH': 'GND'}, desc='a USB-A port, flat (about 7 mm tall)')
+  return 'USB host: PIO-USB (GPIO 1, 2) to a 4-port hub, four flat USB-A ports', [
     Part('U4', 'Interface_USB:USB2514B_Bi', 'USB2514B', '', hub, desc='4-port USB 2.0 hub; straps 00: self-powered, ports switched and sensed one by one (DS00001692C table 5-1)'),
     Part('Y2', 'Device:Crystal_GND24', '24MHz', 'Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm',
       {'1': 'HUB_XI', '3': 'HUB_XO', '2': 'GND', '4': 'GND'}, desc='the hub\'s clock: 24 MHz fundamental, 12 pF load (the hub has the 1M across it inside)'),
@@ -120,7 +120,7 @@ def usb():
     R('10k', '+3V3', 'OC_A', 'over-current, to the hub'), R('10k', '+3V3', 'OC_B', 'over-current, to the hub'),
     C('1u', 'VBUS', desc='U5\'s input'), C('1u', 'VBUS', desc='U6\'s input'),
     C('100u', 'VBUS_A', desc='ports 1 and 2', fp=C1206), C('100u', 'VBUS_B', desc='ports 3 and 4', fp=C1206),
-    stacked('J5', 'VBUS_A', 'P1', 'P2'), stacked('J6', 'VBUS_B', 'P3', 'P4'),
+    port('J5', 'VBUS_A', 'P1'), port('J6', 'VBUS_A', 'P2'), port('J9', 'VBUS_B', 'P3'), port('J10', 'VBUS_B', 'P4'),
     esd('U7', 'P1_D+', 'P1_D-', 'VBUS_A'), esd('U8', 'P2_D+', 'P2_D-', 'VBUS_A'),
     esd('U9', 'P3_D+', 'P3_D-', 'VBUS_B'), esd('U10', 'P4_D+', 'P4_D-', 'VBUS_B'),
   ]
@@ -190,11 +190,19 @@ def to_global(label, name):
     [Sym('property'), 'Intersheetrefs', '${INTERSHEET_REFS}', [Sym('at'), at[1], at[2], 0],
       [Sym('effects'), [Sym('font'), [Sym('size'), 1.27, 1.27]], [Sym('justify'), just], [Sym('hide'), Sym('yes')]]]]
 
+SIDE_PUSH = 'Button_Switch_SMD:SW_SPST_EVQP7A'  # Panasonic EVQ-P7A01P, pushed from the board's edge
+
 def tidy_reference(root):
-  """the reference design's ERC errors: power flags on its two supplies made through passives (+1V1 by
+  """BOOT (SW1, the reference's top-push Wurth) the power button's side-push switch, to be pressed at
+  the board's end; and the reference design's ERC errors: power flags on its two supplies made through passives (+1V1 by
   the core regulator's inductor, VREG_AVDD by its RC filter), and a GND symbol off the grid on a 0.635 mm
   wire, put on the grid at the wire's other end"""
   from kicadlib import symbol as libsym, placed_pins
+  for x in find(root, 'symbol'):
+    props = {p[1]: p for p in find(x, 'property')}
+    if 'Reference' in props and props['Reference'][2] == 'SW1':
+      props['Footprint'][2] = SIDE_PUSH
+      props['Value'][2] = 'EVQ-P7A01P'
   libs = one(root, 'lib_symbols')
   if not any(x[1] == 'power:PWR_FLAG' for x in find(libs, 'symbol')):
     libs.append([Sym('symbol'), 'power:PWR_FLAG'] + libsym('power', 'PWR_FLAG')[2:])

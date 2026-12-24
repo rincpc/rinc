@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "rinc") (type "KiCad") (uri "${KIPRJMOD}/rinc.pretty") (options "") (descr "Rinc's own footprints, drawn from the parts' drawings"))
+)
