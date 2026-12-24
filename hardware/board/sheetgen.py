@@ -8,8 +8,12 @@ POWER = {'GND', '+3V3', 'VBUS', '+1V8', '+1V1'}
 STUB = 2.54
 GRID = 1.27
 
+_ids = {'seed': uuidlib.UUID(int=0), 'n': 0}
+
 def uid():
-  return str(uuidlib.uuid4())
+  """ids the same on every run (from the sheet's path and a count), so rewriting a sheet changes only what changed"""
+  _ids['n'] += 1
+  return str(uuidlib.uuid5(_ids['seed'], str(_ids['n'])))
 
 def font(*extra):
   return [Sym('effects'), [Sym('font'), [Sym('size'), 1.27, 1.27]]] + list(extra)
@@ -45,6 +49,7 @@ def pin_dirs(sym):
 class Sheet:
   def __init__(self, project, path, title, paper='A3'):
     self.project, self.path, self.title, self.paper = project, path, title, paper
+    _ids['seed'], _ids['n'] = uuidlib.uuid5(uuidlib.NAMESPACE_URL, 'rinc-board' + path), 0
     self.items, self.libs = [], {}
     self.x, self.y, self.rowh = 30.0, 40.0, 0.0
     self.width = {'A4': 297, 'A3': 420, 'A2': 594}[paper] - 30

@@ -9229,7 +9229,7 @@
           (size 1.27 1.27))
         (justify left)
         (hide yes))))
-  (global_label "PWR_HOLD"
+  (global_label "PWR_OFF"
     (shape bidirectional)
     (at 160.02 166.37 0)
     (fields_autoplaced yes)

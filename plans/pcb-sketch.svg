@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="732" height="960" viewBox="0 0 732 960">
+<rect width="100%%" height="100%%" fill="#fbfaf7"/>
+<text x="60.0" y="30.0" font-family="sans-serif" font-size="18" text-anchor="start" font-weight="bold" fill="#222">Rinc board: a sketch to scale (70 x 50 mm, 4 layers), seen from above</text>
+<text x="305.0" y="48.0" font-family="sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#555">BACK: cables plugged in once (power, monitor, speakers)</text>
+<text x="305.0" y="454.0" font-family="sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#555">FRONT: what hands reach for (controllers, keyboard, cards, power)</text>
+<rect x="60.0" y="70.0" width="490.0" height="350.0" rx="14.0" fill="#2f6b3f" stroke="#143" stroke-width="1.2"/>
+<circle cx="84.5" cy="94.5" r="9.5" fill="#fff" stroke="#bb8" stroke-width="3"/>
+<circle cx="525.5" cy="94.5" r="9.5" fill="#fff" stroke="#bb8" stroke-width="3"/>
+<circle cx="84.5" cy="395.5" r="9.5" fill="#fff" stroke="#bb8" stroke-width="3"/>
+<circle cx="525.5" cy="276.5" r="9.5" fill="#fff" stroke="#bb8" stroke-width="3"/>
+<rect x="102.0" y="63.0" width="63.0" height="52.5" rx="0.0" fill="#9aa" stroke="#333" stroke-width="1.2"/>
+<text x="133.5" y="80.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">USB-C</text>
+<text x="133.5" y="93.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">(power,</text>
+<text x="133.5" y="106.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">console)</text>
+<rect x="193.0" y="63.0" width="105.0" height="80.5" rx="0.0" fill="#9aa" stroke="#333" stroke-width="1.2"/>
+<text x="245.5" y="107.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">HDMI</text>
+<rect x="340.0" y="63.0" width="42.0" height="98.0" rx="0.0" fill="#9aa" stroke="#333" stroke-width="1.2"/>
+<text x="361.0" y="109.5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">3.5 mm</text>
+<text x="361.0" y="122.5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">jack</text>
+<rect x="112.5" y="395.5" width="42.0" height="24.5" rx="0.0" fill="#d95" stroke="#333" stroke-width="1.2"/>
+<text x="133.5" y="398.8" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">POWER</text>
+<text x="133.5" y="411.8" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">(side</text>
+<text x="133.5" y="424.8" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">push)</text>
+<rect x="165.0" y="409.5" width="11.2" height="5.6" rx="0.0" fill="#6c6" stroke="#333" stroke-width="1.2"/>
+<text x="169.0" y="405.5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">LED</text>
+<rect x="193.0" y="329.0" width="84.0" height="98.0" rx="0.0" fill="#9aa" stroke="#333" stroke-width="1.2"/>
+<text x="235.0" y="375.5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">microSD</text>
+<text x="235.0" y="388.5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">(push-push)</text>
+<rect x="312.0" y="308.0" width="98.0" height="122.5" rx="0.0" fill="#9aa" stroke="#333" stroke-width="1.2"/>
+<text x="361.0" y="373.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">USB-A x2</text>
+<rect x="424.0" y="308.0" width="98.0" height="122.5" rx="0.0" fill="#9aa" stroke="#333" stroke-width="1.2"/>
+<text x="473.0" y="373.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">USB-A x2</text>
+<rect x="56.5" y="238.0" width="24.5" height="42.0" rx="0.0" fill="#d95" stroke="#333" stroke-width="1.2"/>
+<text x="85.0" y="259.0" font-family="sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#222">BOOT</text>
+<text x="85.0" y="271.0" font-family="sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#222">(side,</text>
+<text x="85.0" y="283.0" font-family="sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#222">fingertip</text>
+<text x="85.0" y="295.0" font-family="sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#222">slot)</text>
+<rect x="186.0" y="175.0" width="119.0" height="119.0" rx="0.0" fill="#cdb" stroke="#333" stroke-width="1.2"/>
+<text x="245.5" y="212.5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">RP2350A + flash,</text>
+<text x="245.5" y="225.5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">crystal, core</text>
+<text x="245.5" y="238.5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">regulator</text>
+<text x="245.5" y="251.5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">(Raspberry Pi's</text>
+<text x="245.5" y="264.5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">layout)</text>
+<rect x="88.0" y="140.0" width="70.0" height="63.0" rx="0.0" fill="#cdb" stroke="#333" stroke-width="1.2"/>
+<text x="123.0" y="169.0" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">3.3 V,</text>
+<text x="123.0" y="182.0" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">power latch</text>
+<rect x="340.0" y="224.0" width="77.0" height="63.0" rx="0.0" fill="#cdb" stroke="#333" stroke-width="1.2"/>
+<text x="378.5" y="259.5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">hub, 24 MHz</text>
+<rect x="438.0" y="224.0" width="56.0" height="63.0" rx="0.0" fill="#cdb" stroke="#333" stroke-width="1.2"/>
+<text x="466.0" y="259.5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">port power</text>
+<rect x="396.0" y="91.0" width="63.0" height="70.0" rx="0.0" fill="#cdb" stroke="#333" stroke-width="1.2"/>
+<text x="427.5" y="130.0" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">DAC</text>
+<rect x="480.0" y="105.0" width="17.8" height="98.0" rx="0.0" fill="#eee" stroke="#333" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="488.9" y="215.0" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">test header</text>
+<text x="488.9" y="227.0" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">(not fitted)</text>
+<text x="564.0" y="98.5" font-family="sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#222">M2.5 holes (4): feet,</text>
+<text x="564.0" y="111.5" font-family="sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#222">or a case's posts</text>
+<text x="46.0" y="486.0" font-family="sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#222">The front, seen from the front</text>
+<rect x="46.0" y="496.0" width="518.0" height="182.0" rx="14.0" fill="none" stroke="#888" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="60.0" y="650.0" width="490.0" height="11.2" rx="0.0" fill="#2f6b3f" stroke="#143" stroke-width="1.2"/>
+<rect x="112.5" y="625.5" width="42.0" height="24.5" rx="0.0" fill="#d95" stroke="#333" stroke-width="1.2"/>
+<text x="133.5" y="677.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">POWER (side</text>
+<text x="133.5" y="689.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">push)</text>
+<rect x="165.0" y="644.4" width="11.2" height="5.6" rx="0.0" fill="#6c6" stroke="#333" stroke-width="1.2"/>
+<text x="170.6" y="638.4" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">LED</text>
+<rect x="193.0" y="636.7" width="84.0" height="13.3" rx="0.0" fill="#9aa" stroke="#333" stroke-width="1.2"/>
+<text x="235.0" y="677.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">microSD</text>
+<text x="235.0" y="689.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">(push-push)</text>
+<rect x="312.0" y="540.8" width="98.0" height="109.2" rx="0.0" fill="#9aa" stroke="#333" stroke-width="1.2"/>
+<text x="361.0" y="677.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">USB-A x2</text>
+<rect x="424.0" y="540.8" width="98.0" height="109.2" rx="0.0" fill="#9aa" stroke="#333" stroke-width="1.2"/>
+<text x="473.0" y="677.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">USB-A x2</text>
+<text x="571.0" y="580.0" font-family="sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#666">a case: 74 x 54 x 25 mm</text>
+<text x="571.0" y="593.0" font-family="sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#666">(dashed), its walls cut</text>
+<text x="571.0" y="606.0" font-family="sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#666">for these</text>
+<text x="46.0" y="726.0" font-family="sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#222">The back, seen from behind</text>
+<rect x="46.0" y="736.0" width="518.0" height="182.0" rx="14.0" fill="none" stroke="#888" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="60.0" y="890.0" width="490.0" height="11.2" rx="0.0" fill="#2f6b3f" stroke="#143" stroke-width="1.2"/>
+<rect x="445.0" y="866.9" width="63.0" height="23.1" rx="0.0" fill="#9aa" stroke="#333" stroke-width="1.2"/>
+<text x="476.5" y="917.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">USB-C</text>
+<text x="476.5" y="929.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">(power,</text>
+<text x="476.5" y="941.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">console)</text>
+<rect x="312.0" y="848.0" width="105.0" height="42.0" rx="0.0" fill="#9aa" stroke="#333" stroke-width="1.2"/>
+<text x="364.5" y="917.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">HDMI</text>
+<rect x="228.0" y="855.0" width="42.0" height="35.0" rx="0.0" fill="#9aa" stroke="#333" stroke-width="1.2"/>
+<text x="249.0" y="917.2" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">3.5 mm jack</text>
+<text x="571.0" y="820.0" font-family="sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#666">a case: 74 x 54 x 25 mm</text>
+<text x="571.0" y="833.0" font-family="sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#666">(dashed), its walls cut</text>
+<text x="571.0" y="846.0" font-family="sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#666">for these</text>
+</svg>

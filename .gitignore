@@ -6,3 +6,10 @@ docs/book/
 site-out/
 book/
 docsbook/
+
+# KiCad: per-user settings, backups, caches and autosaves
+*.kicad_prl
+*-backups/
+fp-info-cache
+_autosave-*
+*.lck

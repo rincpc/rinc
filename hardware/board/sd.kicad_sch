@@ -855,7 +855,7 @@
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid "12ff2e2b-6d70-4f37-aad2-c689f886e14c"))
+    (uuid "4072a15c-645c-582a-bd22-ebf3f3a8bb8a"))
   (symbol
     (lib_id "Connector:Micro_SD_Card_Det_Hirose_DM3AT")
     (at 77.47 58.42 0)
@@ -864,7 +864,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "b9864d75-acd4-4d4c-97e6-ee4cedff36fd")
+    (uuid "c59e06ad-1cf3-5e3a-9a16-1e208c6cd0fb")
     (property "Reference" "J7"
       (at 77.47 45.72 0)
       (effects
@@ -894,27 +894,27 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "2c5a4c47-3a88-4bf8-9be4-acc6f0de9f45"))
+      (uuid "e2bf36c0-228b-5973-8ec5-ffa6911b01f8"))
     (pin "2"
-      (uuid "f78f8bad-1a3e-47e9-b1ae-98b0f95531d8"))
+      (uuid "5d776f6b-b031-5c30-aff6-fc369b0eec71"))
     (pin "3"
-      (uuid "0251e077-7742-4424-aca5-8378985278d3"))
+      (uuid "98e7ac4e-d659-5234-985d-2e840ca9d433"))
     (pin "4"
-      (uuid "3abcba3f-67c9-45fb-8971-cc8978d077f7"))
+      (uuid "f8426082-ea73-5622-9628-b1b045fd0d63"))
     (pin "5"
-      (uuid "79e4fb2d-d68a-4582-961d-2441f74a0dc9"))
+      (uuid "36095caa-c198-59c0-bbbc-94fcb737ccc0"))
     (pin "6"
-      (uuid "a09e90da-6298-44bd-9536-bf9408cfea72"))
+      (uuid "dab5f23e-72c2-51ab-9c26-f2dc275526e4"))
     (pin "7"
-      (uuid "92977d92-79fb-409b-abae-bb611bc6a894"))
+      (uuid "b1e1462c-570a-5bb7-b0d7-d825097ac0f9"))
     (pin "8"
-      (uuid "c343028e-48c3-4880-909f-646ef77f091c"))
+      (uuid "8149450e-c0f0-5b4f-8b59-1e1e46c5e43a"))
     (pin "9"
-      (uuid "ad946f7c-e75d-4fb9-91c6-aa9ee8f9991b"))
+      (uuid "ae61b85f-e774-527b-8859-e196dcc44d2e"))
     (pin "10"
-      (uuid "cf23e813-7b1b-4192-bc0b-674bd723b62f"))
+      (uuid "b2b536e4-1ba8-59dc-88be-68c4bfb8419c"))
     (pin "SH"
-      (uuid "2bfa1777-d2d5-4741-82e1-e0e7cb3ab259"))
+      (uuid "56d04b7e-87e9-50e6-af2d-cc557c72c024"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
@@ -927,7 +927,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "b217439d-bd74-4aa5-bcbc-e193b536560d"))
+    (uuid "d1a7f251-9391-56f3-9148-64684a304bc5"))
   (global_label "SD_DAT2"
     (shape bidirectional)
     (at 52.07 48.26 180)
@@ -936,7 +936,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid "d8c43bc9-e4c6-4635-81b1-60bc5f844d59")
+    (uuid "98de6bfc-95db-5b27-b6e0-083a04104772")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 52.07 48.26 0)
       (effects
@@ -951,7 +951,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "4ef5f44b-c2ab-45f8-bca3-c24cd907ab94"))
+    (uuid "9dde21f3-145a-5cce-9a05-8ba96ac83890"))
   (global_label "SD_CS"
     (shape bidirectional)
     (at 52.07 50.8 180)
@@ -960,7 +960,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid "d2539f1e-844e-40d2-9afc-1cd0c8f1c991")
+    (uuid "6139753d-34ae-51ed-9f62-6b181e2775b3")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 52.07 50.8 0)
       (effects
@@ -975,7 +975,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "e27ffd1a-6a68-43fd-bfc1-3f897300271d"))
+    (uuid "0018e38f-703e-5c56-947a-e41a24eea987"))
   (global_label "SD_MOSI"
     (shape bidirectional)
     (at 52.07 53.34 180)
@@ -984,7 +984,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid "e6b56457-1245-4f46-b5d2-16923af86243")
+    (uuid "d4a74e8f-2cdf-52fe-a633-78aeb93ceb14")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 52.07 53.34 0)
       (effects
@@ -999,7 +999,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "d959b1ca-7d73-41b5-8b13-430a3b7e4d0d"))
+    (uuid "38c9ccfb-db56-5a7e-a433-5b93aed039cf"))
   (symbol
     (lib_id "power:+3V3")
     (at 52.07 55.88 90)
@@ -1008,8 +1008,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "2afa50c1-96a1-4ca6-8c64-03398a68355d")
-    (property "Reference" "#PWR195"
+    (uuid "dd2f0a47-2381-526b-9e93-38bfbcdb2e3a")
+    (property "Reference" "#PWR198"
       (at 52.07 55.88 0)
       (hide yes)
       (effects
@@ -1033,11 +1033,11 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "057ffdd1-4bcc-4cd7-9f85-784533fa254a"))
+      (uuid "78e550ec-8a59-59ad-ac45-b64fca32d7f4"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
-          (reference "#PWR195")
+          (reference "#PWR198")
           (unit 1)))))
   (wire
     (pts
@@ -1046,7 +1046,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "a9d895f4-31e6-47c0-9a03-d953857db14b"))
+    (uuid "653805ad-4531-5240-9bd4-a3ae3476ce6b"))
   (global_label "SD_SCK"
     (shape bidirectional)
     (at 52.07 58.42 180)
@@ -1055,7 +1055,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid "58d0cd46-be89-4a4f-91c5-174ac236bf77")
+    (uuid "f719711a-1795-593a-b9ae-0520549d1d28")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 52.07 58.42 0)
       (effects
@@ -1070,7 +1070,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "1489d112-b43f-4f1b-a0ba-e7b6f6472030"))
+    (uuid "f7259ac1-ed15-5f77-8273-f88f749ed1f4"))
   (symbol
     (lib_id "power:GND")
     (at 52.07 60.96 270)
@@ -1079,8 +1079,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "48b085ed-0ae8-4a11-ab3d-248eb797b25d")
-    (property "Reference" "#PWR196"
+    (uuid "820ae0b2-f3b2-5ddd-a54f-a87ebdc2561a")
+    (property "Reference" "#PWR199"
       (at 52.07 60.96 0)
       (hide yes)
       (effects
@@ -1104,11 +1104,11 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "f225982f-aea7-4248-a749-4a4ef8bec4c2"))
+      (uuid "13259833-689b-5748-8edd-c99555c11e3b"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
-          (reference "#PWR196")
+          (reference "#PWR199")
           (unit 1)))))
   (wire
     (pts
@@ -1117,7 +1117,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "e3af41ac-fcc1-466e-bca1-606f86887b85"))
+    (uuid "76f02c43-5f34-5bb2-8e67-ae9e9d73970f"))
   (global_label "SD_MISO"
     (shape bidirectional)
     (at 52.07 63.5 180)
@@ -1126,7 +1126,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid "5dabca9d-5aa8-4a9d-a648-cf6503e17753")
+    (uuid "1c8ec7d3-1827-5306-ab80-af8cce4213f5")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 52.07 63.5 0)
       (effects
@@ -1141,7 +1141,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "26edfaa5-dddc-4d71-8dec-1a12623c29ae"))
+    (uuid "6ea734bd-d75d-5a0d-a19e-687d4dbc6152"))
   (global_label "SD_DAT1"
     (shape bidirectional)
     (at 52.07 66.04 180)
@@ -1150,7 +1150,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid "58c6556a-03f7-4833-b2ab-f56e9e8be9f6")
+    (uuid "d5f6d249-2324-5692-b382-fc24dacfd5ca")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 52.07 66.04 0)
       (effects
@@ -1165,7 +1165,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "a767a558-b12a-4ff0-bb74-8c943d24b235"))
+    (uuid "8712ab0e-c8e4-543f-83af-f6a2ecfbef6c"))
   (symbol
     (lib_id "power:GND")
     (at 52.07 71.12 270)
@@ -1174,8 +1174,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "d5001038-82e5-4433-a2eb-476e87d4afe0")
-    (property "Reference" "#PWR197"
+    (uuid "bb09ec70-3fe6-53e2-98b5-71e47bcb951c")
+    (property "Reference" "#PWR200"
       (at 52.07 71.12 0)
       (hide yes)
       (effects
@@ -1199,11 +1199,11 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "c09dbd0e-2a36-4bb8-97c9-721b9246a351"))
+      (uuid "a812d6ec-ac10-5042-9f00-0bdddc61d7cb"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
-          (reference "#PWR197")
+          (reference "#PWR200")
           (unit 1)))))
   (wire
     (pts
@@ -1212,7 +1212,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "eb063e64-feab-4a51-bee1-f015f613926e"))
+    (uuid "462205f6-a5cb-5c41-b3bc-f2c3bf761b7c"))
   (global_label "SD_DET"
     (shape bidirectional)
     (at 52.07 68.58 180)
@@ -1221,7 +1221,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid "04bb748f-024b-4f99-9432-0805f738028f")
+    (uuid "e53b964d-9441-57cd-ad3c-0eca05848201")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 52.07 68.58 0)
       (effects
@@ -1236,7 +1236,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "a6944532-9ad8-444e-97ab-b21434db8c19"))
+    (uuid "2f4162c2-331b-56ca-9d55-9a1e1b8d4420"))
   (symbol
     (lib_id "power:GND")
     (at 100.33 71.12 90)
@@ -1245,8 +1245,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "f4895b39-9f38-4ee1-a72d-8e29f8e51442")
-    (property "Reference" "#PWR198"
+    (uuid "fbfc5649-49be-5e9e-9f69-93576edb0ce2")
+    (property "Reference" "#PWR201"
       (at 100.33 71.12 0)
       (hide yes)
       (effects
@@ -1270,11 +1270,11 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "c2023f34-7e92-434e-86e6-483fc1aff866"))
+      (uuid "cdf5be9d-9a43-5d04-b967-0a801b71d8a3"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
-          (reference "#PWR198")
+          (reference "#PWR201")
           (unit 1)))))
   (symbol
     (lib_id "Device:R_Pack04")
@@ -1284,7 +1284,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "a74e81c1-06f5-42cd-bf28-4e1f8b31f2c3")
+    (uuid "0a2d5ac4-cc2b-520f-932c-7925ecf3d863")
     (property "Reference" "RN3"
       (at 153.67 45.72 0)
       (effects
@@ -1314,21 +1314,21 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "b9998570-78bf-44c3-8f0d-b60e2f1a075f"))
+      (uuid "f0709f1f-df48-57a2-888b-b3a95cb28085"))
     (pin "2"
-      (uuid "8ab066ba-1dc2-4efc-8fdc-7b2bf6b8583d"))
+      (uuid "3b08259b-6791-59f7-8cd1-e8f0380719a4"))
     (pin "3"
-      (uuid "6e795a6b-2e63-4d15-82d2-52ca781f4e52"))
+      (uuid "89a69cc8-b8d7-5546-80c0-55b84c23de81"))
     (pin "4"
-      (uuid "d3cd6726-2336-4c76-bd6b-711479e560e9"))
+      (uuid "8252fa40-f14b-56e5-812d-b3eb512d3b2a"))
     (pin "5"
-      (uuid "4e9fdb5b-853e-4544-abeb-0527495a379f"))
+      (uuid "c1383979-7dda-525d-870e-44b6751fbbd8"))
     (pin "6"
-      (uuid "358eaaa5-36a7-4ee3-8f66-56db5b290759"))
+      (uuid "658e8dcd-c9b3-5701-8610-ce4b158f8b2b"))
     (pin "7"
-      (uuid "ea9990a3-30a2-491c-821b-bb835c56f6da"))
+      (uuid "796fe79a-309e-5a71-bb52-8e03a01a3f29"))
     (pin "8"
-      (uuid "1ecb6514-3272-4f31-8473-5982d1d7ab51"))
+      (uuid "28ad1db8-ccc8-549d-9c42-9567d66869ff"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
@@ -1341,7 +1341,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "a4ce89da-4ed3-4fd5-b938-b6203650c2e9"))
+    (uuid "d0926c0b-49ac-52f9-97a9-24f06b1f04fe"))
   (symbol
     (lib_id "power:+3V3")
     (at 148.59 60.96 180)
@@ -1350,8 +1350,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "d8daa23c-d1f0-4849-a925-0a3c1dca3ea8")
-    (property "Reference" "#PWR199"
+    (uuid "98ace1dc-f05c-5bcb-91d4-0eb2489c31f9")
+    (property "Reference" "#PWR202"
       (at 148.59 60.96 0)
       (hide yes)
       (effects
@@ -1375,11 +1375,11 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "7bf3efb2-b706-454c-b22d-c9068247e9ce"))
+      (uuid "f74fa5e5-6a27-5d49-b111-78e285becab7"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
-          (reference "#PWR199")
+          (reference "#PWR202")
           (unit 1)))))
   (wire
     (pts
@@ -1388,7 +1388,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "b5ba3b63-02dd-4f65-b787-43e08a99b793"))
+    (uuid "9b880c1e-567c-5031-94a3-7c5f4c0104a7"))
   (symbol
     (lib_id "power:+3V3")
     (at 151.13 60.96 180)
@@ -1397,8 +1397,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "d926d58e-ba94-4154-ad70-8ffe189edc49")
-    (property "Reference" "#PWR200"
+    (uuid "4a93f8d7-c8f4-584d-aeaf-7f27a7c5c20c")
+    (property "Reference" "#PWR203"
       (at 151.13 60.96 0)
       (hide yes)
       (effects
@@ -1422,11 +1422,11 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "f9f98998-15e3-45d2-8975-625e3ece9687"))
+      (uuid "8423b2ce-ccb0-569d-9af1-92514b756657"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
-          (reference "#PWR200")
+          (reference "#PWR203")
           (unit 1)))))
   (wire
     (pts
@@ -1435,7 +1435,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "8d739879-9c5c-4e7f-89bd-b5df6fa4d716"))
+    (uuid "b91ef643-0e11-5eaa-8728-3d78d8a57606"))
   (symbol
     (lib_id "power:+3V3")
     (at 153.67 60.96 180)
@@ -1444,8 +1444,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "b7fb735b-f3d1-4896-8d35-3415666bdf81")
-    (property "Reference" "#PWR201"
+    (uuid "b1a61e88-77d6-52e4-a7b9-f321e2ed5844")
+    (property "Reference" "#PWR204"
       (at 153.67 60.96 0)
       (hide yes)
       (effects
@@ -1469,11 +1469,11 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "6227d850-7e8b-4966-b71a-c6b24521b943"))
+      (uuid "05c315b5-6707-52d0-8397-93dc6408a0af"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
-          (reference "#PWR201")
+          (reference "#PWR204")
           (unit 1)))))
   (wire
     (pts
@@ -1482,7 +1482,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "0402d28e-3a26-4cfb-90f1-00600f91e17e"))
+    (uuid "3d9a33f7-2a52-5685-b54c-c56c4a200d7c"))
   (symbol
     (lib_id "power:+3V3")
     (at 156.21 60.96 180)
@@ -1491,8 +1491,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "bc0aa97c-2f19-46f5-bf66-416df6cf1f28")
-    (property "Reference" "#PWR202"
+    (uuid "b11d5398-e847-5ac7-ab3c-bbd04e77aa30")
+    (property "Reference" "#PWR205"
       (at 156.21 60.96 0)
       (hide yes)
       (effects
@@ -1516,11 +1516,11 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "b1f4f7e1-3e64-4136-a80a-bb54aea8ccfa"))
+      (uuid "2d9e8059-e165-57df-9c5e-717b2f1c7446"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
-          (reference "#PWR202")
+          (reference "#PWR205")
           (unit 1)))))
   (wire
     (pts
@@ -1529,7 +1529,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "4cbf578a-8035-4857-b0d6-3aeaa531d198"))
+    (uuid "752c661f-ed57-51d0-9bcc-1c6988f7acc9"))
   (global_label "SD_DAT2"
     (shape bidirectional)
     (at 156.21 45.72 90)
@@ -1538,7 +1538,7 @@
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid "3e2b79c2-1152-4a93-9e76-1360d03a7de5")
+    (uuid "4ce506c4-f310-5b1e-920c-83c24c76493b")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 156.21 45.72 0)
       (effects
@@ -1553,7 +1553,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "7b79efc9-afa6-4604-b422-ed2ab14a6710"))
+    (uuid "ae0f40bb-847b-5e08-a02b-2947c1e99f0e"))
   (global_label "SD_DAT1"
     (shape bidirectional)
     (at 153.67 45.72 90)
@@ -1562,7 +1562,7 @@
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid "3cf7edea-557d-48f1-93b8-b5f36f69eaae")
+    (uuid "c44e335a-f29b-56df-9597-f0290e8b1036")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 153.67 45.72 0)
       (effects
@@ -1577,7 +1577,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "5724b48e-c510-45ce-b129-c71c79a4ca4e"))
+    (uuid "1016abe5-1b39-571d-a28b-8931292c6e80"))
   (global_label "SD_MISO"
     (shape bidirectional)
     (at 151.13 45.72 90)
@@ -1586,7 +1586,7 @@
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid "24bf41d1-cafd-46d8-b829-ae31b5049575")
+    (uuid "f033a628-cbc6-52fb-b31b-d2a8d86df557")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 151.13 45.72 0)
       (effects
@@ -1601,7 +1601,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "85664b5c-7e6b-4892-b48c-ce25dcb79644"))
+    (uuid "6033c533-6137-5928-ab8b-daf8461c9cd9"))
   (global_label "SD_CS"
     (shape bidirectional)
     (at 148.59 45.72 90)
@@ -1610,7 +1610,7 @@
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid "edd0df4f-d763-4bf9-bb11-4aa7cfa8c072")
+    (uuid "6eaabc77-cb1d-55f2-a5e7-e9a52556ba85")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 148.59 45.72 0)
       (effects
@@ -1626,7 +1626,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "8c1fe4eb-4502-493b-a586-adaa7bf12579")
+    (uuid "eb9bd791-df1f-533c-a403-c5c2d32e5df4")
     (property "Reference" "C37"
       (at 205.74 45.72 0)
       (effects
@@ -1656,9 +1656,9 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "b302fa79-bae5-4ee9-b45e-de5201a37dfa"))
+      (uuid "be05b3b1-e3a9-565c-9126-f940feee1ef6"))
     (pin "2"
-      (uuid "dd0cd6e0-6691-4314-87f0-e9668b73ae49"))
+      (uuid "137dcde1-fbe6-5900-8496-754613009a02"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
@@ -1671,7 +1671,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "d523bae6-bf6c-4ba2-8239-96a326ed0c87"))
+    (uuid "3ae5e506-760c-5ed4-96a2-366f8d2e1466"))
   (symbol
     (lib_id "power:+3V3")
     (at 205.74 45.72 0)
@@ -1680,8 +1680,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "404dd031-26fd-4dd0-ab15-e114b1c6563c")
-    (property "Reference" "#PWR203"
+    (uuid "994a4d34-02c4-578a-8527-b312441492c4")
+    (property "Reference" "#PWR206"
       (at 205.74 45.72 0)
       (hide yes)
       (effects
@@ -1705,11 +1705,11 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "e5c97303-3a42-46ca-9b99-b80950ac0249"))
+      (uuid "accd75ca-330c-5a12-8fe1-ac495a786960"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
-          (reference "#PWR203")
+          (reference "#PWR206")
           (unit 1)))))
   (wire
     (pts
@@ -1718,7 +1718,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "7d1dc8b5-78d3-436e-9061-6aac69c1471c"))
+    (uuid "bcfb4a3a-69ce-5a3f-9a2b-16c09b833438"))
   (symbol
     (lib_id "power:GND")
     (at 205.74 58.42 0)
@@ -1727,8 +1727,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "56d94f00-f526-4480-a426-2999092289e4")
-    (property "Reference" "#PWR204"
+    (uuid "68140e5e-921e-5947-8e76-6673dcede893")
+    (property "Reference" "#PWR207"
       (at 205.74 58.42 0)
       (hide yes)
       (effects
@@ -1752,11 +1752,11 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "ab1a8abd-912f-49cc-b939-5c8c79e50d65"))
+      (uuid "0062c37c-5cd8-5f52-a885-dd2adc7572f7"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
-          (reference "#PWR204")
+          (reference "#PWR207")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -1766,7 +1766,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "e420714e-ff1b-4416-ab82-d28bad13db73")
+    (uuid "49c939d5-8adc-56b4-aad3-b2b1a2cdf417")
     (property "Reference" "C38"
       (at 255.27 45.72 0)
       (effects
@@ -1796,9 +1796,9 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "cac2cfce-ab99-447e-8941-50396dea717d"))
+      (uuid "ccc009dd-c4c5-5f53-beac-cc46876bb855"))
     (pin "2"
-      (uuid "1dba70db-77d6-4caa-bcfd-887a3facf666"))
+      (uuid "b88eaf52-3e5b-5c8f-8ceb-e844096b049d"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
@@ -1811,7 +1811,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "9f2c2f46-a316-44f8-b6ad-bae79e0177b0"))
+    (uuid "1527891d-d7a0-5514-942a-addea6752e39"))
   (symbol
     (lib_id "power:+3V3")
     (at 255.27 45.72 0)
@@ -1820,8 +1820,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "d06f63ab-1fe5-4126-9245-0cf1e48f68fd")
-    (property "Reference" "#PWR205"
+    (uuid "4b4f1c17-56a5-5b06-a901-a8db809433fe")
+    (property "Reference" "#PWR208"
       (at 255.27 45.72 0)
       (hide yes)
       (effects
@@ -1845,11 +1845,11 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "5b41fef8-f551-449a-bfca-d05a738f40c0"))
+      (uuid "9d1198fd-e39c-5cc3-94c7-3e2438fec056"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
-          (reference "#PWR205")
+          (reference "#PWR208")
           (unit 1)))))
   (wire
     (pts
@@ -1858,7 +1858,7 @@
     (stroke
       (width 0)
       (type default))
-    (uuid "cdb2ef61-97c4-4eed-b0e3-97021f1f3d1d"))
+    (uuid "f62e291f-d4ad-5930-92c0-ede76be3a737"))
   (symbol
     (lib_id "power:GND")
     (at 255.27 58.42 0)
@@ -1867,8 +1867,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "5f84c4ce-a746-4b60-8e83-83d8dd920855")
-    (property "Reference" "#PWR206"
+    (uuid "43bdeadb-d2d5-554d-bc7e-3eb859ee43ba")
+    (property "Reference" "#PWR209"
       (at 255.27 58.42 0)
       (hide yes)
       (effects
@@ -1892,10 +1892,10 @@
         (font
           (size 1.27 1.27))))
     (pin "1"
-      (uuid "543550bf-fa46-434a-a630-570b9bca570f"))
+      (uuid "7371ea08-e20f-59db-99c8-53ea6386c6bf"))
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/040ca74d-f485-5454-9d26-e71013855115"
-          (reference "#PWR206")
+          (reference "#PWR209")
           (unit 1)))))
   (embedded_fonts no))

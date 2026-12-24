@@ -34,7 +34,7 @@ to the hub's over-current inputs).
 | 8 | microSD card detect | moved (from 33) |
 | 11 | USB ports' power on (both TPS2069C's enables) | the same |
 | 12-19 | HDMI over HSTX: clock 12-13, lanes 14-19, pairs (-, +) | the same |
-| 9 | power hold (high keeps the 3.3 V on) | new |
+| 9 | power off (high turns the 3.3 V off) | new |
 | 10 | power button, pressed (high) | new |
 | 20, 21, 22 | TLV320DAC3100: I2C SDA, SCL, reset | the same |
 | 24 | I2S data (DAC DIN) | the same |
@@ -46,24 +46,85 @@ stay as they are.
 
 ## Power on and off
 
-A soft latch on the 3.3 V regulator's enable, about $0.10 of common parts, in place of a RESET button
-(off and on again resets as well; BOOT stays):
+A latch on the 3.3 V regulator's enable, about $0.10 of common parts, in place of a RESET button (off
+and on again resets as well; BOOT stays):
 
-- **On**: the button joins 5 V to the LDO's EN through one diode of a BAT54C (a dual Schottky, common
-  cathode); 10 uF and 100 kohm on EN keep it on about a second after a tap. The firmware, first thing,
-  drives GPIO 9 high, holding EN through the BAT54C's other diode.
-- **Off**: the firmware reads the button on GPIO 10 (5 V divided by 10k and 15k to 3 V) and, on a long
-  press, saves what's open and lets GPIO 9 go. The ports' switches follow (GPIO 11), and the board draws
-  next to nothing (the LDO off, the 5 V only to the ports' switches, off).
-- **Hung**: the watchdog resets the chip, the reset lets GPIO 9 go (its pull-down, and EN's 100k), and
-  the board goes off; a tap starts it again. So no stuck-on board.
+- **On**: the button joins 5 V to the LDO's EN (through 1k and one diode of a BAT54C, a dual Schottky,
+  common cathode). The 3.3 V then holds EN on by itself (10k and the BAT54C's other diode): no firmware
+  needed, so a reset, a reboot by picotool, BOOTSEL or a hang (the watchdog) all keep it on.
+- **Off**: the firmware reads the button on GPIO 10 (5 V divided by 10k and 15k to 3 V); on a long
+  press it saves what's open, waits for the button to be let go (else it would start again), and drives
+  GPIO 9 high: a 2N7002 pulls EN low, the 3.3 V falls, and with it the hold. 100k keeps GPIO 9's
+  transistor off through resets. Off, the board draws next to nothing (the LDO off; the 5 V only to the
+  ports' switches, off).
 - **Always on** (a solder jumper, open as made): 5 V straight to EN, for a board that should start when
-  plugged in.
+  plugged in, as the Fruit Jam does.
 - **On a keyboard**: the same circuit, the power key a dedicated switch outside the matrix (the matrix
   is unpowered while it's off).
+- A first design held EN from a GPIO instead, so every reset (picotool's reboot, BOOTSEL) turned the
+  board off: found while thinking through flashing, and changed before any layout.
 
 To check in the datasheets: the AP2112K's EN threshold and its input at 5 V (it's rated to VIN), and the
 TPS2069C's enable polarity (a pull-down on it, so the ports are off while the chip starts).
+
+## Shape, case and handling
+
+plans/pcb-sketch.svg (from hardware/board/sketch.py): the planned shape, to scale. Not a layout yet:
+the .kicad_pcb is still Raspberry Pi's board.
+
+- **70 x 50 mm, 4 layers, every part on top**, the bottom flat (only through-hole legs), so it sits on
+  four stick-on feet as it is, or in a case.
+- **The back edge** has what's plugged in once: USB-C (power, the console), HDMI, the 3.5 mm jack
+  (speakers, or headphones on a cable). **The front edge** has what hands reach for: the four USB-A
+  ports (two stacked pairs), the microSD, the power button (pressed from the front, its LED beside
+  it). BOOT is on the left edge, pushed from the side (below).
+- **Holes**: four M2.5, three in the corners and the fourth behind the right USB-A pair (the ports
+  fill that corner). They take feet, standoffs or a case's posts.
+- **A case** (optional): about 74 x 54 x 25 mm, a tray and a lid, 3D printable (files beside the board's,
+  CC0), the board on the tray's four posts, cut-outs in the front and back walls only, a light pipe or
+  a hole for the LED, the power button reached through the front wall (a printed cap on the
+  side-push switch), and BOOT in a fingertip slot in the left wall. The USB-A pairs (15.6 mm tall) set the height. A keyboard's case can take the board
+  the same way, its back edge at the keyboard's back.
+- **The connectors' strength**: USB-C, HDMI, the USB-A and the jack all with through-hole shell legs
+  (the parts chosen have them), since those take the pulling. The microSD is the delicate one (as on
+  any board): a push-push socket, set back a little behind the case's slot.
+
+**Flashing, with no tools** (the user, 2026-12-23: no paperclips or pinholes):
+
+- A new board's flash is empty, so its first start is BOOTSEL by itself: plugged into a computer, it's
+  a drive to copy rinc.uf2 to, no button.
+- After that, the firmware starts BOOTSEL itself: the power button held about 3 seconds while turning
+  on (or picotool, as now). So most people never need BOOT.
+- BOOT is for a firmware that won't start: a side-push button flush in a small labelled slot in the
+  case's left wall, pressed with a fingertip; on a bare board, a button on its edge. Away from the
+  power button, so hands reaching for the front don't hold it by chance (and if they do, at worst the
+  board starts in BOOTSEL: unplug and plug in).
+
+What happens when things are plugged in or pressed:
+
+| What | Then |
+|---|---|
+| USB-C in | the board stays off until the power button (or on, with the jumper); from a computer, the console and flashing as now |
+| USB-C out | off at once (no battery): a file being saved then may be lost, as on the Fruit Jam |
+| Power, tap | on |
+| Power, long press | the firmware saves, then turns off when the button is let go |
+| BOOT held, then power (or picotool) | BOOTSEL, staying on (the latch holds it); unplugging leaves it (no firmware runs to turn it off) |
+| BOOT while running | nothing: it pulls the flash's select through 1 kohm, which the RP2350 overdrives (as on the Pico) |
+| USB-A device in or out | the hub tells PIO-USB, and the firmware's mount and unmount run (a mouse's buttons let go, and so on); a shorted device trips its pair's switch, the hub sees the fault, the rest run on |
+| HDMI in or out | nothing to handle: the picture is always sent (no hot-plug sense), and a monitor shows it when plugged in |
+| microSD in or out | the card detect (GPIO 8), as now: out while saving loses that file |
+| Jack in or out | nothing (no detect wired); a click, as with most jacks |
+
+Fragile, to check on the first boards:
+
+- **A monitor on while the board is off**: an HDMI monitor holds its inputs at 3.3 V through 50 ohm,
+  so a little current flows into the RP2350's HSTX pins through the 220 ohm resistors and can raise its
+  unpowered 3.3 V part way (the Fruit Jam has the same, when unplugged). Measure the 3.3 V with the board
+  off and a monitor on: if it rises, the board may start badly; a fix then is the latch's 3.3 V pulled
+  down harder while off, or a small switch on the pairs.
+- **A computer's USB port as the only power**: four devices may want more than its 500 to 900 mA; a
+  charger is the supply for a full set of ports.
+- **The 100 uF on each port pair**: enough that a device plugged in doesn't reset the others (to watch).
 
 ## What Rinc uses on the Fruit Jam
 
@@ -197,8 +258,10 @@ should be from a charger, or the ports' devices modest (keyboards and controller
 - A board header (src/rp2350/boards/, the pins as #defines) chosen at build time, the Fruit Jam's and
   this board's; the same firmware otherwise.
 - With one USB port and no hub, nothing changes: PIO-USB takes a device directly.
-- The power latch: GPIO 9 high first thing in main, the watchdog on, and a long press on GPIO 10 asks
-  the running app to save, then lets go of GPIO 9.
+- BOOTSEL from the power button: held about 3 seconds at power-on (GPIO 10 read first thing), the
+  firmware calls the bootrom's USB boot.
+- The power latch: a long press on GPIO 10 asks the running app to save; when the button is let go,
+  GPIO 9 high turns the board off. The watchdog then only reboots (the latch keeps it on).
 
 ## The schematic (hardware/board, 2026-12-23)
 
@@ -213,16 +276,24 @@ should be from a charger, or the ports' devices modest (keyboards and controller
   design's own (two power pins of its core regulator's nets, two wires off grid); warnings for its
   libraries (RPI_DB and so on), whose symbols are embedded.
 
-To check before the layout (each against its datasheet):
+Checked against the datasheets (2026-12-23):
 
-- USB2514B: its straps (CFG_SEL0/1, NON_REM0/1, LOCAL_PWR, the PRTPWR pins' BC_EN), RBIAS 12k, the
-  24 MHz crystal's load (18 pF each side for 12 pF), VBUS_DET tied to 3.3 V, RESET_N's RC.
-- TPS2069C: its EN active high (the pull-down then keeps the ports off).
-- AP2112K: EN at 5 V (from the button) within its rating.
-- microSD: the detect switch's sense (the firmware pulls up and reads it), and the Hirose DM3AT's price
-  (a generic push-push socket may be cheaper, both US and China stocked).
-- The stacked USB-A (Wuerth 61400826021's footprint) or another stocked in both places.
-- HDMI's +5 V straight from VBUS, as the Fruit Jam (no current limit).
+- **USB2514B** (Microchip DS00001692C): CFG_SEL1/0 low = its defaults: self-powered (dynamic power off by
+  default, so LOCAL_PWR doesn't matter), ports switched and sensed one by one; NON_REM1/0 low (all
+  removable) by 100k (47-100k asked); BC_EN on the PRTPWR pins has its own pull-down (left open: no
+  battery charging); TEST to ground; VBUS_DET to 3.3 V (as it asks, for a host always attached); RBIAS
+  12.0k 1%; RESET_N's RC (1 us low at least). Fixed: CRFILT and PLLFILT 100 nF (0.1 uF at most; 1 uF
+  was drawn), and the 1M across the crystal taken off (it's inside). Its crystal: 24 MHz fundamental,
+  load capacitors typically 18 pF.
+- **TPS2069C** (TI): the active-high, 1.5 A, output-discharge version; SOT-23-5 pins as KiCad's symbol.
+- **AP2112K** (Diodes): EN high 1.5 to 6.0 V (so 5 V from the button is fine), low below 0.4 V; its
+  output discharged when off (60 ohm), so the 3.3 V falls quickly and the latch lets go.
+- **microSD detect**: the firmware only pulls it up so far, reading nothing, so either switch sense
+  works; it reads it to match when it starts using it.
+
+Still open, for the parts list (by distributor, not datasheet): the stacked USB-A (Wuerth 61400826021
+or another stocked in both places), the microSD socket (the Hirose DM3AT is dear; a generic push-push
+one may do), and HDMI's +5 V straight from VBUS, as the Fruit Jam (no current limit).
 
 ## Making it (the steps)
 
