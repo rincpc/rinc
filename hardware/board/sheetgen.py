@@ -32,6 +32,9 @@ class Part:
     self.ref, self.lib, self.value, self.footprint = ref, lib, value, footprint
     self.nets, self.dnp, self.desc = dict(nets or {}), dnp, desc
     self.sym = sym  # a symbol's s-expression of our own (else the library's)
+    if not footprint:  # the library's own, when it names one (SOT-23 and the like); a part must have one
+      self.footprint = next((p[2] for p in find(self.symbol(), 'property') if p[1] == 'Footprint'), '')
+    assert self.footprint or ref.startswith('#'), ref + ': no footprint, and its symbol names none'
 
   def symbol(self):
     if self.sym is not None: return self.sym

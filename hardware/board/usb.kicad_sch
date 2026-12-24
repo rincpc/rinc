@@ -1933,7 +1933,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" ""
+    (property "Footprint" "Package_DFN_QFN:QFN-36-1EP_6x6mm_P0.5mm_EP3.7x3.7mm"
       (at 82.55 86.36 0)
       (hide yes)
       (effects
@@ -5519,7 +5519,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" ""
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23-5"
       (at 115.57 177.8 0)
       (hide yes)
       (effects
@@ -5737,7 +5737,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" ""
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23-5"
       (at 185.42 177.8 0)
       (hide yes)
       (effects
@@ -7692,7 +7692,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" ""
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
       (at 350.52 213.36 0)
       (hide yes)
       (effects
@@ -7913,7 +7913,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" ""
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
       (at 411.48 213.36 0)
       (hide yes)
       (effects
@@ -8134,7 +8134,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" ""
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
       (at 471.17 213.36 0)
       (hide yes)
       (effects
@@ -8355,7 +8355,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" ""
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
       (at 530.86 213.36 0)
       (hide yes)
       (effects

@@ -1890,7 +1890,7 @@
       (width 0)
       (type default))
     (uuid "0a52add7-7fcc-556f-83df-6e5f6bb3a762"))
-  (global_label "HSTX_CK-"
+  (global_label "HSTX_D0+"
     (shape bidirectional)
     (at 222.25 60.96 270)
     (fields_autoplaced yes)
@@ -1914,7 +1914,7 @@
       (width 0)
       (type default))
     (uuid "6a773ebb-e1ff-560d-bcd1-fabcf48ed8f8"))
-  (global_label "HSTX_CK+"
+  (global_label "HSTX_D0-"
     (shape bidirectional)
     (at 224.79 60.96 270)
     (fields_autoplaced yes)
@@ -1938,7 +1938,7 @@
       (width 0)
       (type default))
     (uuid "070fd8b6-c381-59a7-a858-46ba868f6fda"))
-  (global_label "HSTX_D0-"
+  (global_label "HSTX_CK+"
     (shape bidirectional)
     (at 227.33 60.96 270)
     (fields_autoplaced yes)
@@ -1962,7 +1962,7 @@
       (width 0)
       (type default))
     (uuid "0b158529-dddc-5b99-95a8-9b7b12c41f65"))
-  (global_label "HSTX_D0+"
+  (global_label "HSTX_CK-"
     (shape bidirectional)
     (at 229.87 60.96 270)
     (fields_autoplaced yes)
@@ -1986,7 +1986,7 @@
       (width 0)
       (type default))
     (uuid "8a110d84-c67d-50c8-95f2-137d1cb86ce0"))
-  (global_label "TMDS_D0+"
+  (global_label "TMDS_CK-"
     (shape bidirectional)
     (at 229.87 45.72 90)
     (fields_autoplaced yes)
@@ -2010,7 +2010,7 @@
       (width 0)
       (type default))
     (uuid "1b036a55-d442-5747-84ae-5779f669c13a"))
-  (global_label "TMDS_D0-"
+  (global_label "TMDS_CK+"
     (shape bidirectional)
     (at 227.33 45.72 90)
     (fields_autoplaced yes)
@@ -2034,7 +2034,7 @@
       (width 0)
       (type default))
     (uuid "d51acd55-8a5b-594d-97bd-a4f234c7fcef"))
-  (global_label "TMDS_CK+"
+  (global_label "TMDS_D0-"
     (shape bidirectional)
     (at 224.79 45.72 90)
     (fields_autoplaced yes)
@@ -2058,7 +2058,7 @@
       (width 0)
       (type default))
     (uuid "3c7e6b1e-c9d6-585f-8f68-dc90d9dc27d4"))
-  (global_label "TMDS_CK-"
+  (global_label "TMDS_D0+"
     (shape bidirectional)
     (at 222.25 45.72 90)
     (fields_autoplaced yes)
@@ -2140,7 +2140,7 @@
       (width 0)
       (type default))
     (uuid "43231852-2ec8-5f89-ba30-417c019a20cd"))
-  (global_label "HSTX_D1-"
+  (global_label "HSTX_D2+"
     (shape bidirectional)
     (at 280.67 60.96 270)
     (fields_autoplaced yes)
@@ -2164,7 +2164,7 @@
       (width 0)
       (type default))
     (uuid "eda93715-d220-5a70-9b11-1af2b774b506"))
-  (global_label "HSTX_D1+"
+  (global_label "HSTX_D2-"
     (shape bidirectional)
     (at 283.21 60.96 270)
     (fields_autoplaced yes)
@@ -2188,7 +2188,7 @@
       (width 0)
       (type default))
     (uuid "db908c18-c130-515e-8d88-b352cac555e3"))
-  (global_label "HSTX_D2-"
+  (global_label "HSTX_D1+"
     (shape bidirectional)
     (at 285.75 60.96 270)
     (fields_autoplaced yes)
@@ -2212,7 +2212,7 @@
       (width 0)
       (type default))
     (uuid "5aeddb49-2122-519d-96eb-1ae705005dab"))
-  (global_label "HSTX_D2+"
+  (global_label "HSTX_D1-"
     (shape bidirectional)
     (at 288.29 60.96 270)
     (fields_autoplaced yes)
@@ -2236,7 +2236,7 @@
       (width 0)
       (type default))
     (uuid "29f7af72-667e-5444-8869-644cce20bb8f"))
-  (global_label "TMDS_D2+"
+  (global_label "TMDS_D1-"
     (shape bidirectional)
     (at 288.29 45.72 90)
     (fields_autoplaced yes)
@@ -2260,7 +2260,7 @@
       (width 0)
       (type default))
     (uuid "a3c0b911-9968-58bb-be1f-fbde266279c2"))
-  (global_label "TMDS_D2-"
+  (global_label "TMDS_D1+"
     (shape bidirectional)
     (at 285.75 45.72 90)
     (fields_autoplaced yes)
@@ -2284,7 +2284,7 @@
       (width 0)
       (type default))
     (uuid "3c5fc3c8-a6aa-5b89-a0e5-604aef414177"))
-  (global_label "TMDS_D1+"
+  (global_label "TMDS_D2-"
     (shape bidirectional)
     (at 283.21 45.72 90)
     (fields_autoplaced yes)
@@ -2308,7 +2308,7 @@
       (width 0)
       (type default))
     (uuid "2be3da0b-846c-5f9d-ae43-3f3d8bfa64e8"))
-  (global_label "TMDS_D1-"
+  (global_label "TMDS_D2+"
     (shape bidirectional)
     (at 280.67 45.72 90)
     (fields_autoplaced yes)

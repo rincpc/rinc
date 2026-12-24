@@ -12161,7 +12161,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "manufacturer_pn" "RP2350A"
+    (property "manufacturer_pn" "RP2354A"
       (at 209.55 153.67 0)
       (hide yes)
       (show_name no)
@@ -15171,7 +15171,7 @@
         (font
           (size 1.27 1.27))
         (justify right)))
-    (property "Footprint" "Button_Switch_SMD:SW_SPST_EVQP7A"
+    (property "Footprint" "rinc:SW_SPST_EVQP7A_4pad"
       (at 22.86 163.83 0)
       (hide yes)
       (show_name no)

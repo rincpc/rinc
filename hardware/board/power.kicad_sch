@@ -2693,6 +2693,78 @@
             (effects
               (font
                 (size 1.27 1.27))))))
+      (embedded_fonts no))
+    (symbol "Mechanical:MountingHole"
+      (pin_names
+        (offset 1.016))
+      (exclude_from_sim no)
+      (in_bom no)
+      (on_board yes)
+      (in_pos_files yes)
+      (duplicate_pin_numbers_are_jumpers no)
+      (property "Reference" "H"
+        (at 0 5.08 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Value" "MountingHole"
+        (at 0 3.175 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Description" "Mounting Hole without connection"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_keywords" "mounting hole"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_fp_filters" "MountingHole*"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (symbol "MountingHole_0_1"
+        (circle
+          (center 0 0)
+          (radius 1.27)
+          (stroke
+            (width 1.27)
+            (type default))
+          (fill
+            (type none))))
       (embedded_fonts no)))
   (text "Power: USB-C in, 3.3 V, the power button"
     (exclude_from_sim no)
@@ -3604,7 +3676,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" ""
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
       (at 232.41 53.34 0)
       (hide yes)
       (effects
@@ -3848,7 +3920,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" ""
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23-5"
       (at 295.91 50.8 0)
       (hide yes)
       (effects
@@ -4068,7 +4140,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" ""
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23"
       (at 62.23 107.95 0)
       (hide yes)
       (effects
@@ -4633,7 +4705,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" ""
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23"
       (at 325.12 113.03 0)
       (hide yes)
       (effects
@@ -6105,5 +6177,89 @@
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/e8f44a16-d3b4-554e-9292-ab39e462d73c"
           (reference "#PWR131")
+          (unit 1)))))
+  (symbol
+    (lib_id "Mechanical:MountingHole")
+    (at 255.27 170.18 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "f0f906ed-cac1-5f73-8322-b17e0b8b7efe")
+    (property "Reference" "MH5"
+      (at 255.27 167.64 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "M2.5"
+      (at 255.27 172.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "RPI_COMPILED:none_mh_npth_fd2p75mm_sm3p15mm_ko6mm"
+      (at 255.27 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 255.27 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the fifth hole (the reference has four, MH1-4): in front of the jack"
+      (at 255.27 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (instances
+      (project "rinc-board"
+        (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/e8f44a16-d3b4-554e-9292-ab39e462d73c"
+          (reference "MH5")
+          (unit 1)))))
+  (symbol
+    (lib_id "Mechanical:MountingHole")
+    (at 304.8 170.18 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "707cf085-d2db-561c-a15f-d7a106ea357f")
+    (property "Reference" "MH6"
+      (at 304.8 167.64 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "M2.5"
+      (at 304.8 172.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "RPI_COMPILED:none_mh_npth_fd2p75mm_sm3p15mm_ko6mm"
+      (at 304.8 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 304.8 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the sixth: the back edge, between ports 3 and 4, where plugging flexes the board"
+      (at 304.8 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (instances
+      (project "rinc-board"
+        (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/e8f44a16-d3b4-554e-9292-ab39e462d73c"
+          (reference "MH6")
           (unit 1)))))
   (embedded_fonts no))

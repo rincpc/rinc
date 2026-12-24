@@ -2201,7 +2201,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" ""
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23-5"
       (at 148.59 50.8 0)
       (hide yes)
       (effects

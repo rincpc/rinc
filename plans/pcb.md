@@ -78,12 +78,18 @@ as the user expects), its key matrix on the keyboard's own board, scanned throug
 registers on a small connector from the six free GPIO (0, 3, 23, 25, 28, 29), or a keyboard controller on
 an inner USB port. So no RP2354B board: one layout, one parts list, one firmware board header.
 
-- **About 116 x 40 mm, 4 layers, every part on top**, the bottom flat; **about 14 mm tall** with four
+- **About 137.5 x 40 mm (116 first; then longer for plugs as the user measured them, 137.5 on measuring again: USB-C 12 mm, HDMI 20, USB-A cables 15-16, thumb drives 20-22; 2026-12-24), 4 layers, every part on top**, the bottom flat; **about 14 mm tall** with four
   flat USB-A ports (the user chose flat over stacked: $1.15 more, about half the height).
 - **The back edge** has every cable: at its right corner the jack, facing back (the user: within reach
   for headphones, and speakers' cables run off the back, not the side; the DAC beside it, so its analog
   traces stay short), then the four USB-A ports (nearest a mouse and controllers, at the keyboard's
-  side), then HDMI and USB-C toward the left (plugged in once), and BOOT at the back left corner, beside
+  side; ports 1-3 20 mm apart, for cables or a 20 mm drive beside a cable; port 4 24 mm on, so two 22 mm
+  drives fit side by side in ports 3 and 4: the user, 2026-12-24, after about 25 at most, as Raspberry
+  Pi's keyboard, 20 as a hub of the user's; USB-C to HDMI 18, HDMI to port 1 21, port 4 to the jack
+  17.5: each gap its two plugs' halves and 2 mm; 16.7 mm is the least, the shells' pads). The jack's nose stands
+  2.5 mm past the edge on purpose: a plug's sleeve can't enter a case's hole, so the nose reaches the
+  wall's outside, then HDMI and
+  USB-C toward the left (plugged in once), and BOOT at the back left corner, beside
   USB-C (the user, 2026-12-24): only for flashing (a new board's empty flash goes to BOOTSEL by itself,
   and holding power ~3 s does it after), which needs USB-C plugged into a computer anyway, so the hand
   is already there; far from the power button; and set back behind the case wall, so a plug's
@@ -91,11 +97,12 @@ an inner USB port. So no RP2354B board: one layout, one parts list, one firmware
 - **The right end** has what hands reach for: the power button and its LED, and the microSD. In a keyboard's back right corner, that's its right side, reached
   without lifting it; alone, it's the front. A keyboard on the left takes the board mirrored (a
   second layout, the same parts), or the power button wired to a key.
-- **Holes**: five M2.5: the left end's two corners, the front edge's middle and right, and one at the
-  back right corner, beside the jack (the user asked, 2026-12-24): the right end takes
-  the most pushing and pulling (headphones in and out, the button, the card), and with no screw near,
-  a plug levered there bends the board at the jack's and the ports' solder joints.
-- **A case** (optional): about 120 x 44 x 16 mm, a tray and a lid, 3D printable (files beside the
+- **Holes**: six M2.5: the left end's two corners; the front edge at 54 and 120 mm; one in front of the
+  jack (the user asked, 2026-12-24: the right end takes the most pushing and pulling, headphones, the
+  button, the card); and one in the back edge, between ports 3 and 4 (the user asked: every
+  plug goes in along the back, and with no screw there for ~150 mm the edge flexes, straining the
+  connectors' joints).
+- **A case** (optional): about 141 x 44 x 16 mm, a tray and a lid, 3D printable (files beside the
   board's, CC0), cut-outs in the back wall and the right end only, the power button through the end
   wall (a printed cap on its side-push switch) and BOOT through the back wall (flush in a fingertip
   slot), a light pipe or a hole for the LED.
@@ -258,8 +265,14 @@ should be from a charger, or the ports' devices modest (keyboards and controller
   differential pairs at 252 Mbit/s, the RP2350's QFN wants a solid ground under it, and 4 layers costs
   little more than 2 now at the usual fabs. 2 layers would likely work (the traces are short), but
   needs more care for less saving.
-- **Size**: about 60 x 50 mm, connectors on two edges (HDMI and USB-C on one, the USB-A ports on
-  another, microSD and the jack where they fit), mounting holes in the corners, for a case later.
+- **Size**: 137.5 x 40 mm, one edge (see Shape).
+- **Layout** (hardware/board, 2026-12-24): place.py seeds the board from Raspberry Pi's, its chip block
+  turned 180 degrees so the HSTX pins face HDMI; the other parts each placed beside the pad they serve
+  (a signal they share, or their sheet's chip's supply pin). route.py draws HDMI's eight lines itself
+  (chip, 220 ohm pack, connector, on the top layer, no vias, nothing crossing: the packs' pins put in
+  the chip's order), locks them, and gives Freerouting the rest. Each pair matches within 1.4 mm, the
+  lanes within 5 mm (0.03 ns against a 4 ns bit). USB needs no pairs drawn: the RP2354A's USB is full
+  speed (12 Mbit/s), so the hub's ports run at full speed too.
 - **Assembly**: all surface mount on the top but the USB-A, HDMI and jack's through-hole legs (or
   surface-mount versions, if the fab's assembly takes them), so one pass of reflow does nearly all.
 - **Where to make it**: JLCPCB or PCBWay (China: cheapest, assembly with LCSC's parts), Aisler or
@@ -283,7 +296,7 @@ Parts at JLCPCB's prices for 100 (Parts, stock and cost, below), now with the RP
 USB-A ports: **about $11 a board**. At 1,000 and more, perhaps 15 to 25% less; from US distributors at
 small quantities, about a third to a half more.
 
-| Run | Parts | Board (4 layers, 116 x 40) | Assembly | A board, all told |
+| Run | Parts | Board (4 layers, 137.5 x 40) | Assembly | A board, all told |
 |---|---|---|---|---|
 | 10 (a first run, JLCPCB) | ~$12 (minimum buys, spares) | ~$4 | ~$15 (setup, stencil, ~$3 an order for each of ~22 extended parts, the through-hole connectors by hand) | **~$30** |
 | 100 | ~$11 | ~$1.20 | ~$2.50 | **~$15** |
@@ -322,7 +335,11 @@ Checked against the datasheets (2026-12-23):
   load capacitors typically 18 pF.
 - **TPS2069C** (TI): the active-high, 1.5 A, output-discharge version; SOT-23-5 pins as KiCad's symbol.
 - **AP2112K** (Diodes): EN high 1.5 to 6.0 V (so 5 V from the button is fine), low below 0.4 V; its
-  output discharged when off (60 ohm), so the 3.3 V falls quickly and the latch lets go.
+  output discharged when off (60 ohm), so the 3.3 V falls quickly and the latch lets go. It needs 1 uF
+  or more on its input and output: the power sheet gave it none of its own, but the reference's C1
+  (10 uF, VBUS) and C19 (10 uF, 3.3 V), its old NCP1117's, are those now (checked 2026-12-24), so they
+  stay, to be placed beside U2. VBUS then shows ~12 uF at plug-in (C1 and the port switches' 1 uF)
+  against USB's 10 uF: common, and C1 could be 4.7 uF if it ever matters.
 - **microSD detect**: the firmware only pulls it up so far, reading nothing, so either switch sense
   works; it reads it to match when it starts using it.
 

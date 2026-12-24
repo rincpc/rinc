@@ -66,6 +66,10 @@ def power():
     Part('J2', 'Connector_Generic:Conn_01x10', 'TEST', 'Connector_PinHeader_2.54mm:PinHeader_1x10_P2.54mm_Vertical',
       {'1': '+3V3', '2': 'GPIO0', '3': 'GPIO3', '4': 'GPIO23', '5': 'GPIO25', '6': 'GPIO28_ADC2', '7': 'GPIO29_ADC3',
        '8': 'RUN', '9': 'VBUS', '10': 'GND'}, dnp=True, desc='the free GPIO, RUN and power: not fitted'),
+    Part('MH5', 'Mechanical:MountingHole', 'M2.5', 'RPI_COMPILED:none_mh_npth_fd2p75mm_sm3p15mm_ko6mm', {},
+      desc='the fifth hole (the reference has four, MH1-4): in front of the jack'),
+    Part('MH6', 'Mechanical:MountingHole', 'M2.5', 'RPI_COMPILED:none_mh_npth_fd2p75mm_sm3p15mm_ko6mm', {},
+      desc='the sixth: the back edge, between ports 3 and 4, where plugging flexes the board'),
   ]
 
 def hdmi():
@@ -84,8 +88,9 @@ def hdmi():
     Part('F1', 'Device:Polyfuse_Small', '0603L010YR', 'Fuse:Fuse_0603_1608Metric', {'1': 'VBUS', '2': 'HDMI_5V'},
       desc='HDMI\'s +5 V limited: 100 mA held (55 mA asked), so a shorted cable can\'t pull down the board\'s 5 V'),
     Part('#FLG103', 'power:PWR_FLAG', 'PWR_FLAG', '', {'1': 'HDMI_5V'}, desc='HDMI_5V comes through F1 (a passive part)'),
-    pack('RN1', [('HSTX_CK-', 'TMDS_CK-'), ('HSTX_CK+', 'TMDS_CK+'), ('HSTX_D0-', 'TMDS_D0-'), ('HSTX_D0+', 'TMDS_D0+')]),
-    pack('RN2', [('HSTX_D1-', 'TMDS_D1-'), ('HSTX_D1+', 'TMDS_D1+'), ('HSTX_D2-', 'TMDS_D2-'), ('HSTX_D2+', 'TMDS_D2+')]),
+    # in the order of the chip's pins and HDMI's (the chip turned to face it), so the tracks don't cross
+    pack('RN1', [('HSTX_D0+', 'TMDS_D0+'), ('HSTX_D0-', 'TMDS_D0-'), ('HSTX_CK+', 'TMDS_CK+'), ('HSTX_CK-', 'TMDS_CK-')]),
+    pack('RN2', [('HSTX_D2+', 'TMDS_D2+'), ('HSTX_D2-', 'TMDS_D2-'), ('HSTX_D1+', 'TMDS_D1+'), ('HSTX_D1-', 'TMDS_D1-')]),
   ]
 
 def usb():
@@ -201,8 +206,10 @@ def tidy_reference(root):
   for x in find(root, 'symbol'):
     props = {p[1]: p for p in find(x, 'property')}
     if 'Reference' in props and props['Reference'][2] == 'SW1':
-      props['Footprint'][2] = SIDE_PUSH
+      props['Footprint'][2] = 'rinc:SW_SPST_EVQP7A_4pad'  # its symbol has 4 pins: 1, 2 one side, 3, 4 the other
       props['Value'][2] = 'EVQ-P7A01P'
+    if 'Reference' in props and props['Reference'][2] == 'U1' and 'manufacturer_pn' in props:
+      props['manufacturer_pn'][2] = 'RP2354A'
   libs = one(root, 'lib_symbols')
   if not any(x[1] == 'power:PWR_FLAG' for x in find(libs, 'symbol')):
     libs.append([Sym('symbol'), 'power:PWR_FLAG'] + libsym('power', 'PWR_FLAG')[2:])
