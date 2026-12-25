@@ -1,8 +1,11 @@
 """Routes rinc-board.kicad_pcb with Freerouting, after place.py: once, as a start for checking by hand
-(a routed board is marked, the text variable RINC_ROUTED, and refused after).
+(a routed board is marked, in its title block's last comment, and refused after).
 Run with KiCad's own Python:
 
-  "C:/Program Files/KiCad/10.0/bin/python.exe" route.py [passes] [--hdmi-only]
+  "C:/Program Files/KiCad/10.0/bin/python.exe" route.py [passes] [--hdmi-only | --finish]
+
+--finish, on a routed board: each supply pad Freerouting left unjoined gets a via down to its plane
+beside it, the vias' drills made what the fab takes, Freerouting again for the rest, what dangles gone.
 
 - The inner layers made planes (In1 GND, In2 +3V3: power layers, so the router reaches them by vias);
   net classes: power wider (VBUS 0.5 mm, the 3.3 and 1.8 V 0.4), the rest 0.2 mm, 0.15 apart.
@@ -11,7 +14,7 @@ Run with KiCad's own Python:
 
 Needs ~/.local/jdk-25*/bin/java.exe (Freerouting 2.6 is built for Java 25) and
 ~/.local/freerouting/freerouting-*.jar."""
-import glob, os, subprocess, sys
+import glob, json, math, os, subprocess, sys
 import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -95,36 +98,96 @@ def hdmi(board):
   gap = pcbnew.FromMM(0.15)
   mine = set(id(d) for d in drawn)
   for t in list(board.GetTracks()):
-    if id(t) in mine or t.IsLocked(): continue
+    if id(t) in mine: continue  # the block's, locked by place.py, gives way to HDMI's
     if any(d.GetNetCode() != t.GetNetCode() and t.GetEffectiveShape(pcbnew.F_Cu).Collide(d.GetEffectiveShape(pcbnew.F_Cu), gap)
       for d in drawn) and (t.GetClass() == 'PCB_VIA' or t.GetLayer() == pcbnew.F_Cu):
       board.Remove(t)
 
-def main():
-  passes = next((a for a in sys.argv[1:] if a.isdigit()), '10')
+PLANES = ('GND', '+3V3')  # In1 and In2
+MARK = 8  # the title block's ninth comment: in the board's own file (a text variable lives in the .kicad_pro,
+          # which pcbnew's Save doesn't write, so a mark there was lost)
+
+def routed(board): return board.GetTitleBlock().GetComment(MARK)
+
+def save(board, mark):
+  board.GetTitleBlock().SetComment(MARK, mark)
+  board.Save(BOARD)
+  assert routed(pcbnew.LoadBoard(BOARD)) == mark, 'the routed mark wasn\'t saved'
+
+def drc(board):
+  """KiCad's DRC report (JSON) on the board as it is"""
+  path, out = os.path.join(HERE, 'route-drc.kicad_pcb'), os.path.join(HERE, 'route-drc.json')
+  board.Save(path)
+  try:
+    subprocess.run([os.path.join(os.path.dirname(sys.executable), 'kicad-cli.exe'), 'pcb', 'drc', '--format', 'json',
+      '-o', out, path], capture_output=True)
+    return json.load(open(out, encoding='utf-8'))
+  finally:
+    for f in (path, out, path.replace('.kicad_pcb', '.kicad_prl'), path.replace('.kicad_pcb', '.kicad_pro')):
+      if os.path.exists(f): os.remove(f)
+
+def by_uuid(board):
+  items = {}
+  for t in board.GetTracks(): items[t.m_Uuid.AsString()] = t
+  for f in board.GetFootprints():
+    for p in f.Pads(): items[p.m_Uuid.AsString()] = p
+  return items
+
+def fab_drills(board):
+  """a via's ring 0.15 mm, its drill no less than the fab's 0.25: Freerouting's 0.6/0.4 vias left 0.1,
+  and their holes too close"""
+  n = 0
+  for v in board.GetTracks():
+    if v.GetClass() != 'PCB_VIA': continue
+    drill = max(pcbnew.FromMM(0.25), min(v.GetDrillValue(), v.GetWidth(pcbnew.F_Cu) - pcbnew.FromMM(0.3)))
+    if drill != v.GetDrillValue(): v.SetDrill(drill); n += 1
+  return n
+
+def plane_vias(board):
+  """each supply pad left unjoined: a short track and a via to its plane, at the nearest free spot"""
+  items = by_uuid(board)
+  pads = []
+  for u in drc(board).get('unconnected_items', []):
+    for it in u['items']:
+      x = items.get(it['uuid'])
+      if x and x.GetClass() == 'PAD' and x.GetNetname() in PLANES and all(x is not p for p in pads): pads.append(x)
+  gap = pcbnew.FromMM(0.15)
+  copper = [(t, t.GetNetCode()) for t in board.GetTracks()] + [(p, p.GetNetCode()) for f in board.GetFootprints() for p in f.Pads()]
+  def clear(thing, layers):
+    return not any(net != thing.GetNetCode() and any(o.IsOnLayer(l) and
+      thing.GetEffectiveShape(l).Collide(o.GetEffectiveShape(l), gap) for l in layers) for o, net in copper)
+  added = 0
+  for p in pads:
+    c, f = p.GetPosition(), p.GetParentFootprint().GetPosition()
+    out = math.atan2(c.y - f.y, c.x - f.x) if c != f else 0.0
+    done = False
+    for dist in [0.6 + 0.15 * k for k in range(10)]:
+      for k in range(13):
+        ang = out + (k + 1) // 2 * (math.pi / 12) * (1 if k % 2 else -1)
+        at = pcbnew.VECTOR2I(int(c.x + pcbnew.FromMM(dist) * math.cos(ang)), int(c.y + pcbnew.FromMM(dist) * math.sin(ang)))
+        v = pcbnew.PCB_VIA(board); v.SetPosition(at); v.SetWidth(pcbnew.FromMM(0.5)); v.SetDrill(pcbnew.FromMM(0.25))
+        v.SetNet(p.GetNet())
+        t = pcbnew.PCB_TRACK(board); t.SetStart(c); t.SetEnd(at); t.SetWidth(pcbnew.FromMM(0.25)); t.SetLayer(pcbnew.F_Cu)
+        t.SetNet(p.GetNet())
+        if clear(v, (pcbnew.F_Cu, pcbnew.B_Cu)) and clear(t, (pcbnew.F_Cu,)):
+          board.Add(v); board.Add(t); copper += [(v, v.GetNetCode()), (t, t.GetNetCode())]; added += 1; done = True; break
+      if done: break
+    if not done: print('no room for a plane via: %s %s' % (p.GetParentFootprint().GetReference(), p.GetNumber()))
+  return added
+
+def unhang(board):
+  """tracks and vias left hanging (Freerouting's, and the block's stubs it cut off): gone"""
+  n = 0
+  items = by_uuid(board)  # once: KiCad's lists can't be read again after a removal
+  while True:
+    loose = {it['uuid'] for v in drc(board).get('violations', []) if v['type'] in ('track_dangling', 'via_dangling')
+      for it in v['items'][:1] if it['uuid'] in items and not items[it['uuid']].IsLocked()}
+    if not loose: return n
+    for u in loose: board.Remove(items.pop(u))
+    n += len(loose)
+
+def freeroute(board, passes):
   java, jar = tool('jdk-25*/bin/java.exe'), tool('freerouting/freerouting-*.jar')
-  board = pcbnew.LoadBoard(BOARD)
-  props = board.GetProperties()
-  assert 'RINC_ROUTED' not in dict(props), 'already routed: the hand\'s work isn\'t to be thrown away'
-  board.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER)
-  board.SetLayerType(pcbnew.In2_Cu, pcbnew.LT_POWER)
-  ds = board.GetDesignSettings()
-  classes = ds.m_NetSettings
-  default = classes.GetDefaultNetclass()
-  default.SetTrackWidth(pcbnew.FromMM(0.2)); default.SetClearance(pcbnew.FromMM(0.15))
-  default.SetViaDiameter(pcbnew.FromMM(0.6)); default.SetViaDrill(pcbnew.FromMM(0.3))
-  for width in sorted(set(POWER.values())):
-    name = 'Power%.0f' % (width * 100)
-    nc = pcbnew.NETCLASS(name)
-    nc.SetTrackWidth(pcbnew.FromMM(width)); nc.SetClearance(pcbnew.FromMM(0.15))  # Raspberry Pi's block is laid out at 0.15
-    nc.SetViaDiameter(pcbnew.FromMM(0.8)); nc.SetViaDrill(pcbnew.FromMM(0.4))
-    classes.SetNetclass(name, nc)
-    for net, w in POWER.items():
-      if w == width: classes.SetNetclassPatternAssignment(net, name)
-  board.SynchronizeNetsAndNetClasses(True)
-  hdmi(board)
-  if '--hdmi-only' in sys.argv:
-    board.Save(BOARD); print('HDMI drawn only'); return
   dsn, ses = os.path.join(HERE, 'route.dsn'), os.path.join(HERE, 'route.ses')
   assert pcbnew.ExportSpecctraDSN(board, dsn), 'DSN export failed'
   print('routing, up to %s passes...' % passes, flush=True)
@@ -132,16 +195,55 @@ def main():
     # Java's memory capped: ~0.8 GB seen; uncapped it may take a quarter of RAM
     r = subprocess.run([java, '-Xmx2g', '-jar', jar, '-de', dsn, '-do', ses, '-mp', passes, '--gui.enabled=false'],
       capture_output=True, text=True)
-    print('\n'.join((r.stdout + r.stderr).strip().splitlines()[-15:]))
+    print('\n'.join((r.stdout + r.stderr).strip().splitlines()[-3:]))
     assert os.path.exists(ses), 'no session from Freerouting'
     assert pcbnew.ImportSpecctraSES(board, ses), 'SES import failed'
   finally:
     for f in (dsn, ses):
       if os.path.exists(f): os.remove(f)
   pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-  props['RINC_ROUTED'] = 'freerouting'
-  board.SetProperties(props)
-  board.Save(BOARD)
+
+def finish(passes):
+  board = pcbnew.LoadBoard(BOARD)
+  assert routed(board).startswith('routed'), 'not routed by route.py yet'
+  print('drills made the fab\'s: %d vias' % fab_drills(board))
+  print('plane vias: %d' % plane_vias(board))
+  freeroute(board, passes)
+  print('drills made the fab\'s: %d vias' % fab_drills(board))
+  print('hanging, gone: %d' % unhang(board))
+  pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+  save(board, 'routed (Freerouting), finished')
+  left = drc(board)
+  print('unconnected left: %d' % len(left.get('unconnected_items', [])))
+
+def main():
+  passes = next((a for a in sys.argv[1:] if a.isdigit()), '10')
+  if '--finish' in sys.argv: return finish(passes)
+  board = pcbnew.LoadBoard(BOARD)
+  assert not routed(board), 'already routed: the hand\'s work isn\'t to be thrown away'
+  board.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER)
+  board.SetLayerType(pcbnew.In2_Cu, pcbnew.LT_POWER)
+  ds = board.GetDesignSettings()
+  classes = ds.m_NetSettings
+  default = classes.GetDefaultNetclass()
+  default.SetTrackWidth(pcbnew.FromMM(0.2)); default.SetClearance(pcbnew.FromMM(0.15))
+  # 0.5/0.25 (Raspberry Pi's own drill): between the chip's 0.4 mm pins, they fan out where 0.6 wouldn't
+  default.SetViaDiameter(pcbnew.FromMM(0.5)); default.SetViaDrill(pcbnew.FromMM(0.25))
+  for width in sorted(set(POWER.values())):
+    name = 'Power%.0f' % (width * 100)
+    nc = pcbnew.NETCLASS(name)
+    nc.SetTrackWidth(pcbnew.FromMM(width)); nc.SetClearance(pcbnew.FromMM(0.15))  # Raspberry Pi's block is laid out at 0.15
+    nc.SetViaDiameter(pcbnew.FromMM(0.6)); nc.SetViaDrill(pcbnew.FromMM(0.3))
+    classes.SetNetclass(name, nc)
+    for net, w in POWER.items():
+      if w == width: classes.SetNetclassPatternAssignment(net, name)
+  board.SynchronizeNetsAndNetClasses(True)
+  hdmi(board)
+  if '--hdmi-only' in sys.argv:
+    board.Save(BOARD); print('HDMI drawn only'); return
+  freeroute(board, passes)
+  fab_drills(board)
+  save(board, 'routed (Freerouting)')
   print('routed: %d tracks and vias' % len(board.GetTracks()))
 
 if __name__ == '__main__':

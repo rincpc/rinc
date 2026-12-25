@@ -272,7 +272,11 @@ should be from a charger, or the ports' devices modest (keyboards and controller
   (chip, 220 ohm pack, connector, on the top layer, no vias, nothing crossing: the packs' pins put in
   the chip's order), locks them, and gives Freerouting the rest. Each pair matches within 1.4 mm, the
   lanes within 5 mm (0.03 ns against a 4 ns bit). USB needs no pairs drawn: the RP2354A's USB is full
-  speed (12 Mbit/s), so the hub's ports run at full speed too.
+  speed (12 Mbit/s), so the hub's ports run at full speed too. Each chip keeps a clear ring for its
+  lines to fan out (2.5 mm round the RP2354A); the block's own copper is locked, so Freerouting keeps
+  it. `route.py --finish` then drops plane vias by supply pads left unjoined, routes again, and
+  clears what dangles. Best so far: 8 unjoined (3 supply, 4 signals, 1 core-supply join), DRC
+  otherwise clean.
 - **Assembly**: all surface mount on the top but the USB-A, HDMI and jack's through-hole legs (or
   surface-mount versions, if the fab's assembly takes them), so one pass of reflow does nearly all.
 - **Where to make it**: JLCPCB or PCBWay (China: cheapest, assembly with LCSC's parts), Aisler or

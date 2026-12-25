@@ -62,8 +62,11 @@ EDGE = {
 SPECIAL = {'D2': (W - 5.6, 18.2, 0), 'J2': (62.0, 37.0, 90), 'J4': (42.0, 36.5, 0),
   'RN2': (26.0, 15.5, 90), 'RN1': (34.0, 15.5, 90), 'F1': (36.6, 10.0, 180),
   'U2': (12.0, 21.0, 0), 'D1': (11.0, 27.0, 0), 'Q1': (16.0, 27.0, 0), 'U11': (17.0, 10.5, 0),
-  'U4': (64.0, 27.0, 0), 'U5': (60.5, 21.0, 0), 'U6': (102.5, 21.0, 0),
-  'U12': (112.0, 27.0, 0), 'U13': (106.0, 31.0, 0)}
+  'U4': (64.0, 27.0, 0), 'U5': (57.0, 21.5, 0), 'U6': (102.5, 21.0, 0),
+  'Y2': (64.0, 20.3, 0),  # the hub's crystal over its XI/XO pins (U4's top side)
+  'U12': (105.0, 27.5, 0), 'U13': (99.5, 31.0, 0)}  # the DAC in from the right end: the microSD's lines pass it
+# kept clear round each chip (mm past its pads) for its lines to fan out: only its own block's parts inside
+KEEP_CLEAR = {'U1': 2.5, 'U4': 1.2, 'U12': 1.2}
 CORRIDOR = (23.0, 6.0, 37.8, 23.0)  # HDMI's: nothing else placed in it
 SUPPLIES = {'GND', '+3V3', '+1V8', '+1V1', 'VBUS', 'VBUS_A', 'VBUS_B', 'HDMI_5V'}
 HUBS = {'power': 'U2', 'usb': 'U4', 'sound': 'U12', 'sd': 'J7', 'hdmi': 'J3', 'root': 'U1'}
@@ -205,6 +208,9 @@ def main():
     if not loose: break
     for t in loose: board.Remove(t)
 
+  # the block's copper locked: Freerouting keeps it as laid (unlocked, it ripped up the core supply's)
+  for t in board.GetTracks(): t.SetLocked(True)
+
   # the edges, the holes, the specials
   for ref, (x, y, rot, point) in EDGE.items(): put_edge(placed[ref], x, y, rot, point)
   for n, ref in enumerate(('U7', 'U8', 'U9', 'U10')):  # the ESD order is the ports'
@@ -222,6 +228,8 @@ def main():
   taken = [box(placed[r]) for r in fixed if r in placed]
   taken += [(x - 3.3, y - 3.3, x + 3.3, y + 3.3) for x, y in HOLES.values()]
   taken.append(CORRIDOR)
+  for r, gap in KEEP_CLEAR.items():
+    x0_, y0_, x1_, y1_ = box(placed[r]); taken.append((x0_ - gap, y0_ - gap, x1_ + gap, y1_ + gap))
   for t in board.GetTracks():  # the block's own copper
     b = t.GetBoundingBox()
     taken.append((pcbnew.ToMM(b.GetLeft()) - X0, pcbnew.ToMM(b.GetTop()) - Y0, pcbnew.ToMM(b.GetRight()) - X0, pcbnew.ToMM(b.GetBottom()) - Y0))
@@ -238,7 +246,9 @@ def main():
     nets = [pads.get((ref, p.GetNumber())) for p in placed[ref].Pads()]
     for n in nets:
       if n and n not in SUPPLIES and not n.startswith('unconnected') and where.get(n):
-        r2, x, y = min(where[n], key=lambda w: (not w[0][0] in 'UJY', w[0]))
+        # a chip or connector on its own sheet first (a DAC's pull-up by the DAC, not the RP2354A)
+        own = lambda r2: comps.get(r2, {}).get('sheet') == comps[ref]['sheet']
+        r2, x, y = min(where[n], key=lambda w: (not w[0][0] in 'UJY', not own(w[0]), w[0]))
         return x, y, r2
     hub = HUBS.get(comps[ref]['sheet'], 'U1')
     for n in nets:
