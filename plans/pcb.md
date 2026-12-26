@@ -65,8 +65,16 @@ and on again resets as well; BOOT stays):
   is unpowered while it's off).
 - A first design held EN from a GPIO instead, so every reset (picotool's reboot, BOOTSEL) turned the
   board off: found while thinking through flashing, and changed before any layout.
+- **Staying off** (after the review, 2026-12-26): C48, 4.7 uF on GPIO 9's line, keeps the 2N7002 on for
+  26 ms or more after the chip stops driving it. The regulator's 100 ohm discharge takes the 3.3 V away in
+  about 10 ms, so the hold lets go first and the board stays off.
 
-To check in the datasheets: the AP2112K's EN threshold and its input at 5 V (it's rated to VIN), and the
+The 5 V from the USB-C (2026-12-26): J1's VBUS goes through F2 (a 4 A fast fuse) to VBUS, with D3 (an
+SMF5.0A TVS) to GND just after it. From there 0.6-1.0 mm copper feeds U2, U5 (ports 1, 2) and, by a
+1.0 mm run along the back edge, U6 (ports 3, 4). Each switch has 100 uF 10 V (1210) beside it. From J1:
+about 20 mohm to U2, 60 to U5, 74 to U6, so about 0.1 V lost at 1.5 A a switch.
+
+To check in the datasheets: the AP7361C's EN threshold and its input at 5 V (it's rated to VIN), and the
 TPS2069C's enable polarity (a pull-down on it, so the ports are off while the chip starts).
 
 ## Shape, case and handling
@@ -203,7 +211,7 @@ Its values (from the guide and the R4 schematic):
 |---|---|
 | Core regulator | L1 3.3 uH Abracon AOTA-B201610S3R3-101-T (0806, polarity-marked: orientation matters); C6 (VREG_VIN), C7 (output), C9 (VREG_AVDD) 4.7 uF 0402; R3 33 ohm (VREG_AVDD's RC filter) |
 | Decoupling | 100 nF per power pin (C8, C10-C18), but pins 53 and 54 (USB_OTP_VDD, QSPI_IOVDD) share one; 10 uF bulk (C19) |
-| 3.3 V LDO | NCP1117ST33 (SOT-223), 10 uF in and out (C1, C5); AP2112K-3.3 here instead is smaller and enough (~300 mA: chip, hub, microSD, DAC; the ports take 5 V) |
+| 3.3 V LDO | NCP1117ST33 (SOT-223), 10 uF in and out (C1, C5); here the AP7361C-33 (SOT-89-5, 1 A, with EN) instead, C1 4.7 uF in, C49 10 uF out (~300 mA: chip, hub, microSD, DAC; the ports take 5 V) |
 | Crystal | 12 MHz Abracon ABM8-272-T3 (10 pF load, 50 ohm ESR), 15 pF each side (C3, C4), 1 kohm in series on XOUT (R2): the guide warns any change needs extensive testing |
 | USB | 27 ohm in series on USB_DP and USB_DM (R7, R8), close to the chip, 90 ohm pairs |
 | BOOT | QSPI_SS through 1 kohm (R6) to the BOOT button to ground; the 10 kohm pull-up (R1) not fitted |
@@ -214,7 +222,8 @@ Its values (from the guide and the R4 schematic):
 |---|---|---|---|
 | MCU | RP2354A (QFN-60, 2 MB flash inside) | above | $1.19 |
 | Crystal | 12 MHz, as the reference design's (ABM8-272-T3) | the USB and the HSTX clocks rely on it | ~$0.20 |
-| 3.3 V | an LDO, 600 mA or more (AP2112K-3.3, or XC6220) | ~250 mA at most here; an LDO is cheaper than a buck at that | ~$0.10 |
+| 3.3 V | a 1 A LDO with EN, SOT-89-5: Diodes AP7361C-33Y5-13 (was the AP2112K-3.3, SOT-23-5: too hot at 0.5 W) | ~250-350 mA here; an LDO is cheaper than a buck at that; its GND tab on a copper pour | ~$0.47 |
+| 5 V input | a 4 A fast fuse (Littelfuse 0466004.NRHF, 1206) and a TVS (SMF5.0A, SOD-123F) after J1 | a bad supply or a short opens the fuse instead of burning parts | ~$0.15 |
 | Core 1.1 V | the RP2350's own switching regulator (its inductor) | as the reference design | ~$0.10 |
 | USB-C | a 16-pin USB 2.0 receptacle, 5.1k CC resistors | 5 V in (up to 3 A from a USB-C charger), the RP2350's USB | ~$0.15 |
 | HDMI | a standard type A receptacle | as the Fruit Jam's; DVI signalling, HDMI audio packets | ~$0.30 |
@@ -372,12 +381,12 @@ Checked against the datasheets (2026-12-23):
   was drawn), and the 1M across the crystal taken off (it's inside). Its crystal: 24 MHz fundamental,
   load capacitors typically 18 pF.
 - **TPS2069C** (TI): the active-high, 1.5 A, output-discharge version; SOT-23-5 pins as KiCad's symbol.
-- **AP2112K** (Diodes): EN high 1.5 to 6.0 V (so 5 V from the button is fine), low below 0.4 V; its
-  output discharged when off (60 ohm), so the 3.3 V falls quickly and the latch lets go. It needs 1 uF
-  or more on its input and output: the power sheet gave it none of its own, but the reference's C1
-  (10 uF, VBUS) and C19 (10 uF, 3.3 V), its old NCP1117's, are those now (checked 2026-12-24), so they
-  stay, to be placed beside U2. VBUS then shows ~12 uF at plug-in (C1 and the port switches' 1 uF)
-  against USB's 10 uF: common, and C1 could be 4.7 uF if it ever matters.
+- **AP7361C** (Diodes DS37274; U2 since 2026-12-26, in place of the AP2112K): EN high 1.0 V or more,
+  low below 0.3 V, up to 6.5 V (so 5 V from the button is fine); its output discharged when off (100
+  ohm), so the 3.3 V falls quickly and the latch lets go. Dropout 90-140 mV at 300 mA. Stable with
+  ceramic caps: 1 uF or more in (C1, now 4.7 uF 25 V), 2.2 uF or more out (C49, 10 uF at its OUT pin).
+  VBUS shows 6.7 uF at plug-in (C1 and the switches' 1 uF), under USB's 10 uF.
+- **AP2112K-1.8** (Diodes; U13, the DAC's 1.8 V): EN high 1.5 to 6.0 V, low below 0.4 V.
 - **microSD detect**: the firmware only pulls it up so far, reading nothing, so either switch sense
   works; it reads it to match when it starts using it.
 
@@ -396,7 +405,7 @@ At JLCPCB, per board at 100 (US prices where seen were higher, often by half aga
 | RP2350A | 5,106 | $1.16 | (Digi-Key, Mouser: not seen) |
 | W25Q128JVSIQ (16 MB) | 73,565 (basic) | $1.44 | |
 | ABM8-272-T3, AOTA inductor | 3,874; 5,737 | $0.32; $0.29 | Newark, Mouser |
-| AP2112K-3.3, -1.8 | 69,886; 10,370 | $0.09; $0.14 | Newark, TME |
+| AP7361C-33Y5-13 (3.3 V); AP2112K-1.8 | 14,490; 10,370 | $0.47; $0.14 | Newark, TME |
 | USB2514B (-AEZC/-AEZG) | 10,582 | $1.38 | Newark $2.35 |
 | 24 MHz crystal (ABM8) | 3,101 | $0.24 | Mouser, Newark, Arrow |
 | TPS2069C x2 | 2,982 | $0.17 | |
@@ -409,6 +418,8 @@ At JLCPCB, per board at 100 (US prices where seen were higher, often by half aga
 | jack (CUI SJ-3523-SMT) | 1,472 | $0.75 | Mouser, Arrow |
 | side-push buttons x2: **Panasonic EVQ-P7A01P** (the PTS810, then the PTS815, push from the top: the PTS815's datasheet, 2026-12-24) | 2,668 | $0.14 | Digi-Key, Mouser (to check) |
 | HDMI 5 V fuse (Littelfuse 0603L010YR) | 16,333 | $0.04 | Newark |
+| USB-C fuse (Littelfuse 0466004.NRHF), TVS (SMF5.0A) | 7,314; 341,800 | about $0.15 together | |
+| 100 uF 10 V 1210 x2 (Samsung CL32A107MPVNNNE) | 7,416 | $0.15 | |
 | the rest (BAT54C, 2N7002, LED, arrays, ~60 passives) | plenty | ~$0.35 | |
 
 About **$11 of parts a board** at 100, before the board itself and assembly (JLCPCB also charges about

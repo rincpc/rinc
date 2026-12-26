@@ -61,7 +61,13 @@ EDGE = {
 # HDMI's pins, fed under the channel. The chips each where their sheet's parts gather round them.
 SPECIAL = {'D2': (W - 5.6, 18.2, 0), 'J2': (62.0, 37.0, 90), 'J4': (42.0, 36.5, 0),
   'RN2': (26.0, 15.5, 90), 'RN1': (34.0, 15.5, 90), 'F1': (36.6, 10.0, 180),
-  'U2': (12.0, 21.0, 0), 'D1': (11.0, 27.0, 0), 'Q1': (16.0, 27.0, 0), 'U11': (17.0, 10.5, 0),
+  # the power corner after the review (2026-12-26): the fuse and TVS by the USB-C, the 3.3 V regulator
+  # (SOT-89) on its heat pour with its caps either side, the PWR_OFF hold cap by Q1, R12 off the new feed
+  'U2': (11.6, 20.0, 90), 'F2': (11.8, 13.6, 270), 'D3': (8.3, 15.0, 0), 'C1': (15.7, 18.15, 0),
+  'C49': (7.4, 18.15, 180), 'C48': (14.2, 24.5, 180), 'R12': (10.0, 9.9, 270),
+  # the 5 V bulk caps and U6's input cap: each at its switch, clear of the ports
+  'C33': (103.0, 18.75, 180), 'C35': (53.0, 23.0, 270), 'C36': (94.5, 17.78, 90),
+  'D1': (11.0, 27.0, 0), 'Q1': (16.0, 27.0, 0), 'U11': (17.0, 10.5, 0),
   'U4': (64.0, 27.0, 0), 'U5': (57.0, 21.5, 0), 'U6': (102.5, 21.0, 0),
   'Y2': (64.0, 20.3, 0),  # the hub's crystal over its XI/XO pins (U4's top side)
   # the DAC by the jack, so its outputs' run is short and its ground meets the jack's sleeve there, not

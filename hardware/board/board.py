@@ -13,6 +13,7 @@ NS = uuidlib.UUID('6f1c8a52-3d1e-4c47-9b0e-52696e630000')  # (stable sheet ids: 
 
 R0402 = 'Resistor_SMD:R_0402_1005Metric'; C0402 = 'Capacitor_SMD:C_0402_1005Metric'
 C0603 = 'Capacitor_SMD:C_0603_1608Metric'; C1206 = 'Capacitor_SMD:C_1206_3216Metric'
+C1210 = 'Capacitor_SMD:C_1210_3225Metric'
 USBLC6 = 'Power_Protection:USBLC6-2SC6'
 
 class Numbers:
@@ -32,8 +33,14 @@ def esd(ref, dp, dm, vbus):
   return Part(ref, USBLC6, 'USBLC6-2SC6', '', {'1': dp, '6': dp, '3': dm, '4': dm, '5': vbus, '2': 'GND'},
     desc='ESD: next to the connector, the pair running through it')
 
+def ldo_symbol():
+  """Diodes AP7361C-33Y5 (SOT89-5): 1 A, EN, 100 ohm output discharge (DS37274 rev 5-2, pin table)"""
+  P = [('4', 'IN', 'power_in', 'L'), ('1', 'EN', 'input', 'L'), ('5', 'OUT', 'power_out', 'R'),
+    ('2', 'GND', 'power_in', 'R'), ('3', 'NC', 'no_connect', 'R')]
+  return box_symbol('AP7361C-33Y5', P, '3.3 V 1 A LDO with enable, SOT89-5 (Diodes DS37274)', 'Package_TO_SOT_SMD:SOT-89-5')
+
 def power():
-  usb_c = {p: 'VBUS' for p in ('A4', 'A9', 'B4', 'B9')}
+  usb_c = {p: 'VBUS_IN' for p in ('A4', 'A9', 'B4', 'B9')}
   usb_c.update({p: 'GND' for p in ('A1', 'A12', 'B1', 'B12', 'SH')})
   usb_c.update({'A5': 'CC1', 'B5': 'CC2', 'A6': 'USB_D+', 'B6': 'USB_D+', 'A7': 'USB_D-', 'B7': 'USB_D-', 'A8': 'NC', 'B8': 'NC'})
   return 'Power: USB-C in, 3.3 V, the power button', [
@@ -42,8 +49,10 @@ def power():
       desc='5 V in, and the RP2350\'s own USB (serial console, flashing)'),
     R('5.1k', 'CC1', 'GND', 'USB-C: a sink, 5 V asked'), R('5.1k', 'CC2', 'GND', 'USB-C: a sink, 5 V asked'),
     esd('U11', 'USB_D+', 'USB_D-', 'VBUS'),
-    Part('U2', 'Regulator_Linear:AP2112K-3.3', 'AP2112K-3.3', '', {'1': 'VBUS', '2': 'GND', '3': 'PWR_EN', '4': 'NC', '5': '+3V3'},
-      desc='3.3 V, 600 mA; off while EN is low (the power latch). C1 and C5 (the root) are its input and output'),
+    Part('U2', 'rinc:AP7361C-33Y5', 'AP7361C-33Y5-13', 'Package_TO_SOT_SMD:SOT-89-5',
+      {'4': 'VBUS', '2': 'GND', '1': 'PWR_EN', '3': 'NC', '5': '+3V3'}, sym=ldo_symbol(),
+      desc='3.3 V, 1 A, SOT89-5 (its tab, GND, on a copper pour with vias for heat); off while EN is low (the power latch), '
+        'its output then pulled down by 100 ohm. C1 (the root) its input, C49 its output'),
     Part('D1', 'Diode:BAT54C', 'BAT54C', '', {'1': 'KEY_A', '2': 'HOLD_A', '3': 'PWR_EN'},
       desc='the power latch: the button turns EN on, and the 3.3 V then holds it on (through any reset)'),
     R('1k', 'PWR_KEY', 'KEY_A', 'the power latch: the button\'s way to EN (Q1 outweighs it)'),
@@ -70,6 +79,16 @@ def power():
       desc='the fifth hole (the reference has four, MH1-4): in front of the jack'),
     Part('MH6', 'Mechanical:MountingHole', 'M2.5', 'RPI_COMPILED:none_mh_npth_fd2p75mm_sm3p15mm_ko6mm', {},
       desc='the sixth: the back edge, between ports 3 and 4, where plugging flexes the board'),
+    # added after the review (2026-12-26), at the end with their own references, so the parts above keep theirs
+    Part('F2', 'Device:Fuse', '4A', 'Fuse:Fuse_1206_3216Metric', {'1': 'VBUS_IN', '2': 'VBUS'},
+      desc='Littelfuse 0466004.NRHF: 4 A very fast, 32 V, 1206, ~14 mohm. Opens on a short, or when D3 clamps a supply that stays too high'),
+    Part('D3', 'Device:D_TVS', 'SMF5.0A', 'Diode_SMD:D_SOD-123F', {'1': 'VBUS', '2': 'GND'},
+      desc='TVS on VBUS (after F2): 5.0 V working, 6.4 V breakdown at least; spikes and a supply above ~6.5 V go to GND (then F2 opens)'),
+    Part('C48', 'Device:C', '4.7u', C0603, {'1': 'PWR_OFF', '2': 'GND'},
+      desc='holds Q1 on for tens of ms after GPIO 9 stops driving (the 3.3 V falling), so EN stays low until the 3.3 V is gone. '
+        '10 V X5R (GRM188R61A475KE15D)'),
+    Part('C49', 'Device:C', '10u', C0603, {'1': '+3V3', '2': 'GND'},
+      desc='U2\'s output, at its OUT pin (2.2 uF at least, DS37274). 10 V X5R (GRM188R61A106KE69D)'),
   ]
 
 def hdmi():
@@ -81,8 +100,8 @@ def hdmi():
     for i, (a, b) in enumerate(pairs):
       nets[str(i + 1)] = a; nets[str(8 - i)] = b
     return Part(ref, 'Device:R_Pack04', '220', 'Resistor_SMD:R_Array_Convex_4x0402', nets,
-      desc='220 ohm in series on each HSTX pin, as the Fruit Jam; next to the RP2350')
-  return 'HDMI (DVI signalling, HDMI audio) from the HSTX pins, as the Fruit Jam', [
+      desc='220 ohm in series on each HSTX pin (a common value; the Fruit Jam uses it too); next to the RP2350')
+  return 'HDMI (DVI signalling, HDMI audio) from the HSTX pins: the Fruit Jam\'s GPIO 12-19, so the firmware runs on both', [
     Part('J3', 'Connector:HDMI_A', 'HDMI', 'Connector_Video:HDMI_A_Amphenol_10029449-x01xLF_Horizontal', conn,
       desc='pairs of 100 ohm; DDC, CEC and hot-plug unused (the firmware reads no EDID)'),
     Part('F1', 'Device:Polyfuse_Small', '0603L010YR', 'Fuse:Fuse_0603_1608Metric', {'1': 'VBUS', '2': 'HDMI_5V'},
@@ -124,8 +143,10 @@ def usb():
     switch('U5', 'VBUS_A', 'OC_A'), switch('U6', 'VBUS_B', 'OC_B'),
     R('100k', 'USB_PWR_EN', 'GND', 'the ports off while the chip starts'),
     R('10k', '+3V3', 'OC_A', 'over-current, to the hub'), R('10k', '+3V3', 'OC_B', 'over-current, to the hub'),
-    C('1u', 'VBUS', desc='U5\'s input'), C('1u', 'VBUS', desc='U6\'s input'),
-    C('100u', 'VBUS_A', desc='ports 1 and 2', fp=C1206), C('100u', 'VBUS_B', desc='ports 3 and 4', fp=C1206),
+    C('1u', 'VBUS', desc='U6\'s input (placed at U6). 10 V X5R 0402 (GRM155R61A105KE15D)'),
+    C('1u', 'VBUS', desc='U5\'s input. 10 V X5R 0402 (GRM155R61A105KE15D)'),
+    C('100u 10V', 'VBUS_A', desc='ports 1 and 2: 10 V X5R 1210 (Samsung CL32A107MPVNNNE, or Murata GRM32ER61A107ME20L): about 40-50 uF left at 5 V', fp=C1210),
+    C('100u 10V', 'VBUS_B', desc='ports 3 and 4: 10 V X5R 1210 (Samsung CL32A107MPVNNNE, or Murata GRM32ER61A107ME20L): about 40-50 uF left at 5 V', fp=C1210),
     port('J5', 'VBUS_A', 'P1'), port('J6', 'VBUS_A', 'P2'), port('J9', 'VBUS_B', 'P3'), port('J10', 'VBUS_B', 'P4'),
     esd('U7', 'P1_D+', 'P1_D-', 'VBUS_A'), esd('U8', 'P2_D+', 'P2_D-', 'VBUS_A'),
     esd('U9', 'P3_D+', 'P3_D-', 'VBUS_B'), esd('U10', 'P4_D+', 'P4_D-', 'VBUS_B'),
@@ -161,7 +182,7 @@ def sound():
     '9': 'DAC_SDA', '10': 'DAC_SCL', '7': 'I2S_BCLK', '6': 'I2S_WS', '5': 'I2S_DIN', '8': 'GND', '32': 'NC', '4': 'NC', '15': 'NC',
     '27': 'HP_L', '30': 'HP_R', '22': 'NC', '26': 'NC', '19': 'NC', '23': 'NC', '11': 'NC', '12': 'NC', '13': 'NC', '14': 'NC',
     '1': 'GND', '16': 'GND', '18': 'GND', '29': 'GND', '20': 'GND', '25': 'GND', '33': 'GND'}
-  return 'Sound: TLV320DAC3100 (I2S, I2C setup), headphones, as the Fruit Jam (no speaker: the firmware leaves it off)', [
+  return 'Sound: TLV320DAC3100 (I2S, I2C setup), headphones: the same DAC and pins as the Fruit Jam, so its driver works as it is (no speaker: the firmware leaves it off)', [
     Part('U12', 'rinc:TLV320DAC3100', 'TLV320DAC3100', 'Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.45x3.45mm', nets,
       desc='clocked from BCLK by its PLL (MCLK unused); the thermal pad to ground', sym=dac_symbol()),
     Part('U13', 'Regulator_Linear:AP2112K-1.8', 'AP2112K-1.8', '', {'1': '+3V3', '2': 'GND', '3': '+3V3', '4': 'NC', '5': '+1V8'},
@@ -209,6 +230,15 @@ def tidy_reference(root):
     if 'Reference' in props and props['Reference'][2] == 'SW1':
       props['Footprint'][2] = 'rinc:SW_SPST_EVQP7A_4pad'  # its symbol has 4 pins: 1, 2 one side, 3, 4 the other
       props['Value'][2] = 'EVQ-P7A01P'
+    if 'Reference' in props and props['Reference'][2] == 'C1':  # U2's input (AP7361C: 1 uF or more), kept small so VBUS stays under USB's 10 uF
+      props['Value'][2] = '4.7u'
+      props['Description'][2] = 'Capacitor, MLCC, 4.7uF, 10%, M2012, 25V, X5R'
+      props['manufacturer_pn'][2] = 'CL21A475KAQNNNE'  # JLC basic C1779
+      props['Datasheet'][2] = ''
+      for k, v in (('voltage', '25V'), ('manufacturer', 'Samsung'), ('lcsc_pn', 'C1779'), ('capacitance', '4.7u')):
+        if k in props: props[k][2] = v
+      for k in ('part_uid', 'packaging', 'packaging_qty'):
+        if k in props: props[k][2] = ''
     if 'Reference' in props and props['Reference'][2] == 'U1' and 'manufacturer_pn' in props:
       props['manufacturer_pn'][2] = 'RP2354A'
   libs = one(root, 'lib_symbols')
@@ -261,7 +291,7 @@ def main():
   open(path, 'w', encoding='utf-8', newline='\n').write(dump(root) + '\n')
   # Rinc's own symbols, as a project library (the sheets embed them as well)
   lib = [Sym('kicad_symbol_lib'), [Sym('version'), Sym('20251024')], [Sym('generator'), 'kicad_symbol_editor'],
-    [Sym('generator_version'), '10.0'], dac_symbol()]
+    [Sym('generator_version'), '10.0'], dac_symbol(), ldo_symbol()]
   open(os.path.join(HERE, 'rinc.kicad_sym'), 'w', encoding='utf-8', newline='\n').write(dump(lib) + '\n')
   open(os.path.join(HERE, 'sym-lib-table'), 'w', encoding='utf-8', newline='\n').write(
     '(sym_lib_table\n  (version 7)\n  (lib (name "rinc") (type "KiCad") (uri "${KIPRJMOD}/rinc.kicad_sym") (options "") (descr "Rinc\'s own symbols")))\n')

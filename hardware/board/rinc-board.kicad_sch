@@ -10940,7 +10940,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "10u"
+    (property "Value" "4.7u"
       (at 60.452 49.022 0)
       (show_name no)
       (do_not_autoplace no)
@@ -10956,7 +10956,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Datasheet" "file:///C:\\rpi-pdb\\parts\\Capacitors\\MLCC\\M2012\\MURATA_GRM21BR61C106KE15L\\datasheets"
+    (property "Datasheet" ""
       (at 58.42 52.07 0)
       (hide yes)
       (show_name no)
@@ -10964,7 +10964,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "Capacitor, MLCC, 10uF, 10%, M2012, 16V, X5R"
+    (property "Description" "Capacitor, MLCC, 4.7uF, 10%, M2012, 25V, X5R"
       (at 58.42 52.07 0)
       (hide yes)
       (show_name no)
@@ -10980,7 +10980,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "voltage" "16V"
+    (property "voltage" "25V"
       (at 60.452 53.086 0)
       (show_name no)
       (do_not_autoplace no)
@@ -11004,7 +11004,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "part_uid" "RP-01GYSK-AVBE41"
+    (property "part_uid" ""
       (at 58.42 52.07 0)
       (hide yes)
       (show_name no)
@@ -11012,7 +11012,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "manufacturer" "Murata"
+    (property "manufacturer" "Samsung"
       (at 58.42 52.07 0)
       (hide yes)
       (show_name no)
@@ -11020,7 +11020,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "manufacturer_pn" "GRM21BR61C106KE15L"
+    (property "manufacturer_pn" "CL21A475KAQNNNE"
       (at 58.42 52.07 0)
       (hide yes)
       (show_name no)
@@ -11028,7 +11028,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "packaging" "180mm embossed taping"
+    (property "packaging" ""
       (at 58.42 52.07 0)
       (hide yes)
       (show_name no)
@@ -11036,7 +11036,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "packaging_qty" "3000"
+    (property "packaging_qty" ""
       (at 58.42 52.07 0)
       (hide yes)
       (show_name no)
@@ -11092,7 +11092,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "capacitance" "10u"
+    (property "capacitance" "4.7u"
       (at 58.42 52.07 0)
       (hide yes)
       (show_name no)

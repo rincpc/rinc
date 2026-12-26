@@ -5,7 +5,7 @@
   (uuid "f8ab91a1-1a49-5da1-8d3d-9eb7b5eddd60")
   (paper "A3")
   (title_block
-    (title "HDMI (DVI signalling, HDMI audio) from the HSTX pins, as the Fruit Jam"))
+    (title "HDMI (DVI signalling, HDMI audio) from the HSTX pins: the Fruit Jam's GPIO 12-19, so the firmware runs on both"))
   (lib_symbols
     (symbol "Connector:HDMI_A"
       (exclude_from_sim no)
@@ -1036,7 +1036,7 @@
               (font
                 (size 1.27 1.27))))))
       (embedded_fonts no)))
-  (text "HDMI (DVI signalling, HDMI audio) from the HSTX pins, as the Fruit Jam"
+  (text "HDMI (DVI signalling, HDMI audio) from the HSTX pins: the Fruit Jam's GPIO 12-19, so the firmware runs on both"
     (exclude_from_sim no)
     (at 30 25 0)
     (effects
@@ -1167,7 +1167,7 @@
     (on_board yes)
     (dnp no)
     (uuid "dcd62d78-eb7b-5d78-b229-f5b870a7b70d")
-    (property "Reference" "#PWR132"
+    (property "Reference" "#PWR134"
       (at 59.69 106.68 0)
       (hide yes)
       (effects
@@ -1195,7 +1195,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/afb76272-9e29-5956-b634-4663b191032d"
-          (reference "#PWR132")
+          (reference "#PWR134")
           (unit 1)))))
   (wire
     (pts
@@ -1262,7 +1262,7 @@
     (on_board yes)
     (dnp no)
     (uuid "243e7213-7052-5898-9dc1-14a5be4352ef")
-    (property "Reference" "#PWR133"
+    (property "Reference" "#PWR135"
       (at 62.23 106.68 0)
       (hide yes)
       (effects
@@ -1290,7 +1290,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/afb76272-9e29-5956-b634-4663b191032d"
-          (reference "#PWR133")
+          (reference "#PWR135")
           (unit 1)))))
   (wire
     (pts
@@ -1357,7 +1357,7 @@
     (on_board yes)
     (dnp no)
     (uuid "3940fd56-684d-541b-b500-a4a1b75bbc29")
-    (property "Reference" "#PWR134"
+    (property "Reference" "#PWR136"
       (at 64.77 106.68 0)
       (hide yes)
       (effects
@@ -1385,7 +1385,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/afb76272-9e29-5956-b634-4663b191032d"
-          (reference "#PWR134")
+          (reference "#PWR136")
           (unit 1)))))
   (wire
     (pts
@@ -1452,7 +1452,7 @@
     (on_board yes)
     (dnp no)
     (uuid "f4a297bc-4138-5a09-bc5f-271c79476db5")
-    (property "Reference" "#PWR135"
+    (property "Reference" "#PWR137"
       (at 67.31 106.68 0)
       (hide yes)
       (effects
@@ -1480,7 +1480,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/afb76272-9e29-5956-b634-4663b191032d"
-          (reference "#PWR135")
+          (reference "#PWR137")
           (unit 1)))))
   (wire
     (pts
@@ -1535,7 +1535,7 @@
     (on_board yes)
     (dnp no)
     (uuid "dc2d88c6-af5f-53a4-ad02-59cae6fe1c8f")
-    (property "Reference" "#PWR136"
+    (property "Reference" "#PWR138"
       (at 69.85 106.68 0)
       (hide yes)
       (effects
@@ -1563,7 +1563,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/afb76272-9e29-5956-b634-4663b191032d"
-          (reference "#PWR136")
+          (reference "#PWR138")
           (unit 1)))))
   (wire
     (pts
@@ -1609,7 +1609,7 @@
     (on_board yes)
     (dnp no)
     (uuid "db59f677-6e08-5f2c-8350-68b7e6b3193b")
-    (property "Reference" "#PWR137"
+    (property "Reference" "#PWR139"
       (at 72.39 106.68 0)
       (hide yes)
       (effects
@@ -1637,7 +1637,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/afb76272-9e29-5956-b634-4663b191032d"
-          (reference "#PWR137")
+          (reference "#PWR139")
           (unit 1)))))
   (symbol
     (lib_id "Device:Polyfuse_Small")
@@ -1702,7 +1702,7 @@
     (on_board yes)
     (dnp no)
     (uuid "0c498a56-2eb5-55ee-9c53-53fbd1430341")
-    (property "Reference" "#PWR138"
+    (property "Reference" "#PWR140"
       (at 123.19 45.72 0)
       (hide yes)
       (effects
@@ -1730,7 +1730,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/afb76272-9e29-5956-b634-4663b191032d"
-          (reference "#PWR138")
+          (reference "#PWR140")
           (unit 1)))))
   (wire
     (pts
@@ -1855,7 +1855,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "220 ohm in series on each HSTX pin, as the Fruit Jam; next to the RP2350"
+    (property "Description" "220 ohm in series on each HSTX pin (a common value; the Fruit Jam uses it too); next to the RP2350"
       (at 227.33 53.34 0)
       (hide yes)
       (effects
@@ -2105,7 +2105,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "220 ohm in series on each HSTX pin, as the Fruit Jam; next to the RP2350"
+    (property "Description" "220 ohm in series on each HSTX pin (a common value; the Fruit Jam uses it too); next to the RP2350"
       (at 285.75 53.34 0)
       (hide yes)
       (effects

@@ -18,6 +18,15 @@ on the desktop, and a comment in each web page).
 
 The 5x8 font (`src/core/font.c`, from spryjam's font files) and the apps are Rinc's own, under CC0.
 
+## Hardware
+
+The board (`hardware/board`) is Rinc's own, under CC0, except for these parts:
+
+| What | Where | License |
+|---|---|---|
+| Raspberry Pi's RP2350A Minimal Design Example (R4-S1): the root sheet's RP2350A circuit and the RPI_COMPILED footprints in the board | `hardware/board` | MIT, Copyright (c) 2026 Raspberry Pi Ltd (`hardware/board/LICENSE-raspberrypi.txt`) |
+| The power button's footprint, KiCad's SW_SPST_EVQP7A with its pads renumbered | `hardware/board/rinc.pretty/SW_SPST_EVQP7A_4pad.kicad_mod` | CC BY-SA 4.0 with the KiCad libraries' exception (kicad.org/libraries/license): the footprint file stays CC BY-SA 4.0; boards made with it are not bound by it |
+
 ## wili8jam (MIT)
 
 ```

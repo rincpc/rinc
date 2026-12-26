@@ -23,6 +23,13 @@ board's top left corner (the back edge, with the connectors, is y = 0).
 | The hub's exposed pad (its only ground) had one via | three more 0.6/0.3 GND vias in it, clear of the B.Cu lines | DRC |
 | VBUS had 0.15-0.2 mm necks between the USB-C and the port switches | 38 segments widened where clear (most to 0.5 mm; one by J1's peg to 0.4) | DRC |
 | The board's title block was still Raspberry Pi's | set as the schematic's (Rinc board, rev A, the MIT attribution) | |
+| Risky 1: VBUS to U6 at 0.15 mm (40 mm), to U5 at 0.15 mm | a new 1.0 mm run to U6 along the back edge (B.Cu, 0.8/0.4 vias in pairs); 84 5 V segments widened to 0.6-1.0 where clear; the old 0.15 mm feed to U6 removed | DRC; the path resistances below |
+| Risky 2: U2 (AP2112K, SOT-23-5) ran hot | AP7361C-33Y5-13 (1 A, SOT-89-5) on a 10 x 7 mm GND pour with 11 vias; C49 10 uF at its output | ERC, DRC, parity |
+| Risky 3: the power-off could restart | C48 4.7 uF from PWR_OFF to GND | timing below |
+| Risky 4: bulk caps 100 uF 1206 (likely 6.3 V) | C35, C36: 100 uF 10 V 1210 (CL32A107MPVNNNE); C33, C34 10 V | parity |
+| Risky 5: no input protection | F2 4 A fuse (0466004.NRHF) and D3 SMF5.0A TVS at J1 | ERC, DRC |
+| Minor 3: 12 uF on USB-C VBUS | C1 4.7 uF: 6.7 uF in all | |
+| Licence: wording, THIRD_PARTY.md, the button's footprint | see section 4 | |
 
 ### Issues, by severity
 
@@ -33,21 +40,49 @@ board's top left corner (the back edge, with the connectors, is y = 0).
 1. **VBUS to U6 (ports 3, 4) still runs 40 mm at 0.15 mm, and 5 mm to U5** (B.Cu, between the hub's
    lines: no room to widen in place). At 1.5 A that is about 0.2 V lost and the track hot. Fix: reroute
    the 5 V trunk at 0.5 mm or more (or a 5 V pour on B.Cu along the back edge).
+   **Fixed.** J1 to F2 is 0.6-1.0 mm. F2 to U6 is a new 1.0 mm run along the back edge. The narrowest
+   part of any switch's feed is 0.5 mm (21 mm of B.Cu to U5, hemmed in by vias). Copper resistance from J1
+   (1 oz, the fuse 14 mohm included): U2 20 mohm, U5 60 mohm, U6 74 mohm (it was 207). At 1.5 A per
+   switch that is 90 mV to U5 and 110 mV to U6; at 3 A all through one path, 180 and 220 mV. Only J2 pin 9
+   (a test header, not fitted) still has a 0.15 mm feed.
 2. **The 3.3 V LDO (U2, AP2112K, SOT-23-5) runs hot.** 5 V to 3.3 V at 0.25 to 0.35 A is 0.4 to 0.6 W;
    at 184 C/W that is 75 to 110 C above the air (shutdown at 160 C). Fix: a 1 A LDO in SOT-89 or SOT-223
    with an EN pin (AP7361C class), or a small buck. At least measure it on the first boards, all ports loaded.
+   **Fixed.** U2 is the Diodes AP7361C-33Y5-13: 1 A, SOT-89-5, EN, stable with ceramic caps (1 uF in,
+   2.2 uF out at least), dropout 90-140 mV at 300 mA (fine from 4.5 V), 6.5 V absolute max, 100 ohm
+   output discharge when off. About $0.47 at JLC (C460397), in stock. Its GND tab sits on a 10 x 7 mm F.Cu
+   GND pour with 11 vias to the GND plane: an estimated 70-90 C/W, so 0.43-0.6 W gives a 30-55 C rise
+   (it was 75-110 C). Measure it on the first boards. The TI TPS73733 was cheaper but has no discharge
+   and a 6 V absolute max.
 3. **The power-off can fail to stay off.** The hold path (3.3 V, 10k, the BAT54C) keeps EN above 1.5 V
    while the 3.3 V is above about 1.9 V; Q1's gate is the falling 3.3 V itself (GPIO 9), and a 2N7002's
    threshold is up to 2.5 V. If Q1 lets go first, the LDO turns on again and the board restarts. The
    AP2112's 60 ohm discharge helps. Fix (cheap): 1 to 4.7 uF from PWR_OFF to GND, so Q1 stays on for tens of
    ms after GPIO 9 lets go. At least test 50 or more power-offs on the first boards.
+   **Fixed.** C48 4.7 uF on PWR_OFF. It drains through R16 100k and the pin's pull-down (worst case about
+   33k): a time constant of 90-155 ms. Q1 stays on (gate above 2.5 V) for 26 ms or more. The AP7361C's
+   100 ohm discharge takes the 3.3 V (about 50 uF) under 0.5 V in about 10 ms, so the margin is 2.5 to 4
+   times. EN's high level is 1.0 V and its low level 0.3 V. A new start is locked out for about 0.5 s.
+   Still test 50 power-offs on the first boards.
 4. **The ports' bulk caps (C35, C36: 100 uF 1206) are likely 6.3 V parts on 5 V**, where a ceramic keeps
    only 20-30% of its value. USB asks 120 uF a port. Plugging a device in may dip the other ports. Fix:
    100 uF 10 V in 1210, or a 150 uF polymer cap.
+   **Fixed.** C35, C36: Samsung CL32A107MPVNNNE (100 uF, 10 V, X5R, 1210; about 40-50 uF left at 5 V;
+   Murata GRM32ER61A107ME20L the alternate). C35 now sits beside U5, C36 beside U6. C33, C34 (the
+   switches' 1 uF inputs) are 10 V X5R (GRM155R61A105KE15D), C33 now at U6.
 5. **The USB-C input has no protection** past the ESD array: no fuse, no TVS. A faulty supply over 6 V
    kills U2 (6.5 V max) and the switches (6 V). Fix: a 5 V TVS (SMF5.0A class) on VBUS, if room.
-6. **The microSD footprint (J7, KiCad's) is not checked** against Hirose's drawing (it couldn't be
-   downloaded). To do before ordering.
+   **Fixed.** F2, a Littelfuse 0466004.NRHF (4 A very fast, 32 V, 1206, about 14 mohm) between J1's VBUS
+   (now the net VBUS_IN) and VBUS, then D3, an SMF5.0A TVS (SOD-123F) to GND. Both sit by J1 on 0.6-1.0 mm
+   copper. Note: the SMF5.0A breaks down at 6.4 V or more and clamps at 9.2 V, above the switches' 6 V
+   absolute max. It stops spikes and makes F2 open on a supply that stays high, but a slow overvoltage
+   between 6 and 6.4 V can still reach U5 and U6.
+6. **The microSD footprint (J7, KiCad's): checked, matches** Hirose's drawing CL0609-0031-0-00
+   (DM3AT-SF-PEJM5, sheet 1, recommended PCB layout; the user fetched it 2026-12-26): signal pads 0.7 x 1.2
+   on a 1.1 pitch, pin 1 (DAT2) at the row's right end, 7.7 from pin 8 to pin 1 and 8.65 to the end pad;
+   shell and detect pads 1.0 x 1.2, 1.0 x 2.8, 1.3 x 1.9 and 0.8 at the drawing's places (15.1 and 14.65
+   below the row). The drawing's no-copper areas are keep-outs in the footprint, and DRC is clean. The
+   drawing asks for a 0.12 mm stencil: note it in the fab order.
 
 **Minor or cosmetic**
 
@@ -57,12 +92,13 @@ board's top left corner (the back edge, with the connectors, is y = 0).
 2. **Both side buttons' plates sit 0.3 mm inside the board edge** (SW1 at the back edge, SW2 at the
    right end). A finger can't press them through a case wall: the case needs plungers.
 3. **USB-C VBUS has 12 uF** (C1 10 uF, C33, C34): USB allows 10 uF at attach. Harmless in practice.
+   **Fixed**: C1 is 4.7 uF 25 V (CL21A475KAQNNNE), so 6.7 uF in all.
 4. **HDMI's +5 V has no backdrive diode.** A TV could feed 5 V back through F1 while the board is unplugged.
 5. **No ESD at the jack or the microSD.** The DAC's outputs are behind the 100 uF caps; its pins are 2 kV HBM.
 6. **The headphone caps have no bleed resistors** (10k to 47k from the jack side to GND): a click on plugging in.
 7. **The board can't tell what the USB-C source offers** (Rd only). CC1 and CC2 could go to GPIO 28 and 29
    (free, ADC) to read it.
-8. **Silkscreen**: 143 silk-over-copper, 92 overlaps, 9 near the edge (DRC warnings); no board name,
+8. **Silkscreen**: 143 silk-over-copper, 100 overlaps, 9 near the edge (DRC warnings); no board name,
    revision or licence text on the silk.
 9. **re-runs**: route.py's unhang() skips locked items, so stubs cut off from the locked block stay;
    route.py now adds vias to the chips' exposed pads before routing (pad_vias).
@@ -93,7 +129,10 @@ Pin 1 and orientation were checked from each footprint's pads on the board, not 
 | U12 TLV320DAC3100IRHBR | QFN-32 5x5, 0.5, EP 3.45 | TI RHB0032E: 5x5, 0.5 pitch, EP 3.45; all 32 pins as TI's table; EP to GND, 4 vias | OK |
 | U4 USB2514B-AEZC | QFN-36 6x6, 0.5, EP 3.7 | Microchip fig. 9-2 (36-QFN legacy): EP 3.70; pins 1-37 as table 3-2 | OK (EP vias fixed) |
 | U7-U11 USBLC6-2SC6 | SOT-23-6 | ST: 1, 6 I/O1; 3, 4 I/O2; 2 GND; 5 VBUS; each port's pair through its own | OK |
-| U2, U13 AP2112K | SOT-23-5 | Diodes: 1 VIN, 2 GND, 3 EN, 4 NC, 5 VOUT | OK |
+| U2 AP7361C-33Y5 | SOT-89-5 | Diodes DS37274: 1 EN, 2 GND (the tab), 3 NC, 4 IN, 5 OUT; the board's pads follow it | OK |
+| U13 AP2112K | SOT-23-5 | Diodes: 1 VIN, 2 GND, 3 EN, 4 NC, 5 VOUT | OK |
+| F2 0466004.NRHF | 1206 | Littelfuse: 3.2 x 1.6 | OK |
+| D3 SMF5.0A | SOD-123F | pin 1 the cathode (VBUS), 2 the anode (GND) | OK |
 | U5, U6 TPS2069C | SOT-23-5 (DBV) | TI table 5-2: 1 OUT, 2 GND, 3 FLT, 4 EN (high on), 5 IN | OK |
 | D1 BAT54C | SOT-23 | 1, 2 anodes, 3 common cathode (Diodes' drawing; Nexperia the same) | OK |
 | Q1 2N7002 | SOT-23 | 1 G, 2 S, 3 D | OK |
@@ -101,7 +140,7 @@ Pin 1 and orientation were checked from each footprint's pads on the board, not 
 | J3 HDMI 10029449-111RLF | KiCad's -x01xLF | Amphenol 10029449 rev Y sheet 4: pads the same (pin 1 right, seen from above, mouth down); rear legs 4.95 not 4.90 | Issue (minor) |
 | J5, J6, J9, J10 UE27AC54100 | rinc's own | Amphenol P-UE27-ACX4-X0X rev H: pins 2.5/2.0/2.5, 0.92 holes, 2.71 behind the 2.30 shell holes at 13.14; pin 1 (VBUS) on the right seen from above, mouth up: right | OK |
 | J8 SJ-3523-SMT | KiCad's CUI | Same Sky 04/2025: sleeve, ring, tip pads and the 1.7 pegs 7 mm apart match with the mouth at the back edge | OK |
-| J7 DM3AT-SF-PEJM5 | KiCad's Hirose | pins 1-8 as the SD standard (DAT2, CD/DAT3, CMD, VDD, CLK, VSS, DAT0, DAT1); drawing not fetched | To do |
+| J7 DM3AT-SF-PEJM5 | KiCad's Hirose | pins 1-8 as the SD standard (DAT2, CD/DAT3, CMD, VDD, CLK, VSS, DAT0, DAT1); pads, pitch, pin 1 and keep-outs match Hirose's CL0609-0031-0-00 | OK |
 | J4 SM03B-SRSS-TB | Raspberry Pi's | the reference: 1 SWCLK, 2 GND, 3 SWDIO | OK |
 | J2 1x10 header (DNP) | KiCad's | 3V3, GPIO 0, 3, 23, 25, 28, 29, RUN, VBUS, GND | OK (note: a test header, not the keyboard's) |
 | SW1, SW2 EVQ-P7A01P | KiCad's EVQP7A (SW1 renumbered 1-4) | Panasonic: 1 and 1' joined (one row), 2 and 2' the other; land 5.0 x 2.5, gaps 2.2 / 0.4; plate on the 2 side | OK |
@@ -121,12 +160,12 @@ Pin 1 and orientation were checked from each footprint's pads on the board, not 
 |---|---|---|
 | Tree | OK | USB-C VBUS: U2 (3.3 V, EN = latch), U5/U6 (ports), F1 (HDMI 5 V). 3.3 V: RP2354A, its core regulator (1.1 V), hub, DAC, U13 (1.8 V), SD |
 | 3.3 V budget | Issue | hub 60-85 mA (full speed, datasheet table 6-5), RP2354A 30-60, SD up to 100, DAC 10-40, LED 1: 0.2-0.3 A, peaks 0.35 |
-| U2 thermal | Issue | see Risky 2 |
+| U2 thermal | Fixed | see Risky 2 |
 | Sequencing | OK | DAC: all 3.3 V rails together, DVDD after (U13 from 3.3 V), RESET held low by R31: TI says this is tolerated ("extremely tolerant") and RESET low while DVDD rises |
-| Power latch | Issue | see Risky 3; the rest checked: EN up to 4.7 V (AP2112 VIH 1.5-6 V), GPIO 10 sees 3.0 V (RP2350: 3.3 V failsafe unpowered), JP1 for always on |
+| Power latch | Fixed | see Risky 3; the rest checked: EN up to 4.7 V (AP7361C VIH 1.0 V, up to 6.5 V), GPIO 10 sees 3.0 V (RP2350: 3.3 V failsafe unpowered), JP1 for always on |
 | Port power | OK | TPS2069C: 1.55 A (1.2-1.9) per two ports, EN high, faults to the hub's OCS inputs (pulled up), off while the chip starts (R26) |
 | USB-C current | Issue (minor) | Rd only: 500 mA from a computer; ports can ask 3 A. Documented in pcb.md |
-| 5 V traces | Issue | see Fixed and Risky 1 |
+| 5 V traces | Fixed | see Risky 1 |
 
 ### USB
 
@@ -164,26 +203,26 @@ Pin 1 and orientation were checked from each footprint's pads on the board, not 
 | Item | Status | Finding |
 |---|---|---|
 | Raspberry Pi's block | OK | MIT; LICENSE-raspberrypi.txt in hardware/board; credited in the schematic's title block and now the board's |
-| THIRD_PARTY.md | Issue (minor) | lists firmware only: add a row for Raspberry Pi's RP2350A Minimal design (MIT, hardware/board) |
+| THIRD_PARTY.md | Fixed | a Hardware section: Raspberry Pi's RP2350A Minimal design (MIT) and the button's footprint (CC BY-SA 4.0) |
 | Fruit Jam files | OK | Adafruit's Fruit Jam PCB files are CC BY-SA 3.0 (github.com/adafruit/Adafruit-Fruit-Jam-PCB, README and license.txt). Nothing here is copied from them: the schematic is written by board.py from its netlists on KiCad's and Raspberry Pi's symbols; no footprint, symbol, drawing or layout of theirs. eaglenets.py only reads an EAGLE file's nets |
 | Choices that follow the Fruit Jam | OK | the same parts (TLV320DAC3100, USBLC6), the same GPIO for firmware compatibility, common values (220 ohm on HSTX): functional choices, not their drawings |
-| Wording | Recommended | in board.py's sheet titles and notes, say what is meant: "the Fruit Jam's GPIO, so the firmware runs on both", "the same DAC as the Fruit Jam (its driver works as it is)"; avoid "as the Fruit Jam" for values |
+| Wording | Fixed | board.py now says "the Fruit Jam's GPIO 12-19, so the firmware runs on both", "the same DAC and pins as the Fruit Jam, so its driver works as it is" and, for the 220 ohm pack, "a common value; the Fruit Jam uses it too" |
 | KiCad libraries | OK | CC BY-SA 4.0 with an exception: designs made with them may be under any licence. Shipping the board and its embedded footprints is fine |
-| rinc.pretty/SW_SPST_EVQP7A_4pad | Issue (minor) | a modified KiCad library footprint, shipped as a library file: strictly that file is CC BY-SA 4.0. Redraw it from Panasonic's land pattern (four pads; a script, CC0) or note its licence |
+| rinc.pretty/SW_SPST_EVQP7A_4pad | Fixed (noted) | its licence is noted in THIRD_PARTY.md (CC BY-SA 4.0 with KiCad's exception). Not redrawn: the datasheet's text gives the land sizes without their labels, and a guessed redraw is riskier than the note |
 | rinc.pretty/USB_A_Amphenol_UE27AC54100 | OK | drawn here from Amphenol's drawing |
 
 ## 5. Still to do before ordering
 
 | Item | Status | What to do |
 |---|---|---|
-| VBUS reroute to U6 | Issue | Risky 1 |
-| U2 choice | Issue | Risky 2 |
-| Power-off cap | Issue | Risky 3 |
-| microSD footprint | To do | compare J7 with Hirose's DM3AT-SF-PEJM5 drawing (CL0609-0031-0-00) |
+| VBUS reroute to U6 | Fixed | Risky 1 |
+| U2 choice | Fixed | Risky 2 |
+| Power-off cap | Fixed | Risky 3 |
+| microSD footprint | OK | matches Hirose's DM3AT-SF-PEJM5 drawing (CL0609-0031-0-00); 0.12 mm stencil to note in the fab order |
 | Silkscreen | To do | clear the silk off pads (the fab clips it, but reference text may vanish); pin-1 marks visible for U1, U4, U12, RN1-3, D1, Q1, U2, U5-U13, the LED's polarity; a board name, rev A, date, "CC0, RP2350 block MIT (Raspberry Pi)" |
 | Fab DFM | To do | upload Gerbers to the fab's checker. Rules used: 0.15 track/clearance, 0.25 drill, 0.5 via, 0.25 hole clearance: within JLCPCB's 4-layer standard. Vias in the exposed pads (U1, U4, U12): ask for tented or filled vias, or accept some wicking at 0.25-0.3 mm drills |
 | Stackup | To do | HDMI pairs at 100 ohm need the fab's stackup (JLC04161H-7628 or similar): check the pair width and gap against its calculator |
-| BOM | To do | MPNs for every passive and the LED; 10 V parts on 5 V (C1, C33-C36); the 100 uF headphone caps 6.3 V X5R 1206 (fine at 3.3 V) |
+| BOM | To do | MPNs for every passive and the LED; 10 V parts on 5 V (C1 25 V, C33-C36 10 V: done); the 100 uF headphone caps 6.3 V X5R 1206 (fine at 3.3 V) |
 | Stock | To do | parts-links.md: check Digi-Key, Mouser, LCSC by hand; USB2514B-AEZC is Microchip's legacy QFN (the SQFN /M2 is "preferred for new designs": same pinout, check its pad) |
 | Assembly side | OK | all parts on the top. Through-hole: four USB-A, HDMI's and USB-C's shell legs (hand or selective soldering at the fab; JLC charges for THT) |
 | Fiducials | To do | none on the board; the fab adds them on the panel rails (check) |
@@ -217,6 +256,8 @@ Five boards, one at a time; stop at the first fault.
 - Microchip USB2514B: https://ww1.microchip.com/downloads/en/DeviceDoc/00001692C.pdf
 - ST USBLC6-2: https://www.st.com/resource/en/datasheet/usblc6-2.pdf
 - Diodes AP2112: https://www.diodes.com/assets/Datasheets/AP2112.pdf
+- Diodes AP7361C: https://www.diodes.com/assets/Datasheets/AP7361C.pdf (DS37274)
+- Littelfuse 0466 series fuse (0466004.NRHF) and SMF5.0A TVS: the makers' datasheets
 - Diodes BAT54 series: https://www.diodes.com/assets/Datasheets/ds11005.pdf
 - Diodes 2N7002: https://www.diodes.com/assets/Datasheets/ds11303.pdf
 - GCT USB4105: https://gct.co/files/drawings/usb4105.pdf
