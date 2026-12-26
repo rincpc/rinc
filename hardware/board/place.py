@@ -64,14 +64,16 @@ SPECIAL = {'D2': (W - 5.6, 18.2, 0), 'J2': (62.0, 37.0, 90), 'J4': (42.0, 36.5, 
   'U2': (12.0, 21.0, 0), 'D1': (11.0, 27.0, 0), 'Q1': (16.0, 27.0, 0), 'U11': (17.0, 10.5, 0),
   'U4': (64.0, 27.0, 0), 'U5': (57.0, 21.5, 0), 'U6': (102.5, 21.0, 0),
   'Y2': (64.0, 20.3, 0),  # the hub's crystal over its XI/XO pins (U4's top side)
-  # the DAC low between the SWD header and a hole, its I2S pins (5-7) facing left into the header's gap,
-  # where the chip's lines come in: they stop short of the hub instead of running under it with the
-  # keyboard header's. Its small parts hug it, so the chip's lines east pass above; its 1.8 V regulator
-  # beside it; the headphones' blocking caps far off, toward the jack (the long run analog)
-  'U12': (48.15, 32.3, 0), 'C41': (43.9, 29.6, 0), 'C40': (43.9, 30.6, 0), 'R31': (46.4, 28.0, 0),
-  'C43': (50.6, 28.0, 0), 'C44': (52.0, 31.2, 90), 'C45': (53.9, 31.0, 90), 'C42': (49.0, 36.3, 0),
-  'R29': (46.15, 36.3, 0), 'R30': (46.15, 37.4, 0), 'U13': (57.0, 31.2, 90), 'C39': (56.6, 28.4, 0),
-  'C46': (108.0, 23.0, 0), 'C47': (108.0, 26.5, 0)}
+  # the DAC by the jack, so its outputs' run is short and its ground meets the jack's sleeve there, not
+  # across the board where the USB ports' currents flow; its I2S and I2C lines (digital) take the long
+  # way from the chip instead. Its I2S pins (5-7) face left, toward them; its small parts hug it, as they
+  # did beside the SWD header (that whole group moved together); its 1.8 V regulator beside it; the
+  # headphones' blocking caps just above its HP pins (27, 30), toward the jack
+  'U12': (106.0, 30.0, 0), 'C41': (101.75, 27.3, 0), 'C40': (101.75, 28.3, 0), 'R31': (104.25, 25.7, 0),
+  'C43': (108.45, 25.7, 0), 'C44': (109.85, 28.9, 90), 'C45': (111.75, 28.7, 90), 'C42': (106.85, 34.0, 0),
+  'R29': (104.0, 34.0, 0), 'R30': (104.0, 35.1, 0), 'U13': (114.85, 28.9, 90), 'C39': (114.45, 26.1, 0),
+  'C47': (106.0, 22.0, 90), 'C46': (108.9, 22.0, 90),
+  'C38': (117.354, 30.983, 90)}  # microSD's: hard by the regulator (placed by hand, as on the board)
 # kept clear round each chip (mm past its pads) for its lines to fan out: only its own block's parts inside
 KEEP_CLEAR = {'U1': 2.5, 'U4': 1.2, 'U12': 1.2}
 CORRIDOR = (23.0, 6.0, 37.8, 23.0)  # HDMI's: nothing else placed in it

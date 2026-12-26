@@ -275,12 +275,24 @@ should be from a charger, or the ports' devices modest (keyboards and controller
   speed (12 Mbit/s), so the hub's ports run at full speed too. Each chip keeps a clear ring for its
   lines to fan out (2.5 mm round the RP2354A); the block's own copper is locked, so Freerouting keeps
   it. `route.py --finish` then drops plane vias by supply pads left unjoined, routes again, and
-  clears what dangles. The DAC sits low between the SWD header and the hole at 54 mm, its I2S pins
-  facing left into the header's gap: the chip's DAC lines come round its lower left and stop there,
-  short of the hub, instead of running under it with the keyboard header's (at the right end, where
-  it was first, they left I2S_DIN unrouted). Its small parts hug it, so the chip's lines east pass
-  above; the headphones' blocking caps sit toward the jack, so the long run is analog (about 65-80 mm
-  from the DAC to them). Best so far (2026-12-25): all joined, DRC clean but for KiCad's own USB-C
+  clears what dangles. The DAC sits by the jack (2026-12-26), between port 4's switch and the microSD
+  slot, its small parts round it as before: its headphone lines run 4-5 mm to the blocking caps just
+  above it, then 22 and 37 mm to the jack, all on the top layer over the ground plane, at least 1 mm
+  from any digital line on that layer (before: 87 and 113 mm, across the board, beside the microSD and
+  USB lines, a few under 0.5 mm). Lines on the bottom layer that cross them (SD_DET, a key line, port
+  4's D-) have both planes between. What matters more for noise: the DAC's ground and the jack's
+  sleeve now meet in a quiet corner, not 85 mm apart with the USB ports' currents flowing between.
+  The cost is digital: the DAC's I2S and I2C lines run 85-185 mm from the chip (they were 26-53),
+  drawn by hand round the board's edges where the middle was full; at a few MHz that does no harm,
+  but they are worth tidying by hand. The microSD lines are as short as before (96-112 mm). The
+  headphone lines are locked, so Freerouting keeps them. (At the right end first, Freerouting left
+  I2S_DIN unrouted, so the DAC moved by the SWD header; this time those lines were drawn by hand.)
+  Not taken (the user prefers the jack at the right end): the jack on the back edge just right of
+  HDMI, the USB-A ports shifted right into the 17 mm it frees. With the DAC back by the SWD header
+  that gives short lines both ways (headphones about 25-30 mm, I2S as before), crossing port 1's
+  USB lines only on the other layer; but all four ports move (the cases and the measured spacings
+  to check again), the jack sits beside the HDMI plug (its lines kept off the TMDS pairs), and the
+  DAC would move back. Best so far (2026-12-26): all joined, DRC clean but for KiCad's own USB-C
   footprint (its holes near its pads) and three dangling stubs of the block. The chip's +1V1 ring
   (the top-layer pour under it, joining the core supply's four vias) is whole: Freerouting drops vias
   in it, so those lines are ripped and routed again by hand or with all else locked (USBH_D- and
