@@ -91,9 +91,12 @@ def hdmi(board):
     ux, uy, _ = pad('U1', pin)
     cx, cy, _ = pad(cap, '1')
     gx, gy, _ = pad(cap, '2')
-    line([(ux, uy), (ux, cy), (cx, cy)], '+3V3')
+    if pin == '20':  # between XIN and D0+: thin, nudged right within its pad (crystal() makes XIN room)
+      line([(ux + 0.06, uy), (ux + 0.06, cy), (cx, cy)], '+3V3', 0.15)
+    else: line([(ux, uy), (ux, cy), (cx, cy)], '+3V3')
     vy = gy - 0.7 if cap == 'C18' else gy + 0.85
     line([(gx, gy), (gx, vy)], 'GND'); via(gx, vy, 'GND')
+  crystal(board, pad, line)
   # the block's copper in their way: gone (Freerouting redoes it; the GND vias were to the plane)
   gap = pcbnew.FromMM(0.15)
   mine = set(id(d) for d in drawn)
@@ -103,16 +106,34 @@ def hdmi(board):
       for d in drawn) and (t.GetClass() == 'PCB_VIA' or t.GetLayer() == pcbnew.F_Cu):
       board.Remove(t)
 
+def crystal(board, pad, line):
+  """XIN redrawn beside C18's stub: up off its pin, a nudge right, straight up into C3's pad (the
+  block's jogged right where the stub now runs); its old copper between gone. XOUT and R2 stay: R2
+  moved left crowds a +1V1 via"""
+  ux, uy, _ = pad('U1', '/XIN', True)
+  cx, cy, _ = pad('C3', '/XIN', True)
+  old = [t for t in board.GetTracks() if t.GetNetname() == '/XIN' and t.GetClass() != 'PCB_VIA'
+    and min(pcbnew.ToMM(t.GetStart().y), pcbnew.ToMM(t.GetEnd().y)) - 80.0 > cy + 0.2]
+  for t in old: board.Remove(t)
+  x = ux + 0.14
+  assert abs(x - cx) < 0.2, 'XIN straight up ends inside C3\'s pad'
+  line([(ux, uy), (ux, uy - 0.65), (x, uy - 0.79), (x, cy)], '/XIN', 0.15)
+
 PLANES = ('GND', '+3V3')  # In1 and In2
 MARK = 8  # the title block's ninth comment: in the board's own file (a text variable lives in the .kicad_pro,
           # which pcbnew's Save doesn't write, so a mark there was lost)
 
 def routed(board): return board.GetTitleBlock().GetComment(MARK)
 
-def save(board, mark):
-  board.GetTitleBlock().SetComment(MARK, mark)
+def mark(board, text):
+  """before any removal: after one, KiCad's Python objects (even a fresh board's) can't give a title block"""
+  board.GetTitleBlock().SetComment(MARK, text)
+
+def save(board):
   board.Save(BOARD)
-  assert routed(pcbnew.LoadBoard(BOARD)) == mark, 'the routed mark wasn\'t saved'
+  check = subprocess.run([sys.executable, '-c', 'import pcbnew; print(pcbnew.LoadBoard(%r).GetTitleBlock().GetComment(%d))'
+    % (BOARD, MARK)], capture_output=True, text=True).stdout.strip()
+  assert check.startswith('routed'), 'the routed mark wasn\'t saved: %r' % check
 
 def drc(board):
   """KiCad's DRC report (JSON) on the board as it is"""
@@ -193,7 +214,7 @@ def freeroute(board, passes):
   print('routing, up to %s passes...' % passes, flush=True)
   try:
     # Java's memory capped: ~0.8 GB seen; uncapped it may take a quarter of RAM
-    r = subprocess.run([java, '-Xmx2g', '-jar', jar, '-de', dsn, '-do', ses, '-mp', passes, '--gui.enabled=false'],
+    r = subprocess.run([java, '-Xmx4g', '-jar', jar, '-de', dsn, '-do', ses, '-mp', passes, '--gui.enabled=false'],
       capture_output=True, text=True)
     print('\n'.join((r.stdout + r.stderr).strip().splitlines()[-3:]))
     assert os.path.exists(ses), 'no session from Freerouting'
@@ -206,13 +227,14 @@ def freeroute(board, passes):
 def finish(passes):
   board = pcbnew.LoadBoard(BOARD)
   assert routed(board).startswith('routed'), 'not routed by route.py yet'
+  mark(board, 'routed (Freerouting), finished')
   print('drills made the fab\'s: %d vias' % fab_drills(board))
   print('plane vias: %d' % plane_vias(board))
   freeroute(board, passes)
   print('drills made the fab\'s: %d vias' % fab_drills(board))
   print('hanging, gone: %d' % unhang(board))
   pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-  save(board, 'routed (Freerouting), finished')
+  save(board)
   left = drc(board)
   print('unconnected left: %d' % len(left.get('unconnected_items', [])))
 
@@ -221,6 +243,7 @@ def main():
   if '--finish' in sys.argv: return finish(passes)
   board = pcbnew.LoadBoard(BOARD)
   assert not routed(board), 'already routed: the hand\'s work isn\'t to be thrown away'
+  mark(board, 'routed (Freerouting)')
   board.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER)
   board.SetLayerType(pcbnew.In2_Cu, pcbnew.LT_POWER)
   ds = board.GetDesignSettings()
@@ -240,10 +263,10 @@ def main():
   board.SynchronizeNetsAndNetClasses(True)
   hdmi(board)
   if '--hdmi-only' in sys.argv:
-    board.Save(BOARD); print('HDMI drawn only'); return
+    mark(board, ''); board.Save(BOARD); print('HDMI drawn only'); return
   freeroute(board, passes)
   fab_drills(board)
-  save(board, 'routed (Freerouting)')
+  save(board)
   print('routed: %d tracks and vias' % len(board.GetTracks()))
 
 if __name__ == '__main__':

@@ -275,8 +275,18 @@ should be from a charger, or the ports' devices modest (keyboards and controller
   speed (12 Mbit/s), so the hub's ports run at full speed too. Each chip keeps a clear ring for its
   lines to fan out (2.5 mm round the RP2354A); the block's own copper is locked, so Freerouting keeps
   it. `route.py --finish` then drops plane vias by supply pads left unjoined, routes again, and
-  clears what dangles. Best so far: 8 unjoined (3 supply, 4 signals, 1 core-supply join), DRC
-  otherwise clean.
+  clears what dangles. The DAC sits low between the SWD header and the hole at 54 mm, its I2S pins
+  facing left into the header's gap: the chip's DAC lines come round its lower left and stop there,
+  short of the hub, instead of running under it with the keyboard header's (at the right end, where
+  it was first, they left I2S_DIN unrouted). Its small parts hug it, so the chip's lines east pass
+  above; the headphones' blocking caps sit toward the jack, so the long run is analog (about 65-80 mm
+  from the DAC to them). Best so far (2026-12-25): all joined, DRC clean but for KiCad's own USB-C
+  footprint (its holes near its pads) and three dangling stubs of the block. The chip's +1V1 ring
+  (the top-layer pour under it, joining the core supply's four vias) is whole: Freerouting drops vias
+  in it, so those lines are ripped and routed again by hand or with all else locked (USBH_D- and
+  GPIO3 fanned out right on the top layer first, DAC_RST round the chip's top). USBH_D+ wanders
+  (140 mm against D-'s 60): harmless at full speed, worth tidying by hand. Tried and undone: I2S
+  data on GPIO3 (the chip's other side) left two lines unrouted, not one.
 - **Assembly**: all surface mount on the top but the USB-A, HDMI and jack's through-hole legs (or
   surface-mount versions, if the fab's assembly takes them), so one pass of reflow does nearly all.
 - **Where to make it**: JLCPCB or PCBWay (China: cheapest, assembly with LCSC's parts), Aisler or

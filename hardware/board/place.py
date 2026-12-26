@@ -64,7 +64,14 @@ SPECIAL = {'D2': (W - 5.6, 18.2, 0), 'J2': (62.0, 37.0, 90), 'J4': (42.0, 36.5, 
   'U2': (12.0, 21.0, 0), 'D1': (11.0, 27.0, 0), 'Q1': (16.0, 27.0, 0), 'U11': (17.0, 10.5, 0),
   'U4': (64.0, 27.0, 0), 'U5': (57.0, 21.5, 0), 'U6': (102.5, 21.0, 0),
   'Y2': (64.0, 20.3, 0),  # the hub's crystal over its XI/XO pins (U4's top side)
-  'U12': (105.0, 27.5, 0), 'U13': (99.5, 31.0, 0)}  # the DAC in from the right end: the microSD's lines pass it
+  # the DAC low between the SWD header and a hole, its I2S pins (5-7) facing left into the header's gap,
+  # where the chip's lines come in: they stop short of the hub instead of running under it with the
+  # keyboard header's. Its small parts hug it, so the chip's lines east pass above; its 1.8 V regulator
+  # beside it; the headphones' blocking caps far off, toward the jack (the long run analog)
+  'U12': (48.15, 32.3, 0), 'C41': (43.9, 29.6, 0), 'C40': (43.9, 30.6, 0), 'R31': (46.4, 28.0, 0),
+  'C43': (50.6, 28.0, 0), 'C44': (52.0, 31.2, 90), 'C45': (53.9, 31.0, 90), 'C42': (49.0, 36.3, 0),
+  'R29': (46.15, 36.3, 0), 'R30': (46.15, 37.4, 0), 'U13': (57.0, 31.2, 90), 'C39': (56.6, 28.4, 0),
+  'C46': (108.0, 23.0, 0), 'C47': (108.0, 26.5, 0)}
 # kept clear round each chip (mm past its pads) for its lines to fan out: only its own block's parts inside
 KEEP_CLEAR = {'U1': 2.5, 'U4': 1.2, 'U12': 1.2}
 CORRIDOR = (23.0, 6.0, 37.8, 23.0)  # HDMI's: nothing else placed in it
