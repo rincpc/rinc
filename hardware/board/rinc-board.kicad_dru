@@ -1,0 +1,9 @@
+(version 1)
+
+# J1, the USB-C (GCT USB4105): GCT's recommended PCB layout puts its two 0.65 mm locating pegs
+# 0.19 mm from the corner pads A1/B12 and A12/B1 (pegs 5.78 mm apart at 2.60, pads 0.60 x 1.15 at
+# 6.40 and 3.68: https://gct.co/files/drawings/usb4105.pdf). The pegs are plastic, so the rule is
+# eased for those two holes against J1's own pads only.
+(rule "J1 USB4105 pegs (manufacturer's land pattern)"
+  (constraint hole_clearance (min 0.19mm))
+  (condition "A.memberOfFootprint('J1') && B.memberOfFootprint('J1') && (A.Pad_Type == 'NPTH, mechanical' || B.Pad_Type == 'NPTH, mechanical')"))

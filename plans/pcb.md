@@ -259,6 +259,18 @@ the ports: current-limited switches (two TPS2069C, two ports each, on the firmwa
 so a shorted device can't brown out the board. Four ports at 500 mA is 2 A: a computer's USB port won't supply that, so the USB-C input
 should be from a charger, or the ports' devices modest (keyboards and controllers take ~100 mA).
 
+**An option not taken: the board as a plain USB hub** (the user's idea, 2026-12-26; noted, not planned).
+Today the USB-C's data goes to the RP2354A's own USB, and the hub's upstream to PIO-USB (GPIO 1, 2).
+A USB 2.0 2:1 switch (TS3USB221 or FSUSB42 class, ~$0.30) could give the hub's upstream to the USB-C
+instead, chosen by a GPIO (or by the button held at power-up). The ports' power already comes from the
+USB-C's 5 V through the two switches, and the hub is strapped self-powered, so little else changes. The
+cost: one small part, a few tracks in the crowded USB-C corner, and firmware. The catches: in hub mode the
+RP2354A is off the USB (no serial console, no BOOTSEL by USB); the hub's VBUS_DET is tied to 3.3 V, so it
+would show itself to the computer even before the switch selects it (VBUS_DET would want a GPIO or the
+USB-C's VBUS through 100k/100k); the hub's descriptor says self-powered while it really runs from the
+host's own 5 V (a laptop port gives 500 mA in all, not 500 mA a port); and with only Rd on CC, the board
+can't tell how much the USB-C source offers.
+
 ## The board
 
 - **4 layers**, 1.6 mm, the fab's impedance-controlled stackup: HDMI's three lanes and clock are 100 ohm

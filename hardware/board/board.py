@@ -108,8 +108,9 @@ def usb():
   return 'USB host: PIO-USB (GPIO 1, 2) to a 4-port hub, four flat USB-A ports', [
     Part('U4', 'Interface_USB:USB2514B_Bi', 'USB2514B', '', hub, desc='4-port USB 2.0 hub; straps 00: self-powered, ports switched and sensed one by one (DS00001692C table 5-1)'),
     Part('Y2', 'Device:Crystal_GND24', '24MHz', 'Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm',
-      {'1': 'HUB_XI', '3': 'HUB_XO', '2': 'GND', '4': 'GND'}, desc='the hub\'s clock: 24 MHz fundamental, 12 pF load (the hub has the 1M across it inside)'),
-    C('18p', 'HUB_XI', desc='the hub crystal\'s load'), C('18p', 'HUB_XO', desc='the hub crystal\'s load'),
+      {'1': 'HUB_XI', '3': 'HUB_XO', '2': 'GND', '4': 'GND'}, desc='the hub\'s clock: 24 MHz fundamental, 18 pF load (ABM8\'s standard; the hub has the 1M across it inside)'),
+    C('27p', 'HUB_XI', desc='the hub crystal\'s load: 27 pF each, in series 13.5, with ~4 of the board\'s, the crystal\'s 18'),
+    C('27p', 'HUB_XO', desc='the hub crystal\'s load: 27 pF each, in series 13.5, with ~4 of the board\'s, the crystal\'s 18'),
     C('100n', 'HUB_CRFILT', desc='the hub\'s core regulator (0.1 uF at most, DS00001692C)'),
     C('100n', 'HUB_PLLFILT', desc='the hub\'s PLL regulator (0.1 uF at most)'),
     R('12k 1%', 'HUB_RBIAS', 'GND', 'the hub\'s bias'),

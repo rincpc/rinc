@@ -196,6 +196,28 @@ def plane_vias(board):
     if not done: print('no room for a plane via: %s %s' % (p.GetParentFootprint().GetReference(), p.GetNumber()))
   return added
 
+def pad_vias(board):
+  """each chip's exposed pad on GND (the hub's and the DAC's: their only ground, "multiple vias" in both
+  datasheets) a 2 x 2 of vias to the plane where clear; the RP2354A's has the reference's own"""
+  gap = pcbnew.FromMM(0.15)
+  copper = [(t, t.GetNetCode()) for t in board.GetTracks()] + [(p, p.GetNetCode()) for f in board.GetFootprints() for p in f.Pads()]
+  def clear(thing, layers):
+    return not any(net != thing.GetNetCode() and any(o.IsOnLayer(l) and
+      thing.GetEffectiveShape(l).Collide(o.GetEffectiveShape(l), gap) for l in layers) for o, net in copper)
+  added = 0
+  for f in board.GetFootprints():
+    if not f.GetReference().startswith('U') or f.GetReference() == 'U1': continue
+    for p in f.Pads():
+      size = p.GetSize(pcbnew.F_Cu)
+      if p.GetNetname() != 'GND' or p.GetAttribute() != pcbnew.PAD_ATTRIB_SMD or min(size.x, size.y) < pcbnew.FromMM(3): continue
+      c = p.GetPosition()
+      for dx, dy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        v = pcbnew.PCB_VIA(board); v.SetWidth(pcbnew.FromMM(0.5)); v.SetDrill(pcbnew.FromMM(0.25)); v.SetNet(p.GetNet())
+        v.SetPosition(pcbnew.VECTOR2I(c.x + dx * pcbnew.FromMM(0.9), c.y + dy * pcbnew.FromMM(0.9)))
+        if clear(v, (pcbnew.F_Cu, pcbnew.B_Cu)):
+          board.Add(v); copper.append((v, v.GetNetCode())); added += 1
+  return added
+
 def unhang(board):
   """tracks and vias left hanging (Freerouting's, and the block's stubs it cut off): gone"""
   n = 0
@@ -264,6 +286,7 @@ def main():
   hdmi(board)
   if '--hdmi-only' in sys.argv:
     mark(board, ''); board.Save(BOARD); print('HDMI drawn only'); return
+  print('exposed pads\' vias: %d' % pad_vias(board))
   freeroute(board, passes)
   fab_drills(board)
   save(board)
