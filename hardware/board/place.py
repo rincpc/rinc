@@ -77,7 +77,9 @@ SPECIAL = {'D2': (W - 5.6, 18.2, 0), 'J2': (62.0, 37.0, 90), 'J4': (42.0, 36.5, 
   # across the board where the USB ports' currents flow; its I2S and I2C lines (digital) take the long
   # way from the chip instead. Its I2S pins (5-7) face left, toward them; its small parts hug it, as they
   # did beside the SWD header (that whole group moved together); its 1.8 V regulator beside it; the
-  # headphones' blocking caps just above its HP pins (27, 30), toward the jack
+  # headphones' blocking caps just above its HP pins (27, 30), toward the jack. A constraint (the user,
+  # 2026-12-26): the DAC and its parts stay close to the jack, for a short, quiet audio ground path; shorter
+  # digital lines are no reason to move it back (route.py tidies them, it moves no part)
   'U12': (106.0, 30.0, 0), 'C41': (101.75, 27.3, 0), 'C40': (101.75, 28.3, 0), 'R31': (104.25, 25.7, 0),
   'C43': (108.45, 25.7, 0), 'C44': (109.85, 28.9, 90), 'C45': (111.75, 28.7, 90), 'C42': (106.85, 34.0, 0),
   'R29': (104.0, 34.0, 0), 'R30': (104.0, 35.1, 0), 'U13': (114.85, 28.9, 90), 'C39': (114.45, 26.1, 0),

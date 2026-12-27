@@ -251,6 +251,7 @@ Pin 1 and orientation were checked from each footprint's pads on the board, not 
 | 3D and case | To do | STEP export with the case: connector mouths flush with the back edge (J1, J3, J5-J10, J8 checked from the footprints' edge marks), microSD 0.5 mm in from the right edge with the card standing out, both button plates 0.3 mm in (plungers) |
 | Thermal | To do | measure U2, U5, U6 and the hub on the first boards (all ports loaded) |
 | ESD | To do | decide on the jack and SD (minor 5); HDMI relies on 220 ohm |
+| US sourcing | To do | the user, 2026-12-26: try TI's TPD1S514 in place of U14 (AW32901FCR, Awinic: LCSC/JLC only, ~$0.21), so US builds can buy every part at Digi-Key/Mouser (~$0.58 at LCSC on 2026-12-26). Check its trip point against the TPS2069C's 6 V (the -3 variant, or an OVLO divider if it has one), its 3 A rating and on-resistance, package and footprint, stock at Digi-Key/Mouser. Also pin Western makers for the generic BAT54C, 2N7002 and SMF5.0A (Nexperia, onsemi, Littelfuse), whose JLC numbers may pick Chinese makers |
 
 ## 6. First boards: bring-up
 

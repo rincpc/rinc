@@ -27,6 +27,13 @@ The board (`hardware/board`) is Rinc's own, under CC0, except for these parts:
 | Raspberry Pi's RP2350A Minimal Design Example (R4-S1): the root sheet's RP2350A circuit and the RPI_COMPILED footprints in the board | `hardware/board` | MIT, Copyright (c) 2026 Raspberry Pi Ltd (`hardware/board/LICENSE-raspberrypi.txt`) |
 | The power button's footprint, KiCad's SW_SPST_EVQP7A with its pads renumbered | `hardware/board/rinc.pretty/SW_SPST_EVQP7A_4pad.kicad_mod` | CC BY-SA 4.0 with the KiCad libraries' exception (kicad.org/libraries/license): the footprint file stays CC BY-SA 4.0; boards made with it are not bound by it |
 
+Tools used to make the board, not part of it (nothing of theirs is in the repository or the board files):
+
+| What | How it's used | License |
+|---|---|---|
+| Trouting v0.5.2 (tag v0.5.2, commit e795e70), an autorouter for KiCad | `hardware/board/route.py` runs it from a checkout of its own (path set at the top of route.py) to route the board; it was used to tidy the DAC's and USB host's lines (2026-12-26) | MIT, Copyright (c) 2026 Tommy Holt |
+| Freerouting 2.6 | `route.py --engine freerouting`, the earlier routing | GPL 3 (run as a separate program; its output is our board) |
+
 ## wili8jam (MIT)
 
 ```

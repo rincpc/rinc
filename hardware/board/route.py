@@ -1,26 +1,50 @@
-"""Routes rinc-board.kicad_pcb with Freerouting, after place.py: once, as a start for checking by hand
-(a routed board is marked, in its title block's last comment, and refused after).
+"""Routes rinc-board.kicad_pcb with Trouting (or Freerouting), after place.py: once, as a start for
+checking by hand (a routed board is marked, in its title block's last comment, and refused after).
 Run with KiCad's own Python:
 
-  "C:/Program Files/KiCad/10.0/bin/python.exe" route.py [passes] [--hdmi-only | --finish]
-
---finish, on a routed board: each supply pad Freerouting left unjoined gets a via down to its plane
-beside it, the vias' drills made what the fab takes, Freerouting again for the rest, what dangles gone.
+  "C:/Program Files/KiCad/10.0/bin/python.exe" route.py [--hdmi-only | --finish]
+      [--minutes=60] [--jobs=3] [--engine freerouting [passes]]
 
 - The inner layers made planes (In1 GND, In2 +3V3: power layers, so the router reaches them by vias);
-  net classes: power wider (VBUS 0.5 mm, the 3.3 and 1.8 V 0.4), the rest 0.2 mm, 0.15 apart.
-- The board out as Specctra DSN, Freerouting on it (Java 25 and its jar, found under ~/.local), its
-  session back in, the planes refilled, saved.
+  net classes: power wider (VBUS 0.5 mm, the 3.3 and 1.8 V 0.4), the rest 0.2 mm, 0.15 apart; written
+  to the .kicad_pro too (Trouting reads the rules from there, and pcbnew's Save doesn't write it).
+- HDMI's lines drawn and locked (hdmi()); the RP2354A block's copper is locked by place.py.
+- A keep-out (no tracks, no vias, top layer) over the +1V1 ring under U1 while routing: no router models
+  a small pour of another net, and each dropped a via in it and split it. Taken out after. (Not one
+  over the planes too: Trouting then can't reach them at all.)
+- Trouting on the board in place (beside its .kicad_pro and .kicad_dru, so it routes to the real rules),
+  the planes priced out (signals keep off In1/In2), no placement suggestions: about an hour here for the
+  whole board, 0.6-1 GB a job (as many setups as jobs, the best kept). Then the drills made the fab's,
+  the chips' exposed-pad vias, the zones refilled, what dangles gone (its GND stitching vias that join
+  nothing), and KiCad's DRC.
+- The parts stay where place.py put them: the router moves nothing (the DAC beside the jack, above all).
 
+--finish, on a routed board: each supply pad left unjoined gets a via down to its plane beside it, the
+router again for what is still open (keeping what's there), what dangles gone.
+
+--engine freerouting: the old way (the board out as Specctra DSN, Freerouting, its session back in).
 Needs ~/.local/jdk-25*/bin/java.exe (Freerouting 2.6 is built for Java 25) and
-~/.local/freerouting/freerouting-*.jar."""
+~/.local/freerouting/freerouting-*.jar; passes as before (10).
+
+Trouting (MIT; v0.5.2, e795e70, as in the bake-off: pcbtool/bakeoff/README.md) is a build-time tool, not
+part of the board: a checkout (TROUTING), its C core built once (its own build uses gcc/cc/clang; zig cc
+works, or the prebuilt DLL of its release zip), and a Python with numpy, scipy, shapely and Pillow
+(TROUTING_PY; it finds KiCad's Python for pcbnew itself). Both can be set in the environment."""
 import glob, json, math, os, subprocess, sys
 import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOARD = os.path.join(HERE, 'rinc-board.kicad_pcb')
+PROJECT = os.path.join(HERE, 'rinc-board.kicad_pro')
 HOME = os.path.expanduser('~')
-POWER = {'VBUS': 0.5, 'VBUS_A': 0.5, 'VBUS_B': 0.5, 'HDMI_5V': 0.3, '+3V3': 0.4, '+1V8': 0.4, '+1V1': 0.4, 'GND': 0.4}
+TROUTING = os.environ.get('TROUTING', os.path.join(HOME, 'projects', 'tmp', 'bakeoff', 'tools', 'trouting'))
+TROUTING_PY = os.environ.get('TROUTING_PY', os.path.join(HOME, 'projects', 'tmp', 'bakeoff', 'venv', 'Scripts', 'python.exe'))
+JOBS = 3      # setups, all at once: 0.6-1 GB each (3 peaked at 2.5 GB in all here, 4 at 4.2)
+MINUTES = 60  # routing time; checked between rounds, so it runs over by one (a few minutes)
+KEEPOUT = 'route-ring-keepout'
+# VBUS_IN, VBUS_F: J1 through the fuse and the over-voltage switch, all the board's current
+POWER = {'VBUS_IN': 0.5, 'VBUS_F': 0.5, 'VBUS': 0.5, 'VBUS_A': 0.5, 'VBUS_B': 0.5, 'HDMI_5V': 0.3, '+3V3': 0.4,
+  '+1V8': 0.4, '+1V1': 0.4, 'GND': 0.4}
 
 def tool(pattern):
   found = sorted(glob.glob(os.path.join(HOME, '.local', pattern)))
@@ -140,7 +164,7 @@ def drc(board):
   path, out = os.path.join(HERE, 'route-drc.kicad_pcb'), os.path.join(HERE, 'route-drc.json')
   board.Save(path)
   try:
-    subprocess.run([os.path.join(os.path.dirname(sys.executable), 'kicad-cli.exe'), 'pcb', 'drc', '--format', 'json',
+    subprocess.run([os.path.join(os.path.dirname(sys.executable), 'kicad-cli.exe'), 'pcb', 'drc', '--severity-all', '--format', 'json',
       '-o', out, path], capture_output=True)
     return json.load(open(out, encoding='utf-8'))
   finally:
@@ -219,7 +243,7 @@ def pad_vias(board):
   return added
 
 def unhang(board):
-  """tracks and vias left hanging (Freerouting's, and the block's stubs it cut off): gone"""
+  """tracks and vias left hanging (the router's, and the block's stubs it cut off): gone"""
   n = 0
   items = by_uuid(board)  # once: KiCad's lists can't be read again after a removal
   while True:
@@ -246,26 +270,107 @@ def freeroute(board, passes):
       if os.path.exists(f): os.remove(f)
   pcbnew.ZONE_FILLER(board).Fill(board.Zones())
 
+def ring_zone(board):
+  """the +1V1 pour under U1 (joining the core supply's four vias): found before any removal"""
+  return [z for z in board.Zones() if z.GetNetname() == '+1V1' and pcbnew.ToMM(z.GetBoundingBox().GetWidth()) > 4][0]
+
+def keepout(board, ring):
+  """no tracks, no vias on the top layer over the ring, its outline's: for the router only"""
+  k = pcbnew.ZONE(board)
+  k.SetIsRuleArea(True); k.SetZoneName(KEEPOUT); k.SetLayer(pcbnew.F_Cu)
+  k.SetDoNotAllowTracks(True); k.SetDoNotAllowVias(True); k.SetDoNotAllowPads(False)
+  k.SetDoNotAllowZoneFills(False); k.SetDoNotAllowFootprints(False)
+  o = k.Outline(); o.NewOutline()
+  ol = ring.Outline().COutline(0)
+  for i in range(ol.PointCount()):
+    p = ol.CPoint(i); o.Append(p.x, p.y)
+  board.Add(k)
+
+def project_classes():
+  """the net classes into the .kicad_pro, where Trouting reads them (other classes kept)"""
+  p = json.load(open(PROJECT, encoding='utf-8'))
+  ns = p.setdefault('net_settings', {})
+  classes = ns.setdefault('classes', [])
+  base = next(c for c in classes if c['name'] == 'Default')
+  base.update(track_width=0.2, clearance=0.15, via_diameter=0.5, via_drill=0.25)
+  for width in sorted(set(POWER.values())):
+    name = 'Power%.0f' % (width * 100)
+    c = next((c for c in classes if c['name'] == name), None)
+    if not c: c = dict(base, name=name); classes.append(c)
+    c.update(track_width=width, clearance=0.15, via_diameter=0.6, via_drill=0.3)
+  pats = [q for q in ns.get('netclass_patterns') or [] if q['pattern'] not in POWER]
+  ns['netclass_patterns'] = pats + [{'netclass': 'Power%.0f' % (w * 100), 'pattern': n} for n, w in POWER.items()]
+  json.dump(p, open(PROJECT, 'w', encoding='utf-8', newline='\n'), indent=2)
+
+def troute(board, ring, keep):
+  """Trouting on the board, the ring kept out: saved, routed in place, loaded again; the keep-out taken
+  out, the drills made the fab's, the exposed pads' vias, the zones refilled, saved. keep: route only
+  what's missing (else only locked copper stays)"""
+  script = os.path.join(TROUTING, 'trouting.py')
+  assert os.path.exists(script), 'no Trouting at %s (set TROUTING)' % TROUTING
+  assert os.path.exists(TROUTING_PY), 'no Python for Trouting at %s (set TROUTING_PY: numpy, scipy, shapely, Pillow)' % TROUTING_PY
+  keepout(board, ring)
+  board.Save(BOARD)
+  minutes = next((a.split('=')[1] for a in sys.argv if a.startswith('--minutes=')), MINUTES)
+  jobs = next((a.split('=')[1] for a in sys.argv if a.startswith('--jobs=')), JOBS)
+  cmd = [TROUTING_PY, script, BOARD, '--plane-cost', '1000', '--plane-layers', 'In1.Cu,In2.Cu', '--no-suggest',
+    '--jobs', str(jobs), '--tries', str(jobs), '--max-minutes', str(minutes)] + (['--keep-tracks'] if keep else [])
+  print('routing, %s minutes, %s jobs...' % (minutes, jobs), flush=True)
+  r = subprocess.run(cmd)
+  if os.path.exists(BOARD + '.trouting-bak'): os.remove(BOARD + '.trouting-bak')
+  assert r.returncode == 0, 'Trouting failed (%d)' % r.returncode
+  board = pcbnew.LoadBoard(BOARD)
+  print('drills made the fab\'s: %d vias' % fab_drills(board))
+  print('exposed pads\' vias: %d' % pad_vias(board))
+  # lists read before the removal: KiCad's can't be read again after one
+  zones = [z for z in board.Zones() if not (z.GetIsRuleArea() and z.GetZoneName() == KEEPOUT)]
+  for z in [z for z in board.Zones() if z.GetIsRuleArea() and z.GetZoneName() == KEEPOUT]: board.Remove(z)
+  pcbnew.ZONE_FILLER(board).Fill(zones)
+  save(board)
+
+def tidy():
+  """what dangles gone, the zones refilled, saved; the unconnected left counted (a fresh board: one
+  removal pass per process)"""
+  board = pcbnew.LoadBoard(BOARD)
+  zones = list(board.Zones())
+  print('hanging, gone: %d' % unhang(board))
+  pcbnew.ZONE_FILLER(board).Fill(zones)
+  save(board)
+  left = drc(board).get('unconnected_items', [])
+  print('unconnected left: %d' % len(left))
+  return len(left)
+
 def finish(passes):
   board = pcbnew.LoadBoard(BOARD)
   assert routed(board).startswith('routed'), 'not routed by route.py yet'
-  mark(board, 'routed (Freerouting), finished')
-  print('drills made the fab\'s: %d vias' % fab_drills(board))
+  if '--engine' in sys.argv:
+    mark(board, 'routed (Freerouting), finished')
+    print('drills made the fab\'s: %d vias' % fab_drills(board))
+    print('plane vias: %d' % plane_vias(board))
+    freeroute(board, passes)
+    print('drills made the fab\'s: %d vias' % fab_drills(board))
+    print('hanging, gone: %d' % unhang(board))
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    save(board)
+    left = drc(board)
+    print('unconnected left: %d' % len(left.get('unconnected_items', [])))
+    return
+  mark(board, 'routed (Trouting), finished')
+  ring = ring_zone(board)
   print('plane vias: %d' % plane_vias(board))
-  freeroute(board, passes)
-  print('drills made the fab\'s: %d vias' % fab_drills(board))
-  print('hanging, gone: %d' % unhang(board))
-  pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-  save(board)
-  left = drc(board)
-  print('unconnected left: %d' % len(left.get('unconnected_items', [])))
+  if drc(board).get('unconnected_items'): troute(board, ring, keep=True)
+  else: save(board)
+  tidy()
 
 def main():
+  engine = sys.argv[sys.argv.index('--engine') + 1] if '--engine' in sys.argv else 'trouting'
+  assert engine in ('trouting', 'freerouting'), 'engines: trouting, freerouting'
   passes = next((a for a in sys.argv[1:] if a.isdigit()), '10')
   if '--finish' in sys.argv: return finish(passes)
   board = pcbnew.LoadBoard(BOARD)
   assert not routed(board), 'already routed: the hand\'s work isn\'t to be thrown away'
-  mark(board, 'routed (Freerouting)')
+  mark(board, 'routed (%s)' % engine.capitalize())
+  ring = ring_zone(board)
   board.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER)
   board.SetLayerType(pcbnew.In2_Cu, pcbnew.LT_POWER)
   ds = board.GetDesignSettings()
@@ -286,11 +391,16 @@ def main():
   hdmi(board)
   if '--hdmi-only' in sys.argv:
     mark(board, ''); board.Save(BOARD); print('HDMI drawn only'); return
-  print('exposed pads\' vias: %d' % pad_vias(board))
-  freeroute(board, passes)
-  fab_drills(board)
-  save(board)
-  print('routed: %d tracks and vias' % len(board.GetTracks()))
+  if engine == 'freerouting':
+    print('exposed pads\' vias: %d' % pad_vias(board))
+    freeroute(board, passes)
+    fab_drills(board)
+    save(board)
+    print('routed: %d tracks and vias' % len(board.GetTracks()))
+    return
+  project_classes()
+  troute(board, ring, keep=False)
+  tidy()
 
 if __name__ == '__main__':
   main()

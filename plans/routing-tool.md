@@ -312,6 +312,35 @@ the geometry.
 3. Milestone 1: the world model and queries, since they help with any engine.
 4. Then milestones 2-3 on the decided base.
 
+## Decided (the user, 2026-12-26)
+
+- Bake-off first: done (below). No cloud trials.
+- Rust in the toolchain is fine. Our own code lives in C:\Users\Agent\projects\pcbtool, CC0; MIT code
+  reused keeps its notice.
+- Trouting replaces Freerouting in route.py (Freerouting kept behind a flag), with the +1V1 ring keep-out
+  added and stripped round each run.
+- The engine is Trouting, steered; not GridLess. Forking Trouting (MIT, Python and C) stays an option if
+  it falls short.
+- Memory: about 4 GB for routing runs (Trouting --jobs 4).
+
+## Direction after the bake-off
+
+Trouting is steerable enough to be the search engine: the nets it may touch (lock the rest), keep-outs
+as guidance, net classes and clearances, and scoped runs (the hard spot's first clean route about
+7 minutes, against an hour for the board). What it lacks is what makes the AI's steering smart and
+cheap in tokens, and that's what pcbtool builds:
+
+1. The world model and its questions: why a net can't escape, a channel's room, what moving a part
+   would free. (Asking why found the DAC move; no router would have.)
+2. The constraint system (below), compiled into what Trouting takes: locks, keep-outs, clearances,
+   scopes.
+3. Short reports after each batch: names and numbers, pictures only when asked for.
+4. A small local router for one-net fixes that don't earn a Trouting run (as tmp/gridroute.py did).
+5. Borrowed skills: pairs, length matching and QFN fan-out from KiCadRoutingTools (MIT).
+
+A custom core router only if, after milestones 1-2, scoped Trouting runs are still too slow or poor
+somewhere; decide then with numbers.
+
 ## Bake-off results (2026-12-26)
 
 Milestone 0, run in C:\Users\Agent\projects\pcbtool\bakeoff (README there: how to rerun, versions, every

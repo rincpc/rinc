@@ -81,6 +81,26 @@ mohm to U2, 87 to U5, 102 to U6, so about 0.15 V lost at 1.5 A a switch.
 To check in the datasheets: the AP7361C's EN threshold and its input at 5 V (it's rated to VIN), and the
 TPS2069C's enable polarity (a pull-down on it, so the ports are off while the chip starts).
 
+**Power draw** (estimates from datasheet typicals, 2026-12-26; to measure on the first boards). Rinc
+draws about 1-1.5 W running, about 1.8 W busy, before any USB devices (a keyboard about 0.1 W, a thumb
+drive 0.5 W or more). The hub (USB2514B) is the largest single draw, about 0.3-0.5 W. Then come HDMI
+output, the DAC, microSD writes, and the LDO's loss (about a third of the 3.3 V power).
+
+| Board | Draw |
+|---|---|
+| Rinc board (estimate) | 1-1.5 W running, 1.8 W busy |
+| Pico 2 | 0.1-0.2 W |
+| Pi Zero 2 W | 0.6-0.7 W idle, 2-3 W loaded |
+| Fruit Jam doing Rinc's job (estimate) | 0.7-1.2 W |
+
+The Fruit Jam's hub (CH334F) draws less than the USB2514B. It also has an ESP32-C6 (about 0.1 W more if
+running idle, near nothing held in reset), five WS2812B LEDs (about 1 mA each when dark) and PSRAM.
+
+The user would like idle at or below a Pi Zero 2 W's. Ways to cut idle later (not now): suspend or power
+down the hub when nothing is plugged in; stop HDMI output when not needed; lower the RP2354's clock when
+idle; a switching 3.3 V regulator (about 0.3 W saved, with care for audio noise); or a lower-power hub
+such as the CH334F (check its datasheet, and the licence of any reference design).
+
 ## Shape, case and handling
 
 plans/pcb-sketch.svg (from hardware/board/sketch.py): the planned shape, to scale, and the layout's
@@ -295,12 +315,21 @@ can't tell how much the USB-C source offers.
   turned 180 degrees so the HSTX pins face HDMI; the other parts each placed beside the pad they serve
   (a signal they share, or their sheet's chip's supply pin). route.py draws HDMI's eight lines itself
   (chip, 220 ohm pack, connector, on the top layer, no vias, nothing crossing: the packs' pins put in
-  the chip's order), locks them, and gives Freerouting the rest. Each pair matches within 1.4 mm, the
-  lanes within 5 mm (0.03 ns against a 4 ns bit). USB needs no pairs drawn: the RP2354A's USB is full
+  the chip's order), locks them, and gives the router the rest: Trouting since 2026-12-26 (the
+  bake-off in plans/routing-tool.md: the only router to route the whole board completely and DRC-clean,
+  in about an hour, where Freerouting took hours and hand finishing; `route.py --engine freerouting`
+  keeps the old way). Each pair matches within 1.4 mm, the lanes within 5 mm (0.03 ns against a 4 ns bit). USB needs no pairs drawn: the RP2354A's USB is full
   speed (12 Mbit/s), so the hub's ports run at full speed too. Each chip keeps a clear ring for its
-  lines to fan out (2.5 mm round the RP2354A); the block's own copper is locked, so Freerouting keeps
-  it. `route.py --finish` then drops plane vias by supply pads left unjoined, routes again, and
-  clears what dangles. The DAC sits by the jack (2026-12-26), between port 4's switch and the microSD
+  lines to fan out (2.5 mm round the RP2354A); the block's own copper is locked, so the router keeps
+  it. While routing, a keep-out (no tracks, no vias, top layer) covers the chip's +1V1 ring: no router
+  models a small pour of another net, and every one tried dropped a via in it and split it; route.py
+  adds it before and takes it out after. Trouting runs with the planes priced out (signals keep off
+  In1/In2), 3 setups at once (2.5 GB in all), then the drills made the fab's, the exposed pads' vias, the
+  zones refilled, what dangles gone. `route.py --finish` drops plane vias by supply pads left unjoined,
+  routes what's still open, and clears what dangles. **Placement constraint** (the user, 2026-12-26):
+  the DAC (U12) and its parts stay close to the jack, for a short, quiet audio ground path; the longer
+  digital lines that follow are the router's to tidy, not a reason to move it. The router moves no
+  part. The DAC sits by the jack (2026-12-26), between port 4's switch and the microSD
   slot, its small parts round it as before: its headphone lines run 4-5 mm to the blocking caps just
   above it, then 22 and 37 mm to the jack, all on the top layer over the ground plane, at least 1 mm
   from any digital line on that layer (before: 87 and 113 mm, across the board, beside the microSD and
@@ -309,8 +338,8 @@ can't tell how much the USB-C source offers.
   sleeve now meet in a quiet corner, not 85 mm apart with the USB ports' currents flowing between.
   The cost is digital: the DAC's I2S and I2C lines run 85-185 mm from the chip (they were 26-53),
   drawn by hand round the board's edges where the middle was full; at a few MHz that does no harm,
-  but they are worth tidying by hand. The microSD lines are as short as before (96-112 mm). The
-  headphone lines are locked, so Freerouting keeps them. (At the right end first, Freerouting left
+  but they were worth tidying (done with Trouting, below). The microSD lines are as short as before (96-112 mm). The
+  headphone lines are locked, so the router keeps them. (At the right end first, Freerouting left
   I2S_DIN unrouted, so the DAC moved by the SWD header; this time those lines were drawn by hand.)
   Not taken (the user prefers the jack at the right end): the jack on the back edge just right of
   HDMI, the USB-A ports shifted right into the 17 mm it frees. With the DAC back by the SWD header
@@ -321,9 +350,25 @@ can't tell how much the USB-C source offers.
   footprint (its holes near its pads) and three dangling stubs of the block. The chip's +1V1 ring
   (the top-layer pour under it, joining the core supply's four vias) is whole: Freerouting drops vias
   in it, so those lines are ripped and routed again by hand or with all else locked (USBH_D- and
-  GPIO3 fanned out right on the top layer first, DAC_RST round the chip's top). USBH_D+ wanders
-  (140 mm against D-'s 60): harmless at full speed, worth tidying by hand. Tried and undone: I2S
-  data on GPIO3 (the chip's other side) left two lines unrouted, not one.
+  GPIO3 fanned out right on the top layer first, DAC_RST round the chip's top). Tried and undone: I2S
+  data on GPIO3 (the chip's other side) left two lines unrouted, not one. **Tidied with Trouting**
+  (2026-12-26): the unlocked copper of the DAC's six lines and USBH_D+/D- ripped, all else locked, the
+  ring kept out, the headphone lines kept 0.9 mm clear for the run (DAC_RST, static, exempt at its
+  pin beside HP_R), no part moved. Their length 1013 mm to 834 (vias 72 to 76), all now 0.2 mm wide
+  (most were 0.15): USBH_D+ 136 to 61 mm (it no longer loops round the chip), DAC_SCL 185 to 108,
+  DAC_SDA 120 to 100, I2S_DIN 161 to 151, I2S_BCLK 153 to 151 (18 vias to 12), DAC_RST 112 to 104,
+  USBH_D- 60 to 45; I2S_WS 87 to 114 (the one longer). But 6 mm of USBH_D- now runs on In1 (the GND
+  plane) under the hub's lower edge, a thin slot in the plane: with all else fixed there is no other
+  way for it (tried: a higher plane cost, D+ and D- again together, the planes kept out; the last left 7
+  lines unrouted). Harmless at full speed, but worth a look by hand. Trouting's extra joins of
+  supplies that the pours already join (+1V1, GND, +3V3, /VREG_LX) were taken out again. DRC, ERC, parity, the ring, HDMI's copper,
+  the audio spacings and the 5 V resistances all as before. VBUS's 0.5 mm run to U5 was left: it is
+  already a near-shortest 45-degree line, and Trouting routes only at the class width (0.5).
+  route.py's whole run, tried on a fresh place.py board in a scratch folder: all joined, no DRC errors,
+  parity clean, the ring whole, HDMI's copper as drawn, in 64 minutes (2.4 GB at most). Left by hand
+  after it: the 5 V copper at class width (U6 164 mohm from J1 against the board's 102, where it was
+  widened by hand), 12 segments of DAC_SCL on In1, and the headphone lines 0.7-0.9 mm from SD_MOSI
+  and port 4's D+ (route.py gives the audio no clearance of its own yet).
 - **Assembly**: all surface mount on the top but the USB-A, HDMI and jack's through-hole legs (or
   surface-mount versions, if the fab's assembly takes them), so one pass of reflow does nearly all.
 - **Where to make it**: JLCPCB or PCBWay (China: cheapest, assembly with LCSC's parts), Aisler or
