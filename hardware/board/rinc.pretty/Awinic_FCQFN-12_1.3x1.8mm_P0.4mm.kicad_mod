@@ -210,4 +210,9 @@
 		(solder_mask_margin 0.05)
 	)
 	(embedded_fonts no)
+	(model "${KIPRJMOD}/rinc.3dshapes/Awinic_FCQFN-12_1.3x1.8mm_P0.4mm.wrl"
+		(offset (xyz 0 0 0))
+		(scale (xyz 1 1 1))
+		(rotate (xyz 0 0 0))
+	)
 )

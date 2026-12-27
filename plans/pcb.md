@@ -369,6 +369,17 @@ can't tell how much the USB-C source offers.
   after it: the 5 V copper at class width (U6 164 mohm from J1 against the board's 102, where it was
   widened by hand), 12 segments of DAC_SCL on In1, and the headphone lines 0.7-0.9 mm from SD_MOSI
   and port 4's D+ (route.py gives the audio no clearance of its own yet).
+  Since 2026-12-27 route.py gives the 5 V trunk (VBUS_IN, VBUS_F, VBUS, VBUS_A, VBUS_B) a 1.0 mm class,
+  and adds two rules to the .kicad_dru for the run only (taken out after): the trunk no narrower than
+  0.5 mm where 1.0 doesn't fit (else Trouting narrows to the Default's 0.2), and the headphone lines
+  0.9 mm from every net but those whose pins sit beside theirs (GND, +3V3, +1V8, VBUS by C47, DAC_RST
+  and USB_PWR_EN, both static). U14's 0.4 mm-pitch lands, where no 0.5 mm line fits, are fanned out
+  first and locked (0.2 between the lands, then 0.3 and 0.6 out, as drawn by hand). Tried the same way
+  on a fresh board: all joined, no DRC errors, parity clean, the ring whole, HDMI's copper as drawn, in
+  58 minutes (3.7 GB at most, 3 setups); the trunk narrowed to 0.5 on 5.6 mm only, U5 71 and U6 101
+  mohm from J1 (the board's 80 and 91 by the same count, which joins overlapping copper); no digital
+  line within 1 mm of the headphone lines on their layer (but DAC_RST at its pin); 15 mm of four
+  signals on In1 (P2_D-, SD_CS, GPIO28, HUB_NR0) and two dangling GND vias, for the hand.
 - **Assembly**: all surface mount on the top but the USB-A, HDMI and jack's through-hole legs (or
   surface-mount versions, if the fab's assembly takes them), so one pass of reflow does nearly all.
 - **Where to make it**: JLCPCB or PCBWay (China: cheapest, assembly with LCSC's parts), Aisler or

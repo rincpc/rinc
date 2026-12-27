@@ -119,8 +119,9 @@ board's top left corner (the back edge, with the connectors, is y = 0).
 6. **The headphone caps have no bleed resistors** (10k to 47k from the jack side to GND): a click on plugging in.
 7. **The board can't tell what the USB-C source offers** (Rd only). CC1 and CC2 could go to GPIO 28 and 29
    (free, ADC) to read it.
-8. **Silkscreen**: 143 silk-over-copper, 100 overlaps, 9 near the edge (DRC warnings); no board name,
-   revision or licence text on the silk.
+8. **Silkscreen** (fixed 2026-12-27): was 143 silk-over-copper, 100 overlaps, 9 near the edge (DRC
+   warnings) and no board name, revision or licence; now 2 warnings left (KiCad's own jack footprint's
+   lines past the back edge, where the jack stands out).
 9. **re-runs**: route.py's unhang() skips locked items, so stubs cut off from the locked block stay;
    route.py now adds vias to the chips' exposed pads before routing (pad_vias).
 
@@ -135,7 +136,7 @@ board's top left corner (the back edge, with the connectors, is y = 0).
 | ERC | OK | 0 errors; 97 library warnings (lib_symbol_issues, footprint_link_issues: RPI_COMPILED not in the table) |
 | +1V1 ring under U1 | OK | one island after each refill |
 | HDMI copper (45 items) | OK | unchanged: same hash before and after |
-| DRC's remaining warnings | To do | silk only (see Silkscreen); 33 lib_footprint_issues (footprints differ from the libraries: expected) |
+| DRC's remaining warnings | OK | 33 lib_footprint_issues (RPI_COMPILED not in the table: expected); 2 silk_edge_clearance (J8's stock footprint, its lines past the edge where the jack stands out) |
 
 The custom rule (rinc-board.kicad_dru) only eases hole_clearance to 0.19 mm where both items are J1's
 and one is an NPTH hole. It was tested: with a wrong condition the 4 errors stayed.
@@ -241,7 +242,7 @@ Pin 1 and orientation were checked from each footprint's pads on the board, not 
 | U2 choice | Fixed | Risky 2 |
 | Power-off cap | Fixed | Risky 3 |
 | microSD footprint | OK | matches Hirose's DM3AT-SF-PEJM5 drawing (CL0609-0031-0-00); 0.12 mm stencil to note in the fab order |
-| Silkscreen | To do | clear the silk off pads (the fab clips it, but reference text may vanish); pin-1 marks visible for U1, U4, U12, RN1-3, D1, Q1, U2, U5-U13, the LED's polarity; a board name, rev A, date, "CC0, RP2350 block MIT (Raspberry Pi)" |
+| Silkscreen | Done (2026-12-27) | DRC's silk warnings 252 to 2 (J8's stock lines past the edge). References placed by script (tmp silk.py) clear of pads (0.15 mm), the edge (0.4), other silk and other parts' bodies, upright (0 or 90 degrees), 1.0 mm for the main parts, 0.8 for passives; the connectors' and switches' under their own bodies; 15 small passives hidden for want of room (C3 C4 C6 C7 C20 C21 C23 C25 C26 R2 R11 R13 R19 R32 R33). SW1's nine part-data fields (Raspberry Pi's library), printing on the silk over the corner, hidden. The USB-A footprint's side lines no longer cross its shell legs' pads (rinc.pretty and the board alike). Pin-1 marks: the libraries' for U1, U2, U4, U5-U14, D1, Q1, the LED's cathode bar and D3's; dots added by pin 1 of RN1-3. Labels (1 mm, 0.15 lines) beside each connector at the edge: 5V, 1-4 (each port's left), audio, BOOT; HDMI behind its connector, SD above the slot, POWER on the back behind SW2 (no room on top). On the back: "Rinc^TM board rev A  2026-12" and "CC0. RP2350 block MIT (Raspberry Pi)" (the stroke font has no trademark sign: a superscript TM). Check the render once more before ordering |
 | Fab DFM | To do | upload Gerbers to the fab's checker. Rules used: 0.15 track/clearance, 0.25 drill, 0.5 via, 0.25 hole clearance: within JLCPCB's 4-layer standard. Vias in the exposed pads (U1, U4, U12): ask for tented or filled vias, or accept some wicking at 0.25-0.3 mm drills |
 | Stackup | To do | HDMI pairs at 100 ohm need the fab's stackup (JLC04161H-7628 or similar): check the pair width and gap against its calculator |
 | BOM | To do | MPNs for every passive and the LED; 10 V parts on 5 V (C1 25 V, C33-C36 10 V: done); the 100 uF headphone caps 6.3 V X5R 1206 (fine at 3.3 V) |

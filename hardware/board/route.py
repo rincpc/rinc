@@ -6,9 +6,14 @@ Run with KiCad's own Python:
       [--minutes=60] [--jobs=3] [--engine freerouting [passes]]
 
 - The inner layers made planes (In1 GND, In2 +3V3: power layers, so the router reaches them by vias);
-  net classes: power wider (VBUS 0.5 mm, the 3.3 and 1.8 V 0.4), the rest 0.2 mm, 0.15 apart; written
-  to the .kicad_pro too (Trouting reads the rules from there, and pcbnew's Save doesn't write it).
-- HDMI's lines drawn and locked (hdmi()); the RP2354A block's copper is locked by place.py.
+  net classes: power wider (the 5 V trunk 1.0 mm, the 3.3 and 1.8 V 0.4), the rest 0.2 mm, 0.15 apart;
+  written to the .kicad_pro too (Trouting reads the rules from there, and pcbnew's Save doesn't write it).
+- Rules for the run only, added to the .kicad_dru and taken out after (RUN_RULES): the headphone lines
+  kept 0.9 mm from other nets but those whose pins sit beside theirs; the 5 V trunk no narrower than
+  0.5 mm where its 1.0 doesn't fit (Trouting routes at the class width, and else narrows to the
+  Default's 0.2).
+- HDMI's lines drawn and locked (hdmi()); the over-voltage switch's 0.4 mm-pitch lands fanned out and
+  locked (ovp_fanout(): no 0.5 mm line fits between them); the RP2354A block's copper is locked by place.py.
 - A keep-out (no tracks, no vias, top layer) over the +1V1 ring under U1 while routing: no router models
   a small pour of another net, and each dropped a via in it and split it. Taken out after. (Not one
   over the planes too: Trouting then can't reach them at all.)
@@ -36,15 +41,33 @@ import pcbnew
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOARD = os.path.join(HERE, 'rinc-board.kicad_pcb')
 PROJECT = os.path.join(HERE, 'rinc-board.kicad_pro')
+DRU = os.path.join(HERE, 'rinc-board.kicad_dru')
 HOME = os.path.expanduser('~')
 TROUTING = os.environ.get('TROUTING', os.path.join(HOME, 'projects', 'tmp', 'bakeoff', 'tools', 'trouting'))
 TROUTING_PY = os.environ.get('TROUTING_PY', os.path.join(HOME, 'projects', 'tmp', 'bakeoff', 'venv', 'Scripts', 'python.exe'))
 JOBS = 3      # setups, all at once: 0.6-1 GB each (3 peaked at 2.5 GB in all here, 4 at 4.2)
 MINUTES = 60  # routing time; checked between rounds, so it runs over by one (a few minutes)
 KEEPOUT = 'route-ring-keepout'
-# VBUS_IN, VBUS_F: J1 through the fuse and the over-voltage switch, all the board's current
-POWER = {'VBUS_IN': 0.5, 'VBUS_F': 0.5, 'VBUS': 0.5, 'VBUS_A': 0.5, 'VBUS_B': 0.5, 'HDMI_5V': 0.3, '+3V3': 0.4,
-  '+1V8': 0.4, '+1V1': 0.4, 'GND': 0.4}
+# the 5 V trunk: J1 (VBUS_IN) through the fuse (VBUS_F) and the over-voltage switch (VBUS) to the ports'
+# switches and their feeds (VBUS_A, VBUS_B): all the board's current, up to 3 A
+TRUNK = ('VBUS_IN', 'VBUS_F', 'VBUS', 'VBUS_A', 'VBUS_B')
+TRUNK_MIN = 0.5  # where 1.0 doesn't fit (run only: the hand may go under it, as at U14)
+POWER = dict({n: 1.0 for n in TRUNK}, **{'HDMI_5V': 0.3, '+3V3': 0.4, '+1V8': 0.4, '+1V1': 0.4, 'GND': 0.4})
+# the headphone lines, kept AUDIO_GAP from other nets while routing, but those whose pins sit beside
+# theirs (audionear: U12.28/.29/.33 and C43 on +3V3/GND, U12.3 +1V8, U12.31 and R31 DAC_RST, U6.4
+# USB_PWR_EN and U6.5 VBUS beside C47; the reset and the enable static) and pins on no net
+AUDIO = ('HP_L', 'HP_R', 'JACK_T', 'JACK_R')
+AUDIO_GAP = 0.9
+AUDIO_EXEMPT = ('GND', '+3V3', '+1V8', 'VBUS', 'DAC_RST', 'USB_PWR_EN', 'unconnected-*')
+
+def run_rules():
+  """the .kicad_dru's rules for the run only (Trouting evaluates them as KiCad's DRC does)"""
+  either = lambda side, nets: '(%s)' % ' || '.join("%s.NetName == '%s'" % (side, n) for n in nets)
+  return ('\n# route.py, for the run only (taken out after)\n'
+    '(rule "audio apart (run only)"\n  (constraint clearance (min %gmm))\n  (condition "%s && %s"))\n'
+    '(rule "5 V trunk wide (run only)"\n  (constraint track_width (min %gmm))\n  (condition "%s"))\n') % (
+    AUDIO_GAP, either('A', AUDIO), ' && '.join("B.NetName != '%s'" % n for n in AUDIO + AUDIO_EXEMPT),
+    TRUNK_MIN, either('A', TRUNK))
 
 def tool(pattern):
   found = sorted(glob.glob(os.path.join(HOME, '.local', pattern)))
@@ -142,6 +165,27 @@ def crystal(board, pad, line):
   x = ux + 0.14
   assert abs(x - cx) < 0.2, 'XIN straight up ends inside C3\'s pad'
   line([(ux, uy), (ux, uy - 0.65), (x, uy - 0.79), (x, cy)], '/XIN', 0.15)
+
+def ovp_fanout(board):
+  """U14's 0.23 mm lands, 0.4 mm apart (its IN on VBUS_F, its OUT on VBUS, three each): no trunk line fits
+  between them, so each net's three joined at 0.2 mm, then out from between the two on the package's
+  edge, 0.3 mm wide, then 0.6, for the router's wide lines to meet (as drawn by hand on the board); locked"""
+  f = board.FindFootprintByReference('U14')
+  c = f.GetPosition()
+  for net in ('VBUS', 'VBUS_F'):
+    ps = [p.GetPosition() for p in f.Pads() if p.GetNetname() == net]
+    assert len(ps) == 3, 'U14: three lands on %s' % net
+    far = lambda q: (q - c).EuclideanNorm()
+    ps.sort(key=far)
+    inner, edge = ps[0], ps[1:]  # the two on the package's edge, the third beside one of them
+    beside = min(edge, key=lambda q: (q - inner).EuclideanNorm())
+    mid = pcbnew.VECTOR2I((edge[0].x + edge[1].x) // 2, (edge[0].y + edge[1].y) // 2)
+    d = mid - c
+    n = math.hypot(d.x, d.y)
+    at = lambda mm: pcbnew.VECTOR2I(int(mid.x + d.x / n * pcbnew.FromMM(mm)), int(mid.y + d.y / n * pcbnew.FromMM(mm)))
+    for a, b, w in ((edge[0], edge[1], 0.2), (inner, beside, 0.2), (mid, at(0.3), 0.3), (at(0.3), at(0.6), 0.6)):
+      t = pcbnew.PCB_TRACK(board); t.SetStart(a); t.SetEnd(b); t.SetWidth(pcbnew.FromMM(w)); t.SetLayer(pcbnew.F_Cu)
+      t.SetNet(board.FindNet(net)); t.SetLocked(True); board.Add(t)
 
 PLANES = ('GND', '+3V3')  # In1 and In2
 MARK = 8  # the title block's ninth comment: in the board's own file (a text variable lives in the .kicad_pro,
@@ -303,9 +347,9 @@ def project_classes():
   json.dump(p, open(PROJECT, 'w', encoding='utf-8', newline='\n'), indent=2)
 
 def troute(board, ring, keep):
-  """Trouting on the board, the ring kept out: saved, routed in place, loaded again; the keep-out taken
-  out, the drills made the fab's, the exposed pads' vias, the zones refilled, saved. keep: route only
-  what's missing (else only locked copper stays)"""
+  """Trouting on the board, the ring kept out and the run's rules in: saved, routed in place, loaded again;
+  the rules and the keep-out taken out, the drills made the fab's, the exposed pads' vias, the zones
+  refilled, saved. keep: route only what's missing (else only locked copper stays)"""
   script = os.path.join(TROUTING, 'trouting.py')
   assert os.path.exists(script), 'no Trouting at %s (set TROUTING)' % TROUTING
   assert os.path.exists(TROUTING_PY), 'no Python for Trouting at %s (set TROUTING_PY: numpy, scipy, shapely, Pillow)' % TROUTING_PY
@@ -316,7 +360,10 @@ def troute(board, ring, keep):
   cmd = [TROUTING_PY, script, BOARD, '--plane-cost', '1000', '--plane-layers', 'In1.Cu,In2.Cu', '--no-suggest',
     '--jobs', str(jobs), '--tries', str(jobs), '--max-minutes', str(minutes)] + (['--keep-tracks'] if keep else [])
   print('routing, %s minutes, %s jobs...' % (minutes, jobs), flush=True)
-  r = subprocess.run(cmd)
+  rules = open(DRU, encoding='utf-8', newline='').read()
+  open(DRU, 'w', encoding='utf-8', newline='\n').write(rules.rstrip('\n') + '\n' + run_rules())
+  try: r = subprocess.run(cmd)
+  finally: open(DRU, 'w', encoding='utf-8', newline='').write(rules)  # the run's rules out again
   if os.path.exists(BOARD + '.trouting-bak'): os.remove(BOARD + '.trouting-bak')
   assert r.returncode == 0, 'Trouting failed (%d)' % r.returncode
   board = pcbnew.LoadBoard(BOARD)
@@ -391,6 +438,7 @@ def main():
   hdmi(board)
   if '--hdmi-only' in sys.argv:
     mark(board, ''); board.Save(BOARD); print('HDMI drawn only'); return
+  ovp_fanout(board)
   if engine == 'freerouting':
     print('exposed pads\' vias: %d' % pad_vias(board))
     freeroute(board, passes)
