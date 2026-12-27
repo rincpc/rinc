@@ -1259,7 +1259,7 @@
               (font
                 (size 1.27 1.27))))))
       (embedded_fonts no))
-    (symbol "Transistor_FET:DMG3414U"
+    (symbol "Transistor_FET:AO3400A"
       (property "ki_fp_filters" "SOT?23*"
         (at 0 0 0)
         (show_name no)
@@ -1284,7 +1284,7 @@
           (font
             (size 1.27 1.27))
           (justify left)))
-      (property "Value" "DMG3414U"
+      (property "Value" "AO3400A"
         (at 5.08 0 0)
         (show_name no)
         (do_not_autoplace no)
@@ -1302,7 +1302,7 @@
             (size 1.27 1.27)
             (italic yes))
           (justify left)))
-      (property "Datasheet" "http://www.diodes.com/assets/Datasheets/ds31739.pdf"
+      (property "Datasheet" "http://www.aosmd.com/pdfs/datasheet/AO3400A.pdf"
         (at 5.08 -3.81 0)
         (show_name no)
         (do_not_autoplace no)
@@ -1311,7 +1311,7 @@
           (font
             (size 1.27 1.27))
           (justify left)))
-      (property "Description" "4.2A Id, 20V Vds, N-Channel MOSFET, SOT-23"
+      (property "Description" "30V Vds, 5.7A Id, N-Channel MOSFET, SOT-23"
         (at 0 0 0)
         (show_name no)
         (do_not_autoplace no)
@@ -1327,7 +1327,7 @@
         (effects
           (font
             (size 1.27 1.27))))
-      (symbol "DMG3414U_0_1"
+      (symbol "AO3400A_0_1"
         (polyline
           (pts
             (xy 0.254 1.905)
@@ -1458,7 +1458,7 @@
             (type default))
           (fill
             (type none))))
-      (symbol "DMG3414U_1_1"
+      (symbol "AO3400A_1_1"
         (pin input line
           (at -5.08 0 0)
           (length 2.54)
@@ -6527,7 +6527,7 @@
           (reference "#PWR138")
           (unit 1)))))
   (symbol
-    (lib_id "Transistor_FET:DMG3414U")
+    (lib_id "Transistor_FET:AO3400A")
     (at 533.4 123.19 0)
     (unit 1)
     (exclude_from_sim no)
@@ -6540,7 +6540,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "DMG3414U"
+    (property "Value" "AO3400A"
       (at 533.4 130.81 0)
       (effects
         (font
@@ -6800,12 +6800,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "green"
+    (property "Value" "LTST-C230KGKT"
       (at 109.22 152.4 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 109.22 149.86 0)
       (hide yes)
       (effects
@@ -7011,12 +7011,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "green"
+    (property "Value" "LTST-C230KGKT"
       (at 215.9 152.4 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 215.9 149.86 0)
       (hide yes)
       (effects
@@ -7222,12 +7222,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "green"
+    (property "Value" "LTST-C230KGKT"
       (at 323.85 152.4 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 323.85 149.86 0)
       (hide yes)
       (effects

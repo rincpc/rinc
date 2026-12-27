@@ -42,7 +42,7 @@ def outline():
   for sx, sy in layout.SCREWS + layout.PEGS:
     if sy < layout.PLATE_Y0: p.BooleanAdd(rect_poly(sx - 4.5 if sx > 5 else layout.PLATE_X0, layout.KB_Y0, sx + 4.5, layout.PLATE_Y0 + 1))
   for sx, sy in layout.SCREWS: p.BooleanSubtract(circle_poly(sx, sy, layout.PLATE_HOLE / 2))
-  for sx, sy in layout.PEGS: p.BooleanSubtract(circle_poly(sx, sy, (layout.PEG + 0.2) / 2))
+  for sx, sy in layout.PEGS: p.BooleanSubtract(circle_poly(sx, sy, layout.PEG_HOLE / 2))
   c = SWITCH['plate_cutout'] / 2
   sw, sh, sy0 = SWITCH['stab_plate_cut']
   for k in layout.keys():

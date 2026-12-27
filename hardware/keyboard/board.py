@@ -20,11 +20,15 @@ PROJECT = 'keyboard'
 NS = uuidlib.UUID('6f1c8a52-3d1e-4c47-9b0e-4b4559000000')
 R0402 = 'Resistor_SMD:R_0402_1005Metric'
 C0402 = 'Capacitor_SMD:C_0402_1005Metric'; C0603 = 'Capacitor_SMD:C_0603_1608Metric'
-LED_REV = 'keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm'
+LED_REV = 'keyboard:LED_LiteOn_C230_ReverseMount_1206'
 SOIC16 = 'Package_SO:SOIC-16_3.9x9.9mm_P1.27mm'
 SWITCH_FP = 'keyboard:Kailh_Choc_V2_HotSwap_PTH'
-BL_R = '470'      # ~4 mA a key from 5 V (keyboard.md)
-IND_R = '560'     # ~2 mA an indicator (green, ~2.1 V) from 3.3 V
+# one resistor value for both (fewer BOM lines): the white LTW-C230DS ~2.9 V at 4 mA (its data sheet's Fig. 2;
+# 2.8-3.6 V at 20 mA by bin), so (5.0 - 2.9) / 560 = 3.75 mA a key (3.4-4.1 mA over the bins and VBUS
+# 5.0-5.25); the yellow-green LTST-C230KGKT ~1.85 V at 2-3 mA, so (3.3 - 1.85) / 560 = 2.6 mA an indicator
+BL_R = '560'
+IND_R = '560'
+BL_LED, IND_LED = 'LTW-C230DS', 'LTST-C230KGKT'
 
 class Numbers:
   def __init__(self, start): self.n = dict(start)
@@ -47,9 +51,9 @@ def key_parts(k, n):
       desc='%s (row %d, column %d): Choc v2 in a hot-swap socket' % (k['legend'], k['row'], k['col'])),
     Part('D%d' % n, 'Device:D', '1N4148W', 'Diode_SMD:D_SOD-123', {'2': mid, '1': col},
       desc='the key\'s diode: row (driven high) to column (pulled down)'),
-    Part('LED%d' % n, 'Device:LED', 'white', LED_REV, {'2': 'VBUS', '1': lk},
-      desc='backlight: reverse-mount, under the switch\'s LED window'),
-    Part('R%d' % n, 'Device:R', BL_R, R0402, {'1': lk, '2': 'BL_K'}, desc='backlight: ~4 mA from 5 V'),
+    Part('LED%d' % n, 'Device:LED', BL_LED, LED_REV, {'2': 'VBUS', '1': lk},
+      desc='backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch\'s LED window'),
+    Part('R%d' % n, 'Device:R', BL_R, R0402, {'1': lk, '2': 'BL_K'}, desc='backlight: ~3.75 mA from 5 V'),
   ]
   if k['stab']:
     parts.append(Part('ST%d' % n, 'Mechanical:MountingHole', 'stab %gu' % k['w'], 'keyboard:Stab_Cutout_%gu' % k['w'], {},
@@ -86,13 +90,13 @@ def logic():
     R('100', 'ROW_DATA_C', 'ROW_DATA', 'series, ESD'), R('100', 'COL_DATA_C', 'COL_Q', 'series, ESD'),
     R('100', 'BL_PWM_C', 'BL_PWM', 'series: the MOSFET\'s gate'),
     R('100k', 'BL_PWM', 'GND', 'the backlight dark while the Rinc is off (VBUS still there)')]
-  parts.append(Part('Q1', 'Transistor_FET:DMG3414U', 'DMG3414U', 'Package_TO_SOT_SMD:SOT-23',
+  parts.append(Part('Q1', 'Transistor_FET:AO3400A', 'AO3400A', 'Package_TO_SOT_SMD:SOT-23',
     {'1': 'BL_PWM', '2': 'GND', '3': 'BL_K'}, desc='the backlight\'s low side: 68 LEDs, up to ~0.3 A; PWM ~25 kHz from GPIO 28'))
   # indicators (keyboard.md: power from +3V3, Caps and microSD from the '595), reverse-mount like the backlight
   for name, net in (('power', '+3V3'), ('Caps Lock', 'IND_CAPS'), ('microSD', 'IND_SD')):
     a = 'IA_' + name.split()[0].upper()
     parts += [R(IND_R, net, a, 'indicator: %s' % name),
-      Part(num('LED'), 'Device:LED', 'green', LED_REV, {'2': a, '1': 'GND'},
+      Part(num('LED'), 'Device:LED', IND_LED, LED_REV, {'2': a, '1': 'GND'},
         desc='indicator: %s; under a light pipe in the top shell\'s back border' % name)]
   jst = {str(p): n for p, n in zip(range(1, 13), ('VBUS', 'VBUS', 'GND', 'GND', '+3V3', 'CLK_C', 'GND', 'LATCH_C',
     'ROW_DATA_C', 'COL_DATA_C', 'BL_PWM_C', 'NC'))}

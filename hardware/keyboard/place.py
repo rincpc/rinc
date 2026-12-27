@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'board'))
 from kicadlib import parse, find, one  # noqa: E402
 import layout  # noqa: E402
 from switch import SWITCH  # noqa: E402
+from footprints import LED  # noqa: E402
 
 KICAD = os.path.dirname(sys.executable)
 FOOTPRINTS = os.path.join(KICAD, '..', 'share', 'kicad', 'footprints')
@@ -176,7 +177,72 @@ def project():
       '# written by place.py\n'
       '(rule "npth hole to copper"\n'
       '  (condition "A.Type == \'Pad\' && A.Pad_Type == \'NPTH, mechanical\'")\n'
-      '  (constraint edge_clearance (min 0.25mm)))\n')
+      '  (constraint edge_clearance (min 0.25mm)))\n\n'
+      '# the LEDs\' pads keep %smm from their own light cut-out (routed), as footprints.py draws them\n'
+      '(rule "LED pads to their cut-out"\n'
+      '  (condition "A.Type == \'Pad\' && A.memberOfFootprint(\'LED*\')")\n'
+      '  (constraint edge_clearance (min %smm)))\n' % (LED['edge_clear'], LED['edge_clear']))
+
+def tidy_refs(board, margin=0.2):
+  """each visible reference on the silkscreen clear of every pad's mask, every cut-out and edge, and the other
+  references: kept where the footprint puts it, else moved beside its courtyard, else hidden (DRC's silk checks)"""
+  pads = {pcbnew.F_SilkS: [], pcbnew.B_SilkS: []}
+  edges = []
+  for f in board.GetFootprints():
+    for p in f.Pads():
+      b = p.GetBoundingBox(); b.Inflate(mm(margin))
+      for layer, cu in ((pcbnew.F_SilkS, pcbnew.F_Cu), (pcbnew.B_SilkS, pcbnew.B_Cu)):
+        if p.IsOnLayer(cu) or p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH: pads[layer].append(b)
+    for g in f.GraphicalItems():
+      if g.GetLayer() == pcbnew.Edge_Cuts:
+        b = g.GetBoundingBox(); b.Inflate(mm(margin)); edges.append(b)
+  for d in board.GetDrawings():
+    if d.GetLayer() == pcbnew.Edge_Cuts:
+      b = d.GetBoundingBox(); b.Inflate(mm(margin)); edges.append(b)
+  taken = {pcbnew.F_SilkS: [], pcbnew.B_SilkS: []}
+  moved = hidden = 0
+  for f in sorted(board.GetFootprints(), key=lambda f: f.GetReference()):
+    r = f.Reference()
+    if not r.IsVisible(): continue
+    layer = r.GetLayer()
+    if layer not in pads: continue
+    c = f.GetCourtyard(pcbnew.B_CrtYd if f.IsFlipped() else pcbnew.F_CrtYd)
+    cb = c.BBox() if c.OutlineCount() else f.GetBoundingBox(False)
+    home = r.GetPosition()
+    h = r.GetBoundingBox().GetHeight(); w = r.GetBoundingBox().GetWidth()
+    cands = [home] + [pcbnew.VECTOR2I(int(x), int(y)) for x, y in (
+      (cb.GetCenter().x, cb.GetTop() - h / 2 - mm(0.2)), (cb.GetCenter().x, cb.GetBottom() + h / 2 + mm(0.2)),
+      (cb.GetLeft() - w / 2 - mm(0.2), cb.GetCenter().y), (cb.GetRight() + w / 2 + mm(0.2), cb.GetCenter().y))]
+    for i, pos in enumerate(cands):
+      r.SetPosition(pos)
+      bb = r.GetBoundingBox()
+      if not any(bb.Intersects(b) for b in pads[layer] + edges + taken[layer]):
+        taken[layer].append(bb); moved += i > 0; break
+    else:
+      r.SetPosition(home); r.SetVisible(False); hidden += 1
+  return moved, hidden
+
+def free_spot(board, t, margin=0.4):
+  """puts a bottom-side text where it covers no bottom pad, courtyard or cut-out: the first free place on a
+  1 mm grid from the front left (so the silkscreen is never clipped by the mask)"""
+  def grow(b):
+    b = pcbnew.BOX2I(b.GetOrigin(), b.GetSize()); b.Inflate(mm(margin)); return b
+  blocks = []
+  for f in board.GetFootprints():
+    for p in f.Pads():
+      if p.IsOnLayer(pcbnew.B_Cu) or p.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH): blocks.append(grow(p.GetBoundingBox()))
+    c = f.GetCourtyard(pcbnew.B_CrtYd)
+    if c.OutlineCount(): blocks.append(grow(c.BBox()))
+    for g in f.GraphicalItems():
+      if g.GetLayer() == pcbnew.Edge_Cuts: blocks.append(grow(g.GetBoundingBox()))
+  for d in board.GetDrawings():
+    if d.GetLayer() == pcbnew.Edge_Cuts: blocks.append(grow(d.GetBoundingBox()))
+  for y in range(int(layout.KB_Y1) - 3, int(layout.KB_Y0) + 3, -1):
+    for x in range(int(layout.KB_X0) + 3, int(layout.KB_X1) - 3):
+      t.SetPosition(at(x, y))
+      bb = t.GetBoundingBox()
+      if not any(bb.Intersects(b) for b in blocks): return x, y
+  raise AssertionError('no free place for the title on the bottom')
 
 def main():
   if os.path.exists(BOARD):
@@ -232,7 +298,7 @@ def main():
   for ref, (x, y) in zip(ind, layout.INDICATORS):
     put(placed[ref], x, y, 90, bottom=True)
     rr = next(r for r in placed if r.startswith('R') and any(p.GetNetname() == pads[(ref, '2')] for p in placed[r].Pads()))
-    put(placed[rr], x, y + 3.2, 0, bottom=True)
+    put(placed[rr], x, y + 3.8, 0, bottom=True)
   # the connectors and their parts under the space bar
   for ref, (x, y, rot) in SPACE.items(): put(placed[ref], x, y, rot, bottom=True)
   # J2 (M1): its pins along x at y 103, the pins (and the jumper cable's housing) pointing back
@@ -252,6 +318,9 @@ def main():
     f = pcbnew.FootprintLoad(os.path.join(FOOTPRINTS, 'MountingHole.pretty'), 'MountingHole_3.2mm_M3')
     f.SetReference('PEG%d' % (i + 1)); f.SetValue('peg'); board.Add(f); put(f, x, y, 0)
     f.SetExcludedFromBOM(True); f.SetExcludedFromPosFiles(True); f.SetBoardOnly(True)
+    f.Reference().SetVisible(False)
+    for pad in f.Pads():   # the peg's sliding fit (layout.PEG_HOLE), not the M3 hole's 3.2
+      pad.SetDrillSize(pcbnew.VECTOR2I(mm(layout.PEG_HOLE), mm(layout.PEG_HOLE))); pad.SetSize(pcbnew.VECTOR2I(mm(layout.PEG_HOLE), mm(layout.PEG_HOLE)))
 
   # outline, keep-outs, the Rinc board drawn below
   draw_poly(board, outline_poly(), pcbnew.Edge_Cuts)
@@ -266,11 +335,14 @@ def main():
 
   # silkscreen: a title on the bottom, in the back strip
   t = pcbnew.PCB_TEXT(board); t.SetText('Rinc keyboard key board rev A  CC0'); t.SetLayer(pcbnew.B_SilkS)
-  t.SetPosition(at(250.0, 102.0)); t.SetTextSize(pcbnew.VECTOR2I(mm(1.5), mm(1.5))); t.SetTextThickness(mm(0.2)); t.SetMirrored(True)
+  t.SetTextSize(pcbnew.VECTOR2I(mm(1.5), mm(1.5))); t.SetTextThickness(mm(0.2)); t.SetMirrored(True)
   board.Add(t)
+  free_spot(board, t)
+  moved, hidden = tidy_refs(board)
   board.Save(BOARD)
   project()
-  print('placed %d parts on %s' % (len(placed), os.path.basename(BOARD)))
+  print('placed %d parts on %s; references moved %d, hidden %d (silk clear of pads and edges)' % (
+    len(placed), os.path.basename(BOARD), moved, hidden))
 
 if __name__ == '__main__':
   main()

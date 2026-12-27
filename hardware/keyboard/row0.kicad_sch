@@ -888,12 +888,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 176.53 50.8 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 176.53 48.26 0)
       (hide yes)
       (effects
@@ -905,7 +905,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 176.53 48.26 0)
       (hide yes)
       (effects
@@ -1005,7 +1005,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 229.87 58.42 0)
       (effects
         (font
@@ -1022,7 +1022,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 229.87 52.07 0)
       (hide yes)
       (effects
@@ -1287,12 +1287,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 402.59 50.8 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 402.59 48.26 0)
       (hide yes)
       (effects
@@ -1304,7 +1304,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 402.59 48.26 0)
       (hide yes)
       (effects
@@ -1404,7 +1404,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 455.93 58.42 0)
       (effects
         (font
@@ -1421,7 +1421,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 455.93 52.07 0)
       (hide yes)
       (effects
@@ -1686,12 +1686,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 116.84 80.01 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 116.84 77.47 0)
       (hide yes)
       (effects
@@ -1703,7 +1703,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 116.84 77.47 0)
       (hide yes)
       (effects
@@ -1803,7 +1803,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 170.18 87.63 0)
       (effects
         (font
@@ -1820,7 +1820,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 170.18 81.28 0)
       (hide yes)
       (effects
@@ -2085,12 +2085,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 341.63 80.01 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 341.63 77.47 0)
       (hide yes)
       (effects
@@ -2102,7 +2102,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 341.63 77.47 0)
       (hide yes)
       (effects
@@ -2202,7 +2202,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 396.24 87.63 0)
       (effects
         (font
@@ -2219,7 +2219,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 396.24 81.28 0)
       (hide yes)
       (effects
@@ -2484,12 +2484,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 58.42 109.22 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 58.42 106.68 0)
       (hide yes)
       (effects
@@ -2501,7 +2501,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 58.42 106.68 0)
       (hide yes)
       (effects
@@ -2601,7 +2601,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 113.03 116.84 0)
       (effects
         (font
@@ -2618,7 +2618,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 113.03 110.49 0)
       (hide yes)
       (effects
@@ -2883,12 +2883,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 284.48 109.22 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 284.48 106.68 0)
       (hide yes)
       (effects
@@ -2900,7 +2900,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 284.48 106.68 0)
       (hide yes)
       (effects
@@ -3000,7 +3000,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 337.82 116.84 0)
       (effects
         (font
@@ -3017,7 +3017,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 337.82 110.49 0)
       (hide yes)
       (effects
@@ -3282,12 +3282,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 509.27 109.22 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 509.27 106.68 0)
       (hide yes)
       (effects
@@ -3299,7 +3299,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 509.27 106.68 0)
       (hide yes)
       (effects
@@ -3399,7 +3399,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 54.61 147.32 0)
       (effects
         (font
@@ -3416,7 +3416,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 54.61 140.97 0)
       (hide yes)
       (effects
@@ -3681,12 +3681,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 226.06 139.7 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 226.06 137.16 0)
       (hide yes)
       (effects
@@ -3698,7 +3698,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 226.06 137.16 0)
       (hide yes)
       (effects
@@ -3798,7 +3798,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 280.67 147.32 0)
       (effects
         (font
@@ -3815,7 +3815,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 280.67 140.97 0)
       (hide yes)
       (effects
@@ -4080,12 +4080,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 452.12 139.7 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 452.12 137.16 0)
       (hide yes)
       (effects
@@ -4097,7 +4097,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 452.12 137.16 0)
       (hide yes)
       (effects
@@ -4197,7 +4197,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 505.46 147.32 0)
       (effects
         (font
@@ -4214,7 +4214,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 505.46 140.97 0)
       (hide yes)
       (effects
@@ -4479,12 +4479,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 176.53 168.91 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 176.53 166.37 0)
       (hide yes)
       (effects
@@ -4496,7 +4496,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 176.53 166.37 0)
       (hide yes)
       (effects
@@ -4596,7 +4596,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 229.87 176.53 0)
       (effects
         (font
@@ -4613,7 +4613,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 229.87 170.18 0)
       (hide yes)
       (effects
@@ -4878,12 +4878,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 402.59 168.91 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 402.59 166.37 0)
       (hide yes)
       (effects
@@ -4895,7 +4895,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 402.59 166.37 0)
       (hide yes)
       (effects
@@ -4995,7 +4995,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 455.93 176.53 0)
       (effects
         (font
@@ -5012,7 +5012,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 455.93 170.18 0)
       (hide yes)
       (effects
@@ -5277,12 +5277,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 116.84 198.12 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 116.84 195.58 0)
       (hide yes)
       (effects
@@ -5294,7 +5294,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 116.84 195.58 0)
       (hide yes)
       (effects
@@ -5394,7 +5394,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 170.18 205.74 0)
       (effects
         (font
@@ -5411,7 +5411,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 170.18 199.39 0)
       (hide yes)
       (effects
@@ -5676,12 +5676,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 341.63 198.12 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 341.63 195.58 0)
       (hide yes)
       (effects
@@ -5693,7 +5693,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 341.63 195.58 0)
       (hide yes)
       (effects
@@ -5793,7 +5793,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 396.24 205.74 0)
       (effects
         (font
@@ -5810,7 +5810,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 396.24 199.39 0)
       (hide yes)
       (effects
@@ -6075,12 +6075,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 58.42 228.6 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 58.42 226.06 0)
       (hide yes)
       (effects
@@ -6092,7 +6092,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 58.42 226.06 0)
       (hide yes)
       (effects
@@ -6192,7 +6192,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 113.03 236.22 0)
       (effects
         (font
@@ -6209,7 +6209,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 113.03 229.87 0)
       (hide yes)
       (effects
@@ -6516,12 +6516,12 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "white"
+    (property "Value" "LTW-C230DS"
       (at 334.01 228.6 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+    (property "Footprint" "keyboard:LED_LiteOn_C230_ReverseMount_1206"
       (at 334.01 226.06 0)
       (hide yes)
       (effects
@@ -6533,7 +6533,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+    (property "Description" "backlight: white, reverse-mount (Lite-On LTW-C230DS), under the switch's LED window"
       (at 334.01 226.06 0)
       (hide yes)
       (effects
@@ -6633,7 +6633,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "470"
+    (property "Value" "560"
       (at 388.62 236.22 0)
       (effects
         (font
@@ -6650,7 +6650,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "backlight: ~4 mA from 5 V"
+    (property "Description" "backlight: ~3.75 mA from 5 V"
       (at 388.62 229.87 0)
       (hide yes)
       (effects

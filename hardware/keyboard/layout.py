@@ -35,11 +35,17 @@ INNER_W, INNER_D = 316.0, 111.0   # inside the walls; keyboard.md had ~315 x ~11
                                   # the screw bosses clear the keycaps (see SCREWS)
 KEYS_X0, KEYS_Y0 = (INNER_W - 16 * U) / 2, 9.5  # the key field's back left corner: 5.6, 9.5
 SLOPE = 4.0                       # degrees: the key board and plate, front down
-# the Rinc board (hardware/board): its back edge 0.1 from the back wall's inside, its right end 0.1 from the
-# right wall's; flat on its standoffs, its underside at z 5.0
+# the Rinc board (hardware/board): CLEAR (0.5) from the back wall's inside and the right wall's inside, for a
+# printed case's tolerance (+-0.2) and a moulded one's; flat on its standoffs, its underside at z 5.0
+CLEAR = 0.5                       # the least gap between a part and the case (README: what is checked)
 RINC_W, RINC_D, RINC_T = 137.5, 40.0, 1.6
-RINC_X0, RINC_Y0 = INNER_W - 0.1 - RINC_W, 0.1
+RINC_X0, RINC_Y0 = INNER_W - CLEAR - RINC_W, CLEAR
 RINC_Z = 5.0
+# the split between the shells: at the side buttons' axis (Panasonic EVQ-P7A, 1.35 tall on the Rinc board),
+# so the POWER plunger's hole and flange recess are halved by it and the plunger drops into the bottom shell
+SIDE_BUTTON_H = 1.35
+SPLIT_Z = RINC_Z + RINC_T + SIDE_BUTTON_H / 2
+DRAFT = 1.0                       # degrees, the shells' walls (case.py)
 # the key board's underside: at the USB-A ports' far end (13.85 from the Rinc's back edge) it clears them by
 # 0.9 with its sockets (keyboard.md section 3)
 USB_A_H, USB_A_D, PORT_GAP = 6.9, 13.85, 0.9
@@ -54,23 +60,28 @@ def kb_bottom_z(y):
 def kb_top_z(y): return kb_bottom_z(y) + KB_T
 def plate_top_z(y): return kb_top_z(y) + SWITCH['board_to_plate_top']
 
-# the key board's outline: the inside of the case less 0.5 a side
-KB_X0, KB_Y0, KB_X1, KB_Y1 = 0.5, 0.5, INNER_W - 0.5, INNER_D - 0.5
+# the key board's outline: the inside of the case less OUTLINE_GAP a side
+# the walls lean in (DRAFT) above the split: the key board's and the plate's edges are CLEAR from them at the
+# plate's top at the back (its highest), so OUTLINE_GAP from the walls' insides at the split
+OUTLINE_GAP = math.ceil((CLEAR + math.tan(math.radians(DRAFT)) * (plate_top_z(0) - SPLIT_Z)) * 20) / 20
+KB_X0, KB_Y0, KB_X1, KB_Y1 = OUTLINE_GAP, OUTLINE_GAP, INNER_W - OUTLINE_GAP, INNER_D - OUTLINE_GAP
 # the 8 case screws (M2.5 x 8, from underneath; keyboard.md: the left corners, two along the front, two
 # along the back left of the Rinc board, the front right corner, the right side in front of the Rinc
-# board). Each clear of the keycaps (cap edge 0.525 inside the key's cell) by 0.1 mm or more.
-SCREWS = [(3.0, 4.5), (90.0, 4.5), (172.0, 4.5), (313.0, 56.0), (313.0, 108.0), (200.0, 108.0), (95.0, 108.0),
+# board). Each clear of the keycaps (cap edge 0.525 inside the key's cell) by CLEAR or more (check.py).
+SCREWS = [(3.0, 4.5), (90.0, 4.5), (172.0, 4.5), (313.5, 56.0), (313.0, 108.0), (200.0, 108.0), (95.0, 108.0),
   (3.0, 108.0)]
 SCREW_BOSS = 6.0      # the top shell's boss above the plate
 SPIGOT = 5.0          # the top shell's spigot through the plate and key board, the screw's thread in it
 TUBE = 7.3            # the bottom shell's tube round the spigot, up to the plate's underside
-KB_NOTCH = TUBE / 2 + 0.4   # the key board's notch radius round each screw
-PLATE_HOLE = SPIGOT + 0.3   # the plate's hole for the spigot
+KB_NOTCH = TUBE / 2 + CLEAR  # the key board's notch radius round each screw
+PLATE_HOLE = SPIGOT + 2 * CLEAR  # the plate's hole for the spigot
 PEGS = [(40.0, 4.5), (250.0, 108.0)]   # top shell pegs (3.0) through the plate, into the bottom shell
 PEG = 3.0
+PEG_FIT = 0.3        # the pegs locate the plate and key board: a printed sliding fit (radial), not a clearance
+PEG_HOLE = PEG + 2 * PEG_FIT
 # the plate: the key field and a margin, its back edge in front of the indicator LEDs, lobes round the
 # back screws (keyboard.md: plate tabs with foam washers)
-PLATE_X0, PLATE_Y0, PLATE_X1, PLATE_Y1 = 0.5, KEYS_Y0 - 1.5, INNER_W - 0.5, INNER_D - 0.5
+PLATE_X0, PLATE_Y0, PLATE_X1, PLATE_Y1 = OUTLINE_GAP, KEYS_Y0 - 1.5, INNER_W - OUTLINE_GAP, INNER_D - OUTLINE_GAP
 # indicator LEDs (keyboard.md: three, behind the plate's back edge above the Del column): power, Caps, SD
 # (right of the Del column: above the Rinc's jack, 5 mm tall, not its USB-A ports)
 INDICATORS = [(303.5, 4.5), (307.5, 4.5), (311.5, 4.5)]

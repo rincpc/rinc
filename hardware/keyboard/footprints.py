@@ -7,6 +7,7 @@ none are copied from keyboard repositories (keyboard.md, "Tools and licences").
 - Kailh_Choc_V2_HotSwap_PTH: the switch's holes (centre 5.0, post 1.6), the CPG135001S30 socket's two
   3.0 mm holes (plated, so a switch can also be soldered: switch.py) and its two pads on the bottom.
   Its models: the socket under the board and the switch with a 1u cap above (placeholders).
+- LED_LiteOn_C230_ReverseMount_1206: the backlight's and indicators' reverse-mount LED and its cut-out.
 - Stab_Cutout_<w>u: a key board cut-out for each stabilizer housing (Edge.Cuts), MX spacing.
 KiCad reads VRML in 0.1 inch: the models' coordinates are scaled here (as the Rinc board's models.py)."""
 import os
@@ -78,18 +79,33 @@ def choc():
     'switch can be soldered instead. From Kailh CPG135301D03 and KH-PS-1702-35 (switch.py). CC0',
     b, ['Choc_V2_Socket.wrl', 'Choc_V2_Switch.wrl'])
 
+# the backlight and indicator LEDs: Lite-On's C230 series, 1206 reverse-mount (LTW-C230DS white, LTST-C230KGKT
+# yellow-green), from Lite-On's data sheet DS22-2007-0232 rev B (LTW-C230DS): body 3.2 x 1.6, its terminals
+# 0.5 at each end, a 0.28 substrate, the lens 1.50 long rising 0.82 into the board's cut-out; Lite-On's
+# suggested pads 1.5 x 1.6, 5.1 over both, against a 2.1 x 2.3 cut-out. Here the cut-out is 2.0 x 2.0 (the
+# lens 1.50 and 0.25 each way; the package's 1.6 width), routed with 0.5 corners, and the pads keep 0.2 from it
+# (keyboard.kicad_dru) instead of touching it, so the copper isn't cut by the router: pads 1.2-2.6 from the
+# centre, over the terminals' inner 0.4 and 1.0 beyond for the end fillet.
+LED = dict(name='LED_LiteOn_C230_ReverseMount_1206', body=(3.2, 1.6), substrate=0.28, lens=(1.5, 1.2, 0.82),
+  cut=(2.0, 2.0, 0.5), pad=(1.2, 2.6, 1.6), edge_clear=0.2)
+
 def led_reverse():
-  """a 1206 reverse-mount LED on the bottom, lit up through a hole: the pads of a 1206 (IPC nominal, 0.95 x
-  1.75 at +-1.55, as KiCad's), the hole 1.5 x 2.4 (KiCad's has 1.8, leaving 0.175 mm of board between the
-  hole and the pads; 1.5 leaves 0.325, inside US fabs' NPTH-to-copper rule) under the switch's ~2 x 1.2 window"""
-  b = text('Reference', 'LED**', 0, -2.2, 'F.SilkS', hide=True) + text('Value', 'LED_rev', 0, 2.2, 'F.Fab', hide=True)
-  b += '  (pad "" np_thru_hole oval (at 0 0) (size 1.5 2.4) (drill oval 1.5 2.4) (layers "*.Cu" "*.Mask"))\n'
-  b += smd('1', -1.55, 0.0, 0.95, 1.75, 'F') + smd('2', 1.55, 0.0, 0.95, 1.75, 'F')
-  b += rect(-1.6, -0.8, 1.6, 0.8, 'F.Fab') + line(-1.6, -0.8, -1.6, 0.8, 'F.Fab', 0.3)  # cathode end
-  b += rect(-2.28, -1.15, 2.28, 1.15, 'F.CrtYd', 0.05)
-  return footprint('LED_1206_ReverseMount_Hole1.5x2.4mm',
-    'LED 1206 reverse mount (lit through the board), 1.5 x 2.4 mm hole. CC0', b,
-    ['LED_1206_ReverseMount.wrl'])
+  """the C230 footprint (on top; place.py flips it to the bottom, so the lens faces up through the cut-out)"""
+  L = LED
+  b = text('Reference', 'LED**', 0, -2.0, 'F.SilkS', hide=True) + text('Value', 'LED_rev', 0, 2.0, 'F.Fab', hide=True)
+  cw, ch, cr = L['cut']
+  b += ('  (fp_rect (start %s %s) (end %s %s) (stroke (width 0.05) (type solid)) (fill no) (layer "Edge.Cuts"))\n'
+    % (fmt(-cw / 2), fmt(-ch / 2), fmt(cw / 2), fmt(ch / 2)))
+  # (corner radius: KiCad's fp_rect has none; the fab's router leaves its own ~0.5 radius, as L['cut'] says)
+  p0, p1, ph = L['pad']
+  pw, pc = p1 - p0, (p0 + p1) / 2
+  b += smd('1', -pc, 0.0, pw, ph, 'F') + smd('2', pc, 0.0, pw, ph, 'F')   # 1 cathode, 2 anode (Device:LED)
+  bw, bh = L['body']
+  b += rect(-bw / 2, -bh / 2, bw / 2, bh / 2, 'F.Fab') + line(-bw / 2 + 0.25, -bh / 2, -bw / 2 + 0.25, bh / 2, 'F.Fab', 0.3)
+  b += rect(-p1 - 0.25, -ch / 2 - 0.25, p1 + 0.25, ch / 2 + 0.25, 'F.CrtYd', 0.05)
+  return footprint(L['name'],
+    'Lite-On C230 series 1206 reverse-mount LED (LTW-C230DS, LTST-C230KGKT), lit up through a 2.0 x 2.0 cut-out; '
+    'from Lite-On DS22-2007-0232. CC0', b, [L['name'] + '.wrl'])
 
 def stab(width):
   half = SWITCH['stab_spacing'][width]
@@ -137,13 +153,16 @@ def models():
         box((-ht, -ht, clip), (ht, ht, top), (0.15, 0.15, 0.17)),
         box((-2.0, -2.0, top), (2.0, 2.0, top + 1.0), (0.85, 0.2, 0.2)),  # the stem (pressed-down caps: render)
         box((-cap, -cap, top + stem - 1.5), (cap, cap, top + stem - 1.5 + s['keycap_height']), (0.92, 0.92, 0.9), 0.1)]
-  write_model('LED_1206_ReverseMount.wrl', [box((-1.6, -0.8, 0), (1.6, 0.8, 0.7), (0.95, 0.95, 0.85), 0.5)],
-    '1206 reverse-mount LED body (its height to check: ~0.7 below the board)')
+  L = LED; (bw, bh), (lw, lh, lz) = L['body'], L['lens']
+  # model z up from the board's top before place.py flips it: the substrate on the pads, the lens in the board
+  write_model(L['name'] + '.wrl', [box((-bw / 2, -bh / 2, 0), (bw / 2, bh / 2, L['substrate']), (0.95, 0.95, 0.85), 0.5),
+    box((-lw / 2, -lh / 2, -lz), (lw / 2, lh / 2, 0), (0.95, 0.9, 0.5), 0.5)],
+    'Lite-On C230 1206 reverse-mount LED: substrate 0.28 on the pads, lens 0.82 into the board (DS22-2007-0232)')
   write_model('Choc_V2_Switch.wrl', sw, 'Kailh Choc v2 with a 1u low-profile cap above the board (approximate)')
 
 def main():
   os.makedirs(LIB, exist_ok=True); os.makedirs(MODELS, exist_ok=True)
-  fps = {'Kailh_Choc_V2_HotSwap_PTH': choc(), 'LED_1206_ReverseMount_Hole1.5x2.4mm': led_reverse()}
+  fps = {'Kailh_Choc_V2_HotSwap_PTH': choc(), LED['name']: led_reverse()}
   for w in sorted(SWITCH['stab_spacing']):
     if w in (2.0, 2.25, 6.25): fps['Stab_Cutout_%gu' % w] = stab(w)
   for name, body in fps.items():

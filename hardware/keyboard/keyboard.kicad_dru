@@ -4,3 +4,8 @@
 (rule "npth hole to copper"
   (condition "A.Type == 'Pad' && A.Pad_Type == 'NPTH, mechanical'")
   (constraint edge_clearance (min 0.25mm)))
+
+# the LEDs' pads keep 0.2mm from their own light cut-out (routed), as footprints.py draws them
+(rule "LED pads to their cut-out"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('LED*')")
+  (constraint edge_clearance (min 0.2mm)))

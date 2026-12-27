@@ -11,7 +11,30 @@ sys.path.insert(0, HERE := os.path.dirname(os.path.abspath(__file__)))
 import layout  # noqa: E402
 
 OUT = os.path.join(HERE, 'out')
-DEFAULT_H = {'J4': 2.9}  # parts whose model can't be read (an embedded STEP): the JST SH 3-pin's height
+DEFAULT_H = {'J4': 2.9}
+# M1's cable: Samtec TSW-110-08-T-S-RA headers (the mating pins 5.84 long, ~3.0 from the pin row to the
+# insulator's face), 1x1 Dupont-style female housings (2.54 square, 14 long) on 0.1 inch jumper wires laid as a
+# flat ribbon (10 x 1.3 wide) on the foam pockets, under the key board's parts
+RA_REACH = 3.0 + 5.84
+HOUSING, HOUSING_H = 14.0, 2.6
+RIBBON_W, RIBBON_T, RIBBON_Z = 13.0, 1.3, 5.2
+
+def cable(boxes):
+  """the M1 cable's route: ([(name, box)], length in mm between the housings): from the Rinc board's J2
+  housings forward, across to the key board's J2 housings' line, back to them; the wires drop from each
+  housing's middle to the ribbon"""
+  r = boxes['rinc:J2']['box']; k = boxes['keys:J2 cable']['box']
+  xr, xk = (r[0] + r[3]) / 2, (k[0] + k[3]) / 2
+  ya, yd = r[4], k[1]
+  yb = (ya + yd) / 2
+  z0, z1 = RIBBON_Z, RIBBON_Z + RIBBON_T
+  h = RIBBON_W / 2
+  segs = [('rise', (xr - h, ya, z0, xr + h, yb + h, (r[2] + r[5]) / 2)),
+    ('across', (min(xr, xk) - h, yb - h, z0, max(xr, xk) + h, yb + h, z1)),
+    ('drop', (xk - h, yb - h, z0, xk + h, yd, (k[2] + k[5]) / 2))]
+  length = abs(yb - ya) + abs(xr - xk) + abs(yd - yb) + ((r[2] + r[5]) / 2 - z0) + ((k[2] + k[5]) / 2 - z0)
+  return segs, length
+  # parts whose model can't be read (an embedded STEP): the JST SH 3-pin's height
 
 def model_box(path, cache):
   """(x0, y0, z0, x1, y1, z1) of a model file in its own axes (mm; KiCad's: y up the footprint's -y)"""
@@ -73,12 +96,16 @@ def load():
         boxes['%s:%s%s' % (name, p['ref'], '' if k == 0 else '#%d' % k)] = dict(
           board=name, ref=p['ref'], value=p['value'], box=(X0, Y0, Z0, X1, Y1, Z1), bottom=p['bottom'])
   # M1's cable (keyboard.md): a right-angle 1x10 header in the Rinc board's J2 (its model is the straight
-  # one) and a Dupont jumper's housings on it and on the key board's J2: boxes of pins and housings (14 long)
+  # one) pointing forward, and a Dupont jumper's housings on it and on the key board's J2 (pointing back)
   x0, y0, z0, x1, y1, z1 = boxes['rinc:J2']['box']
   top = layout.RINC_Z + layout.RINC_T
-  boxes['rinc:J2'] = dict(boxes['rinc:J2'], box=(x0, y0, top - 0.1, x1, y1 + 6.0 + 14.0, top + 3.0), value='J2 M1 right-angle + cable')
+  row = (y0 + y1) / 2
+  boxes['rinc:J2'] = dict(boxes['rinc:J2'], box=(x0, y0, top - 0.1, x1, row + RA_REACH + HOUSING, top + HOUSING_H),
+    value='J2 M1 right-angle + housings')
   k = boxes['keys:J2']['box']
-  boxes['keys:J2 cable'] = dict(boxes['keys:J2'], ref='J2 cable', box=(k[0], k[1] - 14.0, k[2], k[3], k[1], k[5]))
+  boxes['keys:J2 cable'] = dict(boxes['keys:J2'], ref='J2 cable', box=(k[0], k[1] - HOUSING, k[2], k[3], k[1], k[2] + HOUSING_H))
+  for name, b in cable(boxes)[0]:
+    boxes['cable:' + name] = dict(board='cable', ref=name, value='M1 cable', box=b, bottom=False)
   with open(cpath, 'w', encoding='utf-8', newline='\n') as f: json.dump(cache, f, indent=0)
   return data, boxes, kb_bottom
 
