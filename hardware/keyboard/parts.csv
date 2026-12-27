@@ -1,0 +1,24 @@
+refs,qty,part,footprint,maker,mpn,us_source,lcsc,usd_each_est,status,notes
+SW1-SW68,68,Choc v2 hot-swap socket,keyboard:Kailh_Choc_V2_HotSwap_PTH,Kailh,CPG135001S30,"keyboard shops (not Digi-Key/Mouser)",C5333465 (to check),0.20,to check,the socket; same footprint also takes a soldered switch (plated 3.0 holes: a loose fit to try at M0)
+(switches),68,Choc v2 switch,-,Kailh,CPG1353 series (PG1353),keyboard shops,-,0.70,to choose,user's choice of feel; KS-33 alternative via switch.py
+D1-D68,68,1N4148W,Diode_SMD:D_SOD-123,Diodes Inc,1N4148W-7-F,Digi-Key/Mouser,C81598 (to check),0.03,to check MPN stock,one a key (matrix)
+LED1-LED68,68,white LED reverse-mount 1206,keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm,-,(to choose),"Digi-Key: no white 1206 reverse-mount found yet (Harvatek white is 1205; SunLED XZxx55W-3RT and Wurth WL-SMRW families: no white seen)",(to check),0.15,open,backlight; footprint pads to re-check against the chosen part's drawing
+R1-R68,68,470 1% 0402,Resistor_SMD:R_0402_1005Metric,Yageo,RC0402FR-07470RL,Digi-Key/Mouser,(to check),0.01,to check,backlight ~4 mA a key from VBUS
+LED101-LED103,3,green LED reverse-mount 1206,keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm,SunLED,XZxx55W-3RT family green (to choose),Digi-Key,(to check),0.25,to check,"indicators: power, Caps, microSD"
+R110,1,100k 1% 0402,Resistor_SMD:R_0402_1005Metric,Yageo,RC0402FR-07100KL,Digi-Key/Mouser,(to check),0.01,to check,BL_PWM pull-down
+"R105-R109",5,100 1% 0402,Resistor_SMD:R_0402_1005Metric,Yageo,RC0402FR-07100RL,Digi-Key/Mouser,(to check),0.01,to check,series on the cable's signals
+"R111-R113",3,560 1% 0402,Resistor_SMD:R_0402_1005Metric,Yageo,RC0402FR-07560RL,Digi-Key/Mouser,(to check),0.01,to check,indicator LEDs
+R101-R104,4,10k x4 array convex 0603,Resistor_SMD:R_Array_Convex_4x0603,Yageo,YC164-JR-0710KL,Digi-Key/Mouser,(to check),0.03,to check,column pull-downs
+U1,1,74HC595 SOIC-16,Package_SO:SOIC-16_3.9x9.9mm_P1.27mm,Nexperia,"74HC595D,653",Digi-Key/Mouser,C5947 (keyboard.md),0.35,to check stock,row driver and 2 indicator outputs
+U2-U3,2,74HC165 SOIC-16,Package_SO:SOIC-16_3.9x9.9mm_P1.27mm,Nexperia,"74HC165D,653",Digi-Key/Mouser,C546639 (keyboard.md),0.40,to check stock,column readers
+Q1,1,N-MOSFET SOT-23,Package_TO_SOT_SMD:SOT-23,Diodes Inc,DMG3414U-7,Digi-Key/Mouser,(to check; AO3400A C20917 as an LCSC alternative),0.15,to check,backlight PWM switch
+C1-C3,3,100n X7R 0402,Capacitor_SMD:C_0402_1005Metric,Samsung,CL05B104KO5NNNC,Digi-Key/Mouser,C1525 (to check),0.01,to check,
+C4-C5,2,10u X5R 0603,Capacitor_SMD:C_0603_1608Metric,Samsung,CL10A106KP8NNNC,Digi-Key/Mouser,C19702 (to check),0.03,to check,
+J1,1,JST SH 12-pin right-angle,Connector_JST:JST_SH_SM12B-SRSS-TB_1x12-1MP_P1.00mm_Horizontal,JST,SM12B-SRSS-TB(LF)(SN),Digi-Key,(to check),0.90,to check,production cable (keyboard.md pinout); cable A12SR12SR30K203B class (to check)
+J2,1,1x10 2.54 right-angle header,Connector_PinHeader_2.54mm:PinHeader_1x10_P2.54mm_Horizontal,Sullins,PRPC010SBAN-M71RC (to check; or cut from PRPC040SBAN-M71RC),Digi-Key,-,0.40,to check,M1 only: 10-way female-female Dupont jumper (~20 cm) to the Rinc board's J2 (a right-angle header there too)
+ST1-ST4,4,"low-profile plate-mount stabilizers 2u, 2.25u (x2), 6.25u",-,Gateron (low profile),-,keyboard shops,-,3.00,to measure at M0,cut-outs are MX-spacing placeholders in switch.py
+(board),1,"key board PCB 2-layer FR4 1.6, 316 x 111 mm (54.4 sq in)",-,fab,-,US fab (ordering.md),-,40.00,-,rough one-off price
+(plate),1,"switch plate FR4 1.2, no copper",-,fab,-,US fab or laser/waterjet (plate.dxf),-,30.00,-,rough one-off price
+(screws),8,M2.5 x 8 pan head (thread-forming for plastics or machine screw + heat-set insert),-,-,-,hardware suppliers,-,0.10,to choose,case.py --inserts picks the spigot hole
+(screws),3,M2.5 x 5 thread-forming,-,-,-,hardware suppliers,-,0.10,to choose,the Rinc board's standoffs
+(foam),1,foam sheet 2-3 mm (pockets) and 8 washers 0.5,-,-,-,-,-,3.00,to choose,

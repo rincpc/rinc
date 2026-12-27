@@ -1,0 +1,6 @@
+(version 1)
+
+# written by place.py
+(rule "npth hole to copper"
+  (condition "A.Type == 'Pad' && A.Pad_Type == 'NPTH, mechanical'")
+  (constraint edge_clearance (min 0.25mm)))

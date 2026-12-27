@@ -1,0 +1,131 @@
+"""The keyboard's one source of key positions and sizes (keyboard.md section 2), the matrix, and the case
+geometry the key board, the plate and the case share. Plain Python (no KiCad, no build123d), so every
+script can import it. Run it to write layout.kle.json (keyboard-layout-editor.com's format):
+
+  python layout.py
+
+Coordinates: mm, "case coordinates" (keyboard.md section 4): x from the inside of the left wall, y from the
+inside of the back wall toward the front, z up from the desk. The key board's KiCad page puts this origin
+at PAGE_ORIGIN.
+"""
+import json, math, os
+from switch import SWITCH
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+U = SWITCH['pitch']
+
+# (legend, width in units, Fn legend on the front face)
+ROWS = [
+  [('Esc', 1, '`~'), ('1', 1, 'F1'), ('2', 1, 'F2'), ('3', 1, 'F3'), ('4', 1, 'F4'), ('5', 1, 'F5'), ('6', 1, 'F6'),
+   ('7', 1, 'F7'), ('8', 1, 'F8'), ('9', 1, 'F9'), ('0', 1, 'F10'), ('-', 1, 'F11'), ('=', 1, 'F12'),
+   ('Backspace', 2, 'Ins'), ('Del', 1, 'Home')],
+  [('Tab', 1.5, ''), ('Q', 1, ''), ('W', 1, ''), ('E', 1, ''), ('R', 1, ''), ('T', 1, ''), ('Y', 1, ''), ('U', 1, ''),
+   ('I', 1, ''), ('O', 1, ''), ('P', 1, ''), ('[', 1, ''), (']', 1, ''), ('\\', 1.5, ''), ('PgUp', 1, 'Light+')],
+  [('Caps', 1.75, ''), ('A', 1, ''), ('S', 1, ''), ('D', 1, ''), ('F', 1, ''), ('G', 1, ''), ('H', 1, ''), ('J', 1, ''),
+   ('K', 1, ''), ('L', 1, ''), (';', 1, ''), ("'", 1, ''), ('Enter', 2.25, ''), ('PgDn', 1, 'Light-')],
+  [('Shift', 2.25, ''), ('Z', 1, ''), ('X', 1, ''), ('C', 1, ''), ('V', 1, ''), ('B', 1, ''), ('N', 1, ''), ('M', 1, ''),
+   (',', 1, ''), ('.', 1, ''), ('/', 1, ''), ('Shift', 1.75, ''), ('Up', 1, 'Vol+'), ('End', 1, '')],
+  [('Ctrl', 1.25, ''), ('Rinc', 1.25, ''), ('Alt', 1.25, ''), ('Space', 6.25, ''), ('Alt', 1, ''), ('Fn', 1, ''),
+   ('Ctrl', 1, ''), ('Left', 1, 'Mute'), ('Down', 1, 'Vol-'), ('Right', 1, 'Light')],
+]
+COLS = 15
+
+# ---- the case (keyboard.md section 4; printed walls 2.5, moulded 2.0: case.py's parameter)
+INNER_W, INNER_D = 316.0, 111.0   # inside the walls; keyboard.md had ~315 x ~110: 1 mm more each way so
+                                  # the screw bosses clear the keycaps (see SCREWS)
+KEYS_X0, KEYS_Y0 = (INNER_W - 16 * U) / 2, 9.5  # the key field's back left corner: 5.6, 9.5
+SLOPE = 4.0                       # degrees: the key board and plate, front down
+# the Rinc board (hardware/board): its back edge 0.1 from the back wall's inside, its right end 0.1 from the
+# right wall's; flat on its standoffs, its underside at z 5.0
+RINC_W, RINC_D, RINC_T = 137.5, 40.0, 1.6
+RINC_X0, RINC_Y0 = INNER_W - 0.1 - RINC_W, 0.1
+RINC_Z = 5.0
+# the key board's underside: at the USB-A ports' far end (13.85 from the Rinc's back edge) it clears them by
+# 0.9 with its sockets (keyboard.md section 3)
+USB_A_H, USB_A_D, PORT_GAP = 6.9, 13.85, 0.9
+KB_T = 1.6
+KB_REF_Y = RINC_Y0 + USB_A_D
+KB_REF_Z = RINC_Z + RINC_T + USB_A_H + PORT_GAP + SWITCH['socket']['height']  # 16.25
+
+def kb_bottom_z(y):
+  """the key board's underside at case y (it falls toward the front)"""
+  return KB_REF_Z + (KB_REF_Y - y) * math.tan(math.radians(SLOPE))
+
+def kb_top_z(y): return kb_bottom_z(y) + KB_T
+def plate_top_z(y): return kb_top_z(y) + SWITCH['board_to_plate_top']
+
+# the key board's outline: the inside of the case less 0.5 a side
+KB_X0, KB_Y0, KB_X1, KB_Y1 = 0.5, 0.5, INNER_W - 0.5, INNER_D - 0.5
+# the 8 case screws (M2.5 x 8, from underneath; keyboard.md: the left corners, two along the front, two
+# along the back left of the Rinc board, the front right corner, the right side in front of the Rinc
+# board). Each clear of the keycaps (cap edge 0.525 inside the key's cell) by 0.1 mm or more.
+SCREWS = [(3.0, 4.5), (90.0, 4.5), (172.0, 4.5), (313.0, 56.0), (313.0, 108.0), (200.0, 108.0), (95.0, 108.0),
+  (3.0, 108.0)]
+SCREW_BOSS = 6.0      # the top shell's boss above the plate
+SPIGOT = 5.0          # the top shell's spigot through the plate and key board, the screw's thread in it
+TUBE = 7.3            # the bottom shell's tube round the spigot, up to the plate's underside
+KB_NOTCH = TUBE / 2 + 0.4   # the key board's notch radius round each screw
+PLATE_HOLE = SPIGOT + 0.3   # the plate's hole for the spigot
+PEGS = [(40.0, 4.5), (250.0, 108.0)]   # top shell pegs (3.0) through the plate, into the bottom shell
+PEG = 3.0
+# the plate: the key field and a margin, its back edge in front of the indicator LEDs, lobes round the
+# back screws (keyboard.md: plate tabs with foam washers)
+PLATE_X0, PLATE_Y0, PLATE_X1, PLATE_Y1 = 0.5, KEYS_Y0 - 1.5, INNER_W - 0.5, INNER_D - 0.5
+# indicator LEDs (keyboard.md: three, behind the plate's back edge above the Del column): power, Caps, SD
+# (right of the Del column: above the Rinc's jack, 5 mm tall, not its USB-A ports)
+INDICATORS = [(303.5, 4.5), (307.5, 4.5), (311.5, 4.5)]
+PAGE_ORIGIN = (20.0, 20.0)   # where case (0, 0) sits on the KiCad page
+
+def keys():
+  """[dict(name, legend, fn, row, x_u, w, cx, cy, col, stab, rot)] in reading order"""
+  out = []
+  for r, row in enumerate(ROWS):
+    x = 0.0
+    for legend, w, fn in row:
+      cx = KEYS_X0 + (x + w / 2) * U
+      cy = KEYS_Y0 + (r + 0.5) * U
+      stab = SWITCH['stab_spacing'].get(w) if w >= 2 else None
+      # the switch turned so its LED window is north (180), but keys with a stabilizer next to the switch:
+      # there the socket would cross a stabilizer's cut-out, so they turn 90 (LED east, socket west)
+      rot = 90 if stab and stab < 20 else 180
+      out.append(dict(legend=legend, fn=fn, row=r, x_u=x, w=w, cx=round(cx, 4), cy=round(cy, 4), stab=stab, rot=rot))
+      x += w
+    assert abs(x - 16) < 1e-9, (r, x)
+  assign_columns(out)
+  for k in out: k['name'] = 'K%d%02d' % (k['row'], k['col'])
+  return out
+
+def assign_columns(ks):
+  """each key a column (0-14): row 0's keys in order; the other rows' keys to the nearest of row 0's
+  column centres, in order, no two the same"""
+  ref = [k['cx'] for k in ks if k['row'] == 0]
+  assert len(ref) == COLS
+  for r in range(len(ROWS)):
+    row = [k for k in ks if k['row'] == r]
+    prev = -1
+    for i, k in enumerate(row):
+      left = len(row) - i - 1
+      best = min(range(prev + 1, COLS - left), key=lambda c: abs(ref[c] - k['cx']))
+      k['col'] = best; prev = best
+
+def kle():
+  """KLE's JSON: a row a list, {"w": ...} before a key that isn't 1u; the Fn legend on the front face"""
+  rows = [{'name': 'Rinc keyboard, 65% (68 keys)', 'author': 'Context Free LLC (CC0)', 'notes': 'written by layout.py'}]
+  for row in ROWS:
+    out = []
+    for legend, w, fn in row:
+      if w != 1: out.append({'w': w})
+      out.append(legend + ('\n' * 4 + fn if fn else ''))
+    rows.append(out)
+  return rows
+
+if __name__ == '__main__':
+  ks = keys()
+  assert len(ks) == 68 and len({(k['row'], k['col']) for k in ks}) == 68
+  path = os.path.join(HERE, 'layout.kle.json')
+  with open(path, 'w', encoding='utf-8', newline='\n') as f:
+    json.dump(kle(), f, indent=1); f.write('\n')
+  print('wrote layout.kle.json: %d keys, %.2f x %.2f mm of keys' % (len(ks), 16 * U, 5 * U))
+  for r in range(5):
+    print(' row %d: ' % r + ' '.join('%s@%d' % (k['legend'], k['col']) for k in ks if k['row'] == r))
+  print(' key board underside z: back %.2f, front %.2f' % (kb_bottom_z(0), kb_bottom_z(INNER_D)))

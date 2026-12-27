@@ -1,0 +1,6317 @@
+(kicad_sch
+  (version 20260306)
+  (generator "eeschema")
+  (generator_version "10.0")
+  (uuid "80fcfd6f-0e07-5e5a-bfc1-248dd54a7f90")
+  (paper "A2")
+  (title_block
+    (title "Key row 3: switches, diodes, backlight"))
+  (lib_symbols
+    (symbol "Switch:SW_Push"
+      (pin_numbers
+        (hide yes))
+      (pin_names
+        (offset 1.016)
+        (hide yes))
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (in_pos_files yes)
+      (duplicate_pin_numbers_are_jumpers no)
+      (property "Reference" "SW"
+        (at 1.27 2.54 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (justify left)))
+      (property "Value" "SW_Push"
+        (at 0 -1.524 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at 0 5.08 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Datasheet" ""
+        (at 0 5.08 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Description" "Push button switch, generic, two pins"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_keywords" "switch normally-open pushbutton push-button"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (symbol "SW_Push_0_1"
+        (circle
+          (center -2.032 0)
+          (radius 0.508)
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 0 1.27)
+            (xy 0 3.048))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (circle
+          (center 2.032 0)
+          (radius 0.508)
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 2.54 1.27)
+            (xy -2.54 1.27))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (pin passive line
+          (at -5.08 0 0)
+          (length 2.54)
+          (name "1"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 5.08 0 180)
+          (length 2.54)
+          (name "2"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27))))))
+      (embedded_fonts no))
+    (symbol "Device:D"
+      (pin_numbers
+        (hide yes))
+      (pin_names
+        (offset 1.016)
+        (hide yes))
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (in_pos_files yes)
+      (duplicate_pin_numbers_are_jumpers no)
+      (property "Reference" "D"
+        (at 0 2.54 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Value" "D"
+        (at 0 -2.54 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Description" "Diode"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Sim.Device" "D"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Sim.Pins" "1=K 2=A"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_keywords" "diode"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (symbol "D_0_1"
+        (polyline
+          (pts
+            (xy -1.27 1.27)
+            (xy -1.27 -1.27))
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 1.27 1.27)
+            (xy 1.27 -1.27)
+            (xy -1.27 0)
+            (xy 1.27 1.27))
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 1.27 0)
+            (xy -1.27 0))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none))))
+      (symbol "D_1_1"
+        (pin passive line
+          (at -3.81 0 0)
+          (length 2.54)
+          (name "K"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 3.81 0 180)
+          (length 2.54)
+          (name "A"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27))))))
+      (embedded_fonts no))
+    (symbol "Device:LED"
+      (pin_numbers
+        (hide yes))
+      (pin_names
+        (offset 1.016)
+        (hide yes))
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (in_pos_files yes)
+      (duplicate_pin_numbers_are_jumpers no)
+      (property "Reference" "D"
+        (at 0 2.54 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Value" "LED"
+        (at 0 -2.54 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Description" "Light emitting diode"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Sim.Pins" "1=K 2=A"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_keywords" "LED diode"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_fp_filters" "LED* LED_SMD:* LED_THT:*"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (symbol "LED_0_1"
+        (polyline
+          (pts
+            (xy -3.048 -0.762)
+            (xy -4.572 -2.286)
+            (xy -3.81 -2.286)
+            (xy -4.572 -2.286)
+            (xy -4.572 -1.524))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy -1.778 -0.762)
+            (xy -3.302 -2.286)
+            (xy -2.54 -2.286)
+            (xy -3.302 -2.286)
+            (xy -3.302 -1.524))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy -1.27 0)
+            (xy 1.27 0))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy -1.27 -1.27)
+            (xy -1.27 1.27))
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 1.27 -1.27)
+            (xy 1.27 1.27)
+            (xy -1.27 0)
+            (xy 1.27 -1.27))
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none))))
+      (symbol "LED_1_1"
+        (pin passive line
+          (at -3.81 0 0)
+          (length 2.54)
+          (name "K"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 3.81 0 180)
+          (length 2.54)
+          (name "A"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27))))))
+      (embedded_fonts no))
+    (symbol "power:VBUS"
+      (power global)
+      (pin_numbers
+        (hide yes))
+      (pin_names
+        (offset 0)
+        (hide yes))
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (in_pos_files yes)
+      (duplicate_pin_numbers_are_jumpers no)
+      (property "Reference" "#PWR"
+        (at 0 -3.81 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Value" "VBUS"
+        (at 0 3.556 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Description" "Power symbol creates a global label with name \"VBUS\""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_keywords" "global power"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (symbol "VBUS_0_1"
+        (polyline
+          (pts
+            (xy -0.762 1.27)
+            (xy 0 2.54))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 0 2.54)
+            (xy 0.762 1.27))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 0 0)
+            (xy 0 2.54))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none))))
+      (symbol "VBUS_1_1"
+        (pin power_in line
+          (at 0 0 90)
+          (length 0)
+          (name ""
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27))))))
+      (embedded_fonts no))
+    (symbol "Device:R"
+      (pin_numbers
+        (hide yes))
+      (pin_names
+        (offset 0))
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (in_pos_files yes)
+      (duplicate_pin_numbers_are_jumpers no)
+      (property "Reference" "R"
+        (at 2.032 0 90)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Value" "R"
+        (at 0 0 90)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at -1.778 0 90)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Description" "Resistor"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_keywords" "R res resistor"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_fp_filters" "R_*"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (symbol "R_0_1"
+        (rectangle
+          (start -1.016 -2.54)
+          (end 1.016 2.54)
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none))))
+      (symbol "R_1_1"
+        (pin passive line
+          (at 0 3.81 270)
+          (length 1.27)
+          (name ""
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 0 -3.81 90)
+          (length 1.27)
+          (name ""
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27))))))
+      (embedded_fonts no))
+    (symbol "Mechanical:MountingHole"
+      (pin_names
+        (offset 1.016))
+      (exclude_from_sim no)
+      (in_bom no)
+      (on_board yes)
+      (in_pos_files yes)
+      (duplicate_pin_numbers_are_jumpers no)
+      (property "Reference" "H"
+        (at 0 5.08 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Value" "MountingHole"
+        (at 0 3.175 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Description" "Mounting Hole without connection"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_keywords" "mounting hole"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "ki_fp_filters" "MountingHole*"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (symbol "MountingHole_0_1"
+        (circle
+          (center 0 0)
+          (radius 1.27)
+          (stroke
+            (width 1.27)
+            (type default))
+          (fill
+            (type none))))
+      (embedded_fonts no)))
+  (text "Key row 3: switches, diodes, backlight"
+    (exclude_from_sim no)
+    (at 30 25 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "156f0fee-1a39-52ee-adb9-f43adde43f52"))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 59.69 48.26 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "b00a0978-b6f3-5e29-9277-94a70f2d117e")
+    (property "Reference" "SW45"
+      (at 59.69 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "Shift"
+      (at 59.69 50.8 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+      (at 59.69 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 59.69 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "Shift (row 3, column 1): Choc v2 in a hot-swap socket"
+      (at 59.69 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "eec63ded-98b5-5320-9038-8d0b3b9562f2"))
+    (pin "2"
+      (uuid "b9a1e73f-d017-5b75-9102-1e2dcce839b9"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "SW45")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 54.61 48.26)
+      (xy 52.07 48.26))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "420ff2ec-54a5-59bb-ad70-c6e46d973814"))
+  (global_label "ROW3"
+    (shape bidirectional)
+    (at 52.07 48.26 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "d27719cc-163e-57f1-bda7-f5477c60e263")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 52.07 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 64.77 48.26)
+      (xy 67.31 48.26))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "2f471f22-0180-53e1-b595-9e11f267012d"))
+  (global_label "KD45"
+    (shape bidirectional)
+    (at 67.31 48.26 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "ab7c899c-1d62-5400-bc9d-9188525eb403")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 67.31 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:D")
+    (at 119.38 48.26 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "b36680d2-058d-5e7d-95e1-cf50a6260951")
+    (property "Reference" "D45"
+      (at 119.38 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "1N4148W"
+      (at 119.38 50.8 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_SOD-123"
+      (at 119.38 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 119.38 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the key's diode: row (driven high) to column (pulled down)"
+      (at 119.38 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "f38b2d11-3b17-594b-af84-e760269d066b"))
+    (pin "2"
+      (uuid "10a4c13a-0925-59c1-8933-207d7165f51e"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "D45")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 115.57 48.26)
+      (xy 113.03 48.26))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "27e2f3c0-c6c4-56f7-ac8e-cfd590bd31cd"))
+  (global_label "COL1"
+    (shape bidirectional)
+    (at 113.03 48.26 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "b7d32da5-e463-5e17-8627-0b22fe6b9ecf")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 113.03 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 123.19 48.26)
+      (xy 125.73 48.26))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "1f7274e7-ca9b-56ea-87b4-0c2b3b84ad1e"))
+  (global_label "KD45"
+    (shape bidirectional)
+    (at 125.73 48.26 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "c7794e90-7b23-5a78-bd03-68265eed8274")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 125.73 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:LED")
+    (at 176.53 48.26 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "8ea574de-2cc7-5fe8-b4eb-6c2d395e72a5")
+    (property "Reference" "LED45"
+      (at 176.53 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "white"
+      (at 176.53 50.8 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+      (at 176.53 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 176.53 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+      (at 176.53 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "252cdeac-2b70-5a03-9a97-ba607d36f819"))
+    (pin "2"
+      (uuid "7e3820e8-ce7a-5797-9d0d-2ebafd11f827"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "LED45")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 172.72 48.26)
+      (xy 170.18 48.26))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "6ae2b684-a56b-5a95-8cca-3a17d181b8f0"))
+  (global_label "LK45"
+    (shape bidirectional)
+    (at 170.18 48.26 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "711c8f78-d8e1-5481-8abc-c605c8169258")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 170.18 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 180.34 48.26)
+      (xy 182.88 48.26))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "c261ea7a-d94d-5815-8051-ff74835961c8"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 182.88 48.26 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "12fc715e-8628-50d8-9033-96fa809a2ad3")
+    (property "Reference" "#PWR201"
+      (at 182.88 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 182.88 44.45 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 182.88 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 182.88 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "ef4f8e52-7aae-5416-a571-4f222047df0d"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "#PWR201")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 229.87 52.07 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "6c280e05-018d-5b72-bbc7-7a83e66ff3be")
+    (property "Reference" "R45"
+      (at 229.87 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "470"
+      (at 229.87 58.42 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 229.87 52.07 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 229.87 52.07 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: ~4 mA from 5 V"
+      (at 229.87 52.07 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "4f9eee8d-e188-5495-910a-a6e96643fc00"))
+    (pin "2"
+      (uuid "96218f10-fbf1-565d-9554-c11c221cfb46"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "R45")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 229.87 48.26)
+      (xy 229.87 45.72))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "85b9d980-dd50-55b6-8eed-79b8e75340a2"))
+  (global_label "LK45"
+    (shape bidirectional)
+    (at 229.87 45.72 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "2e3c48ef-0cdb-5f1d-841f-21757608571c")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 229.87 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 229.87 55.88)
+      (xy 229.87 58.42))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "215f3a89-e89d-5c06-ae80-7aef0900db1d"))
+  (global_label "BL_K"
+    (shape bidirectional)
+    (at 229.87 58.42 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "9fb77c1e-469b-5182-91a7-24ea798a82cd")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 229.87 58.42 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "Mechanical:MountingHole")
+    (at 280.67 48.26 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "f04c1c08-71b6-5354-b333-34d57412e51d")
+    (property "Reference" "ST45"
+      (at 280.67 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "stab 2.25u"
+      (at 280.67 50.8 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Stab_Cutout_2.25u"
+      (at 280.67 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 280.67 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "Shift's stabilizer: the key board's cut-outs for its housings"
+      (at 280.67 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "ST45")
+          (unit 1)))))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 335.28 48.26 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "9e7dd75a-f9f9-5ffe-9d63-46db016ea639")
+    (property "Reference" "SW46"
+      (at 335.28 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "Z"
+      (at 335.28 50.8 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+      (at 335.28 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 335.28 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "Z (row 3, column 2): Choc v2 in a hot-swap socket"
+      (at 335.28 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "7bf162e5-60de-5e53-a603-6216e818a888"))
+    (pin "2"
+      (uuid "b2e98539-983b-5f56-a9d1-735b091e0c65"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "SW46")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 330.2 48.26)
+      (xy 327.66 48.26))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "a00c62bd-773b-555f-8d4a-441da4515ed9"))
+  (global_label "ROW3"
+    (shape bidirectional)
+    (at 327.66 48.26 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "29d5966d-4416-5886-95cf-13f9b4089d91")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 327.66 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 340.36 48.26)
+      (xy 342.9 48.26))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "a34206d7-5ae4-59bc-b3ff-098839c24a03"))
+  (global_label "KD46"
+    (shape bidirectional)
+    (at 342.9 48.26 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "7c4cbe2d-c84c-5d31-8b73-c13436f91c14")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 342.9 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:D")
+    (at 394.97 48.26 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "86c041ae-b8f6-5ae6-9bc6-446216b7de6e")
+    (property "Reference" "D46"
+      (at 394.97 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "1N4148W"
+      (at 394.97 50.8 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_SOD-123"
+      (at 394.97 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 394.97 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the key's diode: row (driven high) to column (pulled down)"
+      (at 394.97 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "0071412a-8744-5ad0-be15-293ab04f6715"))
+    (pin "2"
+      (uuid "e98adc54-51be-51ac-b299-11ad7e0f7c1b"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "D46")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 391.16 48.26)
+      (xy 388.62 48.26))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "b1a8ce32-95fc-5738-b21a-6c65e4aa3829"))
+  (global_label "COL2"
+    (shape bidirectional)
+    (at 388.62 48.26 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "13dd8c4a-f4f7-5645-9bd4-5625c3a5718b")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 388.62 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 398.78 48.26)
+      (xy 401.32 48.26))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "730a2e6e-88a6-572b-bffb-d4883199efc0"))
+  (global_label "KD46"
+    (shape bidirectional)
+    (at 401.32 48.26 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "506ab094-1088-5baf-94e0-81a263b77c9d")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 401.32 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:LED")
+    (at 452.12 48.26 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "8aea08a5-f4ce-5a41-989a-a07860dc6050")
+    (property "Reference" "LED46"
+      (at 452.12 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "white"
+      (at 452.12 50.8 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+      (at 452.12 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 452.12 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+      (at 452.12 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "41ecacd0-7c8b-5bd0-8b1f-b4274e086367"))
+    (pin "2"
+      (uuid "8d4ce684-8948-5da7-a94a-44a09eb694ad"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "LED46")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 448.31 48.26)
+      (xy 445.77 48.26))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "6b9aadf3-76af-5641-8a6f-42aea195a279"))
+  (global_label "LK46"
+    (shape bidirectional)
+    (at 445.77 48.26 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "6c5d0b30-064c-5cf6-8625-0368cad78469")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 445.77 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 455.93 48.26)
+      (xy 458.47 48.26))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "c05b7fcf-4514-5ab8-8a5d-5927666c7de7"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 458.47 48.26 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "ac5189a0-aab3-5d33-81ad-6acbe0b13ab9")
+    (property "Reference" "#PWR202"
+      (at 458.47 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 458.47 44.45 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 458.47 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 458.47 48.26 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "0a784ee4-a6c4-5366-bcd5-d3a8c63c4253"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "#PWR202")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 505.46 52.07 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "53b801cf-8e96-5e85-a32f-c8259b5df38d")
+    (property "Reference" "R46"
+      (at 505.46 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "470"
+      (at 505.46 58.42 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 505.46 52.07 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 505.46 52.07 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: ~4 mA from 5 V"
+      (at 505.46 52.07 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "0e27028e-ee13-5afd-bae9-938c3ea64c77"))
+    (pin "2"
+      (uuid "683fe8f3-dd89-5dad-a617-904325456b47"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "R46")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 505.46 48.26)
+      (xy 505.46 45.72))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "a9c2a988-48ec-55db-9e6c-f4af633c44ff"))
+  (global_label "LK46"
+    (shape bidirectional)
+    (at 505.46 45.72 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "f80fa3a0-94d9-548d-ab51-73d6601352e7")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 505.46 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 505.46 55.88)
+      (xy 505.46 58.42))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "ef2d5a8c-e29f-5a92-ba35-f0fbbf749211"))
+  (global_label "BL_K"
+    (shape bidirectional)
+    (at 505.46 58.42 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "c653210a-9dec-5d63-8f39-79e45dc32dd5")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 505.46 58.42 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 59.69 77.47 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "3270a86e-45f4-5b3b-a2d2-71175726741f")
+    (property "Reference" "SW47"
+      (at 59.69 74.93 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "X"
+      (at 59.69 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+      (at 59.69 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 59.69 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "X (row 3, column 3): Choc v2 in a hot-swap socket"
+      (at 59.69 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "c8372308-b0e2-5c11-9896-c3a044c55888"))
+    (pin "2"
+      (uuid "c4bb7938-cfa5-5ab1-b210-214ca8d9c872"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "SW47")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 54.61 77.47)
+      (xy 52.07 77.47))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "e8693929-4ac4-5b06-b240-59c8df86ac7d"))
+  (global_label "ROW3"
+    (shape bidirectional)
+    (at 52.07 77.47 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "49e0d8b4-6aeb-5626-a470-1488a8173f1d")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 52.07 77.47 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 64.77 77.47)
+      (xy 67.31 77.47))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "40446659-29d5-5541-88db-87f6a0053ffa"))
+  (global_label "KD47"
+    (shape bidirectional)
+    (at 67.31 77.47 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "37e2b77d-af4e-57b3-9a3b-6ab4bac5901c")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 67.31 77.47 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:D")
+    (at 119.38 77.47 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "6672cc1c-86a6-5780-865e-3db4775198ec")
+    (property "Reference" "D47"
+      (at 119.38 74.93 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "1N4148W"
+      (at 119.38 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_SOD-123"
+      (at 119.38 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 119.38 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the key's diode: row (driven high) to column (pulled down)"
+      (at 119.38 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "bde265cc-a8b8-59eb-9d9d-e9fa362f3af9"))
+    (pin "2"
+      (uuid "0cb5a87d-60cb-5685-ba03-1e4f64bed49b"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "D47")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 115.57 77.47)
+      (xy 113.03 77.47))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "d2260a48-282c-5d6f-b87c-9f10a22e09d3"))
+  (global_label "COL3"
+    (shape bidirectional)
+    (at 113.03 77.47 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "5218069d-120a-5c8f-ae3c-695582512e57")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 113.03 77.47 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 123.19 77.47)
+      (xy 125.73 77.47))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "f89a14d8-7d1e-596e-9b14-1bf7a4561542"))
+  (global_label "KD47"
+    (shape bidirectional)
+    (at 125.73 77.47 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "94bba580-bb74-52fd-a446-ec286cc1ecae")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 125.73 77.47 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:LED")
+    (at 176.53 77.47 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "98622595-24a5-5be1-a536-5446ef9fbfeb")
+    (property "Reference" "LED47"
+      (at 176.53 74.93 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "white"
+      (at 176.53 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+      (at 176.53 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 176.53 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+      (at 176.53 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "a00d8fea-a2d3-5488-b053-e3572afe5ed9"))
+    (pin "2"
+      (uuid "b339e1fb-42a8-5227-8c2b-7b31c544fee5"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "LED47")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 172.72 77.47)
+      (xy 170.18 77.47))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "f3cfb35d-67cf-50a4-b9c7-972f9ee01c7a"))
+  (global_label "LK47"
+    (shape bidirectional)
+    (at 170.18 77.47 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "81addb1b-dc9c-518d-afaf-bfc8adce39cf")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 170.18 77.47 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 180.34 77.47)
+      (xy 182.88 77.47))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "1c59ddce-b468-5f60-a29c-ec54daa33336"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 182.88 77.47 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "920f7aab-695c-52d6-a7f5-70e1e63ea20a")
+    (property "Reference" "#PWR203"
+      (at 182.88 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 182.88 73.66 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 182.88 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 182.88 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "57db9f51-e3f1-5240-a010-56532b1e73cc"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "#PWR203")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 229.87 81.28 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "465d0a3b-b405-5b8e-8b6a-07ef32991814")
+    (property "Reference" "R47"
+      (at 229.87 74.93 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "470"
+      (at 229.87 87.63 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 229.87 81.28 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 229.87 81.28 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: ~4 mA from 5 V"
+      (at 229.87 81.28 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "cabec947-b4bc-537f-8717-40685561a30b"))
+    (pin "2"
+      (uuid "9a39c635-2c1b-596a-ba31-1544567d75d6"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "R47")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 229.87 77.47)
+      (xy 229.87 74.93))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "33c75797-dcc6-533c-a479-b74a2880fd35"))
+  (global_label "LK47"
+    (shape bidirectional)
+    (at 229.87 74.93 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "e36be0c2-1464-5494-9bad-07f227344216")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 229.87 74.93 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 229.87 85.09)
+      (xy 229.87 87.63))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "cfb470a5-947c-540f-99fd-10accc01ab4e"))
+  (global_label "BL_K"
+    (shape bidirectional)
+    (at 229.87 87.63 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "2a812ccc-5535-5be5-b535-79a0fb0af330")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 229.87 87.63 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 285.75 77.47 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "040703dc-4019-5093-97c9-009589574adb")
+    (property "Reference" "SW48"
+      (at 285.75 74.93 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "C"
+      (at 285.75 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+      (at 285.75 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 285.75 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "C (row 3, column 4): Choc v2 in a hot-swap socket"
+      (at 285.75 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "b61db6f8-1087-596a-8758-6db445f1c2ae"))
+    (pin "2"
+      (uuid "55f12877-b5b3-5771-aff9-d537b263f482"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "SW48")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 280.67 77.47)
+      (xy 278.13 77.47))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "99196cd5-26f1-5d2d-83a3-aa2de42d68cb"))
+  (global_label "ROW3"
+    (shape bidirectional)
+    (at 278.13 77.47 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "dccc4ddf-67cc-556d-9f8a-34ecf6b07f10")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 278.13 77.47 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 290.83 77.47)
+      (xy 293.37 77.47))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "1eb3a9c2-79b0-5f8d-9850-dcef88f72374"))
+  (global_label "KD48"
+    (shape bidirectional)
+    (at 293.37 77.47 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "7ff3b331-2176-512c-8935-bd83d6c4d205")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 293.37 77.47 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:D")
+    (at 344.17 77.47 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "57bab945-5a32-5510-a865-11ee688a2c7f")
+    (property "Reference" "D48"
+      (at 344.17 74.93 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "1N4148W"
+      (at 344.17 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_SOD-123"
+      (at 344.17 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 344.17 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the key's diode: row (driven high) to column (pulled down)"
+      (at 344.17 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "04ef18e8-e800-59ee-88bd-913a4481b82f"))
+    (pin "2"
+      (uuid "b390ee3d-405d-57cc-93bf-99c9c11d6fe9"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "D48")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 340.36 77.47)
+      (xy 337.82 77.47))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "fd812df7-b197-51fc-8bb5-d2379fdffd16"))
+  (global_label "COL4"
+    (shape bidirectional)
+    (at 337.82 77.47 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "75ea6299-2216-58d6-bb19-7a47e844eb7f")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 337.82 77.47 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 347.98 77.47)
+      (xy 350.52 77.47))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "060bf993-3b13-5367-a450-b36ae1888ae1"))
+  (global_label "KD48"
+    (shape bidirectional)
+    (at 350.52 77.47 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "d8914d26-d46e-5a17-88b4-c6b22fa094f0")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 350.52 77.47 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:LED")
+    (at 402.59 77.47 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "467dea74-a350-5302-9605-829b29f0c9d3")
+    (property "Reference" "LED48"
+      (at 402.59 74.93 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "white"
+      (at 402.59 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+      (at 402.59 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 402.59 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+      (at 402.59 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "56873a4e-d8fc-5149-b659-c68c500ad8d6"))
+    (pin "2"
+      (uuid "ccd56e85-39b7-58e9-a130-a58210269ac7"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "LED48")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 398.78 77.47)
+      (xy 396.24 77.47))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "e10c4849-4c3b-57da-b144-f6c0fb85f735"))
+  (global_label "LK48"
+    (shape bidirectional)
+    (at 396.24 77.47 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "4c6f5329-a4a6-5de1-b444-0a06170ea234")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 396.24 77.47 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 406.4 77.47)
+      (xy 408.94 77.47))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "16853f62-45c7-5b95-a0c9-4200382bd48d"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 408.94 77.47 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "688b103e-3656-5f5b-a14f-8f5f23970250")
+    (property "Reference" "#PWR204"
+      (at 408.94 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 408.94 73.66 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 408.94 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 408.94 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "88b4e3ba-93f4-5572-a695-01a565ff494d"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "#PWR204")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 455.93 81.28 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "535a21f0-861a-5bf8-adbb-78a378e80223")
+    (property "Reference" "R48"
+      (at 455.93 74.93 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "470"
+      (at 455.93 87.63 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 455.93 81.28 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 455.93 81.28 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: ~4 mA from 5 V"
+      (at 455.93 81.28 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "5d2b882b-073f-5202-98f3-403fce80b2cf"))
+    (pin "2"
+      (uuid "d47f6a91-4387-55b7-be98-f4c0d8553552"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "R48")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 455.93 77.47)
+      (xy 455.93 74.93))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "34e58b1d-ba9f-5b31-86d0-263ec103a2e6"))
+  (global_label "LK48"
+    (shape bidirectional)
+    (at 455.93 74.93 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "6e473457-97fe-5214-b640-1007cb9389f6")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 455.93 74.93 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 455.93 85.09)
+      (xy 455.93 87.63))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "a97c7c19-d872-54e6-a0d6-24be292b2035"))
+  (global_label "BL_K"
+    (shape bidirectional)
+    (at 455.93 87.63 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "c458bdf5-293f-5a6d-bd1f-9a5d926b71ec")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 455.93 87.63 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 510.54 77.47 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "0ad8012f-91df-595d-8078-8cedf520c6f5")
+    (property "Reference" "SW49"
+      (at 510.54 74.93 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "V"
+      (at 510.54 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+      (at 510.54 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 510.54 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "V (row 3, column 5): Choc v2 in a hot-swap socket"
+      (at 510.54 77.47 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "9ec5e915-cc52-5cd6-8b9d-a9153ca31cc2"))
+    (pin "2"
+      (uuid "9c99deeb-e4ad-510f-b24e-39a1cf8fbe86"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "SW49")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 505.46 77.47)
+      (xy 502.92 77.47))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "eb558deb-d4d9-5b51-81cc-258e55af2ae7"))
+  (global_label "ROW3"
+    (shape bidirectional)
+    (at 502.92 77.47 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "763cc29f-a954-5f01-8943-bd3ca12b5a97")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 502.92 77.47 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 515.62 77.47)
+      (xy 518.16 77.47))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "f639eb75-2000-510d-86e4-1acb216f40e0"))
+  (global_label "KD49"
+    (shape bidirectional)
+    (at 518.16 77.47 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "4cde3cc7-47a9-504d-aea9-8f1918cbdd39")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 518.16 77.47 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:D")
+    (at 58.42 106.68 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "05a5e79e-7419-5f72-8d1f-36670963d621")
+    (property "Reference" "D49"
+      (at 58.42 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "1N4148W"
+      (at 58.42 109.22 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_SOD-123"
+      (at 58.42 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 58.42 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the key's diode: row (driven high) to column (pulled down)"
+      (at 58.42 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "f87ffed9-6357-5094-974d-c5d0f8382698"))
+    (pin "2"
+      (uuid "20e46c2d-8409-5fa3-a5e7-c02fe9646d5e"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "D49")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 54.61 106.68)
+      (xy 52.07 106.68))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "a335d494-a40f-5f56-9257-5048532931ca"))
+  (global_label "COL5"
+    (shape bidirectional)
+    (at 52.07 106.68 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "490f7495-f4e2-51e5-b59a-ceb9dec56487")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 52.07 106.68 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 62.23 106.68)
+      (xy 64.77 106.68))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "0c693454-3ae0-565b-83da-66d5fb9f36f0"))
+  (global_label "KD49"
+    (shape bidirectional)
+    (at 64.77 106.68 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "7ff0294f-c470-5652-8885-4d6914486d8f")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 64.77 106.68 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:LED")
+    (at 116.84 106.68 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "346bacae-f374-563d-b10c-4e2fa49d3ee3")
+    (property "Reference" "LED49"
+      (at 116.84 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "white"
+      (at 116.84 109.22 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+      (at 116.84 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 116.84 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+      (at 116.84 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "bcde0c0c-a849-5ec1-9d7b-a6b19bc2632d"))
+    (pin "2"
+      (uuid "f7a40e8e-6ab7-5e67-9c6b-fa1043416561"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "LED49")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 113.03 106.68)
+      (xy 110.49 106.68))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "15703f6b-5f45-54a8-913d-57b9a80c45bc"))
+  (global_label "LK49"
+    (shape bidirectional)
+    (at 110.49 106.68 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "32a5ee76-f3ac-5ef4-bdda-a8261b7403fa")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 110.49 106.68 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 120.65 106.68)
+      (xy 123.19 106.68))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "ea226a7b-4861-54c1-9e74-67628d179122"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 123.19 106.68 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "7940b1cc-888c-585e-980f-9e043a76872f")
+    (property "Reference" "#PWR205"
+      (at 123.19 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 123.19 102.87 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 123.19 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 123.19 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "a729d4bd-bfed-5f1d-a9ba-8148a27ed496"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "#PWR205")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 170.18 110.49 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "35c52f54-cde9-50f6-9875-e9d334d8d4a0")
+    (property "Reference" "R49"
+      (at 170.18 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "470"
+      (at 170.18 116.84 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 170.18 110.49 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 170.18 110.49 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: ~4 mA from 5 V"
+      (at 170.18 110.49 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "78f9c067-8d43-5a4d-9c31-7a038d9a5b63"))
+    (pin "2"
+      (uuid "68b92286-7924-5746-9a08-a07929ed6d13"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "R49")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 170.18 106.68)
+      (xy 170.18 104.14))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "85a21ff6-4d51-564c-a774-f742382fc937"))
+  (global_label "LK49"
+    (shape bidirectional)
+    (at 170.18 104.14 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "212bac6f-f07b-5fc6-9dc2-21055cdc9900")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 170.18 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 170.18 114.3)
+      (xy 170.18 116.84))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "e0f06011-3e43-5ca4-baf5-4904fd9dd5ef"))
+  (global_label "BL_K"
+    (shape bidirectional)
+    (at 170.18 116.84 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "3160c85e-556c-5756-8d4d-c05086373743")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 170.18 116.84 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 224.79 106.68 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "9046f1fb-a2fe-564b-9901-41cb03d1874d")
+    (property "Reference" "SW50"
+      (at 224.79 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "B"
+      (at 224.79 109.22 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+      (at 224.79 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 224.79 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "B (row 3, column 6): Choc v2 in a hot-swap socket"
+      (at 224.79 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "3e0a5225-56db-52df-8450-66232a2f7e81"))
+    (pin "2"
+      (uuid "fe99a736-aeeb-5760-9883-b75468b1ae66"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "SW50")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 219.71 106.68)
+      (xy 217.17 106.68))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "eaa01b22-1937-5301-aeab-85faf7041c16"))
+  (global_label "ROW3"
+    (shape bidirectional)
+    (at 217.17 106.68 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "96a6fa66-de9a-5eeb-a789-90017fc8c6ab")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 217.17 106.68 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 229.87 106.68)
+      (xy 232.41 106.68))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "b79431ae-5756-5262-8de9-f64aa047996a"))
+  (global_label "KD50"
+    (shape bidirectional)
+    (at 232.41 106.68 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "d7a18080-4516-58c5-aa7a-8e9051a2f697")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 232.41 106.68 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:D")
+    (at 284.48 106.68 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "46b185d8-3386-5c85-8374-1278c5087e79")
+    (property "Reference" "D50"
+      (at 284.48 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "1N4148W"
+      (at 284.48 109.22 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_SOD-123"
+      (at 284.48 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 284.48 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the key's diode: row (driven high) to column (pulled down)"
+      (at 284.48 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "08e5ac70-27b0-5294-bee8-dffbbd7a40af"))
+    (pin "2"
+      (uuid "ecfe9501-a871-54cb-ba57-51c58e3156ae"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "D50")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 280.67 106.68)
+      (xy 278.13 106.68))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "1781ec6b-617c-5a33-b2ad-8489e5ee130d"))
+  (global_label "COL6"
+    (shape bidirectional)
+    (at 278.13 106.68 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "11bbf9a9-0a50-571a-a97c-b83454865a27")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 278.13 106.68 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 288.29 106.68)
+      (xy 290.83 106.68))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "09a13864-9d6f-5291-86ad-7cb5b72debda"))
+  (global_label "KD50"
+    (shape bidirectional)
+    (at 290.83 106.68 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "5b07cf8c-88c1-5dcf-b4d9-c1e2202b8056")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 290.83 106.68 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:LED")
+    (at 341.63 106.68 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "56adf66b-b722-5c9a-a51b-74e14ac3ebc4")
+    (property "Reference" "LED50"
+      (at 341.63 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "white"
+      (at 341.63 109.22 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+      (at 341.63 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 341.63 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+      (at 341.63 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "26412de9-3bed-5e33-a6f8-67379c66e222"))
+    (pin "2"
+      (uuid "5cec49b8-ff81-5091-85a2-5db930a29c82"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "LED50")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 337.82 106.68)
+      (xy 335.28 106.68))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "aae4471a-3a7e-54b3-a54d-7df2c0f405cf"))
+  (global_label "LK50"
+    (shape bidirectional)
+    (at 335.28 106.68 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "9478effd-ca34-53a6-af58-2eb8e315114e")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 335.28 106.68 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 345.44 106.68)
+      (xy 347.98 106.68))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "60090be0-f522-500c-bda6-3d954f26b613"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 347.98 106.68 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "ecd6497e-ce50-5e1b-ab47-a252721770b9")
+    (property "Reference" "#PWR206"
+      (at 347.98 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 347.98 102.87 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 347.98 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 347.98 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "8a6e4898-f5cc-503a-99ea-d18b6b83eec7"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "#PWR206")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 396.24 110.49 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "faa50063-4bd4-581e-aeda-be6900029f49")
+    (property "Reference" "R50"
+      (at 396.24 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "470"
+      (at 396.24 116.84 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 396.24 110.49 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 396.24 110.49 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: ~4 mA from 5 V"
+      (at 396.24 110.49 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "96f64284-4615-5ca6-bc4c-1e76b9840e62"))
+    (pin "2"
+      (uuid "71b4510d-8f94-5b7c-8948-fa6134f6e57b"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "R50")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 396.24 106.68)
+      (xy 396.24 104.14))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "c9bba493-b8cc-52ef-a4c3-512b08843a17"))
+  (global_label "LK50"
+    (shape bidirectional)
+    (at 396.24 104.14 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "a724e115-5d5b-5f35-b6bf-2dd2743797ff")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 396.24 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 396.24 114.3)
+      (xy 396.24 116.84))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "62a86b94-81dd-52da-8112-1aeecbd8cd85"))
+  (global_label "BL_K"
+    (shape bidirectional)
+    (at 396.24 116.84 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "da1a258f-10c5-52fd-8bbe-107b668f4ff3")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 396.24 116.84 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 450.85 106.68 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "20b56f71-081d-560f-b5f4-3ca67f7903f3")
+    (property "Reference" "SW51"
+      (at 450.85 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "N"
+      (at 450.85 109.22 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+      (at 450.85 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 450.85 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "N (row 3, column 7): Choc v2 in a hot-swap socket"
+      (at 450.85 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "a23eed8f-6bf9-5d1e-b72f-ac281ce81ba0"))
+    (pin "2"
+      (uuid "5ed3eecc-00eb-5993-b5f7-8db045bac7fe"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "SW51")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 445.77 106.68)
+      (xy 443.23 106.68))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "5e90be44-4446-54d0-9cb1-dca5061aca78"))
+  (global_label "ROW3"
+    (shape bidirectional)
+    (at 443.23 106.68 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "0ea937d9-957b-5dd6-9c1e-fb9f8b9e828e")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 443.23 106.68 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 455.93 106.68)
+      (xy 458.47 106.68))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "40a0ea4d-bf9e-5c28-b57a-1081d7db25e1"))
+  (global_label "KD51"
+    (shape bidirectional)
+    (at 458.47 106.68 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "a4eccecc-9d8e-54dd-a50f-466457ad5951")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 458.47 106.68 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:D")
+    (at 509.27 106.68 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "8d5b17ab-5ef7-5b07-a77d-919e2dc7fcce")
+    (property "Reference" "D51"
+      (at 509.27 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "1N4148W"
+      (at 509.27 109.22 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_SOD-123"
+      (at 509.27 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 509.27 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the key's diode: row (driven high) to column (pulled down)"
+      (at 509.27 106.68 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "d1ecfead-0af8-5bb9-9a47-d5db45bd6e89"))
+    (pin "2"
+      (uuid "905e5759-a248-5384-a236-7b61369e21cb"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "D51")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 505.46 106.68)
+      (xy 502.92 106.68))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "993ce5f0-af17-597c-b92a-009d982988dd"))
+  (global_label "COL7"
+    (shape bidirectional)
+    (at 502.92 106.68 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "017b0f76-7a2a-54bc-b6fb-fde5b1a041d1")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 502.92 106.68 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 513.08 106.68)
+      (xy 515.62 106.68))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "e5e831ac-d226-5175-ac98-af6c7ffd9862"))
+  (global_label "KD51"
+    (shape bidirectional)
+    (at 515.62 106.68 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "ad2f97e3-fd54-5006-a7e7-3894f5c76c87")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 515.62 106.68 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:LED")
+    (at 58.42 137.16 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "fb1c10d9-fadf-5eef-967f-b69f4ca83721")
+    (property "Reference" "LED51"
+      (at 58.42 134.62 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "white"
+      (at 58.42 139.7 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+      (at 58.42 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 58.42 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+      (at 58.42 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "42e49711-580d-5647-8951-ac4449dd8cd9"))
+    (pin "2"
+      (uuid "9a01c124-f146-5620-a58c-62e5db25dec6"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "LED51")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 54.61 137.16)
+      (xy 52.07 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "2182b449-dc96-5f12-8310-61048dd9b560"))
+  (global_label "LK51"
+    (shape bidirectional)
+    (at 52.07 137.16 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "b65f5b22-fdfd-5b56-8f3b-e01d260b4388")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 52.07 137.16 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 62.23 137.16)
+      (xy 64.77 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "a1213611-4ae8-5765-a152-e934677185ec"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 64.77 137.16 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "45d252f3-2e5d-5a30-ab9e-7b1a77fe8af3")
+    (property "Reference" "#PWR207"
+      (at 64.77 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 64.77 133.35 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 64.77 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 64.77 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "9f24edfd-0fa2-5b83-96be-2ff515b3d8d8"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "#PWR207")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 113.03 140.97 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "68e21ab8-8c95-5d62-a2f5-ae60c857ac0d")
+    (property "Reference" "R51"
+      (at 113.03 134.62 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "470"
+      (at 113.03 147.32 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 113.03 140.97 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 113.03 140.97 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: ~4 mA from 5 V"
+      (at 113.03 140.97 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "b63d6769-106d-5e6d-8caf-716649ac84d4"))
+    (pin "2"
+      (uuid "ba7e069a-aeaf-58cb-824e-2a784b1f7703"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "R51")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 113.03 137.16)
+      (xy 113.03 134.62))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "42cbfc14-dca8-5a9d-9831-badcdceaa375"))
+  (global_label "LK51"
+    (shape bidirectional)
+    (at 113.03 134.62 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "e00448c5-f8fd-5226-9002-34fe72b46627")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 113.03 134.62 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 113.03 144.78)
+      (xy 113.03 147.32))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "b5b681e6-3f4c-557c-9eef-14ad03256723"))
+  (global_label "BL_K"
+    (shape bidirectional)
+    (at 113.03 147.32 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "5dd5a47e-9a0f-5be6-ab69-f0dce2fffbdd")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 113.03 147.32 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 167.64 137.16 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "320a62f5-5e8e-59ba-80c0-c97c81ed0fa8")
+    (property "Reference" "SW52"
+      (at 167.64 134.62 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "M"
+      (at 167.64 139.7 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+      (at 167.64 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 167.64 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "M (row 3, column 8): Choc v2 in a hot-swap socket"
+      (at 167.64 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "8c886881-4aac-5007-af6c-9480559f6cb7"))
+    (pin "2"
+      (uuid "944e6956-a1f3-5716-8de2-c218c98ad29b"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "SW52")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 162.56 137.16)
+      (xy 160.02 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "6bcb52e6-3138-55b2-b659-d542b24830aa"))
+  (global_label "ROW3"
+    (shape bidirectional)
+    (at 160.02 137.16 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "c65c2c43-4834-56a8-a59d-81f0e3780545")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 160.02 137.16 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 172.72 137.16)
+      (xy 175.26 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "5c6c4f44-a841-5460-9ee0-e216384c2e5b"))
+  (global_label "KD52"
+    (shape bidirectional)
+    (at 175.26 137.16 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "545f9d59-9a2c-5cd4-ba26-e197d977efdd")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 175.26 137.16 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:D")
+    (at 226.06 137.16 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "0959a46d-b004-54a5-b08d-f94fabb4ad2d")
+    (property "Reference" "D52"
+      (at 226.06 134.62 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "1N4148W"
+      (at 226.06 139.7 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_SOD-123"
+      (at 226.06 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 226.06 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the key's diode: row (driven high) to column (pulled down)"
+      (at 226.06 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "3c7a4d2b-e8a8-5221-a2c3-9cce6bae6fe1"))
+    (pin "2"
+      (uuid "00cf7fc3-f92f-5f62-9d1d-2668773629c3"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "D52")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 222.25 137.16)
+      (xy 219.71 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "39aa07e1-f604-5e2d-83dc-795b27b4951e"))
+  (global_label "COL8"
+    (shape bidirectional)
+    (at 219.71 137.16 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "a0ea3d4a-5e85-535c-bb2d-b0a3e0f22bc0")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 219.71 137.16 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 229.87 137.16)
+      (xy 232.41 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "d414f646-ce59-5340-8976-cd5008a61af3"))
+  (global_label "KD52"
+    (shape bidirectional)
+    (at 232.41 137.16 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "a0944e29-9147-5eb2-b1e6-a0f3f43ea082")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 232.41 137.16 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:LED")
+    (at 284.48 137.16 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "80c30bdd-21bb-5016-9e25-56a0d26e5f1f")
+    (property "Reference" "LED52"
+      (at 284.48 134.62 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "white"
+      (at 284.48 139.7 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+      (at 284.48 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 284.48 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+      (at 284.48 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "7d3d31e1-8541-57bd-ab3c-3ce1498ec301"))
+    (pin "2"
+      (uuid "b97296e4-562a-5146-b3af-70d90b996bad"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "LED52")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 280.67 137.16)
+      (xy 278.13 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "01b0f960-85f4-510c-ae6b-5ab54dc13ee5"))
+  (global_label "LK52"
+    (shape bidirectional)
+    (at 278.13 137.16 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "7c851f84-882f-5f94-9211-d00cb68bd394")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 278.13 137.16 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 288.29 137.16)
+      (xy 290.83 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "b32322f4-0cf2-5870-81c6-97a4e28defe8"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 290.83 137.16 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "5c196d0c-440e-5728-a520-6ceb85f7ee32")
+    (property "Reference" "#PWR208"
+      (at 290.83 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 290.83 133.35 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 290.83 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 290.83 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "ed739776-e361-5ee1-aea0-64daa8a04b35"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "#PWR208")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 337.82 140.97 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "147c9c94-bfd9-566f-999e-2a4418e4896a")
+    (property "Reference" "R52"
+      (at 337.82 134.62 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "470"
+      (at 337.82 147.32 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 337.82 140.97 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 337.82 140.97 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: ~4 mA from 5 V"
+      (at 337.82 140.97 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "aef1ae6b-530e-5441-95eb-94c1a583d696"))
+    (pin "2"
+      (uuid "9f5454cf-a272-51a4-9858-539b7603f9ec"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "R52")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 337.82 137.16)
+      (xy 337.82 134.62))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "3c4910a6-1d30-5bc2-818a-4f787953efb0"))
+  (global_label "LK52"
+    (shape bidirectional)
+    (at 337.82 134.62 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "acdb130c-277f-5e46-82a2-ed439ad16852")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 337.82 134.62 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 337.82 144.78)
+      (xy 337.82 147.32))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "9f426d5d-b5f7-5e79-a82d-dde8dd853f53"))
+  (global_label "BL_K"
+    (shape bidirectional)
+    (at 337.82 147.32 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "f76e70f9-1957-5d4d-a480-7da3c1f4e444")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 337.82 147.32 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 393.7 137.16 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "294a6214-db69-50e9-a87b-7ef5e1d1ac8f")
+    (property "Reference" "SW53"
+      (at 393.7 134.62 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" ","
+      (at 393.7 139.7 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+      (at 393.7 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 393.7 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" ", (row 3, column 9): Choc v2 in a hot-swap socket"
+      (at 393.7 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "117874dc-e50a-5433-b820-69621c311c7e"))
+    (pin "2"
+      (uuid "87666c03-b849-53fb-a988-d68d2c38f3dc"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "SW53")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 388.62 137.16)
+      (xy 386.08 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "45fdcd46-3993-5667-bbba-594be72a064f"))
+  (global_label "ROW3"
+    (shape bidirectional)
+    (at 386.08 137.16 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "d1021465-c9f3-55ec-96cc-cefd3a6e2597")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 386.08 137.16 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 398.78 137.16)
+      (xy 401.32 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "239aaebb-94b6-56bc-8efd-ddb399d478db"))
+  (global_label "KD53"
+    (shape bidirectional)
+    (at 401.32 137.16 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "0fd3d072-0be1-5740-bcdd-c75ef8d23674")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 401.32 137.16 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:D")
+    (at 452.12 137.16 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "4ec96730-2305-5935-9dd5-fcfbab6911f9")
+    (property "Reference" "D53"
+      (at 452.12 134.62 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "1N4148W"
+      (at 452.12 139.7 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_SOD-123"
+      (at 452.12 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 452.12 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the key's diode: row (driven high) to column (pulled down)"
+      (at 452.12 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "1a2dae89-afba-56fd-ac2d-64d51ea00f3e"))
+    (pin "2"
+      (uuid "b1af60c1-7330-5f5f-ae35-2c913ddf220c"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "D53")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 448.31 137.16)
+      (xy 445.77 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "e61f2475-c8b7-53f0-90a0-4019b3584e11"))
+  (global_label "COL9"
+    (shape bidirectional)
+    (at 445.77 137.16 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "9d1f25cf-e3f7-57b6-8300-556979c503f5")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 445.77 137.16 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 455.93 137.16)
+      (xy 458.47 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "48d949a6-c0f7-5e54-9317-44feb7b6daaa"))
+  (global_label "KD53"
+    (shape bidirectional)
+    (at 458.47 137.16 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "91d52a27-2b42-503b-a0d2-1b339cf70930")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 458.47 137.16 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:LED")
+    (at 509.27 137.16 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "148e825e-6cc6-5913-ac5b-67094f7ae50a")
+    (property "Reference" "LED53"
+      (at 509.27 134.62 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "white"
+      (at 509.27 139.7 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+      (at 509.27 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 509.27 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+      (at 509.27 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "de032f7b-38d5-5a22-b555-06ad8f27f2bf"))
+    (pin "2"
+      (uuid "88645936-2b19-5270-8c26-38ec1891bb42"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "LED53")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 505.46 137.16)
+      (xy 502.92 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "81feaaa2-d7c4-5836-85ba-a4f9266d6d9a"))
+  (global_label "LK53"
+    (shape bidirectional)
+    (at 502.92 137.16 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "6e7d5734-aa3d-5c2e-96c2-1871be2633f6")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 502.92 137.16 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 513.08 137.16)
+      (xy 515.62 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "022f6a47-bcef-57d0-acf2-4998c040b2a7"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 515.62 137.16 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "94dd00ab-7f74-5f13-ab85-3475e63cfcb5")
+    (property "Reference" "#PWR209"
+      (at 515.62 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 515.62 133.35 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 515.62 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 515.62 137.16 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "f916beac-213a-5931-8b30-88a7f026988a"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "#PWR209")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 54.61 170.18 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "fd185082-6c04-5ee2-af07-d3a5ede7d763")
+    (property "Reference" "R53"
+      (at 54.61 163.83 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "470"
+      (at 54.61 176.53 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 54.61 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 54.61 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: ~4 mA from 5 V"
+      (at 54.61 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "cb3a91d8-71ce-5f4f-9177-778ba956c818"))
+    (pin "2"
+      (uuid "0a97f5d2-6e82-5145-9c57-59213977f69d"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "R53")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 54.61 166.37)
+      (xy 54.61 163.83))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "5d18b047-0dbd-553b-9718-1e0cc1b8ab9d"))
+  (global_label "LK53"
+    (shape bidirectional)
+    (at 54.61 163.83 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "51e52351-04e0-559b-aac7-010e2b770c80")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 54.61 163.83 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 54.61 173.99)
+      (xy 54.61 176.53))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "590b9e44-ad61-5436-9b74-e0cee723df6d"))
+  (global_label "BL_K"
+    (shape bidirectional)
+    (at 54.61 176.53 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "113d24cc-d4f6-50e7-bc05-9eaacd58e264")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 54.61 176.53 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 110.49 166.37 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "2189ffe9-2414-5f9f-a669-a5238d08c26d")
+    (property "Reference" "SW54"
+      (at 110.49 163.83 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "."
+      (at 110.49 168.91 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+      (at 110.49 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 110.49 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" ". (row 3, column 10): Choc v2 in a hot-swap socket"
+      (at 110.49 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "79f296d3-9cd1-5998-9eb8-613ada4acc7c"))
+    (pin "2"
+      (uuid "e81307f8-fc0a-5176-bcfc-e7677d2f086b"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "SW54")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 105.41 166.37)
+      (xy 102.87 166.37))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "afa14ce4-372c-5402-814e-d9a07a8f8a8f"))
+  (global_label "ROW3"
+    (shape bidirectional)
+    (at 102.87 166.37 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "345936da-3074-5a95-aafa-02ace7051897")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 102.87 166.37 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 115.57 166.37)
+      (xy 118.11 166.37))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "fa62c687-ad7a-58b3-98b4-08bb46e61c10"))
+  (global_label "KD54"
+    (shape bidirectional)
+    (at 118.11 166.37 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "e36ec1ff-bb12-5ed3-8a0e-46e0213a6a48")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 118.11 166.37 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:D")
+    (at 168.91 166.37 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "a5537ae6-f24e-5655-bd53-6d45e21dc2a5")
+    (property "Reference" "D54"
+      (at 168.91 163.83 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "1N4148W"
+      (at 168.91 168.91 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_SOD-123"
+      (at 168.91 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 168.91 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the key's diode: row (driven high) to column (pulled down)"
+      (at 168.91 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "e155d249-a80b-5ec9-b514-c9ac1707e933"))
+    (pin "2"
+      (uuid "0b6159a8-724f-5d22-8a5d-1ed88cd8fec8"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "D54")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 165.1 166.37)
+      (xy 162.56 166.37))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "235153ec-c557-58b8-aee7-e4a208ac324a"))
+  (global_label "COL10"
+    (shape bidirectional)
+    (at 162.56 166.37 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "9c5cf929-20cb-588c-a6c8-687dcd9b2c2f")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 162.56 166.37 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 172.72 166.37)
+      (xy 175.26 166.37))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "06680b9d-c969-56d6-8529-a66382434787"))
+  (global_label "KD54"
+    (shape bidirectional)
+    (at 175.26 166.37 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "7b1a5011-c73d-51a3-8e4a-5a064f754982")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 175.26 166.37 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:LED")
+    (at 226.06 166.37 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "ac388fba-bcf2-569b-bedf-0c07131ece29")
+    (property "Reference" "LED54"
+      (at 226.06 163.83 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "white"
+      (at 226.06 168.91 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+      (at 226.06 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 226.06 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+      (at 226.06 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "cbf7552c-47c6-5c96-b661-a4589ee8d89d"))
+    (pin "2"
+      (uuid "f05353d7-06e4-5e16-8636-b14fdb1249c6"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "LED54")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 222.25 166.37)
+      (xy 219.71 166.37))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "4f051bd7-5f0c-5458-ac8e-8797b3f6725a"))
+  (global_label "LK54"
+    (shape bidirectional)
+    (at 219.71 166.37 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "27af12f8-74d7-5ab3-aa16-a2689b2aab4a")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 219.71 166.37 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 229.87 166.37)
+      (xy 232.41 166.37))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "1b853209-5015-52e5-9c20-d39c0be30a59"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 232.41 166.37 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "c9ce3b5f-dd65-5599-97c5-63050bc514b4")
+    (property "Reference" "#PWR210"
+      (at 232.41 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 232.41 162.56 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 232.41 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 232.41 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "af45589e-8901-5051-af60-3ae266aba7bf"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "#PWR210")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 280.67 170.18 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "0fd27d89-3de0-5d58-a202-0e9b2fab4ee9")
+    (property "Reference" "R54"
+      (at 280.67 163.83 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "470"
+      (at 280.67 176.53 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 280.67 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 280.67 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: ~4 mA from 5 V"
+      (at 280.67 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "5403553a-39ac-57fe-9c92-6af00efc6ec4"))
+    (pin "2"
+      (uuid "9ef1bcd6-b72c-58a4-90e0-ed9db0e02323"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "R54")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 280.67 166.37)
+      (xy 280.67 163.83))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "6b2821ca-8cff-5563-bfb2-6f40827937c8"))
+  (global_label "LK54"
+    (shape bidirectional)
+    (at 280.67 163.83 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "53d7c790-c128-5207-ba87-9078e7861fab")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 280.67 163.83 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 280.67 173.99)
+      (xy 280.67 176.53))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "1fc5e7ec-df88-5544-a350-0c4985d77e18"))
+  (global_label "BL_K"
+    (shape bidirectional)
+    (at 280.67 176.53 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "7d62b286-9723-5f15-98e9-db082c9a8b2f")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 280.67 176.53 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 335.28 166.37 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "dbacf206-d53d-5b9a-b0c9-0e01dedf7d0f")
+    (property "Reference" "SW55"
+      (at 335.28 163.83 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "/"
+      (at 335.28 168.91 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+      (at 335.28 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 335.28 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "/ (row 3, column 11): Choc v2 in a hot-swap socket"
+      (at 335.28 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "2f03cc0d-0e76-5dfc-8a02-5e7efd717ebc"))
+    (pin "2"
+      (uuid "09a8e553-3017-5bda-8998-d1c641cd2f1f"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "SW55")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 330.2 166.37)
+      (xy 327.66 166.37))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "e9d5cbc0-ebdc-52f0-82a1-3b2c11e48f9e"))
+  (global_label "ROW3"
+    (shape bidirectional)
+    (at 327.66 166.37 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "0fee57ba-f43c-5e51-915b-1cbcef9e195c")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 327.66 166.37 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 340.36 166.37)
+      (xy 342.9 166.37))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "875151a9-ffe2-5a49-b785-779c45b67d9b"))
+  (global_label "KD55"
+    (shape bidirectional)
+    (at 342.9 166.37 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "2e017bc6-dae5-5593-97bf-c3e76f2e6030")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 342.9 166.37 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:D")
+    (at 394.97 166.37 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "434284a1-4cc1-5300-b22c-38eecc640add")
+    (property "Reference" "D55"
+      (at 394.97 163.83 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "1N4148W"
+      (at 394.97 168.91 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_SOD-123"
+      (at 394.97 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 394.97 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the key's diode: row (driven high) to column (pulled down)"
+      (at 394.97 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "12e6a162-dfd7-5fe0-b5b2-58663f8c5723"))
+    (pin "2"
+      (uuid "bfec810c-b038-5969-8395-56e3b5b9bbd8"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "D55")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 391.16 166.37)
+      (xy 388.62 166.37))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "d271e108-40af-53bc-a439-1c2e2eb8de80"))
+  (global_label "COL11"
+    (shape bidirectional)
+    (at 388.62 166.37 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "d7ffa00d-d487-5c42-ade5-f294f2c026c2")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 388.62 166.37 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 398.78 166.37)
+      (xy 401.32 166.37))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "2293bc6a-ebc8-5728-b22a-8112ecaec7fd"))
+  (global_label "KD55"
+    (shape bidirectional)
+    (at 401.32 166.37 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "c35609ea-cef4-5b32-8eec-adf14e875fcc")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 401.32 166.37 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:LED")
+    (at 452.12 166.37 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "fa0cf8b8-7368-59f8-973d-52189c0f08b5")
+    (property "Reference" "LED55"
+      (at 452.12 163.83 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "white"
+      (at 452.12 168.91 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+      (at 452.12 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 452.12 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+      (at 452.12 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "1f1140d8-2d83-5ba3-9d63-b9922c4478e4"))
+    (pin "2"
+      (uuid "827d3048-1731-5664-b270-f2d2e059747c"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "LED55")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 448.31 166.37)
+      (xy 445.77 166.37))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "e16462ae-5146-5916-96af-a3fd3b751a75"))
+  (global_label "LK55"
+    (shape bidirectional)
+    (at 445.77 166.37 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "a5172ed7-95e2-5b78-b93c-f7637ee81cf5")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 445.77 166.37 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 455.93 166.37)
+      (xy 458.47 166.37))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "bcc9125d-1d24-529c-a865-605a230ea950"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 458.47 166.37 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "405a2bb1-1631-5b4b-8600-e95ca8d6d246")
+    (property "Reference" "#PWR211"
+      (at 458.47 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 458.47 162.56 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 458.47 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 458.47 166.37 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "766f0dfe-530b-55b0-98b5-09554b7d75ce"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "#PWR211")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 505.46 170.18 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "875ff3ec-e4b5-553f-85b9-e0873f745411")
+    (property "Reference" "R55"
+      (at 505.46 163.83 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "470"
+      (at 505.46 176.53 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 505.46 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 505.46 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: ~4 mA from 5 V"
+      (at 505.46 170.18 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "68c80bd9-9cdc-55ab-8f93-d7971b1421fa"))
+    (pin "2"
+      (uuid "5e04e6be-62dd-5a9a-af3c-e732822ed705"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "R55")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 505.46 166.37)
+      (xy 505.46 163.83))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "df378e45-873e-532f-af4c-52f13fedd91f"))
+  (global_label "LK55"
+    (shape bidirectional)
+    (at 505.46 163.83 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "4a03088c-86f7-5805-a03f-9dee9c4b72ec")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 505.46 163.83 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 505.46 173.99)
+      (xy 505.46 176.53))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "e4312437-3fe1-578c-a537-2a60965c661f"))
+  (global_label "BL_K"
+    (shape bidirectional)
+    (at 505.46 176.53 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "fa40ea10-dfa5-5cbd-8447-349cb19873d0")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 505.46 176.53 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 59.69 195.58 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "6887e52c-8a7a-5f8f-bc9a-d9029fc0876b")
+    (property "Reference" "SW56"
+      (at 59.69 193.04 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "Shift"
+      (at 59.69 198.12 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+      (at 59.69 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 59.69 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "Shift (row 3, column 12): Choc v2 in a hot-swap socket"
+      (at 59.69 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "0ebce246-5180-570f-b0cf-42d0c876f6f1"))
+    (pin "2"
+      (uuid "c72bb249-fe91-548f-a81c-0d83df2ef7b1"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "SW56")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 54.61 195.58)
+      (xy 52.07 195.58))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "007feef3-acbc-5de3-bdcf-70b368ed07ed"))
+  (global_label "ROW3"
+    (shape bidirectional)
+    (at 52.07 195.58 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "2f258b90-ed45-5417-8471-de286bc89153")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 52.07 195.58 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 64.77 195.58)
+      (xy 67.31 195.58))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "5a5c8237-97cc-5f26-974b-9f52342e22f5"))
+  (global_label "KD56"
+    (shape bidirectional)
+    (at 67.31 195.58 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "21dcdf6b-9290-5aed-a4c2-7ef98a07a008")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 67.31 195.58 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:D")
+    (at 119.38 195.58 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "41df874c-634a-5a9d-806a-d39deb64979e")
+    (property "Reference" "D56"
+      (at 119.38 193.04 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "1N4148W"
+      (at 119.38 198.12 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_SOD-123"
+      (at 119.38 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 119.38 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the key's diode: row (driven high) to column (pulled down)"
+      (at 119.38 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "d396fa0b-a7d8-5ad4-b425-6d4d69740b6d"))
+    (pin "2"
+      (uuid "13b7fd29-ca20-519c-97b1-18e33d405bdb"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "D56")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 115.57 195.58)
+      (xy 113.03 195.58))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "58054894-4625-5387-8f40-c852422d3104"))
+  (global_label "COL12"
+    (shape bidirectional)
+    (at 113.03 195.58 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "5b648ba2-e24b-5095-8d33-bbc4a044089c")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 113.03 195.58 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 123.19 195.58)
+      (xy 125.73 195.58))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "798a947a-628e-58d4-a747-10a5935d1381"))
+  (global_label "KD56"
+    (shape bidirectional)
+    (at 125.73 195.58 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "bf158133-78d1-5d52-978a-d6727a09d6d2")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 125.73 195.58 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:LED")
+    (at 176.53 195.58 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "9be6d308-e12b-52fb-a3ec-41e01f8a2327")
+    (property "Reference" "LED56"
+      (at 176.53 193.04 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "white"
+      (at 176.53 198.12 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+      (at 176.53 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 176.53 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+      (at 176.53 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "cddd326c-7d31-55b5-99d5-3b05553ad980"))
+    (pin "2"
+      (uuid "263581c7-57c1-5804-9077-d6c171b4c5f5"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "LED56")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 172.72 195.58)
+      (xy 170.18 195.58))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "28e01ff6-9975-548c-87c7-70f09a7672ad"))
+  (global_label "LK56"
+    (shape bidirectional)
+    (at 170.18 195.58 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "5baed06e-6b7a-54a2-954a-d5d60efe6666")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 170.18 195.58 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 180.34 195.58)
+      (xy 182.88 195.58))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "dcaa2f63-31aa-5542-a699-2a789149a788"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 182.88 195.58 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "39d45b69-1264-5cc6-9142-321bad5106e9")
+    (property "Reference" "#PWR212"
+      (at 182.88 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 182.88 191.77 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 182.88 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 182.88 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "3ca01227-79e0-5146-b18c-8ccfbb9a59dc"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "#PWR212")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 229.87 199.39 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "ee83c0d6-1f86-5013-8a80-d4d441b4371c")
+    (property "Reference" "R56"
+      (at 229.87 193.04 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "470"
+      (at 229.87 205.74 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 229.87 199.39 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 229.87 199.39 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: ~4 mA from 5 V"
+      (at 229.87 199.39 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "69bc143a-ed7c-582b-81f2-e89e4647e895"))
+    (pin "2"
+      (uuid "9b6fcbef-519f-593f-9daf-6c9a1c6ce74b"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "R56")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 229.87 195.58)
+      (xy 229.87 193.04))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "58f18629-c483-5284-9ccd-bba93958d0b8"))
+  (global_label "LK56"
+    (shape bidirectional)
+    (at 229.87 193.04 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "87e5fa45-28bc-5a6d-a21d-7097225fae7c")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 229.87 193.04 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 229.87 203.2)
+      (xy 229.87 205.74))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "f482deab-7151-5834-8f8b-8bbaecf5acc8"))
+  (global_label "BL_K"
+    (shape bidirectional)
+    (at 229.87 205.74 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "c02516fe-1e19-5c8a-a97f-3f8dc792aa8e")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 229.87 205.74 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 285.75 195.58 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "33762af9-3e41-5be1-96b6-16f345f973bb")
+    (property "Reference" "SW57"
+      (at 285.75 193.04 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "Up"
+      (at 285.75 198.12 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+      (at 285.75 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 285.75 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "Up (row 3, column 13): Choc v2 in a hot-swap socket"
+      (at 285.75 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "aab1d8e5-90a5-587e-9496-788139e25e28"))
+    (pin "2"
+      (uuid "aa994129-95b5-55bb-bc95-b2d320f32884"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "SW57")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 280.67 195.58)
+      (xy 278.13 195.58))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "40cbeacd-17a9-54fa-8aaa-54205976db85"))
+  (global_label "ROW3"
+    (shape bidirectional)
+    (at 278.13 195.58 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "bb592b44-827e-573a-aa23-c4ddde269c67")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 278.13 195.58 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 290.83 195.58)
+      (xy 293.37 195.58))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "f0098097-2497-549c-8a0d-ecdec7a84efe"))
+  (global_label "KD57"
+    (shape bidirectional)
+    (at 293.37 195.58 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "e4008c40-f52b-55c7-b930-acaa22b4a8d3")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 293.37 195.58 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:D")
+    (at 344.17 195.58 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "32760e2a-1def-5cbb-ab70-7ca92ec503f8")
+    (property "Reference" "D57"
+      (at 344.17 193.04 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "1N4148W"
+      (at 344.17 198.12 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_SOD-123"
+      (at 344.17 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 344.17 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the key's diode: row (driven high) to column (pulled down)"
+      (at 344.17 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "77b36530-f9f8-539d-b3e8-d865c4147bb4"))
+    (pin "2"
+      (uuid "22392d47-54bf-5824-a403-39f950f9b5a6"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "D57")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 340.36 195.58)
+      (xy 337.82 195.58))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "51d0e611-e6c5-5aa3-b13e-4f5b4828ce39"))
+  (global_label "COL13"
+    (shape bidirectional)
+    (at 337.82 195.58 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "ab74f8b3-a6b0-5315-b06a-c8a956c29fc9")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 337.82 195.58 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 347.98 195.58)
+      (xy 350.52 195.58))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "2b3173d7-90fe-5678-996e-377dcc553829"))
+  (global_label "KD57"
+    (shape bidirectional)
+    (at 350.52 195.58 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "6311ddbc-bc46-5ffe-a272-1ee9a7bc8138")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 350.52 195.58 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:LED")
+    (at 402.59 195.58 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "daa1ade6-4f70-54a5-b293-2d6a62c31cdd")
+    (property "Reference" "LED57"
+      (at 402.59 193.04 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "white"
+      (at 402.59 198.12 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+      (at 402.59 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 402.59 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+      (at 402.59 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "264d6459-81e8-53c6-a848-4b8c54843598"))
+    (pin "2"
+      (uuid "c6a1acad-2830-57de-9419-522e0e0ee1e7"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "LED57")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 398.78 195.58)
+      (xy 396.24 195.58))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "155b097e-8421-5d5a-ada7-7f53f668ead2"))
+  (global_label "LK57"
+    (shape bidirectional)
+    (at 396.24 195.58 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "b4a3681d-5be0-52bb-87e5-4aa8be0b4572")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 396.24 195.58 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 406.4 195.58)
+      (xy 408.94 195.58))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "3a558a79-c289-5cbd-a782-64ade96f76d4"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 408.94 195.58 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "06c1262e-b1c6-575c-982c-9869d081fbb9")
+    (property "Reference" "#PWR213"
+      (at 408.94 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 408.94 191.77 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 408.94 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 408.94 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "f280564a-80b0-57af-b43e-7496514d1bcf"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "#PWR213")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 455.93 199.39 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "dcd2d82e-2c76-5ac0-89df-ba5e42843078")
+    (property "Reference" "R57"
+      (at 455.93 193.04 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "470"
+      (at 455.93 205.74 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 455.93 199.39 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 455.93 199.39 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: ~4 mA from 5 V"
+      (at 455.93 199.39 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "2d4545c2-d3a2-5bd8-b6a4-270402a484a8"))
+    (pin "2"
+      (uuid "961621fe-3fd5-5c55-bafc-3e15d2e01cf8"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "R57")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 455.93 195.58)
+      (xy 455.93 193.04))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "573a9a93-185d-5628-a64a-e8b1002402b1"))
+  (global_label "LK57"
+    (shape bidirectional)
+    (at 455.93 193.04 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "02a07fd6-3d69-503a-b0f5-1a8081286ede")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 455.93 193.04 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 455.93 203.2)
+      (xy 455.93 205.74))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "377d8ab1-fa99-5128-8a83-d977e651e031"))
+  (global_label "BL_K"
+    (shape bidirectional)
+    (at 455.93 205.74 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "965ee6c6-f17f-511d-8c07-f173a32abd5b")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 455.93 205.74 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 510.54 195.58 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "ad17b173-d5a2-5941-b6f1-c3f95d9bac76")
+    (property "Reference" "SW58"
+      (at 510.54 193.04 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "End"
+      (at 510.54 198.12 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+      (at 510.54 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 510.54 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "End (row 3, column 14): Choc v2 in a hot-swap socket"
+      (at 510.54 195.58 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "02e75034-b7dc-5898-997d-456bf0abfeb7"))
+    (pin "2"
+      (uuid "c8194cb0-b70a-505a-aad0-8e451f36602e"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "SW58")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 505.46 195.58)
+      (xy 502.92 195.58))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "1e8b2bd6-553e-5cd9-a5a5-c96b6c0f3c39"))
+  (global_label "ROW3"
+    (shape bidirectional)
+    (at 502.92 195.58 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "03c4d052-eea5-5d65-bace-4c688b469390")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 502.92 195.58 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 515.62 195.58)
+      (xy 518.16 195.58))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "e452eba7-eb53-5fdb-9856-f4c200e6f30f"))
+  (global_label "KD58"
+    (shape bidirectional)
+    (at 518.16 195.58 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "b9812e77-eaf4-5115-a66d-6a7f29142b80")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 518.16 195.58 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:D")
+    (at 58.42 226.06 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "82c428f1-69cf-5b1e-a08b-616b814c4507")
+    (property "Reference" "D58"
+      (at 58.42 223.52 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "1N4148W"
+      (at 58.42 228.6 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_SOD-123"
+      (at 58.42 226.06 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 58.42 226.06 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "the key's diode: row (driven high) to column (pulled down)"
+      (at 58.42 226.06 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "b90c21f9-7443-5825-b477-2933895e014e"))
+    (pin "2"
+      (uuid "b2882d52-dd78-5eb5-9aa7-888b8b205e01"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "D58")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 54.61 226.06)
+      (xy 52.07 226.06))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "ee0059c4-4efb-5cf0-9c4f-46c42db8a848"))
+  (global_label "COL14"
+    (shape bidirectional)
+    (at 52.07 226.06 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "827e363d-e7a2-54ef-915e-fa51a33ee77d")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 52.07 226.06 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 62.23 226.06)
+      (xy 64.77 226.06))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "af06d3b7-ad6b-50f3-811e-7ebe505f518d"))
+  (global_label "KD58"
+    (shape bidirectional)
+    (at 64.77 226.06 0)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "555528c9-8786-5343-8716-4a5b6c074b4f")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 64.77 226.06 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (symbol
+    (lib_id "Device:LED")
+    (at 116.84 226.06 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "a20ca4a9-9f74-50cd-a307-2065b44d5a9f")
+    (property "Reference" "LED58"
+      (at 116.84 223.52 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "white"
+      (at 116.84 228.6 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "keyboard:LED_1206_ReverseMount_Hole1.5x2.4mm"
+      (at 116.84 226.06 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 116.84 226.06 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: reverse-mount, under the switch's LED window"
+      (at 116.84 226.06 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "dd0ccc5c-d3b5-57dd-a127-0ed145ef90c5"))
+    (pin "2"
+      (uuid "b8410452-c788-5e23-9ec3-8d01cc366c03"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "LED58")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 113.03 226.06)
+      (xy 110.49 226.06))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "d4467c68-3489-513b-aede-6a51aba3232a"))
+  (global_label "LK58"
+    (shape bidirectional)
+    (at 110.49 226.06 180)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "e0ec3ead-5d6e-567a-bbfa-1efaeb7708e2")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 110.49 226.06 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 120.65 226.06)
+      (xy 123.19 226.06))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "483e6761-8bb3-5a2f-bf1d-e3a5483a7bae"))
+  (symbol
+    (lib_id "power:VBUS")
+    (at 123.19 226.06 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "2cb42a67-a5c7-5bd2-8ec5-ad71b078c7b3")
+    (property "Reference" "#PWR214"
+      (at 123.19 226.06 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "VBUS"
+      (at 123.19 222.25 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 123.19 226.06 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 123.19 226.06 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "df1d5d10-0e67-5d8f-b7fc-5f4a1c1519f1"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "#PWR214")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 170.18 229.87 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "7e309bcf-fd83-55ed-ae2d-7f913567fe8b")
+    (property "Reference" "R58"
+      (at 170.18 223.52 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "470"
+      (at 170.18 236.22 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 170.18 229.87 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" ""
+      (at 170.18 229.87 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Description" "backlight: ~4 mA from 5 V"
+      (at 170.18 229.87 0)
+      (hide yes)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (pin "1"
+      (uuid "630fb4d6-450f-56a5-b621-7deef26c5b6c"))
+    (pin "2"
+      (uuid "7050e94c-aa3c-54dc-847a-982a65fd7183"))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172/d85ca4d7-ad46-51c2-a019-c428a0c5db0b"
+          (reference "R58")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 170.18 226.06)
+      (xy 170.18 223.52))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "5266250a-4612-587e-945b-8af9d46016a1"))
+  (global_label "LK58"
+    (shape bidirectional)
+    (at 170.18 223.52 90)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid "442803c1-98b3-543a-8417-189a71d338c3")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 170.18 223.52 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)
+        (hide yes))))
+  (wire
+    (pts
+      (xy 170.18 233.68)
+      (xy 170.18 236.22))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid "750ad5f5-d7c9-558b-80ef-3c1b00658f60"))
+  (global_label "BL_K"
+    (shape bidirectional)
+    (at 170.18 236.22 270)
+    (fields_autoplaced yes)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid "ed6becea-0780-542d-aa90-ec957af8d506")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 170.18 236.22 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)
+        (hide yes))))
+  (embedded_fonts no))

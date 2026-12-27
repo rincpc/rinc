@@ -1,0 +1,118 @@
+[
+ {
+  "name": "Rinc keyboard, 65% (68 keys)",
+  "author": "Context Free LLC (CC0)",
+  "notes": "written by layout.py"
+ },
+ [
+  "Esc\n\n\n\n`~",
+  "1\n\n\n\nF1",
+  "2\n\n\n\nF2",
+  "3\n\n\n\nF3",
+  "4\n\n\n\nF4",
+  "5\n\n\n\nF5",
+  "6\n\n\n\nF6",
+  "7\n\n\n\nF7",
+  "8\n\n\n\nF8",
+  "9\n\n\n\nF9",
+  "0\n\n\n\nF10",
+  "-\n\n\n\nF11",
+  "=\n\n\n\nF12",
+  {
+   "w": 2
+  },
+  "Backspace\n\n\n\nIns",
+  "Del\n\n\n\nHome"
+ ],
+ [
+  {
+   "w": 1.5
+  },
+  "Tab",
+  "Q",
+  "W",
+  "E",
+  "R",
+  "T",
+  "Y",
+  "U",
+  "I",
+  "O",
+  "P",
+  "[",
+  "]",
+  {
+   "w": 1.5
+  },
+  "\\",
+  "PgUp\n\n\n\nLight+"
+ ],
+ [
+  {
+   "w": 1.75
+  },
+  "Caps",
+  "A",
+  "S",
+  "D",
+  "F",
+  "G",
+  "H",
+  "J",
+  "K",
+  "L",
+  ";",
+  "'",
+  {
+   "w": 2.25
+  },
+  "Enter",
+  "PgDn\n\n\n\nLight-"
+ ],
+ [
+  {
+   "w": 2.25
+  },
+  "Shift",
+  "Z",
+  "X",
+  "C",
+  "V",
+  "B",
+  "N",
+  "M",
+  ",",
+  ".",
+  "/",
+  {
+   "w": 1.75
+  },
+  "Shift",
+  "Up\n\n\n\nVol+",
+  "End"
+ ],
+ [
+  {
+   "w": 1.25
+  },
+  "Ctrl",
+  {
+   "w": 1.25
+  },
+  "Rinc",
+  {
+   "w": 1.25
+  },
+  "Alt",
+  {
+   "w": 6.25
+  },
+  "Space",
+  "Alt",
+  "Fn",
+  "Ctrl",
+  "Left\n\n\n\nMute",
+  "Down\n\n\n\nVol-",
+  "Right\n\n\n\nLight"
+ ]
+]

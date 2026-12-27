@@ -1,0 +1,197 @@
+(kicad_sch
+  (version 20260306)
+  (generator "eeschema")
+  (generator_version "10.0")
+  (uuid "b30baf31-6fe4-5c53-b21d-4c64d0850172")
+  (paper "A4")
+  (title_block
+    (title "Rinc keyboard: key board")
+    (date "2026-12-27")
+    (rev "A")
+    (company "Context Free LLC")
+    (comment 1 "CC0. Written by board.py (keyboard.md)"))
+  (lib_symbols)
+  (sheet
+    (at 20 60)
+    (size 40 10)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (stroke
+      (width 0.1524)
+      (type solid))
+    (fill
+      (color 0 0 0 0))
+    (uuid "96a83fff-9306-5b96-a07b-d7cf5e9d9c4c")
+    (property "Sheetname" "logic"
+      (at 20 59.3 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left bottom)))
+    (property "Sheetfile" "logic.kicad_sch"
+      (at 20 70.6 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left top)))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172"
+          (page "2")))))
+  (sheet
+    (at 65 60)
+    (size 40 10)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (stroke
+      (width 0.1524)
+      (type solid))
+    (fill
+      (color 0 0 0 0))
+    (uuid "f7760e26-3562-578d-a1d5-ec5e9ebe98b2")
+    (property "Sheetname" "row0"
+      (at 65 59.3 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left bottom)))
+    (property "Sheetfile" "row0.kicad_sch"
+      (at 65 70.6 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left top)))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172"
+          (page "3")))))
+  (sheet
+    (at 110 60)
+    (size 40 10)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (stroke
+      (width 0.1524)
+      (type solid))
+    (fill
+      (color 0 0 0 0))
+    (uuid "bb3f3810-4faa-5aab-b882-a571946573db")
+    (property "Sheetname" "row1"
+      (at 110 59.3 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left bottom)))
+    (property "Sheetfile" "row1.kicad_sch"
+      (at 110 70.6 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left top)))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172"
+          (page "4")))))
+  (sheet
+    (at 155 60)
+    (size 40 10)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (stroke
+      (width 0.1524)
+      (type solid))
+    (fill
+      (color 0 0 0 0))
+    (uuid "2868ac2a-76dd-5e0e-808b-9519d7567d8e")
+    (property "Sheetname" "row2"
+      (at 155 59.3 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left bottom)))
+    (property "Sheetfile" "row2.kicad_sch"
+      (at 155 70.6 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left top)))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172"
+          (page "5")))))
+  (sheet
+    (at 200 60)
+    (size 40 10)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (stroke
+      (width 0.1524)
+      (type solid))
+    (fill
+      (color 0 0 0 0))
+    (uuid "d85ca4d7-ad46-51c2-a019-c428a0c5db0b")
+    (property "Sheetname" "row3"
+      (at 200 59.3 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left bottom)))
+    (property "Sheetfile" "row3.kicad_sch"
+      (at 200 70.6 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left top)))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172"
+          (page "6")))))
+  (sheet
+    (at 245 60)
+    (size 40 10)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (stroke
+      (width 0.1524)
+      (type solid))
+    (fill
+      (color 0 0 0 0))
+    (uuid "744e6d0e-6f82-5615-908d-e2d63406bd1d")
+    (property "Sheetname" "row4"
+      (at 245 59.3 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left bottom)))
+    (property "Sheetfile" "row4.kicad_sch"
+      (at 245 70.6 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left top)))
+    (instances
+      (project "keyboard"
+        (path "/b30baf31-6fe4-5c53-b21d-4c64d0850172"
+          (page "7")))))
+  (sheet_instances
+    (path "/"
+      (page "1")))
+  (embedded_fonts no))

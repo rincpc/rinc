@@ -1,0 +1,276 @@
+"""Makes keyboard.kicad_pcb from the schematic (after board.py): a 2-layer FR4 board, 1.6 mm, every part
+placed by layout.py's numbers. Run with KiCad's own Python:
+
+  "C:/Program Files/KiCad/10.0/bin/python.exe" place.py
+
+- The outline: the case's inside less 0.5 mm a side (layout.py), notched round the 8 case screws (the
+  bottom shell's tubes pass up to the plate), holes for the 2 alignment pegs.
+- Each key: its switch (top) at the key's centre, turned as layout.py says; its diode, LED and resistor on
+  the bottom, placed in the switch's own frame so they turn with it; its stabilizer's cut-outs.
+- The logic (74HC595, 74HC165s, pull-downs) in the back strip, left of the Rinc board; the connectors, the
+  series resistors and the backlight's MOSFET under the space bar (the only open stretch of the bottom
+  among the keys: a Dupont housing and a cable fit there); the indicators in the back strip at the right.
+- Keep-outs (no footprints, bottom) over the Rinc board's ports in the back strip, and the Rinc board's
+  outline and tall parts drawn on User.1 for reference (check.py measures the real clearances).
+- Net classes: 0.2 mm signals and 0.2 mm spaces (8 mil: any US fab), power 0.4-0.5 mm; vias 0.6 / 0.3.
+
+Rewrites the board each run (it holds no hand work yet); refuses one marked routed (route.py)."""
+import math, os, subprocess, sys
+import pcbnew
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'board'))
+from kicadlib import parse, find, one  # noqa: E402
+import layout  # noqa: E402
+from switch import SWITCH  # noqa: E402
+
+KICAD = os.path.dirname(sys.executable)
+FOOTPRINTS = os.path.join(KICAD, '..', 'share', 'kicad', 'footprints')
+BOARD = os.path.join(HERE, 'keyboard.kicad_pcb')
+RINC = os.path.join(HERE, '..', 'board', 'rinc-board.kicad_pcb')
+X0, Y0 = layout.PAGE_ORIGIN
+MARK = 8  # the title block's ninth comment marks a routed board (as route.py does on the Rinc board)
+
+# a key's bottom parts in the switch's native frame (pins north, LED window south): (x, y, turn)
+LOCAL = {'D': (8.3, 1.7, 90), 'LED': (SWITCH['led_window'][0], SWITCH['led_window'][1], 180), 'R': (4.3, 4.93, 0)}
+# the logic in the back strip, left of the Rinc board: ref -> (x, y, rotation), bottom side
+LOGIC = {'U1': (24.0, 5.0, 90), 'U2': (62.0, 5.0, 90), 'U3': (128.0, 5.0, 90),
+  'C1': (16.5, 5.0, 90), 'C2': (54.5, 5.0, 90), 'C3': (120.5, 5.0, 90)}
+PACKS = [(46.0, 3.2), (46.0, 6.8), (112.0, 3.2), (112.0, 6.8)]  # the 4 pull-down arrays (R101-R104)
+# under the space bar: the connectors, the series resistors, the MOSFET, the bulk caps
+SPACE = {'J1': (158.0, 101.0, 0), 'Q1': (170.0, 92.0, 0), 'C4': (150.0, 92.5, 0), 'C5': (174.0, 97.0, 90)}
+
+def mm(v): return pcbnew.FromMM(v)
+def at(x, y): return pcbnew.VECTOR2I(mm(X0 + x), mm(Y0 + y))
+def back(p): return pcbnew.ToMM(p.x) - X0, pcbnew.ToMM(p.y) - Y0
+
+def netlist():
+  out = os.path.join(HERE, 'place-netlist.tmp')
+  subprocess.run([os.path.join(KICAD, 'kicad-cli.exe'), 'sch', 'export', 'netlist', '-o', out,
+    os.path.join(HERE, 'keyboard.kicad_sch')], check=True, capture_output=True)
+  n = parse(open(out, encoding='utf-8').read())
+  os.remove(out)
+  comps = {}
+  for c in find(one(n, 'components'), 'comp'):
+    ref = one(c, 'ref')[1]
+    fields = {one(x, 'name')[1]: (x[2] if len(x) > 2 else '') for x in find(one(c, 'fields') or [], 'field')
+      if one(x, 'name')[1] not in ('Footprint', 'Reference', 'Value', 'Datasheet')}
+    comps[ref] = dict(value=one(c, 'value')[1], footprint=one(c, 'footprint')[1], fields=fields,
+      path=one(one(c, 'sheetpath'), 'tstamps')[1] + one(c, 'tstamps')[1])
+  pads = {}
+  for x in find(one(n, 'nets'), 'net'):
+    for node in find(x, 'node'): pads[(one(node, 'ref')[1], one(node, 'pin')[1])] = one(x, 'name')[1]
+  return comps, pads
+
+def load(fpid):
+  lib, name = fpid.split(':')
+  path = os.path.join(HERE, 'keyboard.pretty') if lib == 'keyboard' else os.path.join(FOOTPRINTS, lib + '.pretty')
+  f = pcbnew.FootprintLoad(path, name)
+  assert f, fpid
+  f.SetFPID(pcbnew.LIB_ID(lib, name))
+  return f
+
+def turn(x, y, deg):
+  """a point of the switch's frame turned as KiCad turns a footprint (counterclockwise on screen, y down)"""
+  a = math.radians(deg)
+  return x * math.cos(a) + y * math.sin(a), -x * math.sin(a) + y * math.cos(a)
+
+def put(f, x, y, rot, bottom=False):
+  if bottom and not f.IsFlipped(): f.Flip(f.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+  f.SetPosition(at(x, y)); f.SetOrientationDegrees(rot % 360)
+
+def pad_at(f, number):
+  return back(next(p for p in f.Pads() if p.GetNumber() == number).GetPosition())
+
+def orient(f, x, y, want, bottom=True):
+  """placed at (x, y) on the bottom, turned whichever quarter puts its pads nearest where wanted"""
+  best = None
+  for rot in (0, 90, 180, 270):
+    put(f, x, y, rot, bottom)
+    d = sum(math.dist(pad_at(f, n), w) for n, w in want.items())
+    if best is None or d < best[0]: best = (d, rot)
+  put(f, x, y, best[1], bottom)
+
+def outline_poly():
+  """the board's outline: the inside of the case less 0.5, with a notch at each screw, open to the nearest
+  edge (corner screws to both): rectangles, so the bottom shell's tube (layout.TUBE) passes"""
+  ps = pcbnew.SHAPE_POLY_SET(); ps.NewOutline()
+  for x, y in ((layout.KB_X0, layout.KB_Y0), (layout.KB_X1, layout.KB_Y0), (layout.KB_X1, layout.KB_Y1), (layout.KB_X0, layout.KB_Y1)):
+    ps.Append(mm(X0 + x), mm(Y0 + y))
+  cut = pcbnew.SHAPE_POLY_SET()
+  r = layout.KB_NOTCH
+  for sx, sy in layout.SCREWS:
+    x0, x1, y0, y1 = sx - r, sx + r, sy - r, sy + r
+    if sx - layout.KB_X0 < 10: x0 = layout.KB_X0 - 1
+    if layout.KB_X1 - sx < 10: x1 = layout.KB_X1 + 1
+    if sy - layout.KB_Y0 < 10: y0 = layout.KB_Y0 - 1
+    if layout.KB_Y1 - sy < 10: y1 = layout.KB_Y1 + 1
+    cut.NewOutline()
+    for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)): cut.Append(mm(X0 + x), mm(Y0 + y))
+  ps.BooleanSubtract(cut)
+  return ps
+
+def draw_poly(board, ps, layer, width=0.05):
+  for i in range(ps.OutlineCount()):
+    ol = ps.Outline(i)
+    n = ol.PointCount()
+    for k in range(n):
+      a, b = ol.CPoint(k), ol.CPoint((k + 1) % n)
+      s = pcbnew.PCB_SHAPE(board); s.SetShape(pcbnew.SHAPE_T_SEGMENT); s.SetLayer(layer)
+      s.SetStart(pcbnew.VECTOR2I(a.x, a.y)); s.SetEnd(pcbnew.VECTOR2I(b.x, b.y)); s.SetWidth(mm(width)); board.Add(s)
+
+def rect(board, x0, y0, x1, y1, layer, width=0.1):
+  s = pcbnew.PCB_SHAPE(board); s.SetShape(pcbnew.SHAPE_T_RECT); s.SetLayer(layer)
+  s.SetStart(at(x0, y0)); s.SetEnd(at(x1, y1)); s.SetWidth(mm(width)); board.Add(s)
+
+def keepout(board, name, x0, y0, x1, y1):
+  k = pcbnew.ZONE(board)
+  k.SetIsRuleArea(True); k.SetZoneName(name); k.SetLayer(pcbnew.B_Cu)
+  k.SetDoNotAllowFootprints(True); k.SetDoNotAllowTracks(False); k.SetDoNotAllowVias(False)
+  k.SetDoNotAllowPads(False); k.SetDoNotAllowZoneFills(False)
+  o = k.Outline(); o.NewOutline()
+  for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)): o.Append(mm(X0 + x), mm(Y0 + y))
+  board.Add(k)
+
+def rinc_parts():
+  """the Rinc board's footprints' boxes (case coordinates) by reference, from its own board file"""
+  b = pcbnew.LoadBoard(RINC)
+  out = {}
+  for f in b.GetFootprints():
+    bb = f.GetBoundingBox(False)
+    out[f.GetReference()] = (pcbnew.ToMM(bb.GetLeft()) - 100 + layout.RINC_X0, pcbnew.ToMM(bb.GetTop()) - 80 + layout.RINC_Y0,
+      pcbnew.ToMM(bb.GetRight()) - 100 + layout.RINC_X0, pcbnew.ToMM(bb.GetBottom()) - 80 + layout.RINC_Y0)
+  return out
+
+def classes(board):
+  ds = board.GetDesignSettings()
+  ds.m_TrackMinWidth = mm(0.15); ds.m_MinClearance = mm(0.15); ds.m_ViasMinSize = mm(0.6); ds.m_MinThroughDrill = mm(0.3)
+  ds.m_CopperEdgeClearance = mm(0.3); ds.m_HoleClearance = mm(0.25); ds.m_HoleToHoleMin = mm(0.25)
+  ns = ds.m_NetSettings
+  d = ns.GetDefaultNetclass()
+  d.SetTrackWidth(mm(0.2)); d.SetClearance(mm(0.2)); d.SetViaDiameter(mm(0.6)); d.SetViaDrill(mm(0.3))
+  for name, width, nets in (('Power', 0.5, ('VBUS', 'GND', 'BL_K')), ('Logic', 0.3, ('+3V3',))):
+    nc = pcbnew.NETCLASS(name)
+    nc.SetTrackWidth(mm(width)); nc.SetClearance(mm(0.2)); nc.SetViaDiameter(mm(0.7)); nc.SetViaDrill(mm(0.35))
+    ns.SetNetclass(name, nc)
+    for n in nets: ns.SetNetclassPatternAssignment(n, name)
+  board.SynchronizeNetsAndNetClasses(True)
+
+def project():
+  """the .kicad_pro's rules (Trouting and kicad-cli read them there; pcbnew's Save writes only some): the fab's
+  minimums (6 mil track and space at least, 0.3 mm drills; ordering.md), and one check eased: a reverse-mount
+  LED's hole lies inside its switch's courtyard by design (the light goes up through it)"""
+  import json
+  path = BOARD.replace('.kicad_pcb', '.kicad_pro')
+  p = json.load(open(path, encoding='utf-8'))
+  ds = p['board']['design_settings']
+  ds['rules'].update(min_clearance=0.15, min_track_width=0.15, min_via_diameter=0.6, min_through_hole_diameter=0.3,
+    min_hole_clearance=0.25, min_hole_to_hole=0.25, min_copper_edge_clearance=0.3, min_via_annular_width=0.13)
+  ds['rule_severities']['npth_inside_courtyard'] = 'ignore'
+  with open(path, 'w', encoding='utf-8', newline='\n') as f: json.dump(p, f, indent=2); f.write('\n')
+  # an LED's light hole is drilled (a 1.5 x 2.4 slot), not the routed outline: copper keeps the hole clearance
+  # (0.25, 10 mil at the fab) from it, as from any hole, not the outline's 0.3 (Trouting routes to 0.25)
+  with open(BOARD.replace('.kicad_pcb', '.kicad_dru'), 'w', encoding='utf-8', newline='\n') as f:
+    f.write('(version 1)\n\n'
+      '# written by place.py\n'
+      '(rule "npth hole to copper"\n'
+      '  (condition "A.Type == \'Pad\' && A.Pad_Type == \'NPTH, mechanical\'")\n'
+      '  (constraint edge_clearance (min 0.25mm)))\n')
+
+def main():
+  if os.path.exists(BOARD):
+    old = pcbnew.LoadBoard(BOARD)
+    assert not old.GetTitleBlock().GetComment(MARK).startswith('routed'), 'routed: place.py would throw the routing away'
+  comps, pads = netlist()
+  board = pcbnew.NewBoard(BOARD)
+  board.SetCopperLayerCount(2)
+  ds = board.GetDesignSettings(); ds.SetBoardThickness(mm(1.6))
+  tb = board.GetTitleBlock()
+  tb.SetTitle('Rinc keyboard: key board'); tb.SetRevision('A'); tb.SetDate('2026-12-27'); tb.SetCompany('Context Free LLC')
+  tb.SetComment(0, 'CC0. Written by place.py from layout.py and switch.py (hardware/keyboard)')
+  nets = {}
+  def net(name):
+    if name not in nets:
+      n = pcbnew.NETINFO_ITEM(board, name); board.Add(n); nets[name] = n
+    return nets[name]
+  placed = {}
+  for ref, c in sorted(comps.items()):
+    f = load(c['footprint']); board.Add(f)
+    f.SetReference(ref); f.SetValue(c['value']); f.SetPath(pcbnew.KIID_PATH(c['path']))
+    for k, v in c['fields'].items(): f.SetField(k, v)
+    for p in f.Pads():
+      name = pads.get((ref, p.GetNumber()))
+      if name: p.SetNet(net(name))
+    placed[ref] = f
+  classes(board)
+
+  # the keys
+  ks = layout.keys()
+  for n, k in enumerate(ks, start=1):
+    rot = k['rot']
+    put(placed['SW%d' % n], k['cx'], k['cy'], rot)
+    for kind, ref in (('D', 'D%d' % n), ('LED', 'LED%d' % n), ('R', 'R%d' % n)):
+      lx, ly, lrot = LOCAL[kind]
+      dx, dy = turn(lx, ly, rot)
+      put(placed[ref], k['cx'] + dx, k['cy'] + dy, rot + lrot, bottom=True)
+    # the diode's anode toward the socket's pin-2 pad, the LED's cathode toward its resistor
+    sw = placed['SW%d' % n]
+    pin2 = [back(p.GetPosition()) for p in sw.Pads() if p.GetNumber() == '2' and p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD][0]
+    orient(placed['D%d' % n], *back(placed['D%d' % n].GetPosition()), {'2': pin2})
+    rpos = back(placed['R%d' % n].GetPosition())
+    orient(placed['LED%d' % n], *back(placed['LED%d' % n].GetPosition()), {'1': rpos})
+    lk = pad_at(placed['LED%d' % n], '1')
+    orient(placed['R%d' % n], *rpos, {'1': lk})
+    if k['stab']: put(placed['ST%d' % n], k['cx'], k['cy'], 0)
+
+  # the logic, the pull-downs, the indicators
+  for ref, (x, y, rot) in LOGIC.items(): put(placed[ref], x, y, rot, bottom=True)
+  packs = sorted((r for r, c in comps.items() if c['footprint'].endswith('R_Array_Convex_4x0603')), key=lambda r: int(r[1:]))
+  for ref, (x, y) in zip(packs, PACKS): put(placed[ref], x, y, 90, bottom=True)
+  ind = sorted((r for r, c in comps.items() if r.startswith('LED1') and len(r) == 6), key=lambda r: int(r[3:]))
+  for ref, (x, y) in zip(ind, layout.INDICATORS):
+    put(placed[ref], x, y, 90, bottom=True)
+    rr = next(r for r in placed if r.startswith('R') and any(p.GetNetname() == pads[(ref, '2')] for p in placed[r].Pads()))
+    put(placed[rr], x, y + 3.2, 0, bottom=True)
+  # the connectors and their parts under the space bar
+  for ref, (x, y, rot) in SPACE.items(): put(placed[ref], x, y, rot, bottom=True)
+  # J2 (M1): its pins along x at y 103, the pins (and the jumper cable's housing) pointing back
+  j2 = placed['J2']
+  for rot in (0, 90, 180, 270):
+    put(j2, 101.6, 103.0, rot, bottom=True)
+    p10 = pad_at(j2, '10'); c = back(j2.GetCourtyard(pcbnew.B_CrtYd).BBox().GetCenter())
+    if abs(p10[1] - 103.0) < 0.01 and c[1] < 103:
+      if p10[0] < 101.6: put(j2, 101.6 + 22.86, 103.0, rot, bottom=True)  # its pins from x 101.6 to 124.46
+      break
+  else: raise AssertionError('J2: no turn points its pins back')
+  series = sorted((r for r in comps if r.startswith('R1') and comps[r]['value'] in ('100', '100k')), key=lambda r: int(r[1:]))
+  for i, ref in enumerate(series): put(placed[ref], 146.0 + 3.0 * i, 95.5, 90, bottom=True)
+
+  # pegs: NPTH holes for the top shell's alignment pegs
+  for i, (x, y) in enumerate(layout.PEGS):
+    f = pcbnew.FootprintLoad(os.path.join(FOOTPRINTS, 'MountingHole.pretty'), 'MountingHole_3.2mm_M3')
+    f.SetReference('PEG%d' % (i + 1)); f.SetValue('peg'); board.Add(f); put(f, x, y, 0)
+    f.SetExcludedFromBOM(True); f.SetExcludedFromPosFiles(True); f.SetBoardOnly(True)
+
+  # outline, keep-outs, the Rinc board drawn below
+  draw_poly(board, outline_poly(), pcbnew.Edge_Cuts)
+  rp = rinc_parts()
+  rx0, ry0 = layout.RINC_X0, layout.RINC_Y0
+  rect(board, rx0, ry0, rx0 + layout.RINC_W, ry0 + layout.RINC_D, pcbnew.User_1, 0.15)
+  for ref in ('J1', 'J3', 'J5', 'J6', 'J9', 'J10', 'J8', 'J7', 'J2', 'SW1', 'SW2'):
+    x0, y0, x1, y1 = rp[ref]; rect(board, x0, y0, x1, y1, pcbnew.User_1, 0.1)
+  for ref in ('J3', 'J5', 'J6', 'J9', 'J10'):  # the HDMI and USB-A bodies: 6-6.9 mm tall
+    x0, y0, x1, y1 = rp[ref]
+    keepout(board, 'rinc-%s' % ref, x0 - 0.5, layout.KB_Y0, x1 + 0.5, 9.0)  # the back strip (check.py: the rest)
+
+  # silkscreen: a title on the bottom, in the back strip
+  t = pcbnew.PCB_TEXT(board); t.SetText('Rinc keyboard key board rev A  CC0'); t.SetLayer(pcbnew.B_SilkS)
+  t.SetPosition(at(250.0, 102.0)); t.SetTextSize(pcbnew.VECTOR2I(mm(1.5), mm(1.5))); t.SetTextThickness(mm(0.2)); t.SetMirrored(True)
+  board.Add(t)
+  board.Save(BOARD)
+  project()
+  print('placed %d parts on %s' % (len(placed), os.path.basename(BOARD)))
+
+if __name__ == '__main__':
+  main()

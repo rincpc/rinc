@@ -1,0 +1,12 @@
+# generated, bulky or local: kept out of git (README: how to make them)
+out/
+route-drc.json
+route-unhang.json
+*.kicad_prl
+*.trouting-bak
+*-backups/
+fp-info-cache
+__pycache__/
+*.tmp
+_autosave-*
+*.lck
