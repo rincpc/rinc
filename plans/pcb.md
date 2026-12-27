@@ -69,14 +69,27 @@ and on again resets as well; BOOT stays):
   26 ms or more after the chip stops driving it. The regulator's 100 ohm discharge takes the 3.3 V away in
   about 10 ms, so the hold lets go first and the board stays off.
 
-The 5 V from the USB-C (2026-12-26): J1's VBUS goes through F2 (a 4 A fast fuse), then U14 (an AW32901FCR
-over-voltage switch) to VBUS. D3 (an SMF5.0A TVS) goes from VBUS to GND. U14 cuts VBUS off within 50 ns
-when the USB-C goes over 5.64 V (5.35-5.95 V worst case, set by R32 and R33), and turns it back on 15 ms
-after it falls. Its input takes 28 V, so a wrong supply up to 28 V is only cut off. D3 and F2 are the
-backup if U14 fails shorted. C50 (100 nF 50 V) is U14's input cap, C1 its output cap.
+The 5 V from the USB-C (2026-12-27): J1's VBUS goes through F2 (a 4 A fast fuse), then a discrete
+over-voltage switch to VBUS. D3 (an SMF5.0A TVS) goes from VBUS to GND.
+- **The switch.** Q2 is a P-FET in SO-8 (AOS AO4485, 40 V; alternate onsemi FDS6679AZ). Its sources are
+  on VBUS_F and its drains on VBUS.
+- **The trip.** U14, an ATL431LIBQ reference, with R32 and R33 (0.1 %), turns Q3 (a PNP) on above
+  5.49-5.73 V (typical 5.60, guaranteed over temperature). Q3 ties Q2's gate to its source within
+  microseconds.
+- **Recovery.** It turns VBUS back on about 120 mV lower, after about 5 ms.
+- **Plug-in.** R35 and C51 turn Q2 on about 10 ms after plug-in, ramping VBUS in about 2.5 ms.
+- **Wrong supplies.** D4 (12 V) guards Q2's gate, and R38 with C53 damps the cable's ring at a hot plug.
+  So a wrong supply up to 20 V (28 V surviving) is only cut off.
+- **Backups.** D3 and F2 are the backup if Q2 fails shorted.
+- **Caps.** C50 (100 nF 50 V) is on VBUS_F, and C1 is on VBUS.
+
+tmp/ovp3/review.md has the worst case and the ngspice runs.
+
+The former design (2026-12-26) used an Awinic AW32901FCR. It was sold only at LCSC, and its trip was
+5.35-5.95 V. Its footprint is kept in rinc.pretty.
 From VBUS, 0.6-1.0 mm copper feeds U2, U5 (ports 1, 2) and, by a 1.0 mm run along the back edge, U6
-(ports 3, 4). Each switch has 100 uF 10 V (1210) beside it. From J1, U14's 27 mohm included: about 51
-mohm to U2, 87 to U5, 102 to U6, so about 0.15 V lost at 1.5 A a switch.
+(ports 3, 4). Each switch has 100 uF 10 V (1210) beside it. From J1, Q2's ~19 mohm included
+(tmp/silk/drop3.py): about 42 mohm to U2, 69 to U5, 80 to U6, so about 0.15 V lost at 1.5 A a switch.
 
 To check in the datasheets: the AP7361C's EN threshold and its input at 5 V (it's rated to VIN), and the
 TPS2069C's enable polarity (a pull-down on it, so the ports are off while the chip starts).
@@ -247,7 +260,7 @@ Its values (from the guide and the R4 schematic):
 | MCU | RP2354A (QFN-60, 2 MB flash inside) | above | $1.19 |
 | Crystal | 12 MHz, as the reference design's (ABM8-272-T3) | the USB and the HSTX clocks rely on it | ~$0.20 |
 | 3.3 V | a 1 A LDO with EN, SOT-89-5: Diodes AP7361C-33Y5-13 (was the AP2112K-3.3, SOT-23-5: too hot at 0.5 W) | ~250-350 mA here; an LDO is cheaper than a buck at that; its GND tab on a copper pour | ~$0.47 |
-| 5 V input | a 4 A fast fuse (Littelfuse 0466004.NRHF, 1206), an over-voltage switch (Awinic AW32901FCR, trips at 5.64 V, 28 V in) and a TVS (SMF5.0A, SOD-123F) after J1 | a wrong supply (6-28 V) is cut off and nothing burns; a short opens the fuse | ~$0.37 |
+| 5 V input | a 4 A fast fuse (Littelfuse 0466004.NRHF, 1206), a discrete over-voltage switch (AO4485 P-FET, ATL431LIBQ, MMBT3906, 12 V zener; trips at 5.49-5.73 V, 20 V working, 28 V surviving) and a TVS (SMF5.0A, SOD-123F) after J1 | a wrong supply (6-28 V) is cut off and nothing burns; a short opens the fuse | ~$0.7 (est.) |
 | Core 1.1 V | the RP2350's own switching regulator (its inductor) | as the reference design | ~$0.10 |
 | USB-C | a 16-pin USB 2.0 receptacle, 5.1k CC resistors | 5 V in (up to 3 A from a USB-C charger), the RP2350's USB | ~$0.15 |
 | HDMI | a standard type A receptacle | as the Fruit Jam's; DVI signalling, HDMI audio packets | ~$0.30 |
@@ -373,8 +386,9 @@ can't tell how much the USB-C source offers.
   and adds two rules to the .kicad_dru for the run only (taken out after): the trunk no narrower than
   0.5 mm where 1.0 doesn't fit (else Trouting narrows to the Default's 0.2), and the headphone lines
   0.9 mm from every net but those whose pins sit beside theirs (GND, +3V3, +1V8, VBUS by C47, DAC_RST
-  and USB_PWR_EN, both static). U14's 0.4 mm-pitch lands, where no 0.5 mm line fits, are fanned out
-  first and locked (0.2 between the lands, then 0.3 and 0.6 out, as drawn by hand). Tried the same way
+  and USB_PWR_EN, both static). The over-voltage switch's power copper is drawn first and
+  locked (ovp_power(), 2026-12-27: the trunk's wide lines don't fit among its small parts; it replaced the
+  AW32901's fan-out). Tried the same way
   on a fresh board: all joined, no DRC errors, parity clean, the ring whole, HDMI's copper as drawn, in
   58 minutes (3.7 GB at most, 3 setups); the trunk narrowed to 0.5 on 5.6 mm only, U5 71 and U6 101
   mohm from J1 (the board's 80 and 91 by the same count, which joins overlapping copper); no digital
@@ -445,8 +459,8 @@ Checked against the datasheets (2026-12-23):
   low below 0.3 V, up to 6.5 V (so 5 V from the button is fine); its output discharged when off (100
   ohm), so the 3.3 V falls quickly and the latch lets go. Dropout 90-140 mV at 300 mA. Stable with
   ceramic caps: 1 uF or more in (C1, now 4.7 uF 25 V), 2.2 uF or more out (C49, 10 uF at its OUT pin).
-  At plug-in the USB-C sees only C50 (0.1 uF): the rest is behind U14, which turns on 15 ms later
-  and ramps VBUS in about 2 ms (USB allows 10 uF).
+  At plug-in the USB-C sees only C50 (0.1 uF) and the damper's 1 uF: the rest is behind Q2, which
+  turns on about 10 ms later and ramps VBUS in about 2.5 ms (USB allows 10 uF).
 - **AP2112K-1.8** (Diodes; U13, the DAC's 1.8 V): EN high 1.5 to 6.0 V, low below 0.4 V.
 - **microSD detect**: the firmware only pulls it up so far, reading nothing, so either switch sense
   works; it reads it to match when it starts using it.
@@ -480,7 +494,7 @@ At JLCPCB, per board at 100 (US prices where seen were higher, often by half aga
 | side-push buttons x2: **Panasonic EVQ-P7A01P** (the PTS810, then the PTS815, push from the top: the PTS815's datasheet, 2026-12-24) | 2,668 | $0.14 | Digi-Key, Mouser (to check) |
 | HDMI 5 V fuse (Littelfuse 0603L010YR) | 16,333 | $0.04 | Newark |
 | USB-C fuse (Littelfuse 0466004.NRHF), TVS (SMF5.0A) | 7,314; 341,800 | about $0.15 together | |
-| USB-C over-voltage switch (Awinic AW32901FCR, C407920; 2026-12-26) | 7,993 | $0.21 | (none seen) |
+| USB-C over-voltage switch, discrete (2026-12-27): AO4485 C51499, ATL431LIBQDBZR C701720, MMBT3906LT1G, MM3Z12VT1G, 0.1 % divider, 8 passives | 25,750; 4,430 | about $0.55 (est.) | all at Digi-Key (the ATL431 as -Q1) |
 | 100 uF 10 V 1210 x2 (Samsung CL32A107MPVNNNE) | 7,416 | $0.15 | |
 | the rest (BAT54C, 2N7002, LED, arrays, ~60 passives) | plenty | ~$0.35 | |
 

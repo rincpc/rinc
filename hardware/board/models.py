@@ -48,7 +48,7 @@ usb = [
      for x in (-3.5, -1.0, 1.0, 3.5)]                                    # contacts under the tongue
 write('USB_A_Amphenol_UE27AC54100_Horizontal.wrl', usb, 'Amphenol UE27AC54100 USB-A, right angle')
 
-# Awinic AW32901 FCQFN-12, 1.3 x 1.8 x 0.55 mm
+# Awinic AW32901 FCQFN-12, 1.3 x 1.8 x 0.55 mm (the former over-voltage switch: its footprint stays in rinc.pretty)
 qfn = [box((-0.9, -0.65, 0), (0.9, 0.65, 0.55), BLACK),
        box((-0.8, 0.35, 0.55), (-0.6, 0.55, 0.56), WHITE)]  # pin-1 dot
 write('Awinic_FCQFN-12_1.3x1.8mm_P0.4mm.wrl', qfn, 'Awinic FCQFN-12 1.3 x 1.8 mm')

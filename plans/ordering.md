@@ -20,7 +20,7 @@ Free LLC. This page, like the rest of Rinc, is CC0.
 | Size | 137.5 x 40 mm (8.5 sq in) | ~310 x 100 mm (~48 sq in) |
 | Track / space | 0.15 / 0.15 mm (5.9 mil) | looser |
 | Drill / via | 0.25 mm drill, 0.5 mm via | standard |
-| Fine pitch | QFN-60 (RP2354A), QFN hub, DAC; U14 FCQFN-12 1.3 x 1.8 mm | SOIC/TSSOP logic |
+| Fine pitch | QFN-60 (RP2354A), QFN hub, DAC | SOIC/TSSOP logic |
 | Impedance | 100 ohm pairs for HDMI (fab's stackup) | none |
 | Through-hole | 4 USB-A, HDMI and USB-C shell legs | none (hot-swap sockets are SMT) |
 | Other | vias in exposed pads (tented or filled); 0.12 mm stencil for the microSD | 68 reverse-mount LEDs |
@@ -75,7 +75,7 @@ US fabs win only on small boards and small runs.
 Gerbers and drill files, the stackup with the 100 ohm pair widths, IPC-2581 or ODB++ if asked, a BOM
 with MPNs (parts.csv, every passive pinned first: review.md section 5), placement (pick-and-place) file,
 the notes: tented or filled vias in U1/U4/U12's pads, 0.12 mm stencil at J7, through-hole USB-A, HDMI and
-USB-C legs, U14's own land pattern. Ask each for "US-made bare board" in writing.
+USB-C legs. Ask each for "US-made bare board" in writing.
 
 ## 2. Parts distributors
 
@@ -88,9 +88,9 @@ USB-C legs, U14's own land pattern. Ask each for "US-made bare board" in writing
 | [LCSC](https://www.lcsc.com/) | JLC's stock; cheapest; China |
 | [Findchips](https://www.findchips.com/) / [Octopart](https://octopart.com/) | Price and stock across all (Digi-Key isn't on findchips) |
 
-**LCSC-only parts in parts.csv**: only **U14, the Awinic AW32901FCR** (findchips: Bristol and
-Unikey only, no Digi-Key or Mouser; [findchips](https://www.findchips.com/search/AW32901FCR);
-[LCSC C407920](https://www.lcsc.com/product-detail/C407920.html)). The rest were seen at a US or EU
+**LCSC-only parts in parts.csv**: none since 2026-12-27. The Awinic AW32901FCR (U14, LCSC only) was
+replaced by a discrete over-voltage switch, every part of it at Digi-Key and LCSC (tmp/ovp3/review.md;
+the ATL431LIBQDBZR is the ATL431LIBQDBZRQ1 at Digi-Key, the same die). The rest were seen at a US or EU
 distributor (pcb.md's table, parts-links.md); Digi-Key and Mouser refuse scripts, so their stock is
 checked by hand. Passives and the LED have no MPNs yet. On the key board: generic reverse-mount LEDs and
 the Kailh socket are LCSC-only too (section 3).
@@ -99,10 +99,10 @@ the Kailh socket are LCSC-only too (section 3).
 
 | Part | Now | US-sourced choice | Notes |
 |---|---|---|---|
-| U14, over-voltage switch | AW32901FCR, FCQFN-12, ~$0.21 | **TI TPD1S514-1YZR** ([product](https://www.ti.com/product/TPD1S514), [datasheet SLVSCF6F](https://www.ti.com/lit/ds/symlink/tpd1s514.pdf)) | -1 trips at 5.90-5.99 V fixed (no divider): under the TPS2069C's 6 V, but with only 0.01 V margin at worst; ours is 5.35-5.95. 3.5 A, 39 mohm typ (50 max), 30 V in. **DSBGA-12, 0.4 mm ball pitch, ~1.39 x 2.09 mm**: a WCSP, not a QFN, so no shared footprint with the FCQFN; it needs its own land pattern (0.225 mm pads) and a fab that places 0.4 mm WCSP. Findchips: TME $0.50-1.05, Win Source; Digi-Key/Mouser by hand |
-| BAT54C | BAT54C,215 (Nexperia) | [Nexperia at Digi-Key](https://www.digikey.com/en/products/detail/nexperia-usa-inc/BAT54C-215/763216) ($0.043 at 100); or Diodes BAT54C-7-F, onsemi BAT54CLT1G | Nexperia is Wingtech-owned (China); the Dutch state took powers over it in 2025, since suspended ([government.nl](https://www.government.nl/latest/news/2025/10/12/minister-of-economic-affairs-invokes-goods-availability-act)). Diodes (Plano, TX) or onsemi for a US maker |
-| 2N7002 | 2N7002,215 (Nexperia) | Diodes 2N7002-7-F, onsemi 2N7002LT1G | same pinout (SOT-23) |
-| SMF5.0A | generic (JLC may pick MDD, JSMSEMI) | Littelfuse SMF5.0A or onsemi SMF5.0AT1G ([findchips](https://www.findchips.com/search/SMF5.0A): Newark has Littelfuse) | pin the maker in the BOM |
+| U14, over-voltage switch (done 2026-12-27: the discrete switch) | AW32901FCR, FCQFN-12, ~$0.21 | **TI TPD1S514-1YZR** ([product](https://www.ti.com/product/TPD1S514), [datasheet SLVSCF6F](https://www.ti.com/lit/ds/symlink/tpd1s514.pdf)) | -1 trips at 5.90-5.99 V fixed (no divider): under the TPS2069C's 6 V, but with only 0.01 V margin at worst; ours is 5.35-5.95. 3.5 A, 39 mohm typ (50 max), 30 V in. **DSBGA-12, 0.4 mm ball pitch, ~1.39 x 2.09 mm**: a WCSP, not a QFN, so no shared footprint with the FCQFN; it needs its own land pattern (0.225 mm pads) and a fab that places 0.4 mm WCSP. Findchips: TME $0.50-1.05, Win Source; Digi-Key/Mouser by hand |
+| BAT54C (done 2026-12-27: onsemi BAT54CLT1G, C14308) | BAT54C,215 (Nexperia) | [Nexperia at Digi-Key](https://www.digikey.com/en/products/detail/nexperia-usa-inc/BAT54C-215/763216) ($0.043 at 100); or Diodes BAT54C-7-F, onsemi BAT54CLT1G | Nexperia is Wingtech-owned (China); the Dutch state took powers over it in 2025, since suspended ([government.nl](https://www.government.nl/latest/news/2025/10/12/minister-of-economic-affairs-invokes-goods-availability-act)). Diodes (Plano, TX) or onsemi for a US maker |
+| 2N7002 (done 2026-12-27: onsemi 2N7002LT1G, C16338) | 2N7002,215 (Nexperia) | Diodes 2N7002-7-F, onsemi 2N7002LT1G | same pinout (SOT-23) |
+| SMF5.0A (LCSC C151296 pinned 2026-12-27) | generic (JLC may pick MDD, JSMSEMI) | Littelfuse SMF5.0A or onsemi SMF5.0AT1G ([findchips](https://www.findchips.com/search/SMF5.0A): Newark has Littelfuse) | pin the maker in the BOM |
 
 ## 3. Keyboard parts
 
@@ -199,9 +199,7 @@ from imported boards with US screws cannot. Check the wording with a lawyer befo
 1. **First Rinc boards**: US turnkey (MacroFab 10-day for US-made, or Sierra, or 4PCB; ~$1,000-2,500
    for 5-10, est.) or JLC (~$300) for bring-up, then US from the second run (recommended: JLC for rev A's
    bring-up only if speed and cost matter more; otherwise one US quote first, to learn the gap).
-2. **U14**: keep the AW32901FCR (LCSC only), or the TPD1S514-1 (US; WCSP 0.4 mm, its own land pattern,
-   ~0 V margin to the TPS2069C's 6 V at worst), or look for another US-stocked OVP in a QFN with an
-   adjustable trip point (recommended: look first; the TPD1S514-1's margin is thin).
+2. **U14**: decided (2026-12-27): the discrete over-voltage switch, stocked in the US and at LCSC.
 3. **Pin Western makers** for BAT54C, 2N7002, SMF5.0A (Diodes or onsemi; Littelfuse), and for every
    passive (recommended).
 4. **The stackup**: draw the HDMI pairs for the chosen fab's stackup (OSH Park's FR408-HR differs from JLC's).
@@ -216,7 +214,8 @@ from imported boards with US screws cannot. Check the wording with a lawyer befo
 
 1. Finish review.md section 5 (passives' MPNs, fab DFM, stackup), then **get three quotes from the same
    files**: MacroFab, Sierra Circuits, and JLC, 10 and 100 boards. This turns every est. here into a number.
-2. **Decide U14** (a US-stocked part or not): it is the one LCSC-only part on the Rinc board.
+2. **Check the over-voltage switch on the first boards** (tmp/ovp3/review.md section 7); it replaced the
+   one LCSC-only part.
 3. **Order M0 keyboard samples** from Keebio and Keychron (tester, stabilizers, caps, sockets, LEDs).
 4. **Pin Western makers** in parts.csv and check Digi-Key and Mouser stock by hand.
 5. Print the first case at Xometry or locally; ask Protolabs for an aluminium tool quote with the M1 model.

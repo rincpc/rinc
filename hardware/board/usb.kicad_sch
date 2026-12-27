@@ -2143,7 +2143,7 @@
     (on_board yes)
     (dnp no)
     (uuid "a9d8dc79-7d50-5227-b1c1-924c06bd3d66")
-    (property "Reference" "#PWR148"
+    (property "Reference" "#PWR150"
       (at 74.93 45.72 0)
       (hide yes)
       (effects
@@ -2171,7 +2171,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR148")
+          (reference "#PWR150")
           (unit 1)))))
   (wire
     (pts
@@ -2286,7 +2286,7 @@
     (on_board yes)
     (dnp no)
     (uuid "59ef172b-70a8-5e37-82ed-3df8b75c6d04")
-    (property "Reference" "#PWR149"
+    (property "Reference" "#PWR151"
       (at 77.47 45.72 0)
       (hide yes)
       (effects
@@ -2314,7 +2314,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR149")
+          (reference "#PWR151")
           (unit 1)))))
   (wire
     (pts
@@ -2333,7 +2333,7 @@
     (on_board yes)
     (dnp no)
     (uuid "a5ce71d8-3c26-5d1d-9e8e-396918931dac")
-    (property "Reference" "#PWR150"
+    (property "Reference" "#PWR152"
       (at 52.07 78.74 0)
       (hide yes)
       (effects
@@ -2361,7 +2361,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR150")
+          (reference "#PWR152")
           (unit 1)))))
   (no_connect
     (at 110.49 68.58)
@@ -2431,7 +2431,7 @@
     (on_board yes)
     (dnp no)
     (uuid "75e63c5d-3544-5f87-8407-1b041f5ec846")
-    (property "Reference" "#PWR151"
+    (property "Reference" "#PWR153"
       (at 87.63 45.72 0)
       (hide yes)
       (effects
@@ -2459,7 +2459,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR151")
+          (reference "#PWR153")
           (unit 1)))))
   (no_connect
     (at 110.49 81.28)
@@ -2583,7 +2583,7 @@
     (on_board yes)
     (dnp no)
     (uuid "638d2cc3-7505-566e-94e6-7c439446679c")
-    (property "Reference" "#PWR152"
+    (property "Reference" "#PWR154"
       (at 90.17 45.72 0)
       (hide yes)
       (effects
@@ -2611,7 +2611,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR152")
+          (reference "#PWR154")
           (unit 1)))))
   (wire
     (pts
@@ -2702,7 +2702,7 @@
     (on_board yes)
     (dnp no)
     (uuid "3b7aa1a8-1cbe-5101-8a86-d91cbd989254")
-    (property "Reference" "#PWR153"
+    (property "Reference" "#PWR155"
       (at 52.07 63.5 0)
       (hide yes)
       (effects
@@ -2730,7 +2730,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR153")
+          (reference "#PWR155")
           (unit 1)))))
   (wire
     (pts
@@ -2773,7 +2773,7 @@
     (on_board yes)
     (dnp no)
     (uuid "2f55353c-cfde-589c-a9d9-e86cc53a92b7")
-    (property "Reference" "#PWR154"
+    (property "Reference" "#PWR156"
       (at 80.01 45.72 0)
       (hide yes)
       (effects
@@ -2801,7 +2801,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR154")
+          (reference "#PWR156")
           (unit 1)))))
   (wire
     (pts
@@ -2964,7 +2964,7 @@
     (on_board yes)
     (dnp no)
     (uuid "5d892c3a-8ad8-5fe3-923e-2710190cec56")
-    (property "Reference" "#PWR155"
+    (property "Reference" "#PWR157"
       (at 82.55 45.72 0)
       (hide yes)
       (effects
@@ -2992,7 +2992,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR155")
+          (reference "#PWR157")
           (unit 1)))))
   (wire
     (pts
@@ -3011,7 +3011,7 @@
     (on_board yes)
     (dnp no)
     (uuid "b2d827c0-9d23-5c6d-88a5-c2aba9c0ae01")
-    (property "Reference" "#PWR156"
+    (property "Reference" "#PWR158"
       (at 82.55 127 0)
       (hide yes)
       (effects
@@ -3039,7 +3039,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR156")
+          (reference "#PWR158")
           (unit 1)))))
   (symbol
     (lib_id "Device:Crystal_GND24")
@@ -3132,7 +3132,7 @@
     (on_board yes)
     (dnp no)
     (uuid "6746bac0-ffa3-5353-a931-8a5d50cac1c5")
-    (property "Reference" "#PWR157"
+    (property "Reference" "#PWR159"
       (at 165.1 55.88 0)
       (hide yes)
       (effects
@@ -3160,7 +3160,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR157")
+          (reference "#PWR159")
           (unit 1)))))
   (wire
     (pts
@@ -3203,7 +3203,7 @@
     (on_board yes)
     (dnp no)
     (uuid "c8a78229-abf2-58b8-a062-f4c56cfda4f1")
-    (property "Reference" "#PWR158"
+    (property "Reference" "#PWR160"
       (at 165.1 55.88 0)
       (hide yes)
       (effects
@@ -3231,7 +3231,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR158")
+          (reference "#PWR160")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -3320,7 +3320,7 @@
     (on_board yes)
     (dnp no)
     (uuid "ca835cb9-a9af-5dcd-a0c2-2e4d3499d2f2")
-    (property "Reference" "#PWR159"
+    (property "Reference" "#PWR161"
       (at 218.44 58.42 0)
       (hide yes)
       (effects
@@ -3348,7 +3348,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR159")
+          (reference "#PWR161")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -3437,7 +3437,7 @@
     (on_board yes)
     (dnp no)
     (uuid "f018ed43-c0f4-595c-a8ea-23bf866230e0")
-    (property "Reference" "#PWR160"
+    (property "Reference" "#PWR162"
       (at 267.97 58.42 0)
       (hide yes)
       (effects
@@ -3465,7 +3465,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR160")
+          (reference "#PWR162")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -3554,7 +3554,7 @@
     (on_board yes)
     (dnp no)
     (uuid "65c343ad-1180-51ff-8d8b-2737c797e039")
-    (property "Reference" "#PWR161"
+    (property "Reference" "#PWR163"
       (at 318.77 58.42 0)
       (hide yes)
       (effects
@@ -3582,7 +3582,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR161")
+          (reference "#PWR163")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -3671,7 +3671,7 @@
     (on_board yes)
     (dnp no)
     (uuid "909db014-4787-5701-9a4f-817dd8ba0b86")
-    (property "Reference" "#PWR162"
+    (property "Reference" "#PWR164"
       (at 368.3 58.42 0)
       (hide yes)
       (effects
@@ -3699,7 +3699,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR162")
+          (reference "#PWR164")
           (unit 1)))))
   (symbol
     (lib_id "Device:R")
@@ -3788,7 +3788,7 @@
     (on_board yes)
     (dnp no)
     (uuid "1a81dbea-9355-510b-ba04-4017fc25af75")
-    (property "Reference" "#PWR163"
+    (property "Reference" "#PWR165"
       (at 419.1 58.42 0)
       (hide yes)
       (effects
@@ -3816,7 +3816,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR163")
+          (reference "#PWR165")
           (unit 1)))))
   (symbol
     (lib_id "Device:R")
@@ -3881,7 +3881,7 @@
     (on_board yes)
     (dnp no)
     (uuid "086bce48-19a6-5bcc-9ded-0816a46bf918")
-    (property "Reference" "#PWR164"
+    (property "Reference" "#PWR166"
       (at 468.63 45.72 0)
       (hide yes)
       (effects
@@ -3909,7 +3909,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR164")
+          (reference "#PWR166")
           (unit 1)))))
   (wire
     (pts
@@ -4022,7 +4022,7 @@
     (on_board yes)
     (dnp no)
     (uuid "029cf0e8-7859-5052-abbc-158cc31b9689")
-    (property "Reference" "#PWR165"
+    (property "Reference" "#PWR167"
       (at 518.16 58.42 0)
       (hide yes)
       (effects
@@ -4050,7 +4050,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR165")
+          (reference "#PWR167")
           (unit 1)))))
   (symbol
     (lib_id "Device:R")
@@ -4139,7 +4139,7 @@
     (on_board yes)
     (dnp no)
     (uuid "49872a11-79f3-5a55-b87b-dee22f4c021a")
-    (property "Reference" "#PWR166"
+    (property "Reference" "#PWR168"
       (at 54.61 156.21 0)
       (hide yes)
       (effects
@@ -4167,7 +4167,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR166")
+          (reference "#PWR168")
           (unit 1)))))
   (symbol
     (lib_id "Device:R")
@@ -4256,7 +4256,7 @@
     (on_board yes)
     (dnp no)
     (uuid "d2e8029b-8782-5a88-9e01-4b81802d2d05")
-    (property "Reference" "#PWR167"
+    (property "Reference" "#PWR169"
       (at 105.41 156.21 0)
       (hide yes)
       (effects
@@ -4284,7 +4284,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR167")
+          (reference "#PWR169")
           (unit 1)))))
   (symbol
     (lib_id "Device:R")
@@ -4373,7 +4373,7 @@
     (on_board yes)
     (dnp no)
     (uuid "1dba59e3-401a-56fe-a736-afff088c37fa")
-    (property "Reference" "#PWR168"
+    (property "Reference" "#PWR170"
       (at 154.94 156.21 0)
       (hide yes)
       (effects
@@ -4401,7 +4401,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR168")
+          (reference "#PWR170")
           (unit 1)))))
   (symbol
     (lib_id "Device:R")
@@ -4490,7 +4490,7 @@
     (on_board yes)
     (dnp no)
     (uuid "81c60abb-14f6-5500-a555-30830621c466")
-    (property "Reference" "#PWR169"
+    (property "Reference" "#PWR171"
       (at 204.47 156.21 0)
       (hide yes)
       (effects
@@ -4518,7 +4518,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR169")
+          (reference "#PWR171")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -4583,7 +4583,7 @@
     (on_board yes)
     (dnp no)
     (uuid "6e1cb552-82b0-56e2-ba40-f04703b5bede")
-    (property "Reference" "#PWR170"
+    (property "Reference" "#PWR172"
       (at 255.27 143.51 0)
       (hide yes)
       (effects
@@ -4611,7 +4611,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR170")
+          (reference "#PWR172")
           (unit 1)))))
   (wire
     (pts
@@ -4630,7 +4630,7 @@
     (on_board yes)
     (dnp no)
     (uuid "30c20ea1-9eb5-5098-b5fd-e7f4467d3f29")
-    (property "Reference" "#PWR171"
+    (property "Reference" "#PWR173"
       (at 255.27 156.21 0)
       (hide yes)
       (effects
@@ -4658,7 +4658,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR171")
+          (reference "#PWR173")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -4723,7 +4723,7 @@
     (on_board yes)
     (dnp no)
     (uuid "dfd6ee11-5349-5f76-88c1-0ccaf4a3233c")
-    (property "Reference" "#PWR172"
+    (property "Reference" "#PWR174"
       (at 304.8 143.51 0)
       (hide yes)
       (effects
@@ -4751,7 +4751,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR172")
+          (reference "#PWR174")
           (unit 1)))))
   (wire
     (pts
@@ -4770,7 +4770,7 @@
     (on_board yes)
     (dnp no)
     (uuid "fd5d7b4a-b774-564b-b8cd-ded2408b9fdb")
-    (property "Reference" "#PWR173"
+    (property "Reference" "#PWR175"
       (at 304.8 156.21 0)
       (hide yes)
       (effects
@@ -4798,7 +4798,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR173")
+          (reference "#PWR175")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -4863,7 +4863,7 @@
     (on_board yes)
     (dnp no)
     (uuid "ae7ac0f3-be15-5485-a99a-14899e98d497")
-    (property "Reference" "#PWR174"
+    (property "Reference" "#PWR176"
       (at 355.6 143.51 0)
       (hide yes)
       (effects
@@ -4891,7 +4891,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR174")
+          (reference "#PWR176")
           (unit 1)))))
   (wire
     (pts
@@ -4910,7 +4910,7 @@
     (on_board yes)
     (dnp no)
     (uuid "adebe214-c077-523b-9c43-e76f886ce73b")
-    (property "Reference" "#PWR175"
+    (property "Reference" "#PWR177"
       (at 355.6 156.21 0)
       (hide yes)
       (effects
@@ -4938,7 +4938,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR175")
+          (reference "#PWR177")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -5003,7 +5003,7 @@
     (on_board yes)
     (dnp no)
     (uuid "87368b1a-f4aa-5845-8c3a-e423b4671bf7")
-    (property "Reference" "#PWR176"
+    (property "Reference" "#PWR178"
       (at 405.13 143.51 0)
       (hide yes)
       (effects
@@ -5031,7 +5031,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR176")
+          (reference "#PWR178")
           (unit 1)))))
   (wire
     (pts
@@ -5050,7 +5050,7 @@
     (on_board yes)
     (dnp no)
     (uuid "6dfa0bb9-b6e4-5c6e-afd6-16944d044a76")
-    (property "Reference" "#PWR177"
+    (property "Reference" "#PWR179"
       (at 405.13 156.21 0)
       (hide yes)
       (effects
@@ -5078,7 +5078,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR177")
+          (reference "#PWR179")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -5143,7 +5143,7 @@
     (on_board yes)
     (dnp no)
     (uuid "271e9cb6-0f4d-530f-acf7-786f71fb00ee")
-    (property "Reference" "#PWR178"
+    (property "Reference" "#PWR180"
       (at 454.66 143.51 0)
       (hide yes)
       (effects
@@ -5171,7 +5171,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR178")
+          (reference "#PWR180")
           (unit 1)))))
   (wire
     (pts
@@ -5190,7 +5190,7 @@
     (on_board yes)
     (dnp no)
     (uuid "96569840-3560-5d6b-b1a2-3fcb9f498a33")
-    (property "Reference" "#PWR179"
+    (property "Reference" "#PWR181"
       (at 454.66 156.21 0)
       (hide yes)
       (effects
@@ -5218,7 +5218,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR179")
+          (reference "#PWR181")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -5283,7 +5283,7 @@
     (on_board yes)
     (dnp no)
     (uuid "442af9c5-23ec-566b-9c2b-c8b31cbac6c8")
-    (property "Reference" "#PWR180"
+    (property "Reference" "#PWR182"
       (at 505.46 143.51 0)
       (hide yes)
       (effects
@@ -5311,7 +5311,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR180")
+          (reference "#PWR182")
           (unit 1)))))
   (wire
     (pts
@@ -5330,7 +5330,7 @@
     (on_board yes)
     (dnp no)
     (uuid "86610c0b-631e-5e61-acd0-fed81ce491a9")
-    (property "Reference" "#PWR181"
+    (property "Reference" "#PWR183"
       (at 505.46 156.21 0)
       (hide yes)
       (effects
@@ -5358,7 +5358,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR181")
+          (reference "#PWR183")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -5423,7 +5423,7 @@
     (on_board yes)
     (dnp no)
     (uuid "7bf9ed51-0594-5ca9-ae35-c73c24740598")
-    (property "Reference" "#PWR182"
+    (property "Reference" "#PWR184"
       (at 54.61 172.72 0)
       (hide yes)
       (effects
@@ -5451,7 +5451,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR182")
+          (reference "#PWR184")
           (unit 1)))))
   (wire
     (pts
@@ -5470,7 +5470,7 @@
     (on_board yes)
     (dnp no)
     (uuid "54fd0350-fe1f-5d75-92f9-c597a3ade3fc")
-    (property "Reference" "#PWR183"
+    (property "Reference" "#PWR185"
       (at 54.61 185.42 0)
       (hide yes)
       (effects
@@ -5498,7 +5498,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR183")
+          (reference "#PWR185")
           (unit 1)))))
   (symbol
     (lib_id "Power_Management:TPS2069CDBV")
@@ -5593,7 +5593,7 @@
     (on_board yes)
     (dnp no)
     (uuid "8f9cbbd0-1643-5f16-ae9f-9586cc8cca59")
-    (property "Reference" "#PWR184"
+    (property "Reference" "#PWR186"
       (at 115.57 187.96 0)
       (hide yes)
       (effects
@@ -5621,7 +5621,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR184")
+          (reference "#PWR186")
           (unit 1)))))
   (wire
     (pts
@@ -5688,7 +5688,7 @@
     (on_board yes)
     (dnp no)
     (uuid "341c885a-8fef-5ab8-a6e9-8ab935464875")
-    (property "Reference" "#PWR185"
+    (property "Reference" "#PWR187"
       (at 102.87 175.26 0)
       (hide yes)
       (effects
@@ -5716,7 +5716,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR185")
+          (reference "#PWR187")
           (unit 1)))))
   (symbol
     (lib_id "Power_Management:TPS2069CDBV")
@@ -5811,7 +5811,7 @@
     (on_board yes)
     (dnp no)
     (uuid "966f543b-13cd-515b-afe3-1e8b69e9c037")
-    (property "Reference" "#PWR186"
+    (property "Reference" "#PWR188"
       (at 185.42 187.96 0)
       (hide yes)
       (effects
@@ -5839,7 +5839,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR186")
+          (reference "#PWR188")
           (unit 1)))))
   (wire
     (pts
@@ -5906,7 +5906,7 @@
     (on_board yes)
     (dnp no)
     (uuid "b1b1203b-03ac-5148-9557-3681ee145780")
-    (property "Reference" "#PWR187"
+    (property "Reference" "#PWR189"
       (at 172.72 175.26 0)
       (hide yes)
       (effects
@@ -5934,7 +5934,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR187")
+          (reference "#PWR189")
           (unit 1)))))
   (symbol
     (lib_id "Device:R")
@@ -6023,7 +6023,7 @@
     (on_board yes)
     (dnp no)
     (uuid "3b93b4c3-d9a7-5166-9276-14138f2a6a0b")
-    (property "Reference" "#PWR188"
+    (property "Reference" "#PWR190"
       (at 245.11 185.42 0)
       (hide yes)
       (effects
@@ -6051,7 +6051,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR188")
+          (reference "#PWR190")
           (unit 1)))))
   (symbol
     (lib_id "Device:R")
@@ -6116,7 +6116,7 @@
     (on_board yes)
     (dnp no)
     (uuid "7a6dbd53-3676-56aa-ae95-f37c9d2a89a6")
-    (property "Reference" "#PWR189"
+    (property "Reference" "#PWR191"
       (at 295.91 172.72 0)
       (hide yes)
       (effects
@@ -6144,7 +6144,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR189")
+          (reference "#PWR191")
           (unit 1)))))
   (wire
     (pts
@@ -6233,7 +6233,7 @@
     (on_board yes)
     (dnp no)
     (uuid "b7ba94d3-5e0f-5f49-9cb3-f527f06b3d3e")
-    (property "Reference" "#PWR190"
+    (property "Reference" "#PWR192"
       (at 345.44 172.72 0)
       (hide yes)
       (effects
@@ -6261,7 +6261,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR190")
+          (reference "#PWR192")
           (unit 1)))))
   (wire
     (pts
@@ -6350,7 +6350,7 @@
     (on_board yes)
     (dnp no)
     (uuid "c6ef0f98-20a5-569e-89bb-86c3566c8c99")
-    (property "Reference" "#PWR191"
+    (property "Reference" "#PWR193"
       (at 396.24 172.72 0)
       (hide yes)
       (effects
@@ -6378,7 +6378,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR191")
+          (reference "#PWR193")
           (unit 1)))))
   (wire
     (pts
@@ -6397,7 +6397,7 @@
     (on_board yes)
     (dnp no)
     (uuid "3d65e7c6-cf59-5669-a4e9-4e8f9644ffbd")
-    (property "Reference" "#PWR192"
+    (property "Reference" "#PWR194"
       (at 396.24 185.42 0)
       (hide yes)
       (effects
@@ -6425,7 +6425,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR192")
+          (reference "#PWR194")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -6490,7 +6490,7 @@
     (on_board yes)
     (dnp no)
     (uuid "61f02fcd-01f9-5953-817e-480db844dee1")
-    (property "Reference" "#PWR193"
+    (property "Reference" "#PWR195"
       (at 445.77 172.72 0)
       (hide yes)
       (effects
@@ -6518,7 +6518,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR193")
+          (reference "#PWR195")
           (unit 1)))))
   (wire
     (pts
@@ -6537,7 +6537,7 @@
     (on_board yes)
     (dnp no)
     (uuid "b1f247d9-3a5c-5b01-b835-95a3eb6a46da")
-    (property "Reference" "#PWR194"
+    (property "Reference" "#PWR196"
       (at 445.77 185.42 0)
       (hide yes)
       (effects
@@ -6565,7 +6565,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR194")
+          (reference "#PWR196")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -6654,7 +6654,7 @@
     (on_board yes)
     (dnp no)
     (uuid "e0284b90-6523-5b84-88e5-d402e9b642f8")
-    (property "Reference" "#PWR195"
+    (property "Reference" "#PWR197"
       (at 495.3 185.42 0)
       (hide yes)
       (effects
@@ -6682,7 +6682,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR195")
+          (reference "#PWR197")
           (unit 1)))))
   (symbol
     (lib_id "Device:C")
@@ -6771,7 +6771,7 @@
     (on_board yes)
     (dnp no)
     (uuid "4d7f30f4-4267-53b9-9d09-e621fd52e522")
-    (property "Reference" "#PWR196"
+    (property "Reference" "#PWR198"
       (at 54.61 218.44 0)
       (hide yes)
       (effects
@@ -6799,7 +6799,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR196")
+          (reference "#PWR198")
           (unit 1)))))
   (symbol
     (lib_id "Connector:USB_A")
@@ -6942,7 +6942,7 @@
     (on_board yes)
     (dnp no)
     (uuid "e6fef87b-cb27-5274-bb13-3db6bf0a07f0")
-    (property "Reference" "#PWR197"
+    (property "Reference" "#PWR199"
       (at 107.95 226.06 0)
       (hide yes)
       (effects
@@ -6970,7 +6970,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR197")
+          (reference "#PWR199")
           (unit 1)))))
   (wire
     (pts
@@ -6989,7 +6989,7 @@
     (on_board yes)
     (dnp no)
     (uuid "681dc11d-fe93-568a-865a-d4ddd9d0914e")
-    (property "Reference" "#PWR198"
+    (property "Reference" "#PWR200"
       (at 105.41 226.06 0)
       (hide yes)
       (effects
@@ -7017,7 +7017,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR198")
+          (reference "#PWR200")
           (unit 1)))))
   (symbol
     (lib_id "Connector:USB_A")
@@ -7160,7 +7160,7 @@
     (on_board yes)
     (dnp no)
     (uuid "3b84e8a2-7989-5252-a4b4-365e185d2564")
-    (property "Reference" "#PWR199"
+    (property "Reference" "#PWR201"
       (at 167.64 226.06 0)
       (hide yes)
       (effects
@@ -7188,7 +7188,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR199")
+          (reference "#PWR201")
           (unit 1)))))
   (wire
     (pts
@@ -7207,7 +7207,7 @@
     (on_board yes)
     (dnp no)
     (uuid "cfc6ebed-8d92-5938-af51-c759d99b6b8c")
-    (property "Reference" "#PWR200"
+    (property "Reference" "#PWR202"
       (at 165.1 226.06 0)
       (hide yes)
       (effects
@@ -7235,7 +7235,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR200")
+          (reference "#PWR202")
           (unit 1)))))
   (symbol
     (lib_id "Connector:USB_A")
@@ -7378,7 +7378,7 @@
     (on_board yes)
     (dnp no)
     (uuid "e4a41ebc-dbd8-593c-a5dc-ad43de347ff0")
-    (property "Reference" "#PWR201"
+    (property "Reference" "#PWR203"
       (at 227.33 226.06 0)
       (hide yes)
       (effects
@@ -7406,7 +7406,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR201")
+          (reference "#PWR203")
           (unit 1)))))
   (wire
     (pts
@@ -7425,7 +7425,7 @@
     (on_board yes)
     (dnp no)
     (uuid "ea5526d5-7e78-55d2-8a74-cc74ae3664d0")
-    (property "Reference" "#PWR202"
+    (property "Reference" "#PWR204"
       (at 224.79 226.06 0)
       (hide yes)
       (effects
@@ -7453,7 +7453,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR202")
+          (reference "#PWR204")
           (unit 1)))))
   (symbol
     (lib_id "Connector:USB_A")
@@ -7596,7 +7596,7 @@
     (on_board yes)
     (dnp no)
     (uuid "01918935-89c1-5dff-99ab-c3cb4f6f5ea6")
-    (property "Reference" "#PWR203"
+    (property "Reference" "#PWR205"
       (at 288.29 226.06 0)
       (hide yes)
       (effects
@@ -7624,7 +7624,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR203")
+          (reference "#PWR205")
           (unit 1)))))
   (wire
     (pts
@@ -7643,7 +7643,7 @@
     (on_board yes)
     (dnp no)
     (uuid "2d5bd934-3bd3-57a7-8239-67c453dee221")
-    (property "Reference" "#PWR204"
+    (property "Reference" "#PWR206"
       (at 285.75 226.06 0)
       (hide yes)
       (effects
@@ -7671,7 +7671,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR204")
+          (reference "#PWR206")
           (unit 1)))))
   (symbol
     (lib_id "Power_Protection:USBLC6-2SC6")
@@ -7768,7 +7768,7 @@
     (on_board yes)
     (dnp no)
     (uuid "9ccec700-f6bf-5eeb-b4b5-62b65f1209dc")
-    (property "Reference" "#PWR205"
+    (property "Reference" "#PWR207"
       (at 350.52 223.52 0)
       (hide yes)
       (effects
@@ -7796,7 +7796,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR205")
+          (reference "#PWR207")
           (unit 1)))))
   (wire
     (pts
@@ -7989,7 +7989,7 @@
     (on_board yes)
     (dnp no)
     (uuid "6328094c-1cd8-56bc-99b3-39aaa8bb8351")
-    (property "Reference" "#PWR206"
+    (property "Reference" "#PWR208"
       (at 411.48 223.52 0)
       (hide yes)
       (effects
@@ -8017,7 +8017,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR206")
+          (reference "#PWR208")
           (unit 1)))))
   (wire
     (pts
@@ -8210,7 +8210,7 @@
     (on_board yes)
     (dnp no)
     (uuid "09cee9e6-3d97-5cb0-9400-af7e9318c131")
-    (property "Reference" "#PWR207"
+    (property "Reference" "#PWR209"
       (at 471.17 223.52 0)
       (hide yes)
       (effects
@@ -8238,7 +8238,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR207")
+          (reference "#PWR209")
           (unit 1)))))
   (wire
     (pts
@@ -8431,7 +8431,7 @@
     (on_board yes)
     (dnp no)
     (uuid "9772774c-6a4b-5baf-8a45-2f80acb5cfaa")
-    (property "Reference" "#PWR208"
+    (property "Reference" "#PWR210"
       (at 530.86 223.52 0)
       (hide yes)
       (effects
@@ -8459,7 +8459,7 @@
     (instances
       (project "rinc-board"
         (path "/94683f5c-9cd9-448e-be96-9792537b5cb8/ac4c2778-0b98-5201-ae4c-dc1436e7289a"
-          (reference "#PWR208")
+          (reference "#PWR210")
           (unit 1)))))
   (wire
     (pts

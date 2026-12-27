@@ -61,13 +61,21 @@ EDGE = {
 # HDMI's pins, fed under the channel. The chips each where their sheet's parts gather round them.
 SPECIAL = {'D2': (W - 5.6, 18.2, 0), 'J2': (62.0, 37.0, 90), 'J4': (42.0, 36.5, 0),
   'RN2': (26.0, 15.5, 90), 'RN1': (34.0, 15.5, 90), 'F1': (36.6, 10.0, 180),
-  # the power corner after the review (2026-12-26): the fuse and TVS by the USB-C, the 3.3 V regulator
-  # (SOT-89) on its heat pour with its caps either side, the PWR_OFF hold cap by Q1, R12 off the new feed
-  'U2': (11.6, 20.0, 90), 'F2': (11.8, 13.6, 270), 'D3': (8.3, 15.0, 0), 'C1': (15.7, 18.15, 0),
-  'C49': (7.4, 18.15, 180), 'C48': (14.2, 24.5, 180), 'R12': (10.0, 9.9, 270),
-  # the over-voltage switch (2026-12-26) just after F2's output, its IN lands facing F2; its trip divider above it,
-  # R32's VBUS_F end on the feed; C50 (its input cap) on F2's other side, sharing D3's ground via
-  'U14': (14.8, 15.0, 270), 'R32': (13.42, 13.99, 90), 'R33': (14.45, 12.92, 90), 'C50': (9.15, 13.1, 180),
+  # the power corner after the review (2026-12-26): the fuse by the USB-C, the PWR_OFF hold cap by Q1, R12 off
+  # the new feed; the 3.3 V regulator (SOT-89) on its heat pour at the board's left end (2026-12-27), its caps
+  # above it, so the over-voltage switch has its old place
+  'F2': (11.8, 13.6, 270), 'C48': (14.2, 24.5, 180), 'R12': (10.0, 9.9, 270),
+  'U2': (3.1, 22.0, 90), 'C1': (4.3, 17.1, 90), 'C49': (1.9, 17.1, 90),
+  # the over-voltage switch (discrete, 2026-12-27; route.py's ovp_power() draws its power copper): Q2 (SO-8)
+  # with its sources facing F2's output and its drains under the east exit, D3 (the TVS) beside the drains;
+  # the control in the old regulator's place below and left of it, in signal order: the trip divider
+  # (R32, R33) under C50, the ATL431 (U14), R37 to the PNP (Q3) under Q2's gate, its base resistor R36; the
+  # gate's parts (C51, R35, C52, R34) between; the zener (D4) by the PNP; the snubber (R38, C53) at the left
+  'Q2': (17.0, 15.0, 0), 'D3': (21.9, 15.0, 270), 'C50': (9.15, 13.1, 180),
+  'Q3': (15.55, 19.73, 90), 'D4': (18.3, 19.5, 90), 'U14': (8.525, 17.245, 180),
+  'R32': (9.5, 14.85, 180), 'R33': (7.5, 14.85, 180), 'R34': (9.8, 20.1, 90), 'R35': (12.7, 18.95, 90),
+  'R36': (12.7, 20.9, 270), 'R37': (11.35, 17.65, 90), 'R38': (5.75, 17.1, 270),
+  'C51': (12.7, 17.0, 90), 'C52': (11.35, 20.1, 270), 'C53': (7.5, 20.1, 0),
   # the 5 V bulk caps and U6's input cap: each at its switch, clear of the ports
   'C33': (103.0, 18.75, 180), 'C35': (53.0, 23.0, 270), 'C36': (94.5, 17.78, 90),
   'D1': (11.0, 27.0, 0), 'Q1': (16.0, 27.0, 0), 'U11': (17.0, 10.5, 0),

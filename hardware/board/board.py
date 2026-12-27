@@ -81,7 +81,8 @@ def power():
       {'1': 'VBUS', '2': 'PWR_EN'}, desc='bridged: on whenever 5 V is in'),
     Part('D2', 'Device:LED', 'green', 'LED_SMD:LED_0603_1608Metric', {'1': 'GND', '2': 'LED_A'}, desc='power'),
     R('2.2k', '+3V3', 'LED_A', 'the power LED (dim)'),
-    Part('#FLG101', 'power:PWR_FLAG', 'PWR_FLAG', '', {'1': 'VBUS_F'}, desc='VBUS_F comes from the USB-C through F2 (passive parts); U14 drives VBUS'),
+    Part('#FLG101', 'power:PWR_FLAG', 'PWR_FLAG', '', {'1': 'VBUS_F'}, desc='VBUS_F comes from the USB-C through F2 (passive parts); Q2 drives VBUS'),
+    Part('#FLG103', 'power:PWR_FLAG', 'PWR_FLAG', '', {'1': 'VBUS'}, desc='VBUS comes through Q2, the over-voltage switch (a FET: passive pins)'),
     Part('#FLG102', 'power:PWR_FLAG', 'PWR_FLAG', '', {'1': 'GND'}, desc='GND comes from the USB-C (a passive pin)'),
     Part('J2', 'Connector_Generic:Conn_01x10', 'TEST', 'Connector_PinHeader_2.54mm:PinHeader_1x10_P2.54mm_Vertical',
       {'1': '+3V3', '2': 'GPIO0', '3': 'GPIO3', '4': 'GPIO23', '5': 'GPIO25', '6': 'GPIO28_ADC2', '7': 'GPIO29_ADC3',
@@ -92,29 +93,57 @@ def power():
       desc='the sixth: the back edge, between ports 3 and 4, where plugging flexes the board'),
     # added after the review (2026-12-26), at the end with their own references, so the parts above keep theirs
     Part('F2', 'Device:Fuse', '4A', 'Fuse:Fuse_1206_3216Metric', {'1': 'VBUS_IN', '2': 'VBUS_F'},
-      desc='Littelfuse 0466004.NRHF: 4 A very fast, 32 V, 1206, ~14 mohm. Opens on a short, or if U14 fails shorted and D3 clamps a supply that stays too high'),
+      desc='Littelfuse 0466004.NRHF: 4 A very fast, 32 V, 1206, ~14 mohm. Opens on a short, or if Q2 fails shorted and D3 clamps a supply that stays too high'),
     Part('D3', 'Device:D_TVS', 'SMF5.0A', 'Diode_SMD:D_SOD-123F', {'1': 'VBUS', '2': 'GND'},
-      desc='TVS on VBUS (after U14): 5.0 V working, 6.4 V breakdown at least; spikes faster than U14\'s 50 ns turn-off, '
-        'and the backup if U14 fails shorted (a supply above ~6.5 V then goes to GND, and F2 opens)'),
+      desc='TVS on VBUS (after Q2), at Q2\'s drain: 5.0 V working, 6.4 V breakdown at least; spikes faster than the switch\'s '
+        '~2 us turn-off, and the backup if Q2 fails shorted (a supply above ~6.5 V then goes to GND, and F2 opens)'),
     Part('C48', 'Device:C', '4.7u', C0603, {'1': 'PWR_OFF', '2': 'GND'},
       desc='holds Q1 on for tens of ms after GPIO 9 stops driving (the 3.3 V falling), so EN stays low until the 3.3 V is gone. '
         '10 V X5R (GRM188R61A475KE15D)'),
     Part('C49', 'Device:C', '10u', C0603, {'1': '+3V3', '2': 'GND'},
       desc='U2\'s output, at its OUT pin (2.2 uF at least, DS37274). 10 V X5R (GRM188R61A106KE69D)'),
-    # the over-voltage switch (2026-12-26): F2, then U14, then VBUS. D3 on its output, so a 6-28 V supply is only cut off
-    Part('U14', 'rinc:AW32901', 'AW32901FCR', 'rinc:Awinic_FCQFN-12_1.3x1.8mm_P0.4mm',
-      {'C2': 'VBUS_F', 'C3': 'VBUS_F', 'B3': 'VBUS_F', 'A2': 'VBUS', 'A3': 'VBUS', 'B2': 'VBUS', 'C1': 'OVP_SET',
-       'A1': 'GND', 'B1': 'NC', 'A4': 'GND', 'B4': 'GND', 'C4': 'GND'}, sym=ovp_symbol(),
-      desc='over-voltage switch: VBUS off within 50 ns when the USB-C goes over ~5.64 V (R32, R33; 5.35-5.95 V worst case, '
-        'under the TPS2069C\'s 6 V), back on 15 ms after it falls again. 29 V in, 27 mohm (37 max). Starts 15 ms after plug-in, '
-        'ramping VBUS in ~2 ms, so the USB-C sees only C50 at plug-in. C1 (4.7 uF, 3 mm away) its output cap (1 uF asked). '
-        'EN tied low (always on); ACOK unused (left open, as allowed)'),
-    Part('R32', 'Device:R', '100k 1%', R0402, {'1': 'VBUS_F', '2': 'OVP_SET'},
-      desc='U14\'s trip point: 1.20 V x (100k + 27k) / 27k = 5.64 V (1.16-1.24 V, 1% parts: 5.35-5.95 V); 40 uA'),
-    Part('R33', 'Device:R', '27k 1%', R0402, {'1': 'OVP_SET', '2': 'GND'},
-      desc='U14\'s trip point (with R32); OVLO\'s 6 V max is reached only at 28 V in'),
+    # the over-voltage switch (2026-12-27; it replaced the AW32901, U14 in the 2026-12-26 design, ovp_symbol()): F2, then
+    # the P-FET Q2 (its body diode reversed, so off means off), then VBUS. Built for 20 V in, surviving 28 V (the board asks
+    # for no PD voltage: only a faulty source sends more). U14 (a shunt reference) watches VBUS_F; over ~5.6 V its cathode
+    # pulls Q3's base, Q3 lifts Q2's gate to its source: off within ~2 us. Back on ~5-10 ms after the input falls again.
+    # Worst case (0.1 % divider, ATL431LIBQ): trip 5.49-5.73 V, release 5.37-5.60 V, hysteresis >= 107 mV (tmp review)
+    Part('Q2', 'Transistor_FET:FDS9435A', 'AO4485', 'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm',
+      {'1': 'VBUS_F', '2': 'VBUS_F', '3': 'VBUS_F', '4': 'OVP_G', '5': 'VBUS', '6': 'VBUS', '7': 'VBUS', '8': 'VBUS'},
+      desc='the switch: P-FET, S (1-3) on VBUS_F, D (5-8) on VBUS. AOS AO4485: 40 V, Vgs +-20 V, 20 mohm max at -4.5 V, '
+        'UIS tested (LCSC C51499). Alternate onsemi FDS6679AZ (30 V, 14.8 mohm; LCSC C116730): same SO-8 pinout. Its gate '
+        'sits ~0.6 V above GND when on (R34, R35), so -4.1 V at 4.75 V in'),
+    Part('Q3', 'Transistor_BJT:MMBT3906', 'MMBT3906LT1G', '', {'1': 'OVP_B', '2': 'VBUS_F', '3': 'OVP_G'},
+      desc='turns Q2 off: on, it ties Q2\'s gate to its source. onsemi MMBT3906LT1G (LCSC C53444)'),
+    Part('D4', 'Device:D_Zener', 'MM3Z12VT1G', 'Diode_SMD:D_SOD-323', {'1': 'VBUS_F', '2': 'OVP_G'},
+      desc='12 V zener, Q2\'s gate to source: Vgs held under its 20 V max at 28 V in (and in a hot-plug\'s ring). '
+        'onsemi MM3Z12VT1G, SOD-323 (LCSC C236177)'),
+    Part('U14', 'Reference_Voltage:TL431DBZ', 'ATL431LIBQDBZR', '', {'1': 'OVP_K', '2': 'OVP_REF', '3': 'GND'},
+      desc='the trip point\'s reference: TI ATL431LI, B grade (0.5 %), Q temperature grade, SOT-23 (1 K, 2 REF, 3 A, as the '
+        'TL431\'s). Low Ika (~65 uA below the trip). ATL431LIBQDBZR at JLCPCB (LCSC C701720); ATL431LIBQDBZRQ1 (same die) in the US'),
+    Part('R32', 'Device:R', '33k 0.1%', R0402, {'1': 'VBUS_F', '2': 'OVP_REF'},
+      desc='the trip divider, top: VBUS_F x 27k / 60k = 2.5 V at ~5.6 V (with R34). 0.1 %, 25 ppm thin film (Yageo RT0402BRD0733KL)'),
+    Part('R33', 'Device:R', '27k 0.1%', R0402, {'1': 'OVP_REF', '2': 'GND'},
+      desc='the trip divider, bottom: 0.1 %, 25 ppm thin film (Yageo RT0402BRD0727KL)'),
+    Part('R34', 'Device:R', '1.2M', R0402, {'1': 'OVP_G', '2': 'OVP_REF'},
+      desc='hysteresis: Q2\'s gate (at VBUS_F when off) lifts REF a little, so the release is ~120 mV under the trip'),
+    Part('R35', 'Device:R', '470k', R0402, {'1': 'OVP_G', '2': 'GND'},
+      desc='pulls Q2\'s gate down: on, ~10 ms after plug-in (with C51), ramping VBUS in ~2.5 ms'),
+    Part('R36', 'Device:R', '3.3k', R0402, {'1': 'OVP_B', '2': 'VBUS_F'},
+      desc='Q3\'s base to its emitter: U14\'s ~65 uA below the trip makes 0.2 V here, so Q3 stays off (47k latched Q2 off at 5 V)'),
+    Part('R37', 'Device:R', '4.7k 0.25W', 'Resistor_SMD:R_0603_1608Metric', {'1': 'OVP_B', '2': 'OVP_K'},
+      desc='Q3\'s base current from U14: 0.6 mA at the trip; 5.4 mA, 136 mW at 28 V in. ROHM ESR03EZPJ472 (0.25 W, 0603)'),
+    Part('C51', 'Device:C', '33n', C0402, {'1': 'OVP_G', '2': 'VBUS_F'},
+      desc='Q2\'s gate to source: holds the gate to the source as a hot-plug steps VBUS_F (the FET stays off), and with R35 the '
+        'turn-on delay. 50 V X7R (Murata GRM155R71H333KE14D)'),
+    Part('C52', 'Device:C', '1n', C0402, {'1': 'OVP_G', '2': 'VBUS'},
+      desc='Q2\'s gate to drain, beside its own Crss: slows the plug-in ramp. 50 V C0G (Murata GRM1555C1H102JA01D)'),
+    Part('R38', 'Device:R', '1', 'Resistor_SMD:R_0603_1608Metric', {'1': 'VBUS_F', '2': 'OVP_SN'},
+      desc='the hot-plug damper (with C53): a cable\'s ~0.6 uH rings into C50 alone to ~2x the step (45 V from 28 V); damped, '
+        '36 V. 1 ohm 0603 (Yageo RC0603FR-071RL)'),
+    Part('C53', 'Device:C', '1u', 'Capacitor_SMD:C_0805_2012Metric', {'1': 'OVP_SN', '2': 'GND'},
+      desc='the hot-plug damper (with R38). 50 V X7R 0805 (Samsung CL21B105KBFNNNE, a JLCPCB basic part; KEMET C0805C105K5RACTU)'),
     Part('C50', 'Device:C', '100n', C0603, {'1': 'VBUS_F', '2': 'GND'},
-      desc='U14\'s input (0.1 uF, AW32901 datasheet). 50 V X7R (Yageo CC0603KRX7R9BB104, a JLCPCB basic part): the input may see up to 28 V'),
+      desc='VBUS_F\'s cap, at F2. 50 V X7R (Yageo CC0603KRX7R9BB104, a JLCPCB basic part): the input may see up to 28 V'),
   ]
 
 def hdmi():

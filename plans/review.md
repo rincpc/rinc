@@ -24,10 +24,10 @@ board's top left corner (the back edge, with the connectors, is y = 0).
 | VBUS had 0.15-0.2 mm necks between the USB-C and the port switches | 38 segments widened where clear (most to 0.5 mm; one by J1's peg to 0.4) | DRC |
 | The board's title block was still Raspberry Pi's | set as the schematic's (Rinc board, rev A, the MIT attribution) | |
 | Risky 1: VBUS to U6 at 0.15 mm (40 mm), to U5 at 0.15 mm | a new 1.0 mm run to U6 along the back edge (B.Cu, 0.8/0.4 vias in pairs); 84 5 V segments widened to 0.6-1.0 where clear; the old 0.15 mm feed to U6 removed | DRC; the path resistances below |
-| Risky 2: U2 (AP2112K, SOT-23-5) ran hot | AP7361C-33Y5-13 (1 A, SOT-89-5) on a 10 x 7 mm GND pour with 11 vias; C49 10 uF at its output | ERC, DRC, parity |
+| Risky 2: U2 (AP2112K, SOT-23-5) ran hot | AP7361C-33Y5-13 (1 A, SOT-89-5) on a GND pour with vias (10 x 7 mm, 11 vias; since 2026-12-27 at the board's left end, 5 x 14 mm, 60 mm2 filled, 20 vias); C49 10 uF at its output | ERC, DRC, parity |
 | Risky 3: the power-off could restart | C48 4.7 uF from PWR_OFF to GND | timing below |
 | Risky 4: bulk caps 100 uF 1206 (likely 6.3 V) | C35, C36: 100 uF 10 V 1210 (CL32A107MPVNNNE); C33, C34 10 V | parity |
-| Risky 5: no input protection | F2 4 A fuse (0466004.NRHF) and D3 SMF5.0A TVS at J1; then U14, an AW32901FCR over-voltage switch (trips at 5.64 V), between F2 and VBUS | ERC, DRC, parity; HDMI hash, ring, audio unchanged |
+| Risky 5: no input protection | F2 4 A fuse (0466004.NRHF) and D3 SMF5.0A TVS at J1; then an over-voltage switch between F2 and VBUS: first U14 an AW32901FCR (2026-12-26), now discrete (2026-12-27: Q2 AO4485 P-FET, U14 ATL431LIBQ, Q3, D4; trips at 5.49-5.73 V, 28 V in) | ERC, DRC, parity; HDMI hash, ring, audio unchanged; ngspice (tmp/ovp3) |
 | Minor 3: 12 uF on USB-C VBUS | C1 4.7 uF: 6.7 uF in all | |
 | Licence: wording, THIRD_PARTY.md, the button's footprint | see section 4 | |
 
@@ -52,7 +52,9 @@ board's top left corner (the back edge, with the connectors, is y = 0).
    2.2 uF out at least), dropout 90-140 mV at 300 mA (fine from 4.5 V), 6.5 V absolute max, 100 ohm
    output discharge when off. About $0.47 at JLC (C460397), in stock. Its GND tab sits on a 10 x 7 mm F.Cu
    GND pour with 11 vias to the GND plane: an estimated 70-90 C/W, so 0.43-0.6 W gives a 30-55 C rise
-   (it was 75-110 C). Measure it on the first boards. The TI TPS73733 was cheaper but has no discharge
+   (it was 75-110 C). Measure it on the first boards. Since 2026-12-27 U2 sits at the board's left end
+   (its place went to the over-voltage switch), with C1 and C49 above it. Its pour there runs down the
+   empty strip to MH2: 5 x 14 mm, 60 mm2 filled (the old one 49), with 20 vias. The TI TPS73733 was cheaper but has no discharge
    and a 6 V absolute max.
 3. **The power-off can fail to stay off.** The hold path (3.3 V, 10k, the BAT54C) keeps EN above 1.5 V
    while the 3.3 V is above about 1.9 V; Q1's gate is the falling 3.3 V itself (GPIO 9), and a 2N7002's
@@ -77,26 +79,48 @@ board's top left corner (the back edge, with the connectors, is y = 0).
    copper. Note: the SMF5.0A breaks down at 6.4 V or more and clamps at 9.2 V, above the switches' 6 V
    absolute max. It stops spikes and makes F2 open on a supply that stays high, but a slow overvoltage
    between 6 and 6.4 V can still reach U5 and U6.
-   **Fixed (2026-12-26, the user's choice: an over-voltage switch at about $0.30).** U14, an Awinic
-   AW32901FCR (FCQFN-12, 1.3 x 1.8 mm), sits between F2 and VBUS: J1, F2, U14, then the rest. It turns VBUS
-   off within 50 ns when its input passes the trip point, and back on 15 ms after the input falls again.
-   Its input takes 28 V (29 V absolute), so a 9-20 V supply is only cut off: nothing burns, F2 stays whole.
-   The trip point is set by R32 (100k) and R33 (27k), 1%: 1.20 V x 127/27 = 5.64 V typical. Worst case
-   (OVLO 1.16-1.24 V, the resistors 1%, OVLO's 0.2 uA leak) it is 5.35-5.95 V: over USB's 5.25 V, under
-   the TPS2069C's 6 V. Its own fixed point (5.83-6.07 V) could pass 6 V, so the divider. On resistance 27
-   mohm (37 max): at 3 A, 81 mV and 0.24 W (65 C/W: about 16 C). C50 (100 nF 50 V) at its input, as the
-   datasheet asks; C1 (4.7 uF, 3 mm away) is its output cap. EN is tied low, ACOK left open.
-   D3 moved to U14's output (VBUS). The datasheet draws its optional TVS at the input, for surges over
-   120 V and clamping under 34 V. An SMF5.0A there would short any supply over 6.4 V and open F2, which
-   undoes what the switch is for. At the output it catches what passes in U14's 50 ns, and it and F2 stay
-   the backup if U14 fails shorted. U14 clamps input surges itself (IEC 61000-4-5, 120 V; ESD 8 kV contact).
-   At plug-in the USB-C now sees only C50 (0.1 uF): U14 waits 15 ms, then ramps VBUS in about 2 ms.
-   Copper and switch from J1 (drop.py, U14 at 27 mohm): U2 51 mohm, U5 87, U6 102 (they were 20, 60, 74;
-   with U14 at 37 mohm, 61, 97, 112). So at 3 A through one path, about 0.26 V to U5 and 0.31 V to U6.
-   Off, the board now draws about 0.1 mA from the USB-C (U14 65 uA, the divider 40 uA).
-   U14's land pattern is our own (rinc.pretty), from the datasheet's package and solder mask pages.
-   Test on the first boards: 5.0-5.5 V in (it must stay on), then 5.7 V and 6.5 V (VBUS off, back on
-   after), with all four ports loaded; and plugging a device in and out (no false trips).
+   **Fixed (2026-12-26, the user's choice: an over-voltage switch), then made discrete (2026-12-27, the
+   user's choice: every part stocked in the US and at LCSC).** The first fix was U14, an Awinic AW32901FCR
+   (FCQFN-12, sold only at LCSC; its footprint stays in rinc.pretty). It is now a discrete switch between
+   F2 and VBUS (tmp/ovp3/review.md has the worst case, the ngspice runs and the plots):
+   - Q2, a P-FET in SO-8 (AOS AO4485, 40 V; alternate onsemi FDS6679AZ, 30 V, the same pinout), sources on
+     VBUS_F, drains on VBUS.
+   - U14, an ATL431LIBQ (TI, 0.5 %, SOT-23), with the trip divider R32 33k and R33 27k (0.1 %, 25 ppm).
+   - Q3 (MMBT3906LT1G) ties Q2's gate to its source above the trip; R36 3.3k and R37 4.7k (0.25 W) are its
+     base resistors.
+   - R35 470k and C51 33n turn Q2 on about 10 ms after plug-in, ramping VBUS in about 2.5 ms; C52 1n
+     (gate to drain) slows the ramp.
+   - R34 1.2M gives about 120 mV of hysteresis.
+   - D4 (MM3Z12VT1G, 12 V) holds Q2's gate under its 20 V.
+   - R38 1 ohm and C53 1 uF 50 V damp the cable's ring at a hot plug (45 V from 28 V without them, 36.5 V
+     with).
+
+   The trip is 5.49-5.73 V rising, guaranteed over -40 to 125 C (typical 5.60), and the release
+   5.37-5.60 V. That clears USB's 5.25 V and stays under the TPS2069C's 6 V. The AW32901's window was
+   5.35-5.95 V. A wrong supply up to 20 V (working) or 28 V (surviving) is only cut off; F2 stays whole.
+
+   It turns off in microseconds, not the AW32901's 50 ns: a 5 to 9 V step under 3 A reaches 5.51-5.60
+   V at VBUS. D3 stays at the output (VBUS), as before, for faster edges.
+
+   The design drawn first in tmp/ovp2 stayed off at 5 V. Its 47k base resistor turned the ATL431's 65 uA
+   below the trip into 3 V, so the PNP was always on. That was found in simulation and fixed with
+   R36 = 3.3k.
+
+   Q2's on-resistance at 4.75 V in, 3 A, is about 19 mohm typical (the AW32901 27); at a high corner,
+   about 42 (the AW32901 37 max).
+
+   Copper and switch from J1 (tmp/silk/drop3.py, Q2 at 19 mohm): U2 42 mohm, U5 69, U6 80. With the
+   AW32901 they were 43, 80 and 91 by the same count.
+
+   Off, the board draws about 0.1 mA from the USB-C (the divider 93 uA, U14's sub-threshold current).
+
+   Test on the first boards (tmp/ovp3/review.md section 7):
+   - 5.0 V in: VBUS on about 10 ms later.
+   - A slow ramp: off between 5.49 and 5.73 V, back on 0.1 V lower.
+   - 9-20 V: VBUS off.
+   - A 20 V hot plug through a cable: VBUS_F under 30 V.
+   - 3 A at 4.75 V in.
+   - Plugging devices in and out: no false trips.
 6. **The microSD footprint (J7, KiCad's): checked, matches** Hirose's drawing CL0609-0031-0-00
    (DM3AT-SF-PEJM5, sheet 1, recommended PCB layout; the user fetched it 2026-12-26): signal pads 0.7 x 1.2
    on a 1.1 pitch, pin 1 (DAT2) at the row's right end, 7.7 from pin 8 to pin 1 and 8.65 to the end pad;
@@ -112,8 +136,9 @@ board's top left corner (the back edge, with the connectors, is y = 0).
 2. **Both side buttons' plates sit 0.3 mm inside the board edge** (SW1 at the back edge, SW2 at the
    right end). A finger can't press them through a case wall: the case needs plungers.
 3. **USB-C VBUS has 12 uF** (C1 10 uF, C33, C34): USB allows 10 uF at attach. Harmless in practice.
-   **Fixed**: C1 is 4.7 uF 25 V (CL21A475KAQNNNE), so 6.7 uF in all. Since U14 (Risky 5), the USB-C sees only
-   C50's 0.1 uF at plug-in; the rest is behind U14, which turns on 15 ms later.
+   **Fixed**: C1 is 4.7 uF 25 V (CL21A475KAQNNNE), so 6.7 uF in all. Since the over-voltage switch (Risky 5),
+   the USB-C sees only C50's 0.1 uF and the damper's 1 uF (R38, C53) at plug-in; the rest is behind Q2, which
+   turns on about 10 ms later.
 4. **HDMI's +5 V has no backdrive diode.** A TV could feed 5 V back through F1 while the board is unplugged.
 5. **No ESD at the jack or the microSD.** The DAC's outputs are behind the 100 uF caps; its pins are 2 kV HBM.
 6. **The headphone caps have no bleed resistors** (10k to 47k from the jack side to GND): a click on plugging in.
@@ -155,7 +180,11 @@ Pin 1 and orientation were checked from each footprint's pads on the board, not 
 | U13 AP2112K | SOT-23-5 | Diodes: 1 VIN, 2 GND, 3 EN, 4 NC, 5 VOUT | OK |
 | F2 0466004.NRHF | 1206 | Littelfuse: 3.2 x 1.6 | OK |
 | D3 SMF5.0A | SOD-123F | pin 1 the cathode (VBUS), 2 the anode (GND) | OK |
-| U14 AW32901FCR | rinc's own, FCQFN-12 1.3x1.8 | Awinic datasheet V1.0: lands 0.23 round (A1 a 0.23 square, chamfered toward the centre) on a 0.4 grid, 4 x 3, mask 0.33 (non-solder-mask-defined); top view A1 EN, B1 ACOK, C1 OVLO, C2 C3 B3 IN, A2 A3 B2 OUT, column 4 GND | OK |
+| Q2 AO4485 (alt. FDS6679AZ) | KiCad's SOIC-8_3.9x4.9mm_P1.27mm | AOS and onsemi: S 1-3, G 4, D 5-8 (both the same); the symbol is KiCad's FDS9435A (the same pins) | OK |
+| U14 ATL431LIBQDBZR | KiCad's SOT-23 | TI SLVSD20, DBZ: 1 cathode, 2 REF, 3 anode (KiCad's TL431DBZ symbol, the same); not the ATL432's order | OK |
+| Q3 MMBT3906LT1G | KiCad's SOT-23 | onsemi: 1 B, 2 E, 3 C | OK |
+| D4 MM3Z12VT1G | KiCad's D_SOD-323 | onsemi: the cathode band at pin 1 (VBUS_F) | OK |
+| U14 AW32901FCR (the former switch, 2026-12-26) | rinc's own, FCQFN-12 1.3x1.8 (kept in rinc.pretty) | Awinic datasheet V1.0: lands 0.23 round (A1 a 0.23 square, chamfered toward the centre) on a 0.4 grid, 4 x 3, mask 0.33 (non-solder-mask-defined); top view A1 EN, B1 ACOK, C1 OVLO, C2 C3 B3 IN, A2 A3 B2 OUT, column 4 GND | not used |
 | U5, U6 TPS2069C | SOT-23-5 (DBV) | TI table 5-2: 1 OUT, 2 GND, 3 FLT, 4 EN (high on), 5 IN | OK |
 | D1 BAT54C | SOT-23 | 1, 2 anodes, 3 common cathode (Diodes' drawing; Nexperia the same) | OK |
 | Q1 2N7002 | SOT-23 | 1 G, 2 S, 3 D | OK |
@@ -242,7 +271,7 @@ Pin 1 and orientation were checked from each footprint's pads on the board, not 
 | U2 choice | Fixed | Risky 2 |
 | Power-off cap | Fixed | Risky 3 |
 | microSD footprint | OK | matches Hirose's DM3AT-SF-PEJM5 drawing (CL0609-0031-0-00); 0.12 mm stencil to note in the fab order |
-| Silkscreen | Done (2026-12-27) | DRC's silk warnings 252 to 2 (J8's stock lines past the edge). References placed by script (tmp silk.py) clear of pads (0.15 mm), the edge (0.4), other silk and other parts' bodies, upright (0 or 90 degrees), 1.0 mm for the main parts, 0.8 for passives; the connectors' and switches' under their own bodies; 15 small passives hidden for want of room (C3 C4 C6 C7 C20 C21 C23 C25 C26 R2 R11 R13 R19 R32 R33). SW1's nine part-data fields (Raspberry Pi's library), printing on the silk over the corner, hidden. The USB-A footprint's side lines no longer cross its shell legs' pads (rinc.pretty and the board alike). Pin-1 marks: the libraries' for U1, U2, U4, U5-U14, D1, Q1, the LED's cathode bar and D3's; dots added by pin 1 of RN1-3. Labels (1 mm, 0.15 lines) beside each connector at the edge: 5V, 1-4 (each port's left), audio, BOOT; HDMI behind its connector, SD above the slot, POWER on the back behind SW2 (no room on top). On the back: "Rinc^TM board rev A  2026-12" and "CC0. RP2350 block MIT (Raspberry Pi)" (the stroke font has no trademark sign: a superscript TM). Check the render once more before ordering |
+| Silkscreen | Done (2026-12-27) | (the over-voltage corner's references re-placed the same way by tmp/ovp3/silk3.py after its change, 2026-12-27: U14 C1 C49 C51-C53 R32-R38 C20 hidden for want of room) DRC's silk warnings 252 to 2 (J8's stock lines past the edge). References placed by script (tmp silk.py) clear of pads (0.15 mm), the edge (0.4), other silk and other parts' bodies, upright (0 or 90 degrees), 1.0 mm for the main parts, 0.8 for passives; the connectors' and switches' under their own bodies; 15 small passives hidden for want of room (C3 C4 C6 C7 C20 C21 C23 C25 C26 R2 R11 R13 R19 R32 R33). SW1's nine part-data fields (Raspberry Pi's library), printing on the silk over the corner, hidden. The USB-A footprint's side lines no longer cross its shell legs' pads (rinc.pretty and the board alike). Pin-1 marks: the libraries' for U1, U2, U4, U5-U14, D1, Q1, the LED's cathode bar and D3's; dots added by pin 1 of RN1-3. Labels (1 mm, 0.15 lines) beside each connector at the edge: 5V, 1-4 (each port's left), audio, BOOT; HDMI behind its connector, SD above the slot, POWER on the back behind SW2 (no room on top). On the back: "Rinc^TM board rev A  2026-12" and "CC0. RP2350 block MIT (Raspberry Pi)" (the stroke font has no trademark sign: a superscript TM). Check the render once more before ordering |
 | Fab DFM | To do | upload Gerbers to the fab's checker. Rules used: 0.15 track/clearance, 0.25 drill, 0.5 via, 0.25 hole clearance: within JLCPCB's 4-layer standard. Vias in the exposed pads (U1, U4, U12): ask for tented or filled vias, or accept some wicking at 0.25-0.3 mm drills |
 | Stackup | To do | HDMI pairs at 100 ohm need the fab's stackup (JLC04161H-7628 or similar): check the pair width and gap against its calculator |
 | BOM | To do | MPNs for every passive and the LED; 10 V parts on 5 V (C1 25 V, C33-C36 10 V: done); the 100 uF headphone caps 6.3 V X5R 1206 (fine at 3.3 V) |
@@ -252,7 +281,7 @@ Pin 1 and orientation were checked from each footprint's pads on the board, not 
 | 3D and case | To do | STEP export with the case: connector mouths flush with the back edge (J1, J3, J5-J10, J8 checked from the footprints' edge marks), microSD 0.5 mm in from the right edge with the card standing out, both button plates 0.3 mm in (plungers) |
 | Thermal | To do | measure U2, U5, U6 and the hub on the first boards (all ports loaded) |
 | ESD | To do | decide on the jack and SD (minor 5); HDMI relies on 220 ohm |
-| US sourcing | To do | the user, 2026-12-26: try TI's TPD1S514 in place of U14 (AW32901FCR, Awinic: LCSC/JLC only, ~$0.21), so US builds can buy every part at Digi-Key/Mouser (~$0.58 at LCSC on 2026-12-26). Check its trip point against the TPS2069C's 6 V (the -3 variant, or an OVLO divider if it has one), its 3 A rating and on-resistance, package and footprint, stock at Digi-Key/Mouser. Also pin Western makers for the generic BAT54C, 2N7002 and SMF5.0A (Nexperia, onsemi, Littelfuse), whose JLC numbers may pick Chinese makers |
+| US sourcing | Done (2026-12-27) | the AW32901FCR (LCSC only) replaced by the discrete switch (Risky 5): every part of it at Digi-Key and LCSC (tmp/ovp3/review.md section 5; the ATL431LIBQDBZR is ATL431LIBQDBZRQ1 at Digi-Key, the same die). TI's TPD1S514 was rejected (a fixed 5.90-5.99 V trip, a 0.4 mm WCSP). parts.csv pins LCSC numbers (a new lcsc column): SMF5.0A C151296, USBLC6-2SC6 C7519, 0603L010YR C207010, TPS2069CDBVR C181752, AP2112K-1.8TRG1 C176944; BAT54C and 2N7002 are onsemi's BAT54CLT1G (C14308) and 2N7002LT1G (C16338), Nexperia the alternate (an alt column) |
 
 ## 6. First boards: bring-up
 
@@ -282,7 +311,10 @@ Five boards, one at a time; stop at the first fault.
 - Diodes AP2112: https://www.diodes.com/assets/Datasheets/AP2112.pdf
 - Diodes AP7361C: https://www.diodes.com/assets/Datasheets/AP7361C.pdf (DS37274)
 - Littelfuse 0466 series fuse (0466004.NRHF) and SMF5.0A TVS: the makers' datasheets
-- Awinic AW32901 (AW329xx family, V1.0 Apr. 2018): LCSC's copy for C407920
+- Awinic AW32901 (AW329xx family, V1.0 Apr. 2018): LCSC's copy for C407920 (the former switch)
+- TI ATL431LI (SLVSD20): https://www.ti.com/lit/ds/symlink/atl431li.pdf
+- AOS AO4485: https://www.aosmd.com/res/datasheets/AO4485.pdf; onsemi FDS6679AZ: https://www.onsemi.com/pdf/datasheet/fds6679az-d.pdf
+- onsemi MMBT3906LT1G, MM3Z12VT1G, BAT54CLT1G, 2N7002LT1G: the makers' datasheets (onsemi.com)
 - Diodes BAT54 series: https://www.diodes.com/assets/Datasheets/ds11005.pdf
 - Diodes 2N7002: https://www.diodes.com/assets/Datasheets/ds11303.pdf
 - GCT USB4105: https://gct.co/files/drawings/usb4105.pdf

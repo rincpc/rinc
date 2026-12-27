@@ -12,8 +12,8 @@ Run with KiCad's own Python:
   kept 0.9 mm from other nets but those whose pins sit beside theirs; the 5 V trunk no narrower than
   0.5 mm where its 1.0 doesn't fit (Trouting routes at the class width, and else narrows to the
   Default's 0.2).
-- HDMI's lines drawn and locked (hdmi()); the over-voltage switch's 0.4 mm-pitch lands fanned out and
-  locked (ovp_fanout(): no 0.5 mm line fits between them); the RP2354A block's copper is locked by place.py.
+- HDMI's lines drawn and locked (hdmi()); the over-voltage switch's power copper too (ovp_power(): the
+  trunk's wide lines don't fit among its small parts); the RP2354A block's copper is locked by place.py.
 - A keep-out (no tracks, no vias, top layer) over the +1V1 ring under U1 while routing: no router models
   a small pour of another net, and each dropped a via in it and split it. Taken out after. (Not one
   over the planes too: Trouting then can't reach them at all.)
@@ -51,7 +51,7 @@ KEEPOUT = 'route-ring-keepout'
 # the 5 V trunk: J1 (VBUS_IN) through the fuse (VBUS_F) and the over-voltage switch (VBUS) to the ports'
 # switches and their feeds (VBUS_A, VBUS_B): all the board's current, up to 3 A
 TRUNK = ('VBUS_IN', 'VBUS_F', 'VBUS', 'VBUS_A', 'VBUS_B')
-TRUNK_MIN = 0.5  # where 1.0 doesn't fit (run only: the hand may go under it, as at U14)
+TRUNK_MIN = 0.5  # where 1.0 doesn't fit (run only: the hand may go under it, as at the over-voltage switch)
 POWER = dict({n: 1.0 for n in TRUNK}, **{'HDMI_5V': 0.3, '+3V3': 0.4, '+1V8': 0.4, '+1V1': 0.4, 'GND': 0.4})
 # the headphone lines, kept AUDIO_GAP from other nets while routing, but those whose pins sit beside
 # theirs (audionear: U12.28/.29/.33 and C43 on +3V3/GND, U12.3 +1V8, U12.31 and R31 DAC_RST, U6.4
@@ -166,26 +166,86 @@ def crystal(board, pad, line):
   assert abs(x - cx) < 0.2, 'XIN straight up ends inside C3\'s pad'
   line([(ux, uy), (ux, uy - 0.65), (x, uy - 0.79), (x, cy)], '/XIN', 0.15)
 
-def ovp_fanout(board):
-  """U14's 0.23 mm lands, 0.4 mm apart (its IN on VBUS_F, its OUT on VBUS, three each): no trunk line fits
-  between them, so each net's three joined at 0.2 mm, then out from between the two on the package's
-  edge, 0.3 mm wide, then 0.6, for the router's wide lines to meet (as drawn by hand on the board); locked"""
-  f = board.FindFootprintByReference('U14')
-  c = f.GetPosition()
-  for net in ('VBUS', 'VBUS_F'):
-    ps = [p.GetPosition() for p in f.Pads() if p.GetNetname() == net]
-    assert len(ps) == 3, 'U14: three lands on %s' % net
-    far = lambda q: (q - c).EuclideanNorm()
-    ps.sort(key=far)
-    inner, edge = ps[0], ps[1:]  # the two on the package's edge, the third beside one of them
-    beside = min(edge, key=lambda q: (q - inner).EuclideanNorm())
-    mid = pcbnew.VECTOR2I((edge[0].x + edge[1].x) // 2, (edge[0].y + edge[1].y) // 2)
-    d = mid - c
-    n = math.hypot(d.x, d.y)
-    at = lambda mm: pcbnew.VECTOR2I(int(mid.x + d.x / n * pcbnew.FromMM(mm)), int(mid.y + d.y / n * pcbnew.FromMM(mm)))
-    for a, b, w in ((edge[0], edge[1], 0.2), (inner, beside, 0.2), (mid, at(0.3), 0.3), (at(0.3), at(0.6), 0.6)):
-      t = pcbnew.PCB_TRACK(board); t.SetStart(a); t.SetEnd(b); t.SetWidth(pcbnew.FromMM(w)); t.SetLayer(pcbnew.F_Cu)
-      t.SetNet(board.FindNet(net)); t.SetLocked(True); board.Add(t)
+def ovp_power(board):
+  """The over-voltage switch's power copper (the discrete one, 2026-12-27), drawn and locked: the trunk's
+  1.0 mm lines don't fit among its small parts, and the router would take them at 0.5 at best.
+  VBUS_F: F2's output straight into Q2's three sources (joined by a bar); a 0.4 line back along y 14.05
+  (between C50 and the trip divider) to C50, R32's top and the snubber's R38; C51 up into the feed; the
+  sources under Q2's body to a via, and on the bottom layer to Q3's emitter and D4 (a via between
+  them) and to R36 (a via beside it). VBUS: Q2's four drains joined by a bar, up into the east exit
+  (the trunk's via pair to the bottom layer, as before) and across to D3; down the drains' side and
+  west along y 22.24 (above JP1's PWR_EN pad, below R36) to JP1, U2 and C1, with C52's stub on the way.
+  Returns the count of tracks and vias."""
+  x0, y0 = 100.0, 80.0
+  fp = {f.GetReference(): f for f in board.GetFootprints()}
+  def pad(ref, num):
+    for p in fp[ref].Pads():
+      if p.GetNumber() == num:
+        q = p.GetPosition(); return round(pcbnew.ToMM(q.x) - x0, 4), round(pcbnew.ToMM(q.y) - y0, 4)
+    raise KeyError((ref, num))
+  n = [0]
+  def line(points, netname, width, layer=pcbnew.F_Cu):
+    for (ax, ay), (bx, by) in zip(points, points[1:]):
+      if (ax, ay) == (bx, by): continue
+      t = pcbnew.PCB_TRACK(board)
+      t.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(x0 + ax), pcbnew.FromMM(y0 + ay)))
+      t.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(x0 + bx), pcbnew.FromMM(y0 + by)))
+      t.SetWidth(pcbnew.FromMM(width)); t.SetLayer(layer); t.SetNet(board.FindNet(netname)); t.SetLocked(True)
+      board.Add(t); n[0] += 1
+  def via(x, y, netname):
+    v = pcbnew.PCB_VIA(board)
+    v.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(x0 + x), pcbnew.FromMM(y0 + y)))
+    v.SetWidth(pcbnew.FromMM(0.6)); v.SetDrill(pcbnew.FromMM(0.3)); v.SetNet(board.FindNet(netname)); v.SetLocked(True)
+    board.Add(v); n[0] += 1
+  # VBUS_F
+  fx, fy = pad('F2', '2')
+  s1, s3 = pad('Q2', '1'), pad('Q2', '3')
+  bar = s1[0] - 0.525  # inside the source pads, clear of their outer ends
+  line([(fx, fy), (bar, fy)], 'VBUS_F', 1.0)
+  line([(bar, s1[1]), (bar, s3[1])], 'VBUS_F', 0.8)
+  feed = 14.05  # between C50's pads and the trip divider's
+  cx, cy = pad('C50', '1')
+  line([(fx, fy), (fx, feed), (cx, feed), (cx, cy)], 'VBUS_F', 0.4)
+  rx, ry = pad('R32', '1')
+  line([(rx, ry), (rx, feed)], 'VBUS_F', 0.3)
+  sx, sy = pad('R38', '1')
+  line([(sx, sy), (sx, feed + 0.55), (sx + 0.55, feed), (cx, feed)], 'VBUS_F', 0.4)
+  ux, uy = pad('C51', '2')
+  line([(ux, uy), (ux, fy)], 'VBUS_F', 0.4)
+  under = (s3[0] + 1.875, s3[1])  # under Q2's body, between its gate and its drains
+  line([s3, under], 'VBUS_F', 0.4)
+  via(*under, 'VBUS_F')
+  ex, ey = pad('Q3', '2')
+  kx, ky = pad('D4', '1')
+  mid = ((ex + kx) / 2, ky)
+  line([(ex, ky), (kx, ky)], 'VBUS_F', 0.3)
+  via(*mid, 'VBUS_F')
+  tx, ty = pad('R36', '2')
+  side = (tx + 1.0, ty - 0.21)  # between R36 and Q3's base
+  line([(tx, ty), side], 'VBUS_F', 0.3)
+  via(*side, 'VBUS_F')
+  line([under, (under[0], ky), mid], 'VBUS_F', 0.4, pcbnew.B_Cu)
+  line([(under[0], ky), (under[0] - 0.65, side[1]), side], 'VBUS_F', 0.4, pcbnew.B_Cu)
+  # VBUS
+  d8, d5 = pad('Q2', '8'), pad('Q2', '5')
+  line([d8, d5], 'VBUS', 0.8)
+  line([d8, (19.5, 12.3)], 'VBUS', 1.0)  # the east exit (its via pair down to the trunk)
+  zx, zy = pad('D3', '1')
+  line([(d8[0], zy), (zx, zy)], 'VBUS', 1.0)
+  south = 22.24  # above JP1's PWR_EN pad, below R36 and Q3
+  riser = d5[0] + 0.125
+  jx, jy = pad('JP1', '1')
+  line([d5, (riser, d5[1]), (riser, south - 0.64)], 'VBUS', 1.0)
+  line([(riser, south - 0.64), (riser, south)], 'VBUS', 0.8)  # its corner: I2S_WS passes it by DAC_RST's via
+  line([(riser, south), (jx, south), (jx, jy - 0.55)], 'VBUS', 0.7)
+  qx, qy = pad('C52', '2')
+  line([(qx, qy), (qx, south)], 'VBUS', 0.3)
+  vx, vy = pad('U2', '4')
+  lane = vx + 0.1  # clear of U2's tab
+  line([(jx, south), (jx - 1.165, south), (lane, south - 0.9), (lane, vy)], 'VBUS', 0.6)
+  c1x, c1y = pad('C1', '1')
+  line([(lane, vy), (lane, c1y + 0.3), (c1x + 0.4, c1y)], 'VBUS', 0.6)
+  return n[0]
 
 PLANES = ('GND', '+3V3')  # In1 and In2
 MARK = 8  # the title block's ninth comment: in the board's own file (a text variable lives in the .kicad_pro,
@@ -438,7 +498,7 @@ def main():
   hdmi(board)
   if '--hdmi-only' in sys.argv:
     mark(board, ''); board.Save(BOARD); print('HDMI drawn only'); return
-  ovp_fanout(board)
+  ovp_power(board)
   if engine == 'freerouting':
     print('exposed pads\' vias: %d' % pad_vias(board))
     freeroute(board, passes)
