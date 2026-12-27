@@ -312,6 +312,45 @@ the geometry.
 3. Milestone 1: the world model and queries, since they help with any engine.
 4. Then milestones 2-3 on the decided base.
 
+## Bake-off results (2026-12-26)
+
+Milestone 0, run in C:\Users\Agent\projects\pcbtool\bakeoff (README there: how to rerun, versions, every
+board, DRC report and picture). Judge: KiCad 10's DRC with the project's real rules and schematic parity;
+caps 4 GB a process, 30 minutes a run (90 for the `90min` rows). Cases: **whole** = place.py's placement with
+route.py's `--hdmi-only` (what Freerouting gets); **hard** = dac_final with the 14 nets round U1's left and
+lower left ripped; **hard_old** = one_left2 (I2S_DIN left); **_ko** = with a keep-out over the +1V1 ring under
+U1. Errors are beyond the 4 every case starts with (USB-C J1's own footprint).
+
+| Case | Tool | Unrouted | New DRC errors | Vias | Length mm | Locked kept | Ring islands | Wall | Peak MB |
+|---|---|---|---|---|---|---|---|---|---|
+| whole | Freerouting 2.6 (route.py's way) | no result in 30 min (16 left after its routing passes, then the optimiser) | | | | | | 30 min | 1913 |
+| whole | Trouting 0.5.2 | no result in 30 min | | | | | | 30 min | 1403 |
+| whole | KiCadRoutingTools 0.25.0 | no result in 30 min | | | | | | 30 min | 929 |
+| whole | GridLess 0.2.0 | no result in 30 min | | | | | | 30 min | 1434 |
+| whole_ko | **Trouting, 90 min** | **0** | **0** | 401 | 3043 | yes | **1** | 71 min | 1420 |
+| whole_ko | KiCadRoutingTools, 90 min | 3 (supply pours) | 9 starved thermals | 262 | 3259 | yes | 1 | 47 min | 3356 |
+| hard | Freerouting | 4 | 0 | 275 | 3230 | yes | 1 | 18.5 min | 1876 |
+| hard | Trouting | 0 | 0 | 303 | 3337 | yes | 2 | 27 min | 1420 |
+| hard | KiCadRoutingTools | 1 | 0 | 269 | 3129 | yes | 2 | 9 min | 1438 |
+| hard | GridLess | 9 | 56 (47 clearance, 2 shorts) | 383 | 3466 | yes | 2 | 18 min | 1427 |
+| hard_ko | **Trouting** | **0** | **0** | 311 | 3311 | yes | **1** | 22 min (first clean route ~7) | 1421 |
+| hard_ko | KiCadRoutingTools | 1 (GPIO29) | 0 | 265 | 3104 | yes | 1 | 7.5 min | 1434 |
+| hard_old | Freerouting / Trouting / KiCadRoutingTools | 1 each (I2S_DIN, all else fixed) | 0 | ~257 | ~3650 | yes | 1 | 1 / 10 / 6 min | |
+| hard_old | GridLess | crashed (triangulation assertion) | | | | | | | |
+
+Findings: **no tool routes the whole board cleanly in under 10 minutes** here, so the gate isn't met. **Trouting
+routes the whole board completely and DRC-clean** (HDMI and the block's copper untouched, ring whole, USBH_D+
+33 mm against 140) in about an hour, the only one to; it needs the ring keep-out, because every engine cut
+the +1V1 ring (none models a small pour of another net). KiCadRoutingTools is the fastest on the hard spot,
+escapes all of U1's pins with its QFN fan-out, but leaves one line there and runs signals on the planes.
+GridLess is not sound on this board yet (errors, shorts, a crash, slow triangulation).
+
+**Recommendation**: replace Freerouting with Trouting in route.py now (after `hdmi()`: add the ring keep-out,
+`trouting.py --plane-cost 1000 --plane-layers In1.Cu,In2.Cu --no-suggest`, strip the keep-out, refill, DRC;
+details in the bake-off README); build the steering layer on Trouting as the engine (scoped runs make it fast:
+the hard spot's first clean route took 7 minutes, the whole board 60), borrowing KiCadRoutingTools' fan-out and
+pair routers. This replaces the plan's "extend GridLess" base (decision 2 above).
+
 ## Constraints and design intent
 
 The headline, the user's goal: **get the whole job done well**, from pins to a clean, natural-looking board,
@@ -350,7 +389,7 @@ reason (one phrase), so a report can say which intent a failure breaks, and an o
 
 ```
 block hdmi        { pair HSTX_*, TMDS_* impedance 100 skew 0.15  layer F  vias 0 ; match lanes 5 }
-group audio_out   { nets HP_*, DAC_OUT*  keep_apart fast 2.0  digital 1.0  no_cross_adjacent fast }
+group audio_out   { nets HP_*, JACK_*  keep_apart fast 2.0  digital 1.0  no_cross_adjacent fast }
 group usb         { pair *_D+/*_D- impedance 90 skew 3 ; esd_beside connector }
 region under:U1   { keep +1V1 ring whole ; ring 2.5 own block only }
 board             { return_path fast over In1 ; decap near pin 2.0 }

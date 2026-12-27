@@ -27,7 +27,7 @@ board's top left corner (the back edge, with the connectors, is y = 0).
 | Risky 2: U2 (AP2112K, SOT-23-5) ran hot | AP7361C-33Y5-13 (1 A, SOT-89-5) on a 10 x 7 mm GND pour with 11 vias; C49 10 uF at its output | ERC, DRC, parity |
 | Risky 3: the power-off could restart | C48 4.7 uF from PWR_OFF to GND | timing below |
 | Risky 4: bulk caps 100 uF 1206 (likely 6.3 V) | C35, C36: 100 uF 10 V 1210 (CL32A107MPVNNNE); C33, C34 10 V | parity |
-| Risky 5: no input protection | F2 4 A fuse (0466004.NRHF) and D3 SMF5.0A TVS at J1 | ERC, DRC |
+| Risky 5: no input protection | F2 4 A fuse (0466004.NRHF) and D3 SMF5.0A TVS at J1; then U14, an AW32901FCR over-voltage switch (trips at 5.64 V), between F2 and VBUS | ERC, DRC, parity; HDMI hash, ring, audio unchanged |
 | Minor 3: 12 uF on USB-C VBUS | C1 4.7 uF: 6.7 uF in all | |
 | Licence: wording, THIRD_PARTY.md, the button's footprint | see section 4 | |
 
@@ -77,6 +77,26 @@ board's top left corner (the back edge, with the connectors, is y = 0).
    copper. Note: the SMF5.0A breaks down at 6.4 V or more and clamps at 9.2 V, above the switches' 6 V
    absolute max. It stops spikes and makes F2 open on a supply that stays high, but a slow overvoltage
    between 6 and 6.4 V can still reach U5 and U6.
+   **Fixed (2026-12-26, the user's choice: an over-voltage switch at about $0.30).** U14, an Awinic
+   AW32901FCR (FCQFN-12, 1.3 x 1.8 mm), sits between F2 and VBUS: J1, F2, U14, then the rest. It turns VBUS
+   off within 50 ns when its input passes the trip point, and back on 15 ms after the input falls again.
+   Its input takes 28 V (29 V absolute), so a 9-20 V supply is only cut off: nothing burns, F2 stays whole.
+   The trip point is set by R32 (100k) and R33 (27k), 1%: 1.20 V x 127/27 = 5.64 V typical. Worst case
+   (OVLO 1.16-1.24 V, the resistors 1%, OVLO's 0.2 uA leak) it is 5.35-5.95 V: over USB's 5.25 V, under
+   the TPS2069C's 6 V. Its own fixed point (5.83-6.07 V) could pass 6 V, so the divider. On resistance 27
+   mohm (37 max): at 3 A, 81 mV and 0.24 W (65 C/W: about 16 C). C50 (100 nF 50 V) at its input, as the
+   datasheet asks; C1 (4.7 uF, 3 mm away) is its output cap. EN is tied low, ACOK left open.
+   D3 moved to U14's output (VBUS). The datasheet draws its optional TVS at the input, for surges over
+   120 V and clamping under 34 V. An SMF5.0A there would short any supply over 6.4 V and open F2, which
+   undoes what the switch is for. At the output it catches what passes in U14's 50 ns, and it and F2 stay
+   the backup if U14 fails shorted. U14 clamps input surges itself (IEC 61000-4-5, 120 V; ESD 8 kV contact).
+   At plug-in the USB-C now sees only C50 (0.1 uF): U14 waits 15 ms, then ramps VBUS in about 2 ms.
+   Copper and switch from J1 (drop.py, U14 at 27 mohm): U2 51 mohm, U5 87, U6 102 (they were 20, 60, 74;
+   with U14 at 37 mohm, 61, 97, 112). So at 3 A through one path, about 0.26 V to U5 and 0.31 V to U6.
+   Off, the board now draws about 0.1 mA from the USB-C (U14 65 uA, the divider 40 uA).
+   U14's land pattern is our own (rinc.pretty), from the datasheet's package and solder mask pages.
+   Test on the first boards: 5.0-5.5 V in (it must stay on), then 5.7 V and 6.5 V (VBUS off, back on
+   after), with all four ports loaded; and plugging a device in and out (no false trips).
 6. **The microSD footprint (J7, KiCad's): checked, matches** Hirose's drawing CL0609-0031-0-00
    (DM3AT-SF-PEJM5, sheet 1, recommended PCB layout; the user fetched it 2026-12-26): signal pads 0.7 x 1.2
    on a 1.1 pitch, pin 1 (DAT2) at the row's right end, 7.7 from pin 8 to pin 1 and 8.65 to the end pad;
@@ -92,7 +112,8 @@ board's top left corner (the back edge, with the connectors, is y = 0).
 2. **Both side buttons' plates sit 0.3 mm inside the board edge** (SW1 at the back edge, SW2 at the
    right end). A finger can't press them through a case wall: the case needs plungers.
 3. **USB-C VBUS has 12 uF** (C1 10 uF, C33, C34): USB allows 10 uF at attach. Harmless in practice.
-   **Fixed**: C1 is 4.7 uF 25 V (CL21A475KAQNNNE), so 6.7 uF in all.
+   **Fixed**: C1 is 4.7 uF 25 V (CL21A475KAQNNNE), so 6.7 uF in all. Since U14 (Risky 5), the USB-C sees only
+   C50's 0.1 uF at plug-in; the rest is behind U14, which turns on 15 ms later.
 4. **HDMI's +5 V has no backdrive diode.** A TV could feed 5 V back through F1 while the board is unplugged.
 5. **No ESD at the jack or the microSD.** The DAC's outputs are behind the 100 uF caps; its pins are 2 kV HBM.
 6. **The headphone caps have no bleed resistors** (10k to 47k from the jack side to GND): a click on plugging in.
@@ -133,6 +154,7 @@ Pin 1 and orientation were checked from each footprint's pads on the board, not 
 | U13 AP2112K | SOT-23-5 | Diodes: 1 VIN, 2 GND, 3 EN, 4 NC, 5 VOUT | OK |
 | F2 0466004.NRHF | 1206 | Littelfuse: 3.2 x 1.6 | OK |
 | D3 SMF5.0A | SOD-123F | pin 1 the cathode (VBUS), 2 the anode (GND) | OK |
+| U14 AW32901FCR | rinc's own, FCQFN-12 1.3x1.8 | Awinic datasheet V1.0: lands 0.23 round (A1 a 0.23 square, chamfered toward the centre) on a 0.4 grid, 4 x 3, mask 0.33 (non-solder-mask-defined); top view A1 EN, B1 ACOK, C1 OVLO, C2 C3 B3 IN, A2 A3 B2 OUT, column 4 GND | OK |
 | U5, U6 TPS2069C | SOT-23-5 (DBV) | TI table 5-2: 1 OUT, 2 GND, 3 FLT, 4 EN (high on), 5 IN | OK |
 | D1 BAT54C | SOT-23 | 1, 2 anodes, 3 common cathode (Diodes' drawing; Nexperia the same) | OK |
 | Q1 2N7002 | SOT-23 | 1 G, 2 S, 3 D | OK |
@@ -258,6 +280,7 @@ Five boards, one at a time; stop at the first fault.
 - Diodes AP2112: https://www.diodes.com/assets/Datasheets/AP2112.pdf
 - Diodes AP7361C: https://www.diodes.com/assets/Datasheets/AP7361C.pdf (DS37274)
 - Littelfuse 0466 series fuse (0466004.NRHF) and SMF5.0A TVS: the makers' datasheets
+- Awinic AW32901 (AW329xx family, V1.0 Apr. 2018): LCSC's copy for C407920
 - Diodes BAT54 series: https://www.diodes.com/assets/Datasheets/ds11005.pdf
 - Diodes 2N7002: https://www.diodes.com/assets/Datasheets/ds11303.pdf
 - GCT USB4105: https://gct.co/files/drawings/usb4105.pdf

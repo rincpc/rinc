@@ -65,6 +65,9 @@ SPECIAL = {'D2': (W - 5.6, 18.2, 0), 'J2': (62.0, 37.0, 90), 'J4': (42.0, 36.5, 
   # (SOT-89) on its heat pour with its caps either side, the PWR_OFF hold cap by Q1, R12 off the new feed
   'U2': (11.6, 20.0, 90), 'F2': (11.8, 13.6, 270), 'D3': (8.3, 15.0, 0), 'C1': (15.7, 18.15, 0),
   'C49': (7.4, 18.15, 180), 'C48': (14.2, 24.5, 180), 'R12': (10.0, 9.9, 270),
+  # the over-voltage switch (2026-12-26) just after F2's output, its IN lands facing F2; its trip divider above it,
+  # R32's VBUS_F end on the feed; C50 (its input cap) on F2's other side, sharing D3's ground via
+  'U14': (14.8, 15.0, 270), 'R32': (13.42, 13.99, 90), 'R33': (14.45, 12.92, 90), 'C50': (9.15, 13.1, 180),
   # the 5 V bulk caps and U6's input cap: each at its switch, clear of the ports
   'C33': (103.0, 18.75, 180), 'C35': (53.0, 23.0, 270), 'C36': (94.5, 17.78, 90),
   'D1': (11.0, 27.0, 0), 'Q1': (16.0, 27.0, 0), 'U11': (17.0, 10.5, 0),

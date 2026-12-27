@@ -39,6 +39,17 @@ def ldo_symbol():
     ('2', 'GND', 'power_in', 'R'), ('3', 'NC', 'no_connect', 'R')]
   return box_symbol('AP7361C-33Y5', P, '3.3 V 1 A LDO with enable, SOT89-5 (Diodes DS37274)', 'Package_TO_SOT_SMD:SOT-89-5')
 
+def ovp_symbol():
+  """Awinic AW32901FCR (FCQFN-12, 1.3 x 1.8 mm): an over-voltage switch, 29 V in, 27 mohm (datasheet V1.0, Apr. 2018,
+  pin definition). One OUT pin a power output, the other two passive, so ERC sees one driver"""
+  P = [('C2', 'IN', 'power_in', 'L'), ('C3', 'IN', 'power_in', 'L'), ('B3', 'IN', 'power_in', 'L'),
+    ('C1', 'OVLO', 'input', 'L'), ('A1', '~{EN}', 'input', 'L'),
+    ('A2', 'OUT', 'power_out', 'R'), ('A3', 'OUT', 'passive', 'R'), ('B2', 'OUT', 'passive', 'R'),
+    ('B1', '~{ACOK}', 'open_collector', 'R'), ('A4', 'GND', 'power_in', 'R'), ('B4', 'GND', 'power_in', 'R'),
+    ('C4', 'GND', 'power_in', 'R')]
+  return box_symbol('AW32901', P, 'Over-voltage protection switch, 29 V in, 27 mohm, 5 A, FCQFN-12 1.3x1.8 (Awinic AW32901)',
+    'rinc:Awinic_FCQFN-12_1.3x1.8mm_P0.4mm')
+
 def power():
   usb_c = {p: 'VBUS_IN' for p in ('A4', 'A9', 'B4', 'B9')}
   usb_c.update({p: 'GND' for p in ('A1', 'A12', 'B1', 'B12', 'SH')})
@@ -70,7 +81,7 @@ def power():
       {'1': 'VBUS', '2': 'PWR_EN'}, desc='bridged: on whenever 5 V is in'),
     Part('D2', 'Device:LED', 'green', 'LED_SMD:LED_0603_1608Metric', {'1': 'GND', '2': 'LED_A'}, desc='power'),
     R('2.2k', '+3V3', 'LED_A', 'the power LED (dim)'),
-    Part('#FLG101', 'power:PWR_FLAG', 'PWR_FLAG', '', {'1': 'VBUS'}, desc='VBUS comes from the USB-C (a passive pin)'),
+    Part('#FLG101', 'power:PWR_FLAG', 'PWR_FLAG', '', {'1': 'VBUS_F'}, desc='VBUS_F comes from the USB-C through F2 (passive parts); U14 drives VBUS'),
     Part('#FLG102', 'power:PWR_FLAG', 'PWR_FLAG', '', {'1': 'GND'}, desc='GND comes from the USB-C (a passive pin)'),
     Part('J2', 'Connector_Generic:Conn_01x10', 'TEST', 'Connector_PinHeader_2.54mm:PinHeader_1x10_P2.54mm_Vertical',
       {'1': '+3V3', '2': 'GPIO0', '3': 'GPIO3', '4': 'GPIO23', '5': 'GPIO25', '6': 'GPIO28_ADC2', '7': 'GPIO29_ADC3',
@@ -80,15 +91,30 @@ def power():
     Part('MH6', 'Mechanical:MountingHole', 'M2.5', 'RPI_COMPILED:none_mh_npth_fd2p75mm_sm3p15mm_ko6mm', {},
       desc='the sixth: the back edge, between ports 3 and 4, where plugging flexes the board'),
     # added after the review (2026-12-26), at the end with their own references, so the parts above keep theirs
-    Part('F2', 'Device:Fuse', '4A', 'Fuse:Fuse_1206_3216Metric', {'1': 'VBUS_IN', '2': 'VBUS'},
-      desc='Littelfuse 0466004.NRHF: 4 A very fast, 32 V, 1206, ~14 mohm. Opens on a short, or when D3 clamps a supply that stays too high'),
+    Part('F2', 'Device:Fuse', '4A', 'Fuse:Fuse_1206_3216Metric', {'1': 'VBUS_IN', '2': 'VBUS_F'},
+      desc='Littelfuse 0466004.NRHF: 4 A very fast, 32 V, 1206, ~14 mohm. Opens on a short, or if U14 fails shorted and D3 clamps a supply that stays too high'),
     Part('D3', 'Device:D_TVS', 'SMF5.0A', 'Diode_SMD:D_SOD-123F', {'1': 'VBUS', '2': 'GND'},
-      desc='TVS on VBUS (after F2): 5.0 V working, 6.4 V breakdown at least; spikes and a supply above ~6.5 V go to GND (then F2 opens)'),
+      desc='TVS on VBUS (after U14): 5.0 V working, 6.4 V breakdown at least; spikes faster than U14\'s 50 ns turn-off, '
+        'and the backup if U14 fails shorted (a supply above ~6.5 V then goes to GND, and F2 opens)'),
     Part('C48', 'Device:C', '4.7u', C0603, {'1': 'PWR_OFF', '2': 'GND'},
       desc='holds Q1 on for tens of ms after GPIO 9 stops driving (the 3.3 V falling), so EN stays low until the 3.3 V is gone. '
         '10 V X5R (GRM188R61A475KE15D)'),
     Part('C49', 'Device:C', '10u', C0603, {'1': '+3V3', '2': 'GND'},
       desc='U2\'s output, at its OUT pin (2.2 uF at least, DS37274). 10 V X5R (GRM188R61A106KE69D)'),
+    # the over-voltage switch (2026-12-26): F2, then U14, then VBUS. D3 on its output, so a 6-28 V supply is only cut off
+    Part('U14', 'rinc:AW32901', 'AW32901FCR', 'rinc:Awinic_FCQFN-12_1.3x1.8mm_P0.4mm',
+      {'C2': 'VBUS_F', 'C3': 'VBUS_F', 'B3': 'VBUS_F', 'A2': 'VBUS', 'A3': 'VBUS', 'B2': 'VBUS', 'C1': 'OVP_SET',
+       'A1': 'GND', 'B1': 'NC', 'A4': 'GND', 'B4': 'GND', 'C4': 'GND'}, sym=ovp_symbol(),
+      desc='over-voltage switch: VBUS off within 50 ns when the USB-C goes over ~5.64 V (R32, R33; 5.35-5.95 V worst case, '
+        'under the TPS2069C\'s 6 V), back on 15 ms after it falls again. 29 V in, 27 mohm (37 max). Starts 15 ms after plug-in, '
+        'ramping VBUS in ~2 ms, so the USB-C sees only C50 at plug-in. C1 (4.7 uF, 3 mm away) its output cap (1 uF asked). '
+        'EN tied low (always on); ACOK unused (left open, as allowed)'),
+    Part('R32', 'Device:R', '100k 1%', R0402, {'1': 'VBUS_F', '2': 'OVP_SET'},
+      desc='U14\'s trip point: 1.20 V x (100k + 27k) / 27k = 5.64 V (1.16-1.24 V, 1% parts: 5.35-5.95 V); 40 uA'),
+    Part('R33', 'Device:R', '27k 1%', R0402, {'1': 'OVP_SET', '2': 'GND'},
+      desc='U14\'s trip point (with R32); OVLO\'s 6 V max is reached only at 28 V in'),
+    Part('C50', 'Device:C', '100n', C0603, {'1': 'VBUS_F', '2': 'GND'},
+      desc='U14\'s input (0.1 uF, AW32901 datasheet). 50 V X7R (Yageo CC0603KRX7R9BB104, a JLCPCB basic part): the input may see up to 28 V'),
   ]
 
 def hdmi():
@@ -291,7 +317,7 @@ def main():
   open(path, 'w', encoding='utf-8', newline='\n').write(dump(root) + '\n')
   # Rinc's own symbols, as a project library (the sheets embed them as well)
   lib = [Sym('kicad_symbol_lib'), [Sym('version'), Sym('20251024')], [Sym('generator'), 'kicad_symbol_editor'],
-    [Sym('generator_version'), '10.0'], dac_symbol(), ldo_symbol()]
+    [Sym('generator_version'), '10.0'], dac_symbol(), ldo_symbol(), ovp_symbol()]
   open(os.path.join(HERE, 'rinc.kicad_sym'), 'w', encoding='utf-8', newline='\n').write(dump(lib) + '\n')
   open(os.path.join(HERE, 'sym-lib-table'), 'w', encoding='utf-8', newline='\n').write(
     '(sym_lib_table\n  (version 7)\n  (lib (name "rinc") (type "KiCad") (uri "${KIPRJMOD}/rinc.kicad_sym") (options "") (descr "Rinc\'s own symbols")))\n')

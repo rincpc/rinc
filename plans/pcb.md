@@ -69,10 +69,14 @@ and on again resets as well; BOOT stays):
   26 ms or more after the chip stops driving it. The regulator's 100 ohm discharge takes the 3.3 V away in
   about 10 ms, so the hold lets go first and the board stays off.
 
-The 5 V from the USB-C (2026-12-26): J1's VBUS goes through F2 (a 4 A fast fuse) to VBUS, with D3 (an
-SMF5.0A TVS) to GND just after it. From there 0.6-1.0 mm copper feeds U2, U5 (ports 1, 2) and, by a
-1.0 mm run along the back edge, U6 (ports 3, 4). Each switch has 100 uF 10 V (1210) beside it. From J1:
-about 20 mohm to U2, 60 to U5, 74 to U6, so about 0.1 V lost at 1.5 A a switch.
+The 5 V from the USB-C (2026-12-26): J1's VBUS goes through F2 (a 4 A fast fuse), then U14 (an AW32901FCR
+over-voltage switch) to VBUS. D3 (an SMF5.0A TVS) goes from VBUS to GND. U14 cuts VBUS off within 50 ns
+when the USB-C goes over 5.64 V (5.35-5.95 V worst case, set by R32 and R33), and turns it back on 15 ms
+after it falls. Its input takes 28 V, so a wrong supply up to 28 V is only cut off. D3 and F2 are the
+backup if U14 fails shorted. C50 (100 nF 50 V) is U14's input cap, C1 its output cap.
+From VBUS, 0.6-1.0 mm copper feeds U2, U5 (ports 1, 2) and, by a 1.0 mm run along the back edge, U6
+(ports 3, 4). Each switch has 100 uF 10 V (1210) beside it. From J1, U14's 27 mohm included: about 51
+mohm to U2, 87 to U5, 102 to U6, so about 0.15 V lost at 1.5 A a switch.
 
 To check in the datasheets: the AP7361C's EN threshold and its input at 5 V (it's rated to VIN), and the
 TPS2069C's enable polarity (a pull-down on it, so the ports are off while the chip starts).
@@ -223,7 +227,7 @@ Its values (from the guide and the R4 schematic):
 | MCU | RP2354A (QFN-60, 2 MB flash inside) | above | $1.19 |
 | Crystal | 12 MHz, as the reference design's (ABM8-272-T3) | the USB and the HSTX clocks rely on it | ~$0.20 |
 | 3.3 V | a 1 A LDO with EN, SOT-89-5: Diodes AP7361C-33Y5-13 (was the AP2112K-3.3, SOT-23-5: too hot at 0.5 W) | ~250-350 mA here; an LDO is cheaper than a buck at that; its GND tab on a copper pour | ~$0.47 |
-| 5 V input | a 4 A fast fuse (Littelfuse 0466004.NRHF, 1206) and a TVS (SMF5.0A, SOD-123F) after J1 | a bad supply or a short opens the fuse instead of burning parts | ~$0.15 |
+| 5 V input | a 4 A fast fuse (Littelfuse 0466004.NRHF, 1206), an over-voltage switch (Awinic AW32901FCR, trips at 5.64 V, 28 V in) and a TVS (SMF5.0A, SOD-123F) after J1 | a wrong supply (6-28 V) is cut off and nothing burns; a short opens the fuse | ~$0.37 |
 | Core 1.1 V | the RP2350's own switching regulator (its inductor) | as the reference design | ~$0.10 |
 | USB-C | a 16-pin USB 2.0 receptacle, 5.1k CC resistors | 5 V in (up to 3 A from a USB-C charger), the RP2350's USB | ~$0.15 |
 | HDMI | a standard type A receptacle | as the Fruit Jam's; DVI signalling, HDMI audio packets | ~$0.30 |
@@ -385,7 +389,8 @@ Checked against the datasheets (2026-12-23):
   low below 0.3 V, up to 6.5 V (so 5 V from the button is fine); its output discharged when off (100
   ohm), so the 3.3 V falls quickly and the latch lets go. Dropout 90-140 mV at 300 mA. Stable with
   ceramic caps: 1 uF or more in (C1, now 4.7 uF 25 V), 2.2 uF or more out (C49, 10 uF at its OUT pin).
-  VBUS shows 6.7 uF at plug-in (C1 and the switches' 1 uF), under USB's 10 uF.
+  At plug-in the USB-C sees only C50 (0.1 uF): the rest is behind U14, which turns on 15 ms later
+  and ramps VBUS in about 2 ms (USB allows 10 uF).
 - **AP2112K-1.8** (Diodes; U13, the DAC's 1.8 V): EN high 1.5 to 6.0 V, low below 0.4 V.
 - **microSD detect**: the firmware only pulls it up so far, reading nothing, so either switch sense
   works; it reads it to match when it starts using it.
@@ -419,6 +424,7 @@ At JLCPCB, per board at 100 (US prices where seen were higher, often by half aga
 | side-push buttons x2: **Panasonic EVQ-P7A01P** (the PTS810, then the PTS815, push from the top: the PTS815's datasheet, 2026-12-24) | 2,668 | $0.14 | Digi-Key, Mouser (to check) |
 | HDMI 5 V fuse (Littelfuse 0603L010YR) | 16,333 | $0.04 | Newark |
 | USB-C fuse (Littelfuse 0466004.NRHF), TVS (SMF5.0A) | 7,314; 341,800 | about $0.15 together | |
+| USB-C over-voltage switch (Awinic AW32901FCR, C407920; 2026-12-26) | 7,993 | $0.21 | (none seen) |
 | 100 uF 10 V 1210 x2 (Samsung CL32A107MPVNNNE) | 7,416 | $0.15 | |
 | the rest (BAT54C, 2N7002, LED, arrays, ~60 passives) | plenty | ~$0.35 | |
 
