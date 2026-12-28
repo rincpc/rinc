@@ -68,8 +68,10 @@ cursor's line, and on the board a big app's check takes about half a second. Typ
 Up and Down (and Page Up and Down) pick, Tab or Enter puts the pick in, a click puts one in, and Esc
 or any other key closes it.
 
-A pause in typing checks the whole file: its first error is underlined, with a mark beside its line,
-and what it says shows at the bottom while the cursor's on that line. Line numbers are off at first
+A pause (after typing, or opening a file) checks the whole file: its first error is underlined, with a
+mark beside its line, and what it says shows at the bottom while the cursor's on that line. A key, the
+mouse or a controller stops a check at once (the last one's marks stay), and it's checked again at the
+next pause, so a check never holds up what's typed. Line numbers are off at first
 (a mark beside the cursor's line stands in for them, and the top bar has its number): ^Shift+P,
 Line numbers, shows them, and the editor remembers.
 

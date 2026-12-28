@@ -306,7 +306,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0xdd59c36cu /* (rio_hashText of the source) */
+#define pc_HASH 0x15449d83u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -695,7 +695,9 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "# it's the one) checked, up to path's text, code: the file being edited as the editor has it, cut at the\n" \
   "# start of the cursor's line. Its compiler's tables go in room, the app's own memory, lent (60 KB is\n" \
   "# plenty): 0, or -1 (an error before the cut; rioError says what; the cut's own, missing 'end', is\n" \
-  "# expected). It uses the session's place: a session is over\n" \
+  "# expected); or 1: stopped, as a key, the mouse or a controller did something (the check gives way to\n" \
+  "# it; nothing found, the last check's error kept: check again later). It uses the session's place: a\n" \
+  "# session is over\n" \
   "checkRio* :: host proc(main: String, path: String, code: String, room: Blob) -> Int\n" \
   "# then the names that fit at the end of line (the cursor's line, to the cursor), from what the check\n" \
   "# found (if room is as it left it), added to out, a line each: the name, a tab, what it is (k a word of\n" \

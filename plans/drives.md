@@ -1,4 +1,4 @@
-# Drives: bundles without a limit, and files in and out (ROADMAP 1b)
+# Drives: bundles without a limit, and files in and out (DONE.md, Priorities (2026-11-15), 1b)
 
 Drafted 2026-11-21 from the user's sketch: the first round of thumb drives needs no import/export app.
 A drive is a new place in storage; a zip dropped on the desktop or the web is a drive plugged in; the
@@ -88,7 +88,7 @@ Moving between volumes is a copy then a delete. History of what came in and out 
 ## 6. The board's thumb drive
 
 TinyUSB's mass storage host, and FatFS (the card's) mounting the stick as a second volume. RAM is the
-cost (1.5 to 3 KB: a volume, a sector buffer, the class's buffers; ROADMAP 7 lists where to free it).
+cost (1.5 to 3 KB: a volume, a sector buffer, the class's buffers; DONE.md's Priorities (2026-11-15), 7, lists where to free it).
 Most of it can come from app space (recommended): only system apps reach /stick, and they're small
 (Files leaves 184 KB of its 256 free), so the volume and its sector buffers live at the top of app space
 while such an app runs, and the drive's mounted only then (flushed and let go as a game starts, so a

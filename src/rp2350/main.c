@@ -237,6 +237,7 @@ int main(void) {
   setvbuf(stdout, 0, _IONBF, 0); /* (so no buffer from the heap: the SDK's heap is its least, 256 bytes) */
   rinc_time = rinc_now;
   rinc_onBigStack = rinc_onStack;
+  rinc_inputPoll = rinc_keyboardPoll; /* (the USB host, during long work: a key stops Edit's check, and isn't lost) */
   rinc_consoleClear(rinc_themeColor(0)); /* (the theme's defaults: the card isn't read yet) */
   rinc_consolePut("Rinc\r\n\r\n", 8);
   rinc_crashSay();

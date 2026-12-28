@@ -197,7 +197,7 @@ up the newest (in the sheet view, a whole sprite pasted, 0s too), K the Brushes 
 thumbnail of each (2 KB: 8 whole ones, 8 KB, left Paint out of memory) and reads the one picked whole
 from the clipboard again (gone since: it says so). Tests in studio's tests/paint.py (8 cases), each
 shown to fail with its part taken out; the view checked on the board. Ctrl+Tab in the studio apps is
-next on its own (rinc's ROADMAP).
+next on its own (done: rinc's DONE.md).
 
 Today Ctrl+C puts the selection (or the sprite: to 32x32) on the clipboard every app shares, kind
 "paint" (its width, height, whether it was a selection, its pixels), and Ctrl+V writes it once, at the
@@ -225,7 +225,7 @@ pixels of a size, so make them one:
   part that won't read drawn as an empty, crossed cell, and dropped from the list. Rinc's clipboard picker (the roadmap's Next 8, Sys+V) can share its drawing.
 - **From other sheets:** the clipboard is on the card and outlives a run, so a brush from another sheet
   is Ctrl+O there, Ctrl+C, then back with Ctrl+Tab: the editor's Ctrl+Tab (the files had lately, walked
-  while Ctrl's held) in every studio app, a library they share (rinc's ROADMAP). Showing a second sheet
+  while Ctrl's held) in every studio app, a library they share (done: rinc's DONE.md). Showing a second sheet
   beside Paint's own, read in part (3a), saves the trip but costs memory Paint's 80 KB sheet already uses
   on the board (about 2.5 KB free): left for later, if the trip is felt.
 - **Later, not this step:** a gradients view (the user: likely needed); Maps pasting a "paint" item as

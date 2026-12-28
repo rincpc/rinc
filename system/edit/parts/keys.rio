@@ -344,6 +344,7 @@ update* :: proc()
   c := pc.key()
   for c >= 0
     was := cursor
+    activeAt = pc.appTime() # (a key: the check waits for a pause after it)
     key(c)
     if cursor != was
       movedAt = pc.appTime()

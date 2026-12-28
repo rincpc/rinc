@@ -3387,6 +3387,10 @@ static int rinc_checkLoader(void *ud, const char *path, int kind, rio_Source *ou
    the compiler, and under it the loader, the SD card's reader and its file system, from inside an app's
    call, so the board runs it on a stack of its own (rinc_onBigStack) */
 static struct { const char *main; uint8_t *room; uint32_t size; int result; } rinc_checking;
+void (*rinc_inputPoll)(void);
+uint8_t rinc_inputCount;
+static uint8_t rinc_checkInputs; /* (rinc_inputCount as the check began) */
+static int rinc_checkStop(rio_Vm *v) { (void)v; rinc_inputPoll(); return rinc_inputCount != rinc_checkInputs; }
 static struct { char path[128], message[rio_ERROR_BUF_SIZE]; int line, col, len; } rinc_checkError; /* (the last check's) */
 static void rinc_runCheck(void *arg) {
   (void)arg;
@@ -3422,6 +3426,8 @@ static void rinc_hostCheckrio(rio_Vm *v, rio_Val *a) {
   if (rio_init(&rinc_nest, room, constRoom, 0, 0)) return;
   rio_setLoader(&rinc_nest, rinc_checkLoader, 0);
   if (rinc_hostProcs(&rinc_nest) || rio_autoImport(&rinc_nest, "pc")) return;
+  rinc_checkInputs = rinc_inputCount; /* (input since the frame's own, polled: it stops the check, the app's next) */
+  rio_setCheckStop(&rinc_nest, rinc_inputPoll ? rinc_checkStop : 0);
   rinc_checkPath = editPath; rinc_checkCode = code ? code : ""; rinc_checkLen = code ? a[5].u : 0;
   { /* (its app: the folder its own files come from, /rinc/apps/name/... or /rinc/projects/name/..., as name+) */
     const char *p = mainPath, *e; int project = !strncmp(p, "/rinc/projects/", 15);
@@ -3441,7 +3447,8 @@ static void rinc_hostCheckrio(rio_Vm *v, rio_Val *a) {
   if (rinc_onBigStack) rinc_onBigStack(rinc_runCheck, 0); /* (the board's: a stack of its own) */
   else rinc_runCheck(0);
   a[0].i = rinc_checking.result;
-  { /* (its error, kept for pc.appError's check: in which file, /rinc/... or main's own) */
+  if (a[0].i != rio_CHECK_STOPPED) { /* (its error, kept for pc.appError's check: in which file, /rinc/... or main's own; a
+                                         check stopped keeps the last one's) */
     rio_Error e = rio_errorInfo(&rinc_nest);
     rinc_checkError.line = a[0].i < 0 && e.kind == rio_ErrorKind_compile ? e.line : 0;
     rinc_checkError.col = e.col; rinc_checkError.len = e.len;

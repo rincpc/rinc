@@ -52,7 +52,7 @@ static const uint16_t rinc_xoneMap[16] = {0, 0, rinc_Button_start, rinc_Button_b
 static uint16_t rinc_mapped(uint16_t bits, const uint16_t *map) { uint16_t b = 0; int i; for (i = 0; i < 16; i++) if (bits >> i & 1) b |= map[i]; return b; }
 
 static void rinc_input(rinc_Pad *p, const uint8_t *r, uint32_t n) {
-  uint16_t was = p->buttons;
+  uint16_t was = p->buttons; uint8_t guide = p->guide;
   if (p->heard < 2 && n && r[0] == 0x00 && p->kind == rinc_PadKind_x360) { p->heard = 2; rinc_NOTE("[usb] device %u: buttons heard (%u bytes)\r\n", p->dev, (unsigned)n, 0); }
   if (!p->heard) { p->heard = 1; rinc_NOTE("[usb] device %u: its first report, %u bytes, kind %02x\r\n", p->dev, (unsigned)n, n ? r[0] : 0); }
   if (p->kind == rinc_PadKind_x360 && n >= 14 && r[0] == 0x00) {
@@ -69,6 +69,7 @@ static void rinc_input(rinc_Pad *p, const uint8_t *r, uint32_t n) {
     if (r[1] & 0x10) { const uint8_t ack[] = {0x01, 0x20, r[2], 0x09, 0x00, 0x07, 0x20, 0x02, 0, 0, 0, 0, 0}; rinc_send(p, ack, sizeof ack); }
   }
   rinc_pressesAt(was, p->buttons, (int)(p - rinc_pads), (double)time_us_64() / 1e6); /* (each newly pressed, as the report came: pc.pressTime, its slot's player's) */
+  if (was != p->buttons || guide != p->guide) rinc_inputCount++; /* (a button pressed or let go: rinc_inputPoll's; not the sticks, which wander) */
 }
 
 /* ---------------------------------------------------------------- HID gamepads
@@ -210,6 +211,7 @@ int rinc_hidPadReport(uint8_t dev, uint8_t instance, const uint8_t *r, uint16_t 
     h->rested = 1;
   }
   rinc_pressesAt(p->buttons, b, k, (double)time_us_64() / 1e6); /* (each newly pressed, as the report came: pc.pressTime) */
+  if (b != p->buttons) rinc_inputCount++; /* (rinc_inputPoll's) */
   p->buttons = b;
   return 1;
 }

@@ -184,6 +184,7 @@ settle :: proc(n: Int)
   textLen = k
   checkedAt = -1 # (another file, or the same read again)
   edits += 1
+  activeAt = pc.appTime() # (opened: as an edit, the check waits for a pause first)
   rebuildLines()
 end
 

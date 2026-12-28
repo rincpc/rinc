@@ -202,7 +202,9 @@ lookUp :: proc() -> Int
   end
   a := lineAt[lineOf(cursor)]
   if checkedAt != a or changedFrom < a
-    _ = pc.checkRio(checkMain(), here(), text[0..<a].asString(), formatted[])
+    if pc.checkRio(checkMain(), here(), text[0..<a].asString(), formatted[]) == STOPPED
+      return 0 # (a key came: that's what's wanted now)
+    end
     checkedAt = a
     changedFrom = CAP + 1
   end
@@ -248,7 +250,9 @@ offerRio :: proc()
   a := lineAt[lineOf(cursor)]
   if checkedAt != a or changedFrom < a
     t := pc.appTime()
-    _ = pc.checkRio(checkMain(), here(), text[0..<a].asString(), formatted[])
+    if pc.checkRio(checkMain(), here(), text[0..<a].asString(), formatted[]) == STOPPED
+      return # (a key came: Rio's names offered at the next, if it's still wanted)
+    end
     checkCost = pc.appTime() - t
     checkedAt = a
     changedFrom = CAP + 1
@@ -282,8 +286,10 @@ end
 #
 # Once typing pauses, the whole file is checked (pc.checkRio, as for completion, but to its end), and
 # its first error, if it's in this file, underlined; what it says shows on the bottom bar while the
-# cursor's on its line. The pause is longer where a check takes long (a big app's, on the board: about
-# half a second)
+# cursor's on its line. The pause is after anything done (an edit, a key, a file opened), and longer
+# where a check takes long (a big app's, on the board: about half a second). A key, the mouse or a
+# controller stops a check as it comes (STOPPED): what the last one found stays, and it's checked again
+# at the next pause
 
 errLine := -1            # the first error's line here (-1: none, or it's in another file)
 errCol := 0              # where on it (from 0), and how wide (at least 1)
@@ -296,8 +302,13 @@ checkedEdits := -1       # the edits the last check of the whole file was of
 checkErrors :: proc()
   t := pc.appTime()
   r := pc.checkRio(checkMain(), here(), text[0..<textLen].asString(), formatted[])
+  checkedAt = -1 # (the tables are this check's now, or gone: completion makes its own)
+  if r == STOPPED # (by new input: the last check's marks kept, the pause waited for again, at least 4 times this long)
+    checkCost = max(checkCost, pc.appTime() - t)
+    activeAt = pc.appTime()
+    return
+  end
   checkCost = pc.appTime() - t
-  checkedAt = -1 # (the tables are this check's now: completion makes its own)
   checkedEdits = edits
   errLine = -1
   if r < 0
@@ -315,7 +326,7 @@ end
 
 # each frame: the check, when the text's changed and typing has paused
 idleCheck :: proc()
-  if checkedEdits != edits and not completing and mode == NONE and isRio() and pc.appTime() - editedAt > 0.6 + checkCost * 4.0
+  if checkedEdits != edits and not completing and mode == NONE and isRio() and pc.appTime() - activeAt > 0.6 + checkCost * 4.0
     checkErrors()
   end
 end

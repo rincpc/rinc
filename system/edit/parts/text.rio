@@ -7,8 +7,9 @@ textLen := 0
 changedFrom := 0       # the first byte changed since completion's last check (CAP + 1: none)
 checkedAt := -1        # where that check was cut (a line's start), or -1: none, or not to be trusted
 edits := 0             # how many changes the text's had (the error check is of one of them)
-editedAt := 0.0        # when the last was
+activeAt := 0.0        # when the user last did something: an edit, a key, a file opened (the check waits for a pause after)
 checkCost := 0.0       # how long a check took, the last (on the board, a big app's: about half a second)
+STOPPED :: 1           # pc.checkRio's, stopped by new input (a key, the mouse): nothing found, to check again later
 lineAt: [4096]Int      # where each line starts
 lineCount := 1
 cursor := 0
@@ -116,7 +117,7 @@ replaceRaw :: proc(a, b: Int, s: String) -> Bool
   textLen += s.len() - (b - a)
   changedFrom = min(changedFrom, a)
   edits += 1
-  editedAt = pc.appTime()
+  activeAt = pc.appTime()
   rebuildLines()
   return true
 end

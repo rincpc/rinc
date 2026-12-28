@@ -1,6 +1,6 @@
 # Board speed everywhere: what to measure
 
-ROADMAP Next 2. The desktop and the web charge each frame what it would cost on the Fruit Jam and run
+DONE.md, Priorities (2026-11-15), 2. The desktop and the web charge each frame what it would cost on the Fruit Jam and run
 no faster than it would. This is the list of costs the model needs, measured on the board by one bench
 app and a tool, and re-measured every few weeks while Rio and the drawing code still change.
 

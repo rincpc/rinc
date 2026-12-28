@@ -599,6 +599,9 @@ else()
     set_tests_properties(multifile PROPERTIES PASS_REGULAR_EXPRESSION "more files came through")
     add_test(NAME editor COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/editor.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_LIST_DIR}/system ${CMAKE_CURRENT_BINARY_DIR}/editor-data)
     set_tests_properties(editor PROPERTIES PASS_REGULAR_EXPRESSION "the editor came through")
+    # Edit's check gives way to input: stopped as a key comes (pc.checkRio's 1), checked again at a pause
+    add_test(NAME check_stop COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/checkstop.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_LIST_DIR}/system ${CMAKE_CURRENT_BINARY_DIR}/check-stop-work)
+    set_tests_properties(check_stop PROPERTIES PASS_REGULAR_EXPRESSION "Edit's check gives way to input")
     # installing apps from a bundle (a zip, as a release's) and from an app's folder
     add_test(NAME install_bundle COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tests/bundle.py $<TARGET_FILE:rinc> ${CMAKE_CURRENT_BINARY_DIR}/bundle-data)
     set_tests_properties(install_bundle PROPERTIES PASS_REGULAR_EXPRESSION "bundles came through")

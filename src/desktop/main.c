@@ -618,7 +618,27 @@ static void rinc_typeMore(void) {
   }
 }
 
+/* -type's input, during long work (rinc_inputPoll): what's typed next comes as time passes (a \f each poll),
+   and stops the work as a key would */
+static void rinc_typedInputPoll(void) {
+  int room = rinc_textRoom(), sys = rinc_sysFrames;
+  rinc_typeMore();
+  if (rinc_textRoom() != room || rinc_sysFrames != sys) rinc_inputCount++;
+}
 #if rinc_SDL
+/* a window's input, during long work (rinc_inputPoll), every few milliseconds: any key, mouse or controller
+   button event waiting counts (left for the loop, which takes them all each frame: they're new) */
+static void rinc_sdlInputPoll(void) {
+  static Uint64 at;
+  Uint64 now = SDL_GetTicksNS();
+  if (now - at < 4000000) return;
+  at = now;
+  SDL_PumpEvents();
+  if (SDL_PeepEvents(0, 0, SDL_PEEKEVENT, SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_UP) > 0 ||
+      SDL_PeepEvents(0, 0, SDL_PEEKEVENT, SDL_EVENT_MOUSE_MOTION, SDL_EVENT_MOUSE_WHEEL) > 0 ||
+      SDL_PeepEvents(0, 0, SDL_PEEKEVENT, SDL_EVENT_GAMEPAD_BUTTON_DOWN, SDL_EVENT_GAMEPAD_BUTTON_UP) > 0)
+    rinc_inputCount++;
+}
 /* the keys held (pc.keyHeld), from SDL's keyboard: each one's key as the layout has it, without modifiers */
 static void rinc_sdlKeysHeld(const bool *k) {
   static const SDL_Keycode named[] = {SDLK_RETURN, SDLK_KP_ENTER, SDLK_BACKSPACE, SDLK_TAB, SDLK_ESCAPE, SDLK_LEFT, SDLK_RIGHT, SDLK_UP, SDLK_DOWN, SDLK_HOME, SDLK_END, SDLK_DELETE, SDLK_PAGEUP, SDLK_PAGEDOWN,
@@ -1020,6 +1040,7 @@ static int rinc_window(const char *title) {
   tex = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, rinc_W, rinc_H);
   SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
   rinc_time = rinc_sdlNow;
+  rinc_inputPoll = rinc_sdlInputPoll;
   next = SDL_GetTicksNS();
   while (running) {
     SDL_Event e; const bool *k; uint16_t *px; int pitch, x, y;
@@ -1223,6 +1244,7 @@ int main(int argc, char **argv) {
     else apps[napps++] = rinc_appArg(argv[i]); /* (a folder: its app) */
   }
   rinc_time = rinc_now;
+  rinc_inputPoll = rinc_typedInputPoll; /* (a window's own, once it's open) */
   windowed = rinc_SDL && !out && !frames; /* (a window shows what goes wrong; without one, it ends rinc) */
   rinc_boardWanted = !turbo && (windowed || board); /* (board speed, unless the turbo setting's on: in a window, and -frames with -board; -turbo never) */
   rinc_boardSpeed = rinc_boardWanted > 0;

@@ -14,7 +14,9 @@ moduleSource* :: host proc(name: String, out: Blob[..]) -> Int
 # it's the one) checked, up to path's text, code: the file being edited as the editor has it, cut at the
 # start of the cursor's line. Its compiler's tables go in room, the app's own memory, lent (60 KB is
 # plenty): 0, or -1 (an error before the cut; rioError says what; the cut's own, missing 'end', is
-# expected). It uses the session's place: a session is over
+# expected); or 1: stopped, as a key, the mouse or a controller did something (the check gives way to
+# it; nothing found, the last check's error kept: check again later). It uses the session's place: a
+# session is over
 checkRio* :: host proc(main: String, path: String, code: String, room: Blob) -> Int
 # then the names that fit at the end of line (the cursor's line, to the cursor), from what the check
 # found (if room is as it left it), added to out, a line each: the name, a tab, what it is (k a word of

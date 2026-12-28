@@ -87,6 +87,7 @@ static void rinc_capsLight(uint8_t dev, uint8_t instance) {
 static void rinc_report(uint8_t dev, uint8_t instance, const hid_keyboard_report_t *r) {
   int i, j;
   if (r->keycode[0] == 1) return; /* (a rollover's report, every key 1, ErrorRollOver: too many down to say which; what's held stays) */
+  if (memcmp(r, &rinc_last, sizeof *r)) rinc_inputCount++; /* (a key pressed or let go: rinc_inputPoll's) */
   memset(rinc_keysDown, 0, sizeof rinc_keysDown);
   rinc_keysDown[0xE0 >> 3] = r->modifier; /* (the modifiers, Ctrl Shift Alt and GUI left then right, are keys 0xE0-0xE7: a byte of their own) */
   for (i = 0; i < 6; i++) {
@@ -207,6 +208,7 @@ static void rinc_mouseReport(uint8_t dev, uint8_t instance, uint8_t const *r, ui
   } else { dx = (float)(int8_t)r[1]; dy = (float)(int8_t)r[2]; buttons = r[0] & 7; } /* (the boot protocol's: buttons, X, Y) */
   fast = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
   fast = 0.35f + 0.025f * (fast < 28 ? fast : 28); /* (a third of a pixel a count, up to one as it's moved faster) */
+  if (dx || dy || wheel || buttons != (rinc_held[dev][instance] & 7)) rinc_inputCount++; /* (it did something: rinc_inputPoll's) */
   if (dx || dy) rinc_mouseBy(dx * fast, dy * fast);
   if (buttons != (rinc_held[dev][instance] & 7)) rinc_mouseButtons(buttons);
   rinc_held[dev][instance] = (uint8_t)(0x80 | buttons);

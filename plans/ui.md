@@ -4,7 +4,7 @@ The user (2026-11-24, 2026-11-28): a UI library every app can use, so the system
 work alike and are far more approachable ("I can barely figure out how to use some of the apps"), while
 staying quick from the keyboard, fine on a controller, and light in RAM on a 320x240 screen. Nothing
 here is decided; the user picks from it. See also plans/consistency.md (the shared keys and the hint
-bar) and ROADMAP.md (the earlier notes: immediate mode, rows and columns, a flat look, hello world in a
+bar) and DONE.md (the earlier notes, Next, in order (2026-11-23): immediate mode, rows and columns, a flat look, hello world in a
 line or three).
 
 ## What it should feel like

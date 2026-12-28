@@ -135,6 +135,12 @@ extern void (*rinc_meterOut)(const char *line); /* the counts, a line at each pc
 /* calls fn(arg) on a stack big enough for compiling (pc.checkRio's), from the platform: the board's
    main stack is small; 0 (elsewhere): called as it is */
 extern void (*rinc_onBigStack)(void (*fn)(void *), void *arg);
+/* new input, during long work (Edit's check, pc.checkRio): the platform's poll runs its input (the board's
+   USB host; a window's events, looked at, left for its loop) and counts each key, mouse or controller
+   event that came (rinc_inputCount += 1, wrapping); the work stops once it's counted one since it
+   began, and the event's the app's as usual, after it. 0: none (nothing comes in during work: the web) */
+extern void (*rinc_inputPoll)(void);
+extern uint8_t rinc_inputCount;
 /* buttons held: bit 0 left, 1 right, 2 up, 3 down, then the face buttons, named as on an Xbox
    controller and in order of importance: 4 A (V key), 5 B (C), 6 X (X), 7 Y (Z), then the
    controller's others: 8 LB, 9 RB, 10 left stick, 11 right stick (pressed in), 12 Start, 13 Back.
