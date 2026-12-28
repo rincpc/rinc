@@ -45,11 +45,14 @@ app is a Rio program.
 ## Next
 
 - **Held while the user tests (2026-12-21 on; the user reorders these later):**
-  - Edit's selection on the Fruit Jam (the user, 2026-12-22): Shift+End or Shift+Home, then Shift+Left
-    or Shift+Right, collapses the selection instead of moving its end. Not reproduced on the desktop with
-    terminal key sequences (Shift+End then Shift+Left leaves all but the last selected, as it should), so
-    likely the board's keyboard path (keyboard.c's modifiers for End/Home); next: the user's details,
-    then an echo app on the board to see what each key arrives as. Under Known bugs too.
+  - Closed 2026-12-28, the keyboard's own behaviour, not Rinc's: Edit's selection on the Fruit Jam (the
+    user, 2026-12-22: a 65% keyboard, 05ac:024f, End as Fn+'): Shift+Fn+', Fn let go, Shift kept, then
+    Left collapsed the selection. A capture of every report on the board showed the keyboard itself
+    reporting Shift let go 33 ms after Fn's release while Shift was still held, then Left without Shift;
+    it does the same in VS Code on Windows (2026-12-28). Done alongside: an editing key with Sys, or Tab
+    with Alt, no longer typed too, and a rollover's report ignored (keyboard.c, tests/boardkeys.c); the
+    web page's modifiers as each key's event has them, a key pressed with Cmd let go with it
+    (tests/webkeys.py). The rule for a keyboard of Rinc's own: plans/keyboard.md.
   - Speed fit for app starts (compiling, loading: not counted yet; the turbo item below).
   - Turbo while running: a system setting, on or off (the turbo item below).
   - Native procs past 16 words, and small arrays stored natively (Rio's ROADMAP).
@@ -1578,8 +1581,10 @@ Grouped into chunks; their order isn't decided yet.
 - **A tables app**, which also makes i18n templates (enums generated from its row headings); i18n of
   an app's title and description.
 - **Board.** Brief hangs (the card?); a state where the keyboard stopped working right (reset needed;
-  the stash kept everything, which was great); drawing's speed estimates on the desktop and the web
-  remeasured.
+  the stash kept everything, which was great: maybe a key typed twice after a rollover, whose report is
+  ignored since 2026-12-28); drawing's speed estimates on the desktop and the web remeasured. Keys sent
+  over serial reach apps again (2026-12-28: an echo app run from the console got typed keys and editing
+  keys whole; serial bypasses keyboard.c, so it wasn't that).
 - **Thumb-2 native code's size counted on the desktop**, so a program that won't fit the board says so
   everywhere (Rio's plans/two-pass-compiler.md, open questions).
 
@@ -1721,8 +1726,9 @@ Grouped into chunks; their order isn't decided yet.
 
 ## Known bugs
 
-- Edit on the Fruit Jam (the user, 2026-12-22): Shift+End or Shift+Home, then Shift+Left or Shift+Right,
-  collapses the selection; not reproduced on the desktop (the held list under Next).
+- Closed 2026-12-28, the keyboard's own behaviour, not Rinc's: Edit on the Fruit Jam (the user,
+  2026-12-22), Shift+Fn+' (End), Fn let go, Shift kept, then Left collapsed the selection: the keyboard
+  reports Shift let go 33 ms after Fn is, as it does in VS Code on Windows (the held list under Next).
 - Fixed 2026-11-27, not yet checked on the board (the user's raceworld in Edit: Ctrl+Space after "level."
   listing wrong things): Edit's check (pc.checkRio, which completion and error marks rely on) failed for an
   app that imports a library of any size ("/maps.rio too many fields"), so completion fell back to

@@ -240,6 +240,12 @@ is 1.75u and needs none (as on most 65% boards), so "both shifts" is one stabili
 The firmware shows the volume and backlight levels on screen, mixes the built-in keys into the same path
 as a USB keyboard's, and drives Caps Lock's LED from its own state (and the SD LED on card access).
 
+**A design rule for the firmware's keys**: the modifiers (Shift, Ctrl, Alt, Meta) are physical keys, read
+from the matrix as they are: an Fn layer changes only what the non-modifier keys mean, and never changes
+a modifier's state; and no key's release ever reports another key's release. (A 65% USB keyboard on the
+Fruit Jam, 2026-12-28, reported Shift let go 33 ms after Fn was, while Shift was still held, so
+Shift+Fn+' (End), Fn let go, then Left lost its Shift, on the PC too.)
+
 ### Key spacing: 19.05 mm
 
 Choc v2 has an MX-style stem (Deskthority), so it takes low-profile MX-stem caps (Keychron's LSA and

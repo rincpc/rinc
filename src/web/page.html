@@ -316,8 +316,20 @@ canvas.sharp { inset: auto; margin: 0; aspect-ratio: auto; } /* (sized and place
   const held = new Set(), heldAs = {}; // (heldAs: each key held, as pc.keyHeld knows it: its code, without the modifiers)
   const tapped = new Set(); // (each key pressed since the last frame: a tap quicker than a frame, down and up between two of
                             // them (a heavy app's frames come in bursts), still held for one, so a modifier tapped twice locks)
+  // the modifiers held as each key's event says they are, not as their own downs and ups did: a let-go the
+  // page never saw (another window had it) can't leave one held; and a key pressed with Cmd held, whose
+  // let-go a Mac never sends, let go with Cmd
+  const release = c => { held.delete(c); if (heldAs[c]) { ex.held(heldAs[c], 0); delete heldAs[c]; } if (keys[c]) buttons &= ~keys[c]; };
+  const withMeta = new Set();
+  const sync = e => {
+    for (const [m, on] of [["Shift", e.shiftKey], ["Control", e.ctrlKey], ["Alt", e.altKey], ["Meta", e.metaKey]])
+      if (!on) { release(m + "Left"); release(m + "Right"); }
+    if (!e.metaKey) { for (const c of withMeta) release(c); withMeta.clear(); }
+  };
   addEventListener("keydown", e => {
+    sync(e);
     held.add(e.code); tapped.add(e.code);
+    if (e.metaKey && !/^Meta/.test(e.code)) withMeta.add(e.code);
     const k = e.key === "Escape" ? 27 : editing[e.key] || (e.key.length === 1 && e.key.charCodeAt(0) < 127 ? e.key.toLowerCase().charCodeAt(0) : 0);
     if (k && heldAs[e.code] !== k) { heldAs[e.code] = k; ex.held(k, 1); }
     if (keys[e.code] && (keys[e.code] < 16 || ex.letters())) { // (letters: a game's buttons, a pointer app's typing)
@@ -341,8 +353,8 @@ canvas.sharp { inset: auto; margin: 0; aspect-ratio: auto; } /* (sized and place
     }
     if (c >= 32 && c !== 127 && !e.metaKey) ex.typed(c);
   });
-  addEventListener("keyup", e => { if (e.key === "PrintScreen") ex.shot(); held.delete(e.code); if (heldAs[e.code]) { ex.held(heldAs[e.code], 0); delete heldAs[e.code]; } if (keys[e.code]) buttons &= ~keys[e.code]; if (e.key === "Alt") e.preventDefault(); });
-  addEventListener("blur", () => { buttons = 0; held.clear(); for (const c in heldAs) delete heldAs[c]; ex.held(-1, 0); ex.mouseButtons(0); });
+  addEventListener("keyup", e => { if (e.key === "PrintScreen") ex.shot(); release(e.code); sync(e); if (e.key === "Alt") e.preventDefault(); });
+  addEventListener("blur", () => { buttons = 0; held.clear(); withMeta.clear(); for (const c in heldAs) delete heldAs[c]; ex.held(-1, 0); ex.mouseButtons(0); });
   // the mouse, in screen pixels (Rinc draws the pointer): e.buttons is already 1 primary, 2 secondary, 4 middle.
   // Never locked to the page, fullscreen or not: it leaves the screen's edges as any pointer does
   let mx = 160, my = 120;

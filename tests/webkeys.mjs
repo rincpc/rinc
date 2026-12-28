@@ -58,4 +58,19 @@ frames(5);
   for (const f of listeners.keyup || []) f(e);
   frames(3);
 }
+{ // (the modifiers as each event has them: Shift held, End then Left with it; then a Shift whose let-go went
+  // to another window, Left with none: Shift not held; Cmd+A on a Mac, which sends no let-go for A: let go with Cmd)
+  const send = (type, key, code, mods) => {
+    const e = { key, code, ctrlKey: false, altKey: false, shiftKey: !!(mods & 1), metaKey: !!(mods & 8), repeat: false, getModifierState: () => false, preventDefault: noop };
+    for (const f of listeners[type] || []) f(e);
+  };
+  send("keydown", "Shift", "ShiftLeft", 1); frames(2);
+  send("keydown", "End", "End", 1); send("keyup", "End", "End", 1); frames(1);
+  send("keydown", "ArrowLeft", "ArrowLeft", 1); send("keyup", "ArrowLeft", "ArrowLeft", 1); frames(1);
+  send("keyup", "Shift", "ShiftLeft", 0); frames(2);
+  send("keydown", "Shift", "ShiftLeft", 1); frames(30); // (held a while: not a tap)
+  send("keydown", "ArrowLeft", "ArrowLeft", 0); send("keyup", "ArrowLeft", "ArrowLeft", 0); frames(2);
+  send("keydown", "Meta", "MetaLeft", 8); send("keydown", "a", "KeyA", 8); frames(2);
+  send("keyup", "Meta", "MetaLeft", 0); frames(2);
+}
 console.log(logged + (free ? "left to the browser: " + free : "") + (errEl.hidden ? "" : "error: " + errEl.textContent));

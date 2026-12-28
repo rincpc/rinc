@@ -86,6 +86,7 @@ static void rinc_capsLight(uint8_t dev, uint8_t instance) {
 }
 static void rinc_report(uint8_t dev, uint8_t instance, const hid_keyboard_report_t *r) {
   int i, j;
+  if (r->keycode[0] == 1) return; /* (a rollover's report, every key 1, ErrorRollOver: too many down to say which; what's held stays) */
   memset(rinc_keysDown, 0, sizeof rinc_keysDown);
   rinc_keysDown[0xE0 >> 3] = r->modifier; /* (the modifiers, Ctrl Shift Alt and GUI left then right, are keys 0xE0-0xE7: a byte of their own) */
   for (i = 0; i < 6; i++) {
@@ -95,13 +96,14 @@ static void rinc_report(uint8_t dev, uint8_t instance, const hid_keyboard_report
     for (j = 0; j < 6; j++) if (rinc_last.keycode[j] == k) was = 1;
     if (!was && k == HID_KEY_CAPS_LOCK) { rinc_capsLock = !rinc_capsLock; rinc_capsLight(dev, instance); continue; }
     if (!was) { /* newly pressed: type it, and repeat it if held; a button's, stamped as it came (pc.pressTime) */
-      int c = rinc_editing(k, r->modifier) ? -1 : rinc_character(k, r->modifier), letters = rinc_lettersAsButtons();
+      int c, letters = rinc_lettersAsButtons();
       int b = k == HID_KEY_ARROW_LEFT ? 0 : k == HID_KEY_ARROW_RIGHT ? 1 : k == HID_KEY_ARROW_UP ? 2 : k == HID_KEY_ARROW_DOWN ? 3 :
               !letters ? -1 : k == HID_KEY_V ? 4 : k == HID_KEY_C ? 5 : k == HID_KEY_X ? 6 : k == HID_KEY_Z ? 7 : -1;
       if (k == HID_KEY_TAB && (r->modifier & (KEYBOARD_MODIFIER_LEFTALT | KEYBOARD_MODIFIER_RIGHTALT)) &&
           !(r->modifier & (KEYBOARD_MODIFIER_LEFTCTRL | KEYBOARD_MODIFIER_RIGHTCTRL))) continue; /* (Alt+Tab: the system's, switching apps) */
       if (r->modifier & (KEYBOARD_MODIFIER_LEFTGUI | KEYBOARD_MODIFIER_RIGHTGUI)) continue; /* (with the system key: the system's,
         not typed: it's seen a frame later, so a key typed now got to the app first, Sys+Tab a Tab in Edit) */
+      c = rinc_editing(k, r->modifier) ? -1 : rinc_character(k, r->modifier); /* (after those: an editing key queues its sequence as it's read) */
       if (b >= 0) rinc_pressAt(b, 0, (double)time_us_64() / 1e6);
       if (c >= 0) rinc_push(c);
       rinc_repeatKey = k; rinc_repeatMods = r->modifier; rinc_repeatAt = time_us_64() + rinc_REPEAT_DELAY_US;
