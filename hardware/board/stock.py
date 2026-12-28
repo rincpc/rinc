@@ -4,8 +4,9 @@ from run to run, so a part missing there is unknown, not out). python -I stock.p
 (no arguments: every row of parts.csv). basic/ext: JLCPCB's basic parts have no setup fee.
 python -I stock.py --links: writes parts-links.md, Digi-Key's and Mouser's search links for each row of
 parts.csv, to check by hand (both refuse scripts), and LCSC's page where parts.csv pins its number.
-parts.csv: what, mpn, jlc (the JLCPCB search, if not the MPN), lcsc (the LCSC number, pinned: JLCPCB is
-searched for it), alt (the alternate)."""
+parts.csv: refs (the board's references: fab.py's BOMs), what, maker, mpn (the US part), digikey, lcsc (the
+LCSC number, pinned: JLCPCB is searched for it), lcsc_mpn (when JLCPCB fits another maker's part, as its basic
+resistors), jlc (the JLCPCB search, if not the MPN), alt (the alternate), dnp."""
 import csv, html, json, os, re, sys, time, urllib.parse, urllib.request
 
 UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}

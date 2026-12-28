@@ -60,8 +60,8 @@ not "below it".
   pushes the card to latch and release through a slot with a flared mouth, and the released card stands
   out to be grabbed (checked against Hirose's travel by check.py); the back wall closes up to the board
   under the port panel (only the plugs' openings); BOOT a paper-clip hole, POWER a plunger.
-- **Licensing** at least as liberal as MIT; nothing copied from CC BY-SA sources. Parts sold by US
-  distributors (Digi-Key, Mouser) where practical; LCSC-only parts noted.
+- **Licensing** at least as liberal as MIT; nothing copied from CC BY-SA sources. Parts stocked at
+  distributors in several regions (Digi-Key, Mouser as well as LCSC) where practical; LCSC-only parts noted.
 - **No soldering for anyone assembling it** (the user, or a buyer of any tier). Every board is ordered
   fully assembled (JLC PCBA, through-hole parts included: the Rinc's USB-A, HDMI and USB-C legs, which JLC
   solders for a fee). Switches are either factory-soldered or (preferred, if the cost fits under $80)
@@ -133,7 +133,7 @@ from the '595: at the 1 kHz scan rate it would flicker and whine. Hence GPIO 28.
   as "RGB/SMD" (the Alibaba listing's title), so it has the window; **its position (north, toward the
   back, as on Choc v1) to confirm on the M0 samples.** Generic reverse-mount white LEDs (1204/3528 class)
   are ~$0.01-0.03 at LCSC (est.; **LCSC-only**); branded ones at Digi-Key and Mouser are ~$0.10-0.20
-  (est.), $7-14 a keyboard. So the US build is the exception here: generic LEDs, or a dearer BOM.
+  (est.), $7-14 a keyboard. So a build sourced from Digi-Key or Mouser is the exception here: generic LEDs, or a dearer BOM.
 - **From 5 V, each LED with its own resistor** (~470 ohm for ~4 mA at full; equal brightness without
   matching), all switched low-side by **one N-MOSFET** (SOT-23, 2-3 A class, logic-level: e.g. Diodes
   DMG3414U or DMN2041L at Digi-Key/Mouser; AO3400A at LCSC), gate from GPIO 28 through 100 ohm, a 100k
@@ -449,7 +449,7 @@ switch's holes), so the choice is made at the order, not in the layout.
 
 68 reverse-mount white LEDs (LCSC generic, est. $0.01-0.03), 68 resistors, a MOSFET, ~140 more SMT pads:
 **~$1.00-2.50 a keyboard** (est.), and shine-through caps **+$1-2**. So ~$2-4.50 in all; ~$9-16 with
-branded LEDs from US distributors.
+branded LEDs from Digi-Key or Mouser.
 
 ### The main tier, per unit (hot-swap, white backlight, moulded case)
 
@@ -473,7 +473,7 @@ branded LEDs from US distributors.
 | USB-C cable, 1 m | 0.80 | 0.60 | est. |
 | Box, insert, card | 1.50 | 1.00 | est. |
 | **Factory cost** | **~67** | **~51** | |
-| Freight to the US, duty and tariffs | 4-12 | 3-10 | est.: the largest unknown |
+| Freight, duty and tariffs (est. for the US; other markets differ) | 4-12 | 3-10 | est.: the largest unknown |
 | Mould ($25,000, below) | 25.00 | 5.00 | |
 | FCC and CE testing ($5,000-15,000, pcb.md) | 10.00 | 2.00 | |
 | **Landed, all in** | **~106-114** | **~61-68** | |
@@ -544,7 +544,7 @@ mould waits for orders of ~1,000+ (or a pre-order), and printed cases serve ever
   the HDMI connector's height are from summaries, not drawings. Measure at M0.
 - **The LED window**: Choc v2's window position and the light reaching a north legend; even lighting.
 - **Keycaps**: stock low-profile MX-stem shine-through sets must cover this 65%'s modifiers at 19.05 mm.
-- **Backlight LEDs from US distributors** cost ~5 times LCSC's generics.
+- **Backlight LEDs from Digi-Key or Mouser** cost ~5 times LCSC's generics.
 - **A 320 mm plastic case**: flex, warp and sink; ribs and a textured finish; the toolmaker's DFM.
 - **The FFC**: latches fail when forced; a JST SH cable is the fallback.
 - **Tariffs and certification**: may move the landed cost by $5-10 a unit. FCC Part 15B and CE once.
@@ -602,7 +602,7 @@ mould waits for orders of ~1,000+ (or a pre-order), and printed cases serve ever
 6. **The power key**: SW2's side plunger only (recommended for M1), or a key on the key board (revision).
 7. **The price**: $79 direct at 5,000+ with switch prices to confirm, or $89 direct; shops at $119-129.
 8. **The Fn layer**: ` on Fn+Esc, Del on the top right, volume on Fn+arrows, backlight on Fn+PgUp/PgDn.
-9. **Backlight LEDs**: LCSC generics in both builds (cheap), or branded ones for US builds (~$7-14 more).
+9. **Backlight LEDs**: LCSC generics in both builds (cheap), or branded ones for builds sourced from Digi-Key or Mouser (~$7-14 more).
 10. **A power supply**: not in the box; a kit with a 3 A charger.
 
 ## Recommended priorities

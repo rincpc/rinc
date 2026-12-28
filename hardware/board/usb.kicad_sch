@@ -3949,7 +3949,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "100n"
+    (property "Value" "1u"
       (at 518.16 58.42 0)
       (effects
         (font
@@ -3966,7 +3966,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "the hub's reset"
+    (property "Description" "the hub's reset: 10 ms with the 10k, so RESET_N stays under 0.8 V until the 3.3 V is up even when it ramps slowly (JP1, or the button held while plugging in: ~1.2 ms, over the hub's 400 us; DS00001692C note 6-2). 25 V X5R 0402 (Samsung CL05A105KA5NQNC)"
       (at 518.16 52.07 0)
       (hide yes)
       (effects

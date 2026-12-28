@@ -188,7 +188,10 @@ def usb():
     C('100n', 'HUB_CRFILT', desc='the hub\'s core regulator (0.1 uF at most, DS00001692C)'),
     C('100n', 'HUB_PLLFILT', desc='the hub\'s PLL regulator (0.1 uF at most)'),
     R('12k 1%', 'HUB_RBIAS', 'GND', 'the hub\'s bias'),
-    R('10k', '+3V3', 'HUB_RST', 'the hub\'s reset: released as 3.3 V comes up'), C('100n', 'HUB_RST', desc='the hub\'s reset'),
+    R('10k', '+3V3', 'HUB_RST', 'the hub\'s reset: released as 3.3 V comes up'),
+    C('1u', 'HUB_RST', desc='the hub\'s reset: 10 ms with the 10k, so RESET_N stays under 0.8 V until the 3.3 V is up even when '
+      'it ramps slowly (JP1, or the button held while plugging in: ~1.2 ms, over the hub\'s 400 us; DS00001692C note 6-2). '
+      '25 V X5R 0402 (Samsung CL05A105KA5NQNC)'),
     R('10k', 'HUB_CFG0', 'GND', 'strap: CFG_SEL0 (internal defaults)'), R('10k', 'HUB_CFG1', 'GND', 'strap: CFG_SEL1 (internal defaults)'),
     R('100k', 'HUB_NR0', 'GND', 'strap: NON_REM0 (all ports removable; 47-100k)'), R('100k', 'HUB_NR1', 'GND', 'strap: NON_REM1 (all ports removable; 47-100k)'),
     C('100n', '+3V3', desc='VDD33 (pin 15)'), C('100n', '+3V3', desc='VDD33 (pin 23)'),

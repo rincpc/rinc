@@ -80,7 +80,7 @@ board's top left corner (the back edge, with the connectors, is y = 0).
    absolute max. It stops spikes and makes F2 open on a supply that stays high, but a slow overvoltage
    between 6 and 6.4 V can still reach U5 and U6.
    **Fixed (2026-12-26, the user's choice: an over-voltage switch), then made discrete (2026-12-27, the
-   user's choice: every part stocked in the US and at LCSC).** The first fix was U14, an Awinic AW32901FCR
+   user's choice: every part stocked at Digi-Key and at LCSC).** The first fix was U14, an Awinic AW32901FCR
    (FCQFN-12, sold only at LCSC; its footprint stays in rinc.pretty). It is now a discrete switch between
    F2 and VBUS (tmp/ovp3/review.md has the worst case, the ngspice runs and the plots):
    - Q2, a P-FET in SO-8 (AOS AO4485, 40 V; alternate onsemi FDS6679AZ, 30 V, the same pinout), sources on
@@ -149,6 +149,32 @@ board's top left corner (the back edge, with the connectors, is y = 0).
    lines past the back edge, where the jack stands out).
 9. **re-runs**: route.py's unhang() skips locked items, so stubs cut off from the locked block stay;
    route.py now adds vias to the chips' exposed pads before routing (pad_vias).
+
+## Pre-order checks (2026-12-27)
+
+Details, scripts and plots: tmp/sim/report.md, tmp/sim/plots.
+
+- **Impedance** (field solver js-2d-fields, cross-checked by Hammerstad-Jensen and IPC-2141 within 2 %).
+  HDMI pairs (0.20 mm, gaps 0.25-0.30, F.Cu over In1) on JLC04161H-7628 (0.2104 mm 7628, Er 4.4, with
+  mask): 108-112 ohm differential, +8 to +12 %; on OSH Park's 4-layer (0.1999 mm FR408HR, Er 3.61):
+  115-119. 100 ohm at JLC would need 0.24 mm at 0.25 gap (or 0.26 at 0.30). Left as drawn (locked): 6-12
+  mm behind 220 ohm series resistors at 252 Mbit/s, shorter than the edges' critical length. USB: every
+  pair runs at full speed (12 Mbit/s), mostly routed apart (65-72 ohm each): no change needed.
+- **Power latch and start-up** (ngspice, the OVP's netlist and models from tmp/ovp3): on by a press, short
+  press while on, reset/reboot/BOOTSEL, unplug and re-plug (stays off), plug-in with no press (stays off):
+  all as meant. The power-off stays off in all corners (Q1 Vth 1.0-2.5 V, EN threshold 0.3-1.0 V, C48 2.5
+  uF, loads 20-300 mA): the 3.3 V is under 0.5 V in 6 ms, and Q1 holds 21 ms or more (3.4-6x margin). That
+  relies on the RP2350's pads not conducting back into the falling 3.3 V (5 V-tolerant, failsafe:
+  datasheet); scope PWR_OFF at bring-up step 5.
+- **Fixed: C25, the hub's RESET_N cap, 100 nF to 1 uF.** With the button held while plugging in, or JP1,
+  the 3.3 V follows the OVP's 2.5 ms VBUS ramp (1.2 ms 10-90 %), over the USB2514B's 400 us; the hub then
+  needs RESET_N low until the supply is up, but 10k/100 nF had it at 1.4 V. With 1 uF it is 0.2 V, and
+  released 9 ms after a normal start. Same part as C33 (no new BOM line). DRC, ERC, parity, HDMI hash, the
+  ring, audio_check and drop3 unchanged.
+- **Order package**: hardware/board/fab.py (Gerbers zipped, JLC CPL and BOM, a BOM with Digi-Key links; the key board and plate
+  through hardware/keyboard/fab.py). JLC estimate, 5 boards: parts ~$88, fees ~$103 (38 extended parts),
+  ~$191 assembled before bare boards and shipping. The key board's parts are all on the bottom (its
+  sockets sit under the switch footprints): one side of assembly.
 
 ## 1. DRC, ERC and the routing state
 
@@ -226,7 +252,7 @@ Pin 1 and orientation were checked from each footprint's pads on the board, not 
 | USB-C CC | OK | 5.1k each to GND: a sink |
 | USB-C data | OK | both rows joined, 27 ohm (R7, R8) to the RP2354A, USBLC6 |
 | Hub straps | OK | CFG_SEL 00 (default: self-powered, ports switched and sensed one by one), NON_REM 00 (100k), VBUS_DET to 3.3 V (permanently attached host, as table 3-2 says), PRTPWR left open (internal pull-downs: no battery charging) |
-| Hub parts | OK | RBIAS 12k 1%, CRFILT and PLLFILT 100 nF (0.1 uF max), RESET RC 10k/100 nF (1 us min), TEST to GND |
+| Hub parts | OK | RBIAS 12k 1%, CRFILT and PLLFILT 100 nF (0.1 uF max), RESET RC 10k/1 uF (1 us min; 1 uF since 2026-12-27, see Pre-order checks), TEST to GND |
 | Hub crystal | Fixed | 27 pF caps for the 18 pF crystal |
 | PIO-USB pins | OK | D+ GPIO 1, D- GPIO 2 (D- = D+ + 1, as PIO-USB needs) |
 | Port ESD | OK | a USBLC6 at each port, VBUS pin to the port's switched 5 V |
@@ -272,16 +298,16 @@ Pin 1 and orientation were checked from each footprint's pads on the board, not 
 | Power-off cap | Fixed | Risky 3 |
 | microSD footprint | OK | matches Hirose's DM3AT-SF-PEJM5 drawing (CL0609-0031-0-00); 0.12 mm stencil to note in the fab order |
 | Silkscreen | Done (2026-12-27) | (the over-voltage corner's references re-placed the same way by tmp/ovp3/silk3.py after its change, 2026-12-27: U14 C1 C49 C51-C53 R32-R38 C20 hidden for want of room) DRC's silk warnings 252 to 2 (J8's stock lines past the edge). References placed by script (tmp silk.py) clear of pads (0.15 mm), the edge (0.4), other silk and other parts' bodies, upright (0 or 90 degrees), 1.0 mm for the main parts, 0.8 for passives; the connectors' and switches' under their own bodies; 15 small passives hidden for want of room (C3 C4 C6 C7 C20 C21 C23 C25 C26 R2 R11 R13 R19 R32 R33). SW1's nine part-data fields (Raspberry Pi's library), printing on the silk over the corner, hidden. The USB-A footprint's side lines no longer cross its shell legs' pads (rinc.pretty and the board alike). Pin-1 marks: the libraries' for U1, U2, U4, U5-U14, D1, Q1, the LED's cathode bar and D3's; dots added by pin 1 of RN1-3. Labels (1 mm, 0.15 lines) beside each connector at the edge: 5V, 1-4 (each port's left), audio, BOOT; HDMI behind its connector, SD above the slot, POWER on the back behind SW2 (no room on top). On the back: "Rinc^TM board rev A  2026-12" and "CC0. RP2350 block MIT (Raspberry Pi)" (the stroke font has no trademark sign: a superscript TM). Check the render once more before ordering |
-| Fab DFM | To do | upload Gerbers to the fab's checker. Rules used: 0.15 track/clearance, 0.25 drill, 0.5 via, 0.25 hole clearance: within JLCPCB's 4-layer standard. Vias in the exposed pads (U1, U4, U12): ask for tented or filled vias, or accept some wicking at 0.25-0.3 mm drills |
-| Stackup | To do | HDMI pairs at 100 ohm need the fab's stackup (JLC04161H-7628 or similar): check the pair width and gap against its calculator |
-| BOM | To do | MPNs for every passive and the LED; 10 V parts on 5 V (C1 25 V, C33-C36 10 V: done); the 100 uF headphone caps 6.3 V X5R 1206 (fine at 3.3 V) |
-| Stock | To do | parts-links.md: check Digi-Key, Mouser, LCSC by hand; USB2514B-AEZC is Microchip's legacy QFN (the SQFN /M2 is "preferred for new designs": same pinout, check its pad) |
+| Fab DFM | To do | fab.py's Gerbers re-read clean (gerbonara: outline, 4 copper layers, drills; Pre-order checks); still upload them to the fab's checker. Rules used: 0.15 track/clearance, 0.25 drill, 0.5 via, 0.25 hole clearance: within JLCPCB's 4-layer standard. Vias in the exposed pads (U1, U4, U12): ask for tented or filled vias, or accept some wicking at 0.25-0.3 mm drills |
+| Stackup | Checked (2026-12-27) | HDMI 0.20/0.25-0.30 is 108-112 ohm on JLC04161H-7628 (+8-12 %), 115-119 on OSH Park's; USB is full speed only (impedance not critical). See Pre-order checks |
+| BOM | Done (2026-12-27) | parts.csv: all 62 lines with MPN, maker and LCSC number; fab.py writes JLC's BOM and CPL and a BOM with Digi-Key links (rinc-bom-us.csv) |
+| Stock | Partly | LCSC: all in stock for 5 (JLC's API, 2026-12-27); other distributors: 39 of 62 seen at Mouser/Newark/Arrow/TME, R33 (RT0402BRD0727KL) at none of them; parts-links.md: check Digi-Key by hand; USB2514B-AEZC is Microchip's legacy QFN (the SQFN /M2 is "preferred for new designs": same pinout, check its pad) |
 | Assembly side | OK | all parts on the top. Through-hole: four USB-A, HDMI's and USB-C's shell legs (hand or selective soldering at the fab; JLC charges for THT) |
 | Fiducials | To do | none on the board; the fab adds them on the panel rails (check) |
 | 3D and case | To do | STEP export with the case: connector mouths flush with the back edge (J1, J3, J5-J10, J8 checked from the footprints' edge marks), microSD 0.5 mm in from the right edge with the card standing out, both button plates 0.3 mm in (plungers) |
 | Thermal | To do | measure U2, U5, U6 and the hub on the first boards (all ports loaded) |
 | ESD | To do | decide on the jack and SD (minor 5); HDMI relies on 220 ohm |
-| US sourcing | Done (2026-12-27) | the AW32901FCR (LCSC only) replaced by the discrete switch (Risky 5): every part of it at Digi-Key and LCSC (tmp/ovp3/review.md section 5; the ATL431LIBQDBZR is ATL431LIBQDBZRQ1 at Digi-Key, the same die). TI's TPD1S514 was rejected (a fixed 5.90-5.99 V trip, a 0.4 mm WCSP). parts.csv pins LCSC numbers (a new lcsc column): SMF5.0A C151296, USBLC6-2SC6 C7519, 0603L010YR C207010, TPS2069CDBVR C181752, AP2112K-1.8TRG1 C176944; BAT54C and 2N7002 are onsemi's BAT54CLT1G (C14308) and 2N7002LT1G (C16338), Nexperia the alternate (an alt column) |
+| Sourcing beyond LCSC | Done (2026-12-27) | the AW32901FCR (LCSC only) replaced by the discrete switch (Risky 5): every part of it at Digi-Key and LCSC (tmp/ovp3/review.md section 5; the ATL431LIBQDBZR is ATL431LIBQDBZRQ1 at Digi-Key, the same die). TI's TPD1S514 was rejected (a fixed 5.90-5.99 V trip, a 0.4 mm WCSP). parts.csv pins LCSC numbers (a new lcsc column): SMF5.0A C151296, USBLC6-2SC6 C7519, 0603L010YR C207010, TPS2069CDBVR C181752, AP2112K-1.8TRG1 C176944; BAT54C and 2N7002 are onsemi's BAT54CLT1G (C14308) and 2N7002LT1G (C16338), Nexperia the alternate (an alt column) |
 
 ## 6. First boards: bring-up
 
@@ -293,7 +319,7 @@ Five boards, one at a time; stop at the first fault.
    the board draws microamps. Press SW2: 3.3 V, then 1.8 V and 1.1 V come up; about 30-60 mA.
 4. **USB**: to a computer, a blank RP2354A shows the RP2350 boot drive. Copy the firmware's UF2.
    SWD (J4, a Debug Probe) is the way in if USB fails.
-5. **Power latch**: off by a long press, 50 times; it must stay off. Scope EN and 3.3 V. Then JP1.
+5. **Power latch**: off by a long press, 50 times; it must stay off. Scope EN, 3.3 V and PWR_OFF (C48 must hold Q1 on while the 3.3 V falls). Then JP1.
 6. **HDMI**: a picture on a monitor and a TV; 5 V on HDMI pin 18.
 7. **Ports**: GPIO 11 high: 5 V on each pair. A keyboard on each port in turn; the hub enumerates on
    PIO-USB. A 3.3 ohm load on one port: its FLT goes low, the other pair keeps working.

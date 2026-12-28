@@ -16,6 +16,7 @@ Licence: CC0 (as the rest of Rinc's hardware). Context Free LLC.
 | `route.py` | KiCad's | routes with Trouting, pours GND on both layers, runs DRC to `route-drc.json`, marks the board routed. `--pour-only` re-pours |
 | `plate.py` | KiCad's | `plate.kicad_pcb` (FR4 1.5, no copper) and `plate.dxf` |
 | `export.py` | KiCad's | `out/boards.json`: both boards' parts in case coordinates (the Rinc board's from `../board/rinc-board.kicad_pcb`, read only) |
+| `fab.py` | KiCad's | `out/fab/`: the key board's and plate's order package (Gerbers zipped, JLC CPL and BOM, a BOM with Digi-Key links) by `../board/fab.py` |
 | `boxes.py` | build123d's | (module) every part as a box from its 3D model; M1's cable as boxes |
 | `case.py` | build123d's | `out/case_top`, `out/case_bottom`, `out/plunger` `.step` and `.stl`. `--moulded` (2.0 walls; default 2.5 printed), `--inserts` (heat-set M2.5; default thread-forming) |
 | `check.py` | build123d's | the interference, clearance and fit report (exit 1 on any interference or clearance under 0.5) |

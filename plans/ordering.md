@@ -1,16 +1,20 @@
-# Ordering: where to buy and build, US first
+# Ordering: where to buy and build
 
-The user, 2026-12-27: order from US companies rather than JLC where possible ("I'm not against China,
-but I want to make things in the US anyway, because I think we need industry here"). This page lists
-where to order everything so far: built boards, parts, keyboard parts, cases, cables and chargers. Then
-it lists how to cut costs and stay practical.
+Rinc can be built from makers and distributors in China, the US and elsewhere: every part is stocked at
+distributors in several regions (Digi-Key, Mouser, LCSC and others). This page lists where to order
+everything so far: built boards, parts, keyboard parts, cases, cables and chargers. Then it lists how to
+cut costs and stay practical.
+
+Rinc supports manufacture in any region where it's an option, with no region as the default: fabs,
+assemblers and distributors in China, the US, Europe and elsewhere take the same files (pcb.md names
+Aisler and Eurocircuits in Europe).
 
 Every link was checked on 2026-12-27 (see "Link check" at the end). Prices marked **est.** are my
 estimates, to be replaced by quotes. Sources: pcb.md, review.md (section 5), keyboard.md,
 hardware/board/parts.csv and parts-links.md. Rinc, Rinc PC and Rinc Studio are trademarks of Context
 Free LLC. This page, like the rest of Rinc, is CC0.
 
-## 1. Boards: US fabrication and assembly
+## 1. Boards: fabrication and assembly
 
 ### What our board asks of a fab
 
@@ -58,11 +62,11 @@ HDMI pairs would come out ~5-10% high (est.), inside HDMI's +-15%, but recompute
 
 Why: bare 4-layer boards cost ~2.5-3x in the US at 100 pieces ([AtlasPCB, 2026](https://www.atlaspcb.com/blog/china-vs-us-pcb-manufacturing-cost-comparison-2026),
 a fab's own blog), narrowed by the 25% Section 301 tariff on Chinese PCBs and by shipping and customs.
-Since 2025-08-29 every import pays duty and needs an entry, small parcels too (de minimis suspended:
+For a US buyer, since 2025-08-29 every import pays duty and needs an entry, small parcels too (de minimis suspended:
 [Federal Register 2025-16802](https://www.govinfo.gov/content/pkg/FR-2025-09-02/html/2025-16802.htm)).
 Hackaday's 2025 test: JLC's $7.10 boards cost $48.08 landed; OSH Park's were $7.75 all in for a small
 board ([Hackaday](https://hackaday.com/2025/07/06/does-made-in-america-make-sense-for-pcb-prototyping)).
-US fabs win only on small boards and small runs.
+For a US buyer, US fabs win only on small boards and small runs. Other regions have their own duties.
 
 ### The comparison
 
@@ -75,7 +79,7 @@ US fabs win only on small boards and small runs.
 Gerbers and drill files, the stackup with the 100 ohm pair widths, IPC-2581 or ODB++ if asked, a BOM
 with MPNs (parts.csv, every passive pinned first: review.md section 5), placement (pick-and-place) file,
 the notes: tented or filled vias in U1/U4/U12's pads, 0.12 mm stencil at J7, through-hole USB-A, HDMI and
-USB-C legs. Ask each for "US-made bare board" in writing.
+USB-C legs. For a US build, ask each US firm for "US-made bare board" in writing.
 
 ## 2. Parts distributors
 
@@ -90,12 +94,12 @@ USB-C legs. Ask each for "US-made bare board" in writing.
 
 **LCSC-only parts in parts.csv**: none since 2026-12-27. The Awinic AW32901FCR (U14, LCSC only) was
 replaced by a discrete over-voltage switch, every part of it at Digi-Key and LCSC (tmp/ovp3/review.md;
-the ATL431LIBQDBZR is the ATL431LIBQDBZRQ1 at Digi-Key, the same die). The rest were seen at a US or EU
-distributor (pcb.md's table, parts-links.md); Digi-Key and Mouser refuse scripts, so their stock is
+the ATL431LIBQDBZR is the ATL431LIBQDBZRQ1 at Digi-Key, the same die). The rest were seen at a distributor in the US or
+Europe (pcb.md's table, parts-links.md); Digi-Key and Mouser refuse scripts, so their stock is
 checked by hand. Passives and the LED have no MPNs yet. On the key board: generic reverse-mount LEDs and
 the Kailh socket are LCSC-only too (section 3).
 
-**US alternatives** (the user decides; nothing changed in the board):
+**Alternatives for builds sourced from US distributors** (the user decides; nothing changed in the board):
 
 | Part | Now | US-sourced choice | Notes |
 |---|---|---|---|
@@ -130,12 +134,12 @@ from Keebio (tester, stabilizers, KS-33 singles, a cap set) plus one from Keychr
 | [Fictiv](https://www.fictiv.com/north-american-molding-solution) | SF; tooling mostly made in China, moulding in the US or Mexico ([Fictiv](https://www.fictiv.com/north-american-molding-solution)) | Moulding, printing, CNC | Free quote with DFM | China tooling prices, US/Mexico parts |
 | [Craftcloud](https://craftcloud3d.com/en/p/3d-printing-services) | Marketplace (All3DP) | Compares 150+ printers; "Best Local Price" | Upload STL | lowest of many |
 | [Shapeways](https://www.shapeways.com/) | Eindhoven, NL since its 2024 relaunch ([3DPrint.com](https://3dprint.com/314952/shapeways-relaunched-with-all-assets-under-one-roof/)) | Printing | Upload | not US any more |
-| Local | Makerspaces, print farms near the user | FDM/PETG/ASA on a 350 mm bed | ask | cheapest for dev kits |
+| Local | Makerspaces, print farms near the builder | FDM/PETG/ASA on a 350 mm bed | ask | cheapest for dev kits |
 
 **US vs China tooling**: keyboard.md reckons $15,000-35,000 for steel tools in China, 2-3x in the US
 (est.). Protolabs' aluminium tools sit between: cheaper to start, fewer shots (~10,000 by Protolabs'
 rule of thumb, [Protolabs](https://protolabs.com/resources/blog/injection-molding-aluminum-vs-steel-tooling)),
-higher part price. For the first 1,000-5,000 keyboards a US aluminium tool is practical.
+higher part price. For the first 1,000-5,000 keyboards an aluminium tool (Protolabs, in the US) is practical.
 
 ## 5. Cables and chargers
 
@@ -168,9 +172,9 @@ listed; look for the mark and file number on the unit.
 | **Reels, not cut tape** (at 1,000+) | 15-25% of parts | Yes; reels also avoid assembler's feeder fees |
 | **One turnkey supplier** (assembler buys all parts) | no consignment handling, fewer shipments; ~5-10% | Yes; but keep switches and caps outside |
 | **Fewer unique parts** (one resistor value where two would do, one cap size) | setup fees per line item (JLC: ~$3 each; US: similar) | Yes |
-| **US assembly, imported switches/caps** | see below | Yes: the realistic "US" plan |
+| **US assembly, imported switches/caps** (for a US build) | see below | Yes: the realistic plan for a US build |
 
-### What US manufacturing does to the price (honest ranges, est.)
+### What US manufacturing does to the price (for a US build; honest ranges, est.)
 
 - **Rinc board**: +$7-11 a board at 1,000 (~$18-22 against ~$11); at 5-10 boards, 5-10x JLC.
 - **Key board** (PCB, plate, sockets, LEDs, SMT): +$6-12 at 1,000.
@@ -182,24 +186,25 @@ listed; look for the mark and file number on the unit.
   reach; **$99-129 direct** is plausible. The Rinc box goes from ~$17-20 landed to **~$25-30**, so $49
   direct still works.
 
-### "Made in USA" and "Assembled in USA"
+### Origin labels: the US case ("Made in USA", "Assembled in USA")
 
-The FTC's rule: an unqualified "Made in USA" needs "all or virtually all" of the product made in the US:
+Other regions have their own rules for origin labels; check them for a build sold there. In the US, the FTC's rule: an unqualified "Made in USA" needs "all or virtually all" of the product made in the US:
 final assembly, all significant processing, and nearly all parts
 ([FTC guide](https://www.ftc.gov/business-guidance/resources/complying-made-usa-standard),
 [16 CFR 323](https://www.ftc.gov/legal-library/browse/rules/made-usa-rule)). Our chip (Taiwan), switches
 and caps (China) rule that out. "Assembled in USA" is allowed when the principal assembly and the last
-substantial transformation happen here; screwdriver assembly of imported parts does not count (the FTC's
+substantial transformation happen in the US; screwdriver assembly of imported parts does not count (the FTC's
 own computer example). So: **boards assembled in the US** (SMT from bare parts) plus case and final
-assembly here can likely say "Assembled in USA" or "Made in USA from imported parts"; a keyboard built
+assembly in the US can likely say "Assembled in USA" or "Made in USA from imported parts"; a keyboard built
 from imported boards with US screws cannot. Check the wording with a lawyer before printing a box.
 
 ## Decisions for the user
 
-1. **First Rinc boards**: US turnkey (MacroFab 10-day for US-made, or Sierra, or 4PCB; ~$1,000-2,500
-   for 5-10, est.) or JLC (~$300) for bring-up, then US from the second run (recommended: JLC for rev A's
-   bring-up only if speed and cost matter more; otherwise one US quote first, to learn the gap).
-2. **U14**: decided (2026-12-27): the discrete over-voltage switch, stocked in the US and at LCSC.
+1. **First Rinc boards**: any fab or turnkey assembler in a region where it's an option, e.g. JLC or
+   PCBWay (China, ~$300 for 5-10), Aisler or Eurocircuits (Europe), or US turnkey (MacroFab 10-day for
+   US-made, or Sierra, or 4PCB; ~$1,000-2,500 for 5-10, est.). Recommended: quotes from more than one
+   region before rev A's bring-up, to learn the gap in price and turnaround.
+2. **U14**: decided (2026-12-27): the discrete over-voltage switch, stocked at Digi-Key and at LCSC.
 3. **Pin Western makers** for BAT54C, 2N7002, SMF5.0A (Diodes or onsemi; Littelfuse), and for every
    passive (recommended).
 4. **The stackup**: draw the HDMI pairs for the chosen fab's stackup (OSH Park's FR408-HR differs from JLC's).
@@ -207,19 +212,20 @@ from imported boards with US screws cannot. Check the wording with a lawyer befo
    Signature Plastics for a custom low-profile cap.
 6. **Cases**: printed (Xometry, Craftcloud or local) until ~1,000; then a Protolabs aluminium tool (US)
    or a China steel tool.
-7. **Price with US building**: main keyboard at $99-129 direct, or a China build to keep $79-89.
-8. **The label**: "Assembled in USA" (with US board assembly) as the claim to aim for.
+7. **Price with US building** (for a US build): main keyboard at $99-129 direct, or a China build to keep $79-89.
+8. **The label**, for a US build: "Assembled in USA" (with US board assembly) as the claim to aim for.
 
 ## Recommended priorities
 
-1. Finish review.md section 5 (passives' MPNs, fab DFM, stackup), then **get three quotes from the same
-   files**: MacroFab, Sierra Circuits, and JLC, 10 and 100 boards. This turns every est. here into a number.
+1. Finish review.md section 5 (passives' MPNs, fab DFM, stackup), then **get quotes from the same
+   files** in several regions: JLC (China), Aisler or Eurocircuits (Europe), MacroFab or Sierra Circuits
+   (US), 10 and 100 boards. This turns every est. here into a number.
 2. **Check the over-voltage switch on the first boards** (tmp/ovp3/review.md section 7); it replaced the
    one LCSC-only part.
 3. **Order M0 keyboard samples** from Keebio and Keychron (tester, stabilizers, caps, sockets, LEDs).
 4. **Pin Western makers** in parts.csv and check Digi-Key and Mouser stock by hand.
 5. Print the first case at Xometry or locally; ask Protolabs for an aluminium tool quote with the M1 model.
-6. Ask a lawyer about "Assembled in USA" once the build plan is set.
+6. For a US build, ask a lawyer about "Assembled in USA" once the build plan is set.
 
 ## Link check (2026-12-27)
 
@@ -227,4 +233,4 @@ All 73 links were opened by script on 2026-12-27: 44 answered 200 (two dead ones
 and were confirmed in search results or by fetch the same day: Keebio, Keychron, Keyboardio,
 MechanicalKeyboards.com, Newegg, Digi-Key, Xometry, Octopart, Würth, Deskthority, GlobalSpec, MacroFab's
 capabilities page, answeroverflow. The FTC pages answer 404 to scripts but open in a browser fetch.
-Arrow's home page timed out from here twice: not confirmed.
+Arrow's home page timed out from our script twice: not confirmed.

@@ -17049,7 +17049,7 @@
 				)
 			)
 		)
-		(property "Value" "100n"
+		(property "Value" "1u"
 			(at 0 1.16 90)
 			(layer "F.Fab")
 			(uuid "6e4ba493-1e04-4c91-b677-298d7c9eccba")
@@ -17071,7 +17071,7 @@
 				)
 			)
 		)
-		(property "Description" "the hub's reset"
+		(property "Description" "the hub's reset: 10 ms with the 10k, so RESET_N stays under 0.8 V until the 3.3 V is up even when it ramps slowly (JP1, or the button held while plugging in: ~1.2 ms, over the hub's 400 us; DS00001692C note 6-2). 25 V X5R 0402 (Samsung CL05A105KA5NQNC)"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)

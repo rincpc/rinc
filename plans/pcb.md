@@ -21,7 +21,7 @@ Prices are rough, from memory of the usual distributors (not checked today), and
 - **Goal**: a Rinc in a keyboard for under $10 over the keyboard's own cost.
 - **Four USB-A ports** behind a 4-port hub. One port would save the hub, its crystal, about a dozen
   passives, three connectors, a power switch and some ESD (about 25 parts, $3 to $4): not much simpler.
-- **Built in the US and in China alike**: every part stocked at Digi-Key or Mouser and at LCSC.
+- **Built in China, the US and elsewhere alike**: every part stocked at Digi-Key or Mouser and at LCSC.
 
 Recommended from those (not yet settled): Microchip's **USB2514B** as the hub (the CH334 and FE1.1s are
 LCSC's mainly), and two TI **TPS2069C** for the ports' power (1.5 A each, two ports each, their faults
@@ -414,7 +414,7 @@ can't tell how much the USB-C source offers.
 ## Cost (estimates, 2026-12-24; the user checks real prices later)
 
 Parts at JLCPCB's prices for 100 (Parts, stock and cost, below), now with the RP2354A and four flat
-USB-A ports: **about $11 a board**. At 1,000 and more, perhaps 15 to 25% less; from US distributors at
+USB-A ports: **about $11 a board**. At 1,000 and more, perhaps 15 to 25% less; from Digi-Key or Mouser at
 small quantities, about a third to a half more.
 
 | Run | Parts | Board (4 layers, 137.5 x 40) | Assembly | A board, all told |
@@ -469,11 +469,11 @@ Checked against the datasheets (2026-12-23):
 
 hardware/board/parts.csv lists them; hardware/board/stock.py checks them: JLCPCB's assembly library
 (LCSC's stock, China) and findchips.com's rows for Mouser, Newark, Arrow and TME (US, Europe). Digi-Key
-isn't on findchips, and its Mouser rows came and went between runs, so a part missing on the US side is
+isn't on findchips, and its Mouser rows came and went between runs, so a part missing on the Digi-Key/Mouser side is
 unknown, not out of stock: Digi-Key's and Mouser's own sites (or their BOM tools, with parts.csv) are
 the check there.
 
-At JLCPCB, per board at 100 (US prices where seen were higher, often by half again):
+At JLCPCB, per board at 100 (US and European distributors' prices where seen were higher, often by half again):
 
 | Part | JLCPCB stock | At 100 | US/EU seen |
 |---|---|---|---|
@@ -504,13 +504,13 @@ $10 hoped for. The levers, each to decide:
 
 - **The hub ($1.38 and its crystal)**: the CH334F is $0.42 with its own clock, but LCSC's alone.
 - **16 MB of flash ($1.44)**: 8 MB (W25Q64) is about a third of that.
-- **The jack ($0.75) and the microSD ($0.90)**: generic ones are a few cents at LCSC, but not stocked in
-  the US: a footprint for both (the generic fitted in China, the branded one in the US) is a way.
+- **The jack ($0.75) and the microSD ($0.90)**: generic ones are a few cents at LCSC, but not stocked at
+  Digi-Key or Mouser: a footprint for both (the generic fitted at JLCPCB, the branded one from other distributors) is a way.
 - **The DAC**: its stock is thin at JLCPCB (329), the risk worth watching rather than the price.
 
 Decided (the user, 2026-12-24): the TLV320DAC3100 kept (Digi-Key has over 1,000; Mouser, on order).
 The RP2354A (above). The branded parts, which JLCPCB stocks as well, everywhere (one parts
-list for the US and China); the hub, jack and microSD kept. 8 MB of flash was to be taken if it saved a
+list for every region); the hub, jack and microSD kept. 8 MB of flash was to be taken if it saved a
 dollar: it doesn't (W25Q64JVSSIQ $1.41, against $1.44 for the W25Q128JVSIQ, a JLCPCB basic part, no
 setup fee), so 16 MB stays.
 
