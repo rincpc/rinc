@@ -2342,7 +2342,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "74HC595D"
+    (property "Value" "SN74HC595D"
       (at 64.77 83.82 0)
       (effects
         (font
@@ -2850,7 +2850,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "74HC165D"
+    (property "Value" "74HC165 (TI)"
       (at 138.43 99.06 0)
       (effects
         (font
@@ -3356,7 +3356,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "74HC165D"
+    (property "Value" "74HC165 (TI)"
       (at 213.36 99.06 0)
       (effects
         (font

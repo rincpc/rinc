@@ -7,11 +7,12 @@ placed by layout.py's numbers. Run with KiCad's own Python:
   bottom shell's tubes pass up to the plate), holes for the 2 alignment pegs.
 - Each key: its switch (top) at the key's centre, turned as layout.py says; its diode, LED and resistor on
   the bottom, placed in the switch's own frame so they turn with it; its stabilizer's cut-outs.
-- The logic (74HC595, 74HC165s, pull-downs) in the back strip, left of the Rinc board; the connectors, the
-  series resistors and the backlight's MOSFET under the space bar (the only open stretch of the bottom
-  among the keys: a Dupont housing and a cable fit there); the indicators in the back strip at the right.
-- Keep-outs (no footprints, bottom) over the Rinc board's ports in the back strip, and the Rinc board's
-  outline and tall parts drawn on User.1 for reference (check.py measures the real clearances).
+- The logic (74HC595, 74HC165s, pull-downs) in the back strip behind the first row, left of the Rinc board;
+  the connectors, the series resistors and the backlight's MOSFET under the space bar (the only open
+  stretch of the bottom among the keys: M1's Dupont housing hangs there, the bottom bare above it); the
+  indicators in the back strip at the right, over the Rinc's jack.
+- The Rinc board's outline and tall parts drawn on User.1 for reference (the key board's bare back edge
+  passes over its ports: check.py measures the real clearances).
 - Net classes: 0.2 mm signals and 0.2 mm spaces (8 mil: any US fab), power 0.4-0.5 mm; vias 0.6 / 0.3.
 
 Rewrites the board each run (it holds no hand work yet); refuses one marked routed (route.py)."""
@@ -33,14 +34,21 @@ RINC = os.path.join(HERE, '..', 'board', 'rinc-board.kicad_pcb')
 X0, Y0 = layout.PAGE_ORIGIN
 MARK = 8  # the title block's ninth comment marks a routed board (as route.py does on the Rinc board)
 
-# a key's bottom parts in the switch's native frame (pins north, LED window south): (x, y, turn)
-LOCAL = {'D': (8.3, 1.7, 90), 'LED': (SWITCH['led_window'][0], SWITCH['led_window'][1], 180), 'R': (4.3, 4.93, 0)}
+# a key's bottom parts in the switch's native frame (pins north, LED window south): (x, y, turn). The diode
+# beside the right peg and the resistor beside the centre post, so in the first row (turned 180) only the
+# LED (0.28) passes over the Rinc's USB-A ports
+LOCAL = {'D': (8.55, 0.3, 90), 'LED': (SWITCH['led_window'][0], SWITCH['led_window'][1], 180), 'R': (-3.0, 1.9, 90)}
 # the logic in the back strip, left of the Rinc board: ref -> (x, y, rotation), bottom side
-LOGIC = {'U1': (24.0, 5.0, 90), 'U2': (62.0, 5.0, 90), 'U3': (128.0, 5.0, 90),
-  'C1': (16.5, 5.0, 90), 'C2': (54.5, 5.0, 90), 'C3': (120.5, 5.0, 90)}
-PACKS = [(46.0, 3.2), (46.0, 6.8), (112.0, 3.2), (112.0, 6.8)]  # the 4 pull-down arrays (R101-R104)
-# under the space bar: the connectors, the series resistors, the MOSFET, the bulk caps
-SPACE = {'J1': (158.0, 101.0, 0), 'Q1': (170.0, 92.0, 0), 'C4': (150.0, 92.5, 0), 'C5': (174.0, 97.0, 90)}
+LY = 6.4
+LOGIC = {'U1': (24.0, LY, 90), 'U2': (62.0, LY, 90), 'U3': (128.0, LY, 90),
+  'C1': (16.5, LY, 90), 'C2': (54.5, LY, 90), 'C3': (120.5, LY, 90)}
+PACKS = [(46.0, 4.6), (46.0, 8.2), (112.0, 4.6), (112.0, 8.2)]  # the 4 pull-down arrays (R101-R104)
+# under the space bar, left of its switch: the production connector, the MOSFET, the bulk caps
+SPACE = {'J1': (108.0, 101.0, 0), 'Q1': (118.0, 92.0, 0), 'C4': (100.0, 92.5, 0), 'C5': (124.0, 97.0, 90)}
+# M1's J2: a right-angle header on the bottom right of the space bar's switch, its pins pointing back, its
+# row at J2_ROW; the jumper's housing hangs back from it, the board's bottom bare above it (check.py)
+J2_X0, J2_ROW = 158.0, 104.0   # (its pins' tails clear of the space bar's stabilizer wire at y 101.3)
+SERIES = (147.5, 92.0)   # the 6 series resistors: 2 columns of 3 between the space bar's switch and J2
 
 def mm(v): return pcbnew.FromMM(v)
 def at(x, y): return pcbnew.VECTOR2I(mm(X0 + x), mm(Y0 + y))
@@ -84,10 +92,10 @@ def put(f, x, y, rot, bottom=False):
 def pad_at(f, number):
   return back(next(p for p in f.Pads() if p.GetNumber() == number).GetPosition())
 
-def orient(f, x, y, want, bottom=True):
-  """placed at (x, y) on the bottom, turned whichever quarter puts its pads nearest where wanted"""
+def orient(f, x, y, want, bottom=True, turns=(0, 90, 180, 270)):
+  """placed at (x, y) on the bottom, turned whichever of turns puts its pads nearest where wanted"""
   best = None
-  for rot in (0, 90, 180, 270):
+  for rot in turns:
     put(f, x, y, rot, bottom)
     d = sum(math.dist(pad_at(f, n), w) for n, w in want.items())
     if best is None or d < best[0]: best = (d, rot)
@@ -285,7 +293,8 @@ def main():
     pin2 = [back(p.GetPosition()) for p in sw.Pads() if p.GetNumber() == '2' and p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD][0]
     orient(placed['D%d' % n], *back(placed['D%d' % n].GetPosition()), {'2': pin2})
     rpos = back(placed['R%d' % n].GetPosition())
-    orient(placed['LED%d' % n], *back(placed['LED%d' % n].GetPosition()), {'1': rpos})
+    lrot = (rot + LOCAL['LED'][2]) % 360   # along the switch's LED window (9.4 x 2.7): the two turns that keep it so
+    orient(placed['LED%d' % n], *back(placed['LED%d' % n].GetPosition()), {'1': rpos}, turns=(lrot, (lrot + 180) % 360))
     lk = pad_at(placed['LED%d' % n], '1')
     orient(placed['R%d' % n], *rpos, {'1': lk})
     if k['stab']: put(placed['ST%d' % n], k['cx'], k['cy'], 0)
@@ -296,22 +305,22 @@ def main():
   for ref, (x, y) in zip(packs, PACKS): put(placed[ref], x, y, 90, bottom=True)
   ind = sorted((r for r, c in comps.items() if r.startswith('LED1') and len(r) == 6), key=lambda r: int(r[3:]))
   for ref, (x, y) in zip(ind, layout.INDICATORS):
-    put(placed[ref], x, y, 90, bottom=True)
+    put(placed[ref], x, y, 0, bottom=True)
     rr = next(r for r in placed if r.startswith('R') and any(p.GetNetname() == pads[(ref, '2')] for p in placed[r].Pads()))
     put(placed[rr], x, y + 3.8, 0, bottom=True)
   # the connectors and their parts under the space bar
   for ref, (x, y, rot) in SPACE.items(): put(placed[ref], x, y, rot, bottom=True)
-  # J2 (M1): its pins along x at y 103, the pins (and the jumper cable's housing) pointing back
+  # J2 (M1): its pins along x at J2_ROW, the pins (and the jumper cable's housing) pointing back
   j2 = placed['J2']
   for rot in (0, 90, 180, 270):
-    put(j2, 101.6, 103.0, rot, bottom=True)
+    put(j2, J2_X0, J2_ROW, rot, bottom=True)
     p10 = pad_at(j2, '10'); c = back(j2.GetCourtyard(pcbnew.B_CrtYd).BBox().GetCenter())
-    if abs(p10[1] - 103.0) < 0.01 and c[1] < 103:
-      if p10[0] < 101.6: put(j2, 101.6 + 22.86, 103.0, rot, bottom=True)  # its pins from x 101.6 to 124.46
+    if abs(p10[1] - J2_ROW) < 0.01 and c[1] < J2_ROW:
+      if p10[0] < J2_X0: put(j2, J2_X0 + 22.86, J2_ROW, rot, bottom=True)  # its pins from J2_X0 to J2_X0 + 22.86
       break
   else: raise AssertionError('J2: no turn points its pins back')
   series = sorted((r for r in comps if r.startswith('R1') and comps[r]['value'] in ('100', '100k')), key=lambda r: int(r[1:]))
-  for i, ref in enumerate(series): put(placed[ref], 146.0 + 3.0 * i, 95.5, 90, bottom=True)
+  for i, ref in enumerate(series): put(placed[ref], SERIES[0] + 3.0 * (i // 3), SERIES[1] + 2.5 * (i % 3), 0, bottom=True)
 
   # pegs: NPTH holes for the top shell's alignment pegs
   for i, (x, y) in enumerate(layout.PEGS):
@@ -322,16 +331,13 @@ def main():
     for pad in f.Pads():   # the peg's sliding fit (layout.PEG_HOLE), not the M3 hole's 3.2
       pad.SetDrillSize(pcbnew.VECTOR2I(mm(layout.PEG_HOLE), mm(layout.PEG_HOLE))); pad.SetSize(pcbnew.VECTOR2I(mm(layout.PEG_HOLE), mm(layout.PEG_HOLE)))
 
-  # outline, keep-outs, the Rinc board drawn below
+  # outline, the Rinc board drawn below
   draw_poly(board, outline_poly(), pcbnew.Edge_Cuts)
   rp = rinc_parts()
   rx0, ry0 = layout.RINC_X0, layout.RINC_Y0
   rect(board, rx0, ry0, rx0 + layout.RINC_W, ry0 + layout.RINC_D, pcbnew.User_1, 0.15)
   for ref in ('J1', 'J3', 'J5', 'J6', 'J9', 'J10', 'J8', 'J7', 'J2', 'SW1', 'SW2'):
     x0, y0, x1, y1 = rp[ref]; rect(board, x0, y0, x1, y1, pcbnew.User_1, 0.1)
-  for ref in ('J3', 'J5', 'J6', 'J9', 'J10'):  # the HDMI and USB-A bodies: 6-6.9 mm tall
-    x0, y0, x1, y1 = rp[ref]
-    keepout(board, 'rinc-%s' % ref, x0 - 0.5, layout.KB_Y0, x1 + 0.5, 9.0)  # the back strip (check.py: the rest)
 
   # silkscreen: a title on the bottom, in the back strip
   t = pcbnew.PCB_TEXT(board); t.SetText('Rinc keyboard key board rev A  CC0'); t.SetLayer(pcbnew.B_SilkS)

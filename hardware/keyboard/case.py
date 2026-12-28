@@ -14,7 +14,7 @@ z up from the desk. What it makes:
   opening is a notch in one or both shells and both shells pull straight off their moulds. Walls drafted
   layout.DRAFT degrees (outside and in).
 - Clearances: every part at least layout.CLEAR (0.5) from the case, for a print's +-0.2 (check.py checks it).
-- The top shell: a deck parallel to the plate (4 degrees, front down), DECK_GAP above the plate's top; the
+- The top shell: a deck parallel to the plate (5 degrees, front down), DECK_GAP above the plate's top; the
   key opening (the key field and 0.5); the 8 screw bosses: a boss down to the plate's top (a foam washer
   between), a spigot through the plate and the key board into the bottom shell's tube, the screw's hole in
   its end; 2 pegs through the plate and key board into sockets in the floor; light tubes over the 3
@@ -22,16 +22,21 @@ z up from the desk. What it makes:
 - The bottom shell: a floor (FLOOR), under each screw a pad with a counterbore; tubes round the spigots up
   to the plate's underside (a foam washer between), so the plate is clamped and the key board hangs from
   the switches in it; the Rinc board's 3 standoffs (MH1, MH5, MH6: thread-forming M2.5 from above) and 3
-  pegs (MH2-MH4), its underside at layout.RINC_Z; a spill dam in front of the Rinc board; drain holes in
-  front of it; floor ribs, the cells between them the foam pockets (foam under the key board's sockets).
+  pegs (MH2-MH4), its underside at layout.RINC_Z; a pocket in the floor under the Rinc board's J2 (M1's
+  right-angle header on its underside and the jumper's housing); a spill dam in front of them; drain holes
+  in front of it; floor ribs, the cells between them the foam pockets (foam under the key board's sockets,
+  none under the Rinc board: nothing pressed on its warm parts).
 - The port bay (back): the USB-C, HDMI and USB-A faces are flush with the Rinc board's edge, 0.5 inside the
-  wall, so the wall in front of them is cut away (the bay) as far as their plugs' overmolds need (OVERMOLD)
-  and a thin port panel in the top shell stands FLUSH in front of the faces, its openings each face and
-  PORT_CLR; the board's edge shows in a slot below the panel (0.5 above and below it). The jack's nose
-  reaches the wall's outside: a plain opening. BOOT: a pin hole (BOOT_HOLE) for a paper clip beside the bay.
-- The right wall: the microSD's slot and a finger notch (SD_NOTCH) round it, through the wall, so a
-  fingernail reaches the card; the POWER plunger (out/plunger.step) in a raised pad: a pin through the wall,
-  its flange in a cavity inside the wall (split by the split plane) that stops it both ways."""
+  wall, so the wall in front of them is cut away as far as their plugs' overmolds need (OVERMOLD): in the
+  top shell one bay over them all, a thin port panel standing FLUSH in front of the faces, its openings
+  each face and PORT_CLR; in the bottom shell only each plug's overmold and BAY_MARGIN, so the wall closes
+  up under and between the plugs (no open slot under the panel). The jack's nose reaches the wall's
+  outside: a plain opening. BOOT: a pin hole (BOOT_HOLE) for a paper clip beside the bay.
+- The right wall: the microSD's slot (SD_SLOT) through the wall and a flared mouth (SD_FLARE) round it, so
+  a fingernail pushes the card to its over-stroke and the ejected card stands out to be pulled (check.py:
+  the card's travel from Hirose's drawing); the POWER plunger (out/plunger.step) in a raised pad: a pin
+  through the wall, its flange in a cavity inside the wall (split by the split plane) that stops it both
+  ways."""
 import math, os, sys
 import build123d as bd
 
@@ -75,17 +80,25 @@ PLG_WEB_IN, PLG_WEB_OUT = 1.0, 1.2
 PLG_PAD = 9.0          # the pad's diameter: also a finger's guide to the button
 PLG_PAD_H = round(PLG_WEB_IN + PLG_FLANGE_T + PLG_STOP + PLG_WEB_OUT - WALL, 2)   # 1.3 printed, 1.8 moulded
 SWITCH_TRAVEL = 0.2
-# the microSD (J7, Hirose DM3AT push-push): its slot and a notch round it through the wall, a cylinder (axis
-# up) of SD_NOTCH_R reaching the wall's inside, SD_NOTCH_H tall
-SD_NOTCH_R, SD_NOTCH_H = 8.0, 6.5
+# the microSD (J7, Hirose DM3AT-SF-PEJM5 push-push; drawing EDC-325165-00-00): the card (11 wide) centred
+# 0.425 off the connector's middle toward pin 8 (6.5 / 7.35 from its sides); from the connector's face the
+# card's end at the over-stroke 0.8 (16.75 - 15.95), latched 1.6 (17.55), ejected 5.6 (21.55). A slot
+# through the wall, the card and 0.5 a side wide and SD_SLOT[1] tall, and a flared mouth: SD_FLARE wide x
+# tall at the wall's outside, narrowing to the slot SD_FLARE[2] in (the wall less 0.5)
+SD_CARD_W, SD_CARD_OFF = 11.0, 0.425
+SD_TRAVEL = dict(overstroke=0.8, latched=1.6, ejected=5.6)
+SD_SLOT = (SD_CARD_W + 1.0, 7.0)
+SD_FLARE = (14.8, 11.0, WALL - 0.5)
 PAD_TOP = FLOOR + 1.5  # the floor's pad under each screw: the screw's head in a counterbore
 CBORE, CBORE_D = 5.4, 2.0
 SCREW_CLR = 2.9
 SPIGOT_END = PAD_TOP + 0.5
 HOLE = (3.6, 5.0) if INSERTS else (2.2, 7.0)   # (diameter, depth) in the spigot's end: insert or thread-forming
 STANDOFF, STANDOFF_HOLE, STANDOFF_PEG = 5.5, 2.2, 2.2   # the pegs in the Rinc board's 2.7 holes: 0.25 a side
-DAM_Y, DAM_H = 44.0, 3.0
+DAM_Y, DAM_T, DAM_H = boxes.DAM   # in front of M1's housing under the Rinc board
 W, D = layout.INNER_W, layout.INNER_D
+POCKET = 0.5           # the floor's pocket under M1's header (the floor 1.5 there)
+RIBS_Y, RIBS_X = (80.0,), (50.0, 90.0, 150.0, 215.0, 270.0)
 K = math.tan(math.radians(layout.SLOPE))
 
 def plate_top(y): return layout.plate_top_z(y)
@@ -117,17 +130,26 @@ def face(parts, ref):
   x0, y0, z0, x1, y1, z1 = parts['rinc:' + ref]['box']
   return x0, y0, max(z0, layout.RINC_Z + layout.RINC_T), x1, y1, z1
 
-def bay(parts):
-  """the port bay: x0, x1, z0, z1 (the overmolds' union and BAY_MARGIN), the panel's outside y"""
-  xs, zs, ys = [], [], []
+def overmolds(parts):
+  """each bay port's overmold and BAY_MARGIN in front of its face: [(ref, x0, z0, x1, z1)]"""
+  out = []
   for ref, kind in BAY:
     x0, y0, z0, x1, y1, z1 = face(parts, ref)
     w, h = OVERMOLD[kind]
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
-    xs += [cx - w / 2, cx + w / 2]; zs += [cz - h / 2, cz + h / 2]
-    if kind != 'HDMI': ys.append(y0)   # HDMI's face stands 1.0 proud of the board's edge: through the panel
-  z0 = min(min(zs), layout.RINC_Z) - BAY_MARGIN
-  return min(xs) - BAY_MARGIN, max(xs) + BAY_MARGIN, min(z0, layout.RINC_Z - CLEAR), max(zs) + BAY_MARGIN, min(ys) - FLUSH
+    out.append((ref, cx - w / 2 - BAY_MARGIN, cz - h / 2 - BAY_MARGIN, cx + w / 2 + BAY_MARGIN, cz + h / 2 + BAY_MARGIN))
+  return out
+
+def bay(parts):
+  """the port bay: x0, x1, z0, z1 (the overmolds' union and BAY_MARGIN), the panel's outside y"""
+  ys = [face(parts, ref)[1] for ref, kind in BAY if kind != 'HDMI']   # HDMI's face stands 1.0 proud of the
+  om = overmolds(parts)                                                 # board's edge: through the panel
+  return min(o[1] for o in om), max(o[3] for o in om), min(o[2] for o in om), max(o[4] for o in om), min(ys) - FLUSH
+
+def sd(parts):
+  """the microSD: the card's centre (y, z), the connector's face x"""
+  x0, y0, z0, x1, y1, z1 = face(parts, 'J7')
+  return (y0 + y1) / 2 + SD_CARD_OFF, (z0 + z1) / 2, x1
 
 def keep_clear(parts, skip):
   """the Rinc board's parts (not the ports) grown by CLEAR: what the panel and its cheeks keep out of"""
@@ -141,10 +163,12 @@ def keep_clear(parts, skip):
 
 def openings(parts):
   """(cuts from both shells, the port panel and its shelf and cheeks for the top shell, the POWER pad as
-  (top half, bottom half), the plunger's numbers)"""
+  (top half, bottom half), the plunger's numbers, cuts from the top shell only)"""
   cuts = []
   bx0, bx1, bz0, bz1, py = bay(parts)
-  cuts.append(box(bx0, -WALL - 5, bz0, bx1, py, bz1))                  # the bay
+  top_cuts = [box(bx0, -WALL - 5, SPLIT_Z - 0.01, bx1, py, bz1)]       # the bay (the top shell)
+  for _, x0, z0, x1, z1 in overmolds(parts):                           # each plug (both shells)
+    cuts.append(box(x0, -WALL - 5, z0, x1, py, z1))
   panel = box(bx0, py, SPLIT_Z, bx1, py + PANEL, bz1 + SHELF)
   panel += box(bx0, -WALL - 0.01, bz1, bx1, py + PANEL, bz1 + SHELF)   # the shelf, into the wall above
   for x in (bx0 - 1.0, bx1):                                          # cheeks: the panel's ends into the wall
@@ -157,11 +181,17 @@ def openings(parts):
   # BOOT: a pin hole on the actuator (SW1 turned 180: its actuator on the back edge's side)
   x0, y0, z0, x1, y1, z1 = parts['rinc:SW1']['box']
   cuts.append(ycyl((x0 + x1) / 2, -WALL - 5, 1.0, (z0 + z1) / 2, BOOT_HOLE))
-  # microSD: the slot and its notch
+  # microSD: the connector's face and PORT_CLR, the card's slot and its flared mouth
   x0, y0, z0, x1, y1, z1 = face(parts, 'J7')
-  cuts.append(box(W - 1.0, y0 - PORT_CLR, z0 - PORT_CLR, W + WALL + 5, y1 + PORT_CLR, z1 + PORT_CLR))
-  yc, zc = (y0 + y1) / 2, (z0 + z1) / 2
-  cuts.append(cyl(W + SD_NOTCH_R, yc, zc - SD_NOTCH_H / 2, zc + SD_NOTCH_H / 2, 2 * SD_NOTCH_R))
+  cuts.append(box(W - 1.0, y0 - PORT_CLR, z0 - PORT_CLR, W + 0.01, y1 + PORT_CLR, z1 + PORT_CLR))
+  yc, zc, _ = sd(parts)
+  sw, sh = SD_SLOT
+  cuts.append(box(W - 1.0, yc - sw / 2, zc - sh / 2, W + WALL + 5, yc + sw / 2, zc + sh / 2))
+  fw, fh, fd = SD_FLARE
+  x_in, x_out = W + WALL - fd, W + WALL
+  cuts.append(bd.loft([bd.Plane.YZ.offset(x_in) * bd.Pos(yc, zc) * bd.Rectangle(sw, sh),
+    bd.Plane.YZ.offset(x_out) * bd.Pos(yc, zc) * bd.Rectangle(fw, fh),
+    bd.Plane.YZ.offset(x_out + 3) * bd.Pos(yc, zc) * bd.Rectangle(fw + 6, fh + 6)]))
   # POWER: pad, hole, cavity
   x0, y0, z0, x1, y1, z1 = parts['rinc:SW2']['box']
   yc, zc = (y0 + y1) / 2, (z0 + z1) / 2
@@ -173,7 +203,7 @@ def openings(parts):
   cuts.append(xcyl(cav0, cav0 + PLG_FLANGE_T + PLG_STOP, yc, zc, PLG_CAVITY))
   plg = dict(axis=(yc, zc), actuator=x1, inner_end=x1 + PLG_GAP, flange=(cav0 + PLG_STOP, cav0 + PLG_STOP + PLG_FLANGE_T),
     outer_end=out + PLG_PROUD, pad_face=out, cavity=(cav0, cav0 + PLG_FLANGE_T + PLG_STOP))
-  return cuts, panel, halves, plg
+  return cuts, panel, halves, plg, top_cuts
 
 def outer(z0, z1, grow_up):
   """the shell's outside from z0 to z1, drafted: narrower away from the split"""
@@ -192,7 +222,7 @@ def inner(z0, z1, grow_up):
   g = math.tan(math.radians(DRAFT)) * (z1 - layout.RINC_Z)
   return bd.extrude(rrect(W + 2 * g, D + 2 * g, r + g, z1), amount=h, dir=(0, 0, -1), taper=DRAFT)
 
-def top_shell(cuts, panel, pad):
+def top_shell(cuts, panel, pad, top_cuts):
   zmax = deck_top(-WALL) + 2
   shell = outer(SPLIT_Z, zmax, True) - inner(SPLIT_Z, zmax, True)
   shell = bd.split(shell, bisect_by=slope_plane(deck_top(0) + 0.0 * 0), keep=bd.Keep.BOTTOM)
@@ -222,18 +252,18 @@ def top_shell(cuts, panel, pad):
     shell += rib
   shell += panel
   shell += pad
-  for c in cuts: shell -= c
+  for c in cuts + top_cuts: shell -= c
   return shell
 
-def bottom_shell(cuts, pad):
+def bottom_shell(cuts, pad, parts):
   shell = outer(0.0, SPLIT_Z, False) - inner(FLOOR, SPLIT_Z + 1, False)
   feats = []
   for x, y in layout.SCREWS:
     tube_top = plate_top(y) - SWITCH['plate_thickness'] - FOAM
     feats.append(cyl(x, y, FLOOR - 0.1, tube_top, layout.TUBE))
     feats.append(cyl(x, y, FLOOR - 0.1, PAD_TOP, layout.TUBE + 1.5))
-  for x, y in layout.PEGS:   # sockets for the top shell's pegs
-    feats.append(cyl(x, y, FLOOR - 0.1, FLOOR + 6.0, layout.PEG + 3.0))
+  for x, y in layout.PEGS:   # sockets for the top shell's pegs, CLEAR under the key board
+    feats.append(cyl(x, y, FLOOR - 0.1, min(FLOOR + 6.0, layout.kb_bottom_z(y + (layout.PEG + 3.0) / 2) - CLEAR), layout.PEG + 3.0))
   rx, ry = layout.RINC_X0, layout.RINC_Y0
   standoffs = {'MH1': (3.5, 12.0), 'MH5': (125.5, 18.5), 'MH6': (102.5, 7.0)}
   pegs = {'MH2': (3.5, 36.5), 'MH3': (54.0, 36.5), 'MH4': (96.5, 36.5)}
@@ -241,13 +271,17 @@ def bottom_shell(cuts, pad):
     feats.append(cyl(rx + mx, ry + my, FLOOR - 0.1, layout.RINC_Z, STANDOFF))
   for mx, my in pegs.values():
     feats.append(cyl(rx + mx, ry + my, FLOOR, layout.RINC_Z + layout.RINC_T + 0.8, STANDOFF_PEG))
-  feats.append(box(0.0, DAM_Y, FLOOR - 0.1, W, DAM_Y + 1.5, FLOOR + DAM_H))   # the spill dam
-  # floor ribs: the cells between them the foam pockets; gaps of 4 at the ends so water reaches the drains
-  for y in (62.0, 84.0):
+  feats.append(box(0.0, DAM_Y, FLOOR - 0.1, W, DAM_Y + DAM_T, FLOOR + DAM_H))   # the spill dam
+  # floor ribs: the cells between them the foam pockets; gaps of 4 at the ends so water reaches the drains;
+  # clear of M1's cable on the ribs and of its housing under the key board (x 157-182, y 86-100)
+  for y in RIBS_Y:
     feats.append(box(4.0, y - 0.6, FLOOR - 0.1, W - 4.0, y + 0.6, FLOOR + 1.5))
-  for x in (50.0, 105.0, 160.0, 215.0, 270.0):
+  for x in RIBS_X:
     feats.append(box(x - 0.6, DAM_Y + 6, FLOOR - 0.1, x + 0.6, D - 4.0, FLOOR + 1.5))
   for f in feats: shell += f
+  # the floor's pocket under the Rinc board's J2: M1's right-angle header on its underside and the housing
+  j = parts['rinc:J2']['box']; h = parts['rinc:J2 cable']['box']
+  shell -= box(j[0] - 1.0, j[1] - 1.0, FLOOR - POCKET, j[3] + 1.0, h[4] + 0.5, FLOOR + 0.01)
   for x, y in layout.SCREWS:   # the screw from underneath: counterbore, clearance hole, the spigot's room
     shell -= cyl(x, y, -1, CBORE_D, CBORE)
     shell -= cyl(x, y, -1, PAD_TOP + 0.1, SCREW_CLR)
@@ -257,7 +291,7 @@ def bottom_shell(cuts, pad):
   for mx, my in standoffs.values():
     shell -= cyl(rx + mx, ry + my, FLOOR - 1.0, 40, STANDOFF_HOLE)
   # drain holes: in front of the dam and along the front, clear of the ribs, screws and pegs
-  drains = [(x, DAM_Y + 4.0) for x in (25.0, 78.0, 132.0, 188.0, 242.0, 295.0)] + [(x, D - 2.5) for x in (25.0, 78.0, 132.0, 160.0 + 27, 242.0, 295.0)]
+  drains = [(x, DAM_Y + 4.0) for x in (25.0, 78.0, 132.0, 188.0, 230.0, 295.0)] + [(x, D - 2.5) for x in (25.0, 78.0, 132.0, 160.0 + 27, 242.0, 295.0)]
   for x, y in drains: shell -= cyl(x, y, -1, FLOOR + 2, 3.0)
   shell += pad
   for c in cuts: shell -= c
@@ -273,9 +307,9 @@ def plunger(plg):
 def main():
   os.makedirs(OUT, exist_ok=True)
   data, parts, _ = boxes.load()
-  cuts, panel, (pad_top, pad_bottom), plg = openings(parts)
-  top = top_shell(cuts, panel, pad_top)
-  bottom, drains = bottom_shell(cuts, pad_bottom)
+  cuts, panel, (pad_top, pad_bottom), plg, top_cuts = openings(parts)
+  top = top_shell(cuts, panel, pad_top, top_cuts)
+  bottom, drains = bottom_shell(cuts, pad_bottom, parts)
   plgshape, lp = plunger(plg)
   for name, shape in (('case_top', top), ('case_bottom', bottom), ('plunger', plgshape)):
     bd.export_step(shape, os.path.join(OUT, name + '.step'))

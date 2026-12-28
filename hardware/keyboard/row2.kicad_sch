@@ -705,7 +705,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+    (property "Footprint" "keyboard:MX_HotSwap_PTH"
       (at 59.69 48.26 0)
       (hide yes)
       (effects
@@ -717,7 +717,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "Caps (row 2, column 0): Choc v2 in a hot-swap socket"
+    (property "Description" "Caps (row 2, column 0): an MX-style switch in a hot-swap socket"
       (at 59.69 48.26 0)
       (hide yes)
       (effects
@@ -1104,7 +1104,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+    (property "Footprint" "keyboard:MX_HotSwap_PTH"
       (at 285.75 48.26 0)
       (hide yes)
       (effects
@@ -1116,7 +1116,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "A (row 2, column 2): Choc v2 in a hot-swap socket"
+    (property "Description" "A (row 2, column 2): an MX-style switch in a hot-swap socket"
       (at 285.75 48.26 0)
       (hide yes)
       (effects
@@ -1503,7 +1503,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+    (property "Footprint" "keyboard:MX_HotSwap_PTH"
       (at 510.54 48.26 0)
       (hide yes)
       (effects
@@ -1515,7 +1515,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "S (row 2, column 3): Choc v2 in a hot-swap socket"
+    (property "Description" "S (row 2, column 3): an MX-style switch in a hot-swap socket"
       (at 510.54 48.26 0)
       (hide yes)
       (effects
@@ -1902,7 +1902,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+    (property "Footprint" "keyboard:MX_HotSwap_PTH"
       (at 224.79 77.47 0)
       (hide yes)
       (effects
@@ -1914,7 +1914,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "D (row 2, column 4): Choc v2 in a hot-swap socket"
+    (property "Description" "D (row 2, column 4): an MX-style switch in a hot-swap socket"
       (at 224.79 77.47 0)
       (hide yes)
       (effects
@@ -2301,7 +2301,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+    (property "Footprint" "keyboard:MX_HotSwap_PTH"
       (at 450.85 77.47 0)
       (hide yes)
       (effects
@@ -2313,7 +2313,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "F (row 2, column 5): Choc v2 in a hot-swap socket"
+    (property "Description" "F (row 2, column 5): an MX-style switch in a hot-swap socket"
       (at 450.85 77.47 0)
       (hide yes)
       (effects
@@ -2700,7 +2700,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+    (property "Footprint" "keyboard:MX_HotSwap_PTH"
       (at 167.64 106.68 0)
       (hide yes)
       (effects
@@ -2712,7 +2712,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "G (row 2, column 6): Choc v2 in a hot-swap socket"
+    (property "Description" "G (row 2, column 6): an MX-style switch in a hot-swap socket"
       (at 167.64 106.68 0)
       (hide yes)
       (effects
@@ -3099,7 +3099,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+    (property "Footprint" "keyboard:MX_HotSwap_PTH"
       (at 393.7 106.68 0)
       (hide yes)
       (effects
@@ -3111,7 +3111,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "H (row 2, column 7): Choc v2 in a hot-swap socket"
+    (property "Description" "H (row 2, column 7): an MX-style switch in a hot-swap socket"
       (at 393.7 106.68 0)
       (hide yes)
       (effects
@@ -3498,7 +3498,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+    (property "Footprint" "keyboard:MX_HotSwap_PTH"
       (at 110.49 137.16 0)
       (hide yes)
       (effects
@@ -3510,7 +3510,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "J (row 2, column 8): Choc v2 in a hot-swap socket"
+    (property "Description" "J (row 2, column 8): an MX-style switch in a hot-swap socket"
       (at 110.49 137.16 0)
       (hide yes)
       (effects
@@ -3897,7 +3897,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+    (property "Footprint" "keyboard:MX_HotSwap_PTH"
       (at 335.28 137.16 0)
       (hide yes)
       (effects
@@ -3909,7 +3909,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "K (row 2, column 9): Choc v2 in a hot-swap socket"
+    (property "Description" "K (row 2, column 9): an MX-style switch in a hot-swap socket"
       (at 335.28 137.16 0)
       (hide yes)
       (effects
@@ -4296,7 +4296,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+    (property "Footprint" "keyboard:MX_HotSwap_PTH"
       (at 59.69 166.37 0)
       (hide yes)
       (effects
@@ -4308,7 +4308,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "L (row 2, column 10): Choc v2 in a hot-swap socket"
+    (property "Description" "L (row 2, column 10): an MX-style switch in a hot-swap socket"
       (at 59.69 166.37 0)
       (hide yes)
       (effects
@@ -4695,7 +4695,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+    (property "Footprint" "keyboard:MX_HotSwap_PTH"
       (at 285.75 166.37 0)
       (hide yes)
       (effects
@@ -4707,7 +4707,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "; (row 2, column 11): Choc v2 in a hot-swap socket"
+    (property "Description" "; (row 2, column 11): an MX-style switch in a hot-swap socket"
       (at 285.75 166.37 0)
       (hide yes)
       (effects
@@ -5094,7 +5094,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+    (property "Footprint" "keyboard:MX_HotSwap_PTH"
       (at 510.54 166.37 0)
       (hide yes)
       (effects
@@ -5106,7 +5106,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "' (row 2, column 12): Choc v2 in a hot-swap socket"
+    (property "Description" "' (row 2, column 12): an MX-style switch in a hot-swap socket"
       (at 510.54 166.37 0)
       (hide yes)
       (effects
@@ -5493,7 +5493,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+    (property "Footprint" "keyboard:MX_HotSwap_PTH"
       (at 224.79 195.58 0)
       (hide yes)
       (effects
@@ -5505,7 +5505,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "Enter (row 2, column 13): Choc v2 in a hot-swap socket"
+    (property "Description" "Enter (row 2, column 13): an MX-style switch in a hot-swap socket"
       (at 224.79 195.58 0)
       (hide yes)
       (effects
@@ -5892,7 +5892,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Stab_Cutout_2.25u"
+    (property "Footprint" "keyboard:Stab_MX_2.25u"
       (at 445.77 195.58 0)
       (hide yes)
       (effects
@@ -5904,7 +5904,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "Enter's stabilizer: the key board's cut-outs for its housings"
+    (property "Description" "Enter's stabilizer: the key board's holes for its housings"
       (at 445.77 195.58 0)
       (hide yes)
       (effects
@@ -5934,7 +5934,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "keyboard:Kailh_Choc_V2_HotSwap_PTH"
+    (property "Footprint" "keyboard:MX_HotSwap_PTH"
       (at 500.38 195.58 0)
       (hide yes)
       (effects
@@ -5946,7 +5946,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Description" "PgDn (row 2, column 14): Choc v2 in a hot-swap socket"
+    (property "Description" "PgDn (row 2, column 14): an MX-style switch in a hot-swap socket"
       (at 500.38 195.58 0)
       (hide yes)
       (effects

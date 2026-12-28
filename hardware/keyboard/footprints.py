@@ -1,14 +1,14 @@
 """Writes the key board's own footprints (keyboard.pretty) and their placeholder 3D models (keyboard.3dshapes),
-drawn from the makers' drawings through switch.py (CC0). KiCad's library has no Kailh Choc footprints, and
-none are copied from keyboard repositories (keyboard.md, "Tools and licences").
+drawn from the makers' drawings through switch.py (CC0). None are copied from keyboard repositories
+(keyboard.md, "Tools and licences").
 
   python footprints.py
 
-- Kailh_Choc_V2_HotSwap_PTH: the switch's holes (centre 5.0, post 1.6), the CPG135001S30 socket's two
-  3.0 mm holes (plated, so a switch can also be soldered: switch.py) and its two pads on the bottom.
-  Its models: the socket under the board and the switch with a 1u cap above (placeholders).
+- MX_HotSwap_PTH: the switch's holes (centre 4.0, the 5-pin switches' pegs 1.75), the CPG151101S11-pattern
+  socket's two 3.0 mm holes (plated, so a switch can also be soldered: switch.py) and its two pads on the
+  bottom. Its models: the socket under the board, the centre post, the switch with a 1u cap (placeholders).
 - LED_LiteOn_C230_ReverseMount_1206: the backlight's and indicators' reverse-mount LED and its cut-out.
-- Stab_Cutout_<w>u: a key board cut-out for each stabilizer housing (Edge.Cuts), MX spacing.
+- Stab_MX_<w>u: the key board's standard holes for a plate-mount stabilizer's housings (MX spacing).
 KiCad reads VRML in 0.1 inch: the models' coordinates are scaled here (as the Rinc board's models.py)."""
 import os
 from switch import SWITCH
@@ -56,28 +56,33 @@ def footprint(name, descr, body, models=()):
     out += '  (model "${KIPRJMOD}/keyboard.3dshapes/%s" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))\n' % m
   return out + ')\n'
 
-def choc():
+def mx():
   s = SWITCH; k = s['socket']
-  b = text('Reference', 'SW**', 0, -8.6, 'F.SilkS', hide=True) + text('Value', 'Choc_V2', 0, 8.6, 'F.Fab')
+  b = text('Reference', 'SW**', 0, -9.0, 'F.SilkS', hide=True) + text('Value', 'MX', 0, 9.0, 'F.Fab')
   b += npth(0.0, 0.0, s['center_hole'])
-  px, py, pd = s['post']; b += npth(px, py, pd)
+  (px0, py0), (px1, py1), pd = s['pegs']
+  b += npth(px0, py0, pd) + npth(px1, py1, pd)
+  pw, ph = k['pad']
   for n, ((hx, hy), (qx, qy)) in enumerate(zip(k['holes'], k['pads']), start=1):
     b += pth(str(n), hx, hy, k['hole'], k['ring'])
-    b += smd(str(n), qx, qy, k['pad'], k['pad'])
+    b += smd(str(n), qx, qy, pw, ph)
   h = s['housing_top'] / 2
   b += rect(-h, -h, h, h, 'F.Fab')                      # the switch's top housing
   c = s['plate_cutout'] / 2
   b += rect(-c, -c, c, c, 'Dwgs.User', 0.05)            # the plate's cut-out
-  lx, ly = s['led_window']; b += rect(lx - 1.0, ly - 0.6, lx + 1.0, ly + 0.6, 'F.Fab', 0.05)  # LED window
+  lx, ly = s['led_window']; ww, wh = s['led_window_size']
+  b += rect(lx - ww / 2, ly - wh / 2, lx + ww / 2, ly + wh / 2, 'F.Fab', 0.05)  # the switch's LED window
   b += rect(-h - 0.25, -h - 0.25, h + 0.25, h + 0.25, 'F.CrtYd', 0.05)
   (x0, y0), (x1, y1) = k['body']
-  b += rect(x0 - 0.25, y0 - 0.25, x1 + 0.25, y1 + 0.25, 'B.CrtYd', 0.05)
-  b += rect(x0 + 2.0, y0, x1 - 2.0, y1, 'B.Fab')        # the socket, roughly
+  (ax, ay), (bx, by) = k['pads']
+  b += rect(min(x0, ax - pw / 2) - 0.25, min(y0, by - ph / 2) - 0.25, max(x1, bx + pw / 2) + 0.25, max(y1, ay + ph / 2) + 0.25, 'B.CrtYd', 0.05)
+  b += rect(x0, y0, x1, y1, 'B.Fab')                    # the socket's body
   b += line(-h, -h - 0.4, h, -h - 0.4, 'F.SilkS', 0.12)  # the pins' side
-  return footprint('Kailh_Choc_V2_HotSwap_PTH',
-    'Kailh Choc v2 (PG1353) with a CPG135001S30 hot-swap socket on the bottom; the socket holes plated so a '
-    'switch can be soldered instead. From Kailh CPG135301D03 and KH-PS-1702-35 (switch.py). CC0',
-    b, ['Choc_V2_Socket.wrl', 'Choc_V2_Switch.wrl'])
+  return footprint('MX_HotSwap_PTH',
+    'MX-style switch with a CPG151101S11-pattern hot-swap socket on the bottom; the socket holes plated so a '
+    'switch can be soldered instead; holes for 5-pin switches\' pegs. From HanElectricity CPG151101D06 and '
+    'CPG151101S11-16 (switch.py). CC0',
+    b, ['MX_Socket.wrl', 'MX_Switch.wrl'])
 
 # the backlight and indicator LEDs: Lite-On's C230 series, 1206 reverse-mount (LTW-C230DS white, LTST-C230KGKT
 # yellow-green), from Lite-On's data sheet DS22-2007-0232 rev B (LTW-C230DS): body 3.2 x 1.6, its terminals
@@ -109,16 +114,15 @@ def led_reverse():
 
 def stab(width):
   half = SWITCH['stab_spacing'][width]
-  w, h, cy = SWITCH['stab_pcb_cut']
   b = text('Reference', 'ST**', 0, -9.0, 'F.SilkS', hide=True) + text('Value', 'Stab_%gu' % width, 0, 9.0, 'F.Fab', hide=True)
   for sx in (-half, half):
-    b += rect(sx - w / 2, cy - h / 2, sx + w / 2, cy + h / 2, 'Edge.Cuts', 0.05)
-    b += rect(sx - w / 2, cy - h / 2, sx + w / 2, cy + h / 2, 'F.CrtYd', 0.05)
-    b += rect(sx - w / 2, cy - h / 2, sx + w / 2, cy + h / 2, 'B.CrtYd', 0.05)
-  b += line(-half, cy + h / 2 - 1.0, half, cy + h / 2 - 1.0, 'Dwgs.User', 0.3)  # the wire, roughly
-  return footprint('Stab_Cutout_%gu' % width,
-    'Key board cut-outs for a %gu low-profile plate-mount stabilizer (Choc v2 / Gateron LP), MX spacing '
-    '+-%.3f mm. Cut-out size a placeholder (switch.py): to measure at M0. CC0' % (width, half), b)
+    for y, d in SWITCH['stab_holes']:
+      b += npth(sx, y, d)
+      b += circle(sx, y, d / 2 + 0.25, 'F.CrtYd', 0.05) + circle(sx, y, d / 2 + 0.25, 'B.CrtYd', 0.05)
+  b += line(-half, SWITCH['stab_holes'][1][0], half, SWITCH['stab_holes'][1][0], 'Dwgs.User', 0.3)  # the wire, roughly
+  return footprint('Stab_MX_%gu' % width,
+    'Key board holes for a %gu MX plate-mount (clip-in) stabilizer\'s housings, MX spacing +-%.3f mm '
+    '(3.05 and 3.988 holes; switch.py). CC0' % (width, half), b)
 
 # ---- models: boxes, mm in, scaled to KiCad's 0.1 inch here; x right, y = -footprint y, z up from the board top
 U = 1 / 2.54
@@ -138,33 +142,36 @@ def write_model(name, shapes, note):
 
 def models():
   s = SWITCH; k = s['socket']; t = 1.6
-  # the socket under the board: its two barrels' body and terminals (KH-PS-1702-35: 9.95 x 4.65/6.85, 1.85 tall)
-  (hx0, hy0), (hx1, hy1) = k['holes']
+  # the socket under the board: its body and terminals (CPG151101S11-16: 10.9 x 5.89 body, 1.85 tall), and
+  # the switch's centre post through the board (2.25 below it)
+  (bx0, by0), (bx1, by1) = k['body']
   zb = -t - k['height']
-  sock = [box((hx0 - 2.5, -(hy0 + 2.3), zb), (hx0 + 2.5, -(hy0 - 2.3), -t), (0.12, 0.12, 0.12)),
-          box((hx1 - 2.5, -(hy1 + 2.3), zb), (hx1 + 2.5, -(hy1 - 2.3), -t), (0.12, 0.12, 0.12)),
-          box((hx0 - 4.075, -(hy0 + 0.8), zb + 0.2), (hx0 - 2.5, -(hy0 - 0.8), -t), (0.8, 0.7, 0.4), 0.8),
-          box((hx1 + 2.5, -(hy1 + 0.8), zb + 0.2), (hx1 + 4.075, -(hy1 - 0.8), -t), (0.8, 0.7, 0.4), 0.8)]
-  write_model('Choc_V2_Socket.wrl', sock, 'Kailh CPG135001S30 hot-swap socket, under the board')
+  pw, ph = k['pad']
+  (ax, ay), (cx, cy) = k['pads']
+  sock = [box((bx0, -by1, zb), (bx1, -by0, -t), (0.45, 0.2, 0.55)),
+          box((ax - pw / 2, -(ay + 0.8), zb + 0.2), (bx0, -(ay - 0.8), -t), (0.8, 0.7, 0.4), 0.8),
+          box((bx1, -(cy + 0.8), zb + 0.2), (cx + pw / 2, -(cy - 0.8), -t), (0.8, 0.7, 0.4), 0.8),
+          box((-1.9, -1.9, -t - s['post_below']), (1.9, 1.9, -t), (0.15, 0.15, 0.17))]
+  write_model('MX_Socket.wrl', sock, 'CPG151101S11-pattern hot-swap socket under the board, and the switch\'s centre post')
   hb, ht = s['housing_body'] / 2, s['housing_top'] / 2
   clip = s['board_to_plate_top']; top = s['housing_height']; stem = s['stem_height']
   cap = s['keycap_size'] / 2
   sw = [box((-hb, -hb, 0), (hb, hb, clip), (0.15, 0.15, 0.17)),
         box((-ht, -ht, clip), (ht, ht, top), (0.15, 0.15, 0.17)),
-        box((-2.0, -2.0, top), (2.0, 2.0, top + 1.0), (0.85, 0.2, 0.2)),  # the stem (pressed-down caps: render)
-        box((-cap, -cap, top + stem - 1.5), (cap, cap, top + stem - 1.5 + s['keycap_height']), (0.92, 0.92, 0.9), 0.1)]
+        box((-2.0, -2.0, top), (2.0, 2.0, top + stem), (0.85, 0.2, 0.2)),
+        box((-cap, -cap, s['keycap_bottom']), (cap, cap, s['keycap_bottom'] + s['keycap_height']), (0.92, 0.92, 0.9), 0.1)]
   L = LED; (bw, bh), (lw, lh, lz) = L['body'], L['lens']
   # model z up from the board's top before place.py flips it: the substrate on the pads, the lens in the board
   write_model(L['name'] + '.wrl', [box((-bw / 2, -bh / 2, 0), (bw / 2, bh / 2, L['substrate']), (0.95, 0.95, 0.85), 0.5),
     box((-lw / 2, -lh / 2, -lz), (lw / 2, lh / 2, 0), (0.95, 0.9, 0.5), 0.5)],
     'Lite-On C230 1206 reverse-mount LED: substrate 0.28 on the pads, lens 0.82 into the board (DS22-2007-0232)')
-  write_model('Choc_V2_Switch.wrl', sw, 'Kailh Choc v2 with a 1u low-profile cap above the board (approximate)')
+  write_model('MX_Switch.wrl', sw, 'MX-style switch with a 1u OEM R3 cap above the board (approximate)')
 
 def main():
   os.makedirs(LIB, exist_ok=True); os.makedirs(MODELS, exist_ok=True)
-  fps = {'Kailh_Choc_V2_HotSwap_PTH': choc(), LED['name']: led_reverse()}
+  fps = {'MX_HotSwap_PTH': mx(), LED['name']: led_reverse()}
   for w in sorted(SWITCH['stab_spacing']):
-    if w in (2.0, 2.25, 6.25): fps['Stab_Cutout_%gu' % w] = stab(w)
+    if w in (2.0, 2.25, 6.25): fps['Stab_MX_%gu' % w] = stab(w)
   for name, body in fps.items():
     with open(os.path.join(LIB, name + '.kicad_mod'), 'w', encoding='utf-8', newline='\n') as f: f.write(body)
   models()

@@ -13,8 +13,11 @@ Exits 1 on any interference or any clearance under its rule:
 - the ports: their faces case.PORT_CLR from every opening's edge; how far each face is inside the case's
   outside where its plug meets it; each plug's overmold free in front of it.
 - the POWER plunger: its fits, gap, travel and stops, its drop-in at the split; BOOT's pin hole on its
-  actuator; the microSD's slot and notch.
-- the Rinc board's parts under the key board; the screw tubes against the parts; the cable's route.
+  actuator; the microSD: a fingernail reaches the card's over-stroke through the slot, the ejected card
+  stands out of the wall (Hirose's travel, case.SD_TRAVEL); the back wall closed under the plugs.
+- the Rinc board's parts under the key board (CLEAR), its warm parts 2.0 under the key board and its parts
+  (HEAT_GAP: air, no foam); the screw tubes against the parts; the cable's route (CLEAR from every part).
+- the numbers: the front edge's, home row's and back's heights, the depth, the slope.
 Boxes are conservative: a part's box is bigger than the part, so a reported gap is the least there is."""
 import math, os, sys
 import build123d as bd
@@ -30,6 +33,9 @@ OUT = os.path.join(HERE, 'out')
 CLEAR = layout.CLEAR
 EPS = 0.02          # a grown solid touching a shell within this counts as clear (the boxes' rounding)
 PORTS = ('J1', 'J3', 'J5', 'J6', 'J9', 'J10', 'J8', 'J7', 'SW1', 'SW2')
+WARM = ('U2', 'U4', 'U5', 'U6', 'Q2')   # the 3.3 V regulator, the hub, the port switches, the over-voltage FET
+HEAT_GAP = 2.0
+SD_EJECT_MIN = 1.5   # the ejected card past the wall's outside (mm), to pull with a nail or pinch in the mouth
 problems = []
 
 def bad(msg):
@@ -122,7 +128,7 @@ def main():
   bx0, bx1, bz0, bz1, py = case.bay(parts)
   tan = math.tan(math.radians(layout.DRAFT))
   table += [('Rinc board edge to the back wall (outside the bay)', layout.RINC_Y0, 'y'),
-    ('Rinc board edge in the bay: under the panel / over the lower wall', min(layout.SPLIT_Z - layout.RINC_Z - layout.RINC_T, layout.RINC_Z - bz0), 'z'),
+    ('Rinc board top to the port panel above it (in the bay)', layout.SPLIT_Z - layout.RINC_Z - layout.RINC_T, 'z'),
     ('Rinc board end to the right wall', W - layout.RINC_X0 - layout.RINC_W, 'x'),
     ('plate edge to the walls (back, its top: the draft)', layout.OUTLINE_GAP - tan * (layout.plate_top_z(0) - layout.SPLIT_Z), 'plan'),
     ('key board edge to the walls (back, its top)', layout.OUTLINE_GAP - tan * (layout.kb_top_z(0) - layout.SPLIT_Z), 'plan'),
@@ -148,9 +154,9 @@ def main():
   for ref, kind in case.BAY + [(case.JACK, 'jack'), ('J7', 'microSD')]:
     x0, y0, z0, x1, y1, z1 = case.face(parts, ref)
     if ref == 'J7':
-      v = hits(case.box(x1 - 3, y0 - case.PORT_CLR + EPS, z0 - case.PORT_CLR + EPS, x1 + 10, y1 + case.PORT_CLR - EPS, z1 + case.PORT_CLR - EPS), shells)
+      v = hits(case.box(x1 - 3, y0 - case.PORT_CLR + EPS, z0 - case.PORT_CLR + EPS, W - EPS, y1 + case.PORT_CLR - EPS, z1 + case.PORT_CLR - EPS), shells)
       depth = W + WALL - x1
-      print('   %-4s %-7s slot %s; the card\'s end (the connector\'s face) %.2f inside the wall\'s outside, %.2f behind the notch' % (
+      print('   %-4s %-7s face %s inside the wall; the connector\'s face %.2f inside the wall\'s outside, %.2f inside its inside (the card\'s path: 5.)' % (
         ref, kind, 'clear' if not v else 'HITS', depth, W - x1))
       if v: bad('%s slot' % ref)
       continue
@@ -171,7 +177,7 @@ def main():
 
   # 5. POWER plunger, BOOT, microSD notch
   print('5. buttons and the card')
-  cuts, panel, pad, plg = case.openings(parts)
+  cuts, panel, pad, plg, _ = case.openings(parts)
   rad_pin, rad_fl = (case.PLG_HOLE - case.PLG_PIN) / 2, (case.PLG_CAVITY - case.PLG_FLANGE) / 2
   press = case.PLG_GAP + case.SWITCH_TRAVEL
   over = case.PLG_STOP - press
@@ -198,11 +204,42 @@ def main():
   web = bx0 - ((x0 + x1) / 2 + case.BOOT_HOLE / 2)
   print('   BOOT: a %.1f hole on the actuator, %.2f deep to it from the outside (a paper clip); %.2f of wall to the bay' % (case.BOOT_HOLE, y0 + WALL, web))
   if web < 0.8: bad('BOOT hole too near the bay')
-  x0, y0, z0, x1, y1, z1 = case.face(parts, 'J7')
-  R = case.SD_NOTCH_R
-  wn = 2 * math.sqrt(R ** 2 - (R - WALL) ** 2)
-  print('   microSD notch: %.1f wide at the outside (the card 11.0), %.1f tall, through the wall at its middle' % (wn, case.SD_NOTCH_H))
-  if wn < 11.5: bad('microSD notch narrower than the card')
+  # the back wall in the bottom shell, under the port bay: open only where the plugs' overmolds need
+  slab = case.box(bx0, -WALL + 0.2, case.FLOOR, bx1, -0.2, layout.SPLIT_Z - 0.01)
+  open_ = (slab.volume - (slab & bottom).volume) / (WALL - 0.4)
+  om = None
+  for _, ox0, oz0, ox1, oz1 in case.overmolds(parts):
+    b = case.box(ox0, -WALL + 0.2, oz0, ox1, -0.2, oz1)
+    om = b if om is None else om + b
+  need = (om & slab).volume / (WALL - 0.4)
+  print('   the back wall under the port bay (bottom shell): %.0f mm2 open, the plugs\' overmolds %.0f mm2: %s' % (
+    open_, need, 'closed elsewhere' if open_ <= need + 1 else 'MORE OPEN'))
+  if open_ > need + 1: bad('the bottom shell is open under the port panel')
+  # the microSD (Hirose DM3AT-SF-PEJM5 push-push): the card's end from the connector's face
+  yc, zc, fx = case.sd(parts)
+  out_x = W + WALL
+  t = case.SD_TRAVEL
+  xo, xl, xe = fx + t['overstroke'], fx + t['latched'], fx + t['ejected']
+  hw = case.SD_CARD_W / 2
+  nail = case.box(xo, yc - hw, zc - 0.5, out_x + 15, yc + hw, zc + 0.5)
+  card = case.box(fx, yc - hw, zc - 0.4, xe, yc + hw, zc + 0.4)
+  v_nail, v_card = sum((nail & sh).volume for sh in shells), sum((card & sh).volume for sh in shells)
+  # a fingertip: a sphere of 8 mm radius coming in along the card's axis, how far its front gets
+  reach = None
+  for i in range(0, 120):
+    x = out_x + 8 - i * 0.1
+    ball = bd.Pos(x, yc, zc) * bd.Sphere(8.0)
+    if sum((ball & sh).volume for sh in shells) > 0.01: reach = x - 8 + 0.1; break
+  print('   microSD: the card\'s end, from the wall\'s outside: over-stroke %.2f in (a nail through the %.1f x %.1f slot: %s), '
+    'latched %.2f in, ejected %.2f out (%.2f past the mouth\'s throat); the card\'s path %s; a fingertip (R 8) reaches %.2f in, '
+    '%s' % (out_x - xo, case.SD_SLOT[0], case.SD_SLOT[1], 'clear' if v_nail < 0.01 else 'BLOCKED',
+    out_x - xl, xe - out_x, xe - (out_x - case.SD_FLARE[2]), 'clear' if v_card < 0.01 else 'BLOCKED',
+    out_x - reach, 'its pad must give %.2f more' % (reach - xo) if reach > xo else 'to the over-stroke'))
+  table.append(('microSD: the ejected card past the wall\'s outside', xe - out_x, 'a nail pushes %.2f in to release' % (out_x - xo)))
+  if v_nail > 0.01: bad('a fingernail cannot reach the microSD card\'s over-stroke')
+  if v_card > 0.01: bad('the microSD card\'s path is blocked')
+  if xe - out_x < SD_EJECT_MIN: bad('the ejected microSD card stands out only %.2f' % (xe - out_x))
+  if xl > out_x: bad('the latched microSD card stands proud of the wall')
 
   # 6. the Rinc board's parts under the key board; screw tubes; the cable
   rparts = [p for p in parts.values() if p['board'] == 'rinc' and not p['bottom'] and p['ref'] != 'J2']
@@ -217,7 +254,20 @@ def main():
       if overlap(rb, k['box']) and k['box'][2] - rb[5] < best_part[0]: best_part = (k['box'][2] - rb[5], r['ref'], k['ref'])
   print('6. Rinc parts under the key board: %.2f to its underside (%s), %.2f to its parts (%s under %s)' % (
     best_plane[0], best_plane[1], best_part[0], best_part[1], best_part[2]))
-  if best_plane[0] < 0 or best_part[0] < 0: bad('Rinc parts touch the key board')
+  table += [('Rinc parts to the key board\'s underside (least)', best_plane[0], best_plane[1]),
+    ('Rinc parts to the key board\'s parts above them (least)', best_part[0], '%s under %s' % best_part[1:])]
+  if best_plane[0] < CLEAR or best_part[0] < CLEAR: bad('Rinc parts within %.2f of the key board' % CLEAR)
+  # heat: the warm parts' air gap to whatever is above them (the key board or its parts); the foam pockets
+  # are in front of the dam, so nothing is pressed on them
+  for ref in WARM:
+    rb = parts['rinc:' + ref]['box']
+    g = min(kb_bottom(rb[1]), kb_bottom(rb[4])) - rb[5]; what = 'the key board'
+    for k in kparts:
+      if overlap(rb, k['box']) and k['box'][2] - rb[5] < g: g, what = k['box'][2] - rb[5], k['ref']
+    print('   warm %-3s (top z %.2f, case x %.0f y %.0f): %.2f of air to %s' % (ref, rb[5], (rb[0] + rb[3]) / 2, (rb[1] + rb[4]) / 2, g, what))
+    table.append(('heat: %s to what is above it (air)' % ref, g, what))
+    if g < HEAT_GAP: bad('%s has %.2f of air above it' % (ref, g))
+  if case.DAM_Y < layout.RINC_Y0 + layout.RINC_D: bad('the foam pockets reach under the Rinc board')
   worst = (99, None, None)
   for x, y in layout.SCREWS:
     tube = (x - layout.TUBE / 2, y - layout.TUBE / 2, 0, x + layout.TUBE / 2, y + layout.TUBE / 2, 0)
@@ -245,9 +295,20 @@ def main():
       elif overlap(b, pb): gz = -1
       else: continue
       if gz < cw[0]: cw = (gz, '%s over the %s' % (p['ref'], name))
-  print('   M1 cable: %.0f mm between the housings (route: forward from the Rinc board\'s J2, across on the foam, back to the '
-    'key board\'s J2); least gap to a part above or below it %.2f (%s)' % (length, cw[0], cw[1]))
-  if cw[0] < 0: bad('the cable crosses a part')
+  print('   M1 cable: %.0f mm between the housings (from the Rinc board\'s J2 under it, over the dam, on the floor ribs, up '
+    'into the key board\'s J2 under the space bar); least gap to a part above or below it %.2f (%s)' % (length, cw[0], cw[1]))
+  table.append(('M1 cable to parts above or below it (least)', cw[0], cw[1]))
+  if cw[0] < CLEAR: bad('the cable is within %.2f of a part' % CLEAR)
+
+  # 7. the numbers: heights from the desk (no feet), the depth, the slope
+  P = SWITCH['pitch']
+  home = layout.KEYS_Y0 + 2.5 * P
+  cap_top = layout.kb_top_z(home) + SWITCH['keycap_bottom'] + SWITCH['keycap_height']
+  front, back_ = case.deck_top(layout.INNER_D + WALL), case.deck_top(-WALL)
+  print('7. the case: outside %.1f wide x %.1f deep (the POWER pad %.1f more), slope %.1f degrees; front edge %.2f high, back %.2f; '
+    'the home row\'s key tops %.2f (OEM R3 caps, est.; add the feet); the key board %.2f..%.2f (underside, back..front)' % (
+    layout.INNER_W + 2 * WALL, layout.INNER_D + 2 * WALL, case.PLG_PAD_H, layout.SLOPE, front, back_, cap_top,
+    layout.kb_bottom_z(layout.KB_Y0), layout.kb_bottom_z(layout.KB_Y1)))
 
   print('\nclearances (the rule %.2f):' % CLEAR)
   for name, v, note in table: print('  %-62s %6.2f  %s' % (name, v, note))

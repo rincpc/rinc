@@ -6,10 +6,14 @@ after case.py (and export.py). Writes PNGs to the folder given (default ../../..
 - assembly.png: the case, the plate, both boards, their parts' boxes and the keycaps, from the front left
 - exploded.png: the same, the top shell lifted 45, the plate 22, the key board 11
 - top.png: straight down on the case and keycaps
-- inside.png: the bottom shell, the Rinc board and the M1 cable's route (blue), the top shell lifted
+- inside.png: the bottom shell, the Rinc board and the M1 cable's route (blue) to the key board's J2 and its
+  housing (orange; the key board itself hidden), the top shell lifted
 - back.png, back-ports.png, right.png: the back and right walls' outsides (orthographic): the openings, the
   ports in them; back-ports.png the port bay, closer
-- section.png: a cut through a USB-A port (J5): the shells, both boards, the plate, the part boxes
+- section.png: a cut through the tuck at a USB-A port (J5), seen from the left: the shells, both boards, the
+  plate, the part boxes, the switches and caps; the heights marked
+The pictures are views of the real geometry (none mirrored): from above the back is up and the left wall
+left; from behind the right end is on the left, as it is to someone standing there.
 A small z-buffer renderer (numpy; flat shading) rather than matplotlib's 3D, which can't sort these depths.
 Parts are their model boxes (boxes.py), so they look blockier than they are. The boards' own pictures:
 kicad-cli pcb render (README)."""
@@ -63,7 +67,7 @@ def scene(top, bottom, parts, lift_top=0.0, lift_plate=0.0, which=('top', 'botto
   if 'parts' in which:
     for name, p in parts.items():
       if p['ref'].startswith(('ST', 'PEG')) or ('#' in name and p['board'] == 'keys'): continue
-      if p['board'] == 'keys' and 'kb' not in which: continue
+      if p['board'] == 'keys' and 'kb' not in which and p['ref'] not in ('J2', 'J2 cable'): continue
       if p['board'] == 'cable' and 'kb' in which and lift_plate == 0: continue   # hidden anyway
       b = list(p['box'])
       if p['board'] == 'keys': b[2] += kb_lift; b[5] += kb_lift
@@ -72,7 +76,7 @@ def scene(top, bottom, parts, lift_top=0.0, lift_plate=0.0, which=('top', 'botto
       for k in layout.keys():   # the keycaps: 18 deep, the key's width less 1.05, on the switch's top (est.)
         half_w = k['w'] * SWITCH['pitch'] / 2 - (SWITCH['pitch'] - SWITCH['keycap_size']) / 2
         half = SWITCH['keycap_size'] / 2
-        z0 = layout.plate_top_z(k['cy']) + 1.1 + lift_plate
+        z0 = layout.kb_top_z(k['cy']) + SWITCH['keycap_bottom'] + lift_plate
         out.append((box_tris((k['cx'] - half_w, k['cy'] - half, z0, k['cx'] + half_w, k['cy'] + half, z0 + SWITCH['keycap_height'])), COLORS['cap']))
   if 'top' in which:
     t = tris(top); t[:, :, 2] += lift_top
@@ -138,10 +142,19 @@ def section(top, bottom, parts, path):
   ax.fill_between([layout.RINC_Y0, layout.RINC_Y0 + layout.RINC_D], layout.RINC_Z, layout.RINC_Z + layout.RINC_T, color=COLORS['rinc'], label='Rinc board')
   for name, p in parts.items():
     b = p['box']
-    if b[0] <= x <= b[3] and not p['ref'].startswith(('ST', 'PEG')) and not ('#' in name and p['board'] == 'keys'):
-      ax.add_patch(plt.Rectangle((b[1], b[2]), b[4] - b[1], b[5] - b[2], fill=False, edgecolor='#d07020' if p['board'] == 'keys' else '#202020', lw=0.8))
-  ax.set_aspect('equal'); ax.set_xlim(-5, D + 5); ax.set_ylim(-1, 27); ax.legend(loc='upper right', fontsize=8)
-  ax.set_title('section at x = %.1f (through USB-A J5), the back wall left; part boxes outlined (key board parts orange)' % x)
+    if b[0] <= x <= b[3] and not p['ref'].startswith(('ST', 'PEG')):
+      sw = '#' in name and p['board'] == 'keys'
+      ax.add_patch(plt.Rectangle((b[1], b[2]), b[4] - b[1], b[5] - b[2], fill=False, lw=0.6 if sw else 0.8,
+        edgecolor='#8080a0' if sw else '#d07020' if p['board'] == 'keys' else '#3060c0' if p['board'] == 'cable' else '#202020'))
+  W = case.WALL
+  P = SWITCH['pitch']; home = layout.KEYS_Y0 + 2.5 * P
+  cap = layout.kb_top_z(home) + SWITCH['keycap_bottom'] + SWITCH['keycap_height']
+  for (yy, zz, label) in ((D + W, case.deck_top(D + W), 'front edge %.1f' % case.deck_top(D + W)),
+                          (-W, case.deck_top(-W), 'back %.1f' % case.deck_top(-W)), (home, cap, 'home row %.1f' % cap)):
+    ax.plot([yy], [zz], 'v', color='#c03030', ms=5); ax.annotate(label, (yy, zz), (yy, zz + 2.0), fontsize=8, ha='center', color='#c03030')
+  ax.set_aspect('equal'); ax.set_xlim(-5, D + 5); ax.set_ylim(-1, 40); ax.legend(loc='upper right', fontsize=8)
+  ax.set_title('section at x = %.1f through the tuck (USB-A J5), seen from the left, the back left; part boxes outlined '
+    '(Rinc black, key board orange, switches and caps grey; slope %g degrees)' % (x, layout.SLOPE), fontsize=9)
   ax.set_xlabel("y (mm, from the back wall's inside)"); ax.set_ylabel('z (mm)')
   fig.savefig(path, bbox_inches='tight'); plt.close(fig)
 
@@ -152,7 +165,7 @@ def bay(top, bottom, parts, path):
   near = {n: p for n, p in parts.items() if p['board'] == 'rinc' and keep(p['box'])}
   clip = case.box(x0 - 12, -10, -1, layout.INNER_W + 10, 30, 30)
   render(scene(top & clip, bottom & clip, near, which=('top', 'bottom', 'rinc', 'parts')), (0, 1, 0), (0, 0, 1), 14, path,
-    'the back, the ports (USB-C, HDMI, 4 USB-A, the jack; BOOT\'s pin hole at the left): outside, from behind')
+    'the back, the ports (left to right as seen: the jack, 4 USB-A, HDMI, USB-C, BOOT\'s pin hole): outside, from behind')
 
 def main():
   os.makedirs(DEST, exist_ok=True)
@@ -165,7 +178,7 @@ def main():
   render(scene(top, bottom, parts, 45.0, 22.0), iso, (0, 0, 1), 6, os.path.join(DEST, 'exploded.png'),
     'exploded: top shell +45, plate +22, key board +11')
   render(scene(top, bottom, parts, 60.0, 0.0, which=('top', 'bottom', 'rinc', 'parts')), iso, (0, 0, 1), 6,
-    os.path.join(DEST, 'inside.png'), 'the bottom shell and the Rinc board (no key board or plate; top shell +60)')
+    os.path.join(DEST, 'inside.png'), 'the bottom shell, the Rinc board and the M1 cable (blue) to the key board\'s J2 (orange; no key board or plate; top shell +60)')
   render(scene(top, bottom, parts), (0, 0, -1), (0, -1, 0), 6, os.path.join(DEST, 'top.png'), 'from straight above (the back up)')
   render(scene(top, bottom, parts), (0, 1, 0), (0, 0, 1), 8, os.path.join(DEST, 'back.png'), 'the back, outside (looking at the case from behind)')
   bay(top, bottom, parts, os.path.join(DEST, 'back-ports.png'))

@@ -22,7 +22,7 @@ R0402 = 'Resistor_SMD:R_0402_1005Metric'
 C0402 = 'Capacitor_SMD:C_0402_1005Metric'; C0603 = 'Capacitor_SMD:C_0603_1608Metric'
 LED_REV = 'keyboard:LED_LiteOn_C230_ReverseMount_1206'
 SOIC16 = 'Package_SO:SOIC-16_3.9x9.9mm_P1.27mm'
-SWITCH_FP = 'keyboard:Kailh_Choc_V2_HotSwap_PTH'
+SWITCH_FP = 'keyboard:MX_HotSwap_PTH'
 # one resistor value for both (fewer BOM lines): the white LTW-C230DS ~2.9 V at 4 mA (its data sheet's Fig. 2;
 # 2.8-3.6 V at 20 mA by bin), so (5.0 - 2.9) / 560 = 3.75 mA a key (3.4-4.1 mA over the bins and VBUS
 # 5.0-5.25); the yellow-green LTST-C230KGKT ~1.85 V at 2-3 mA, so (3.3 - 1.85) / 560 = 2.6 mA an indicator
@@ -43,12 +43,12 @@ def C(value, a, b='GND', desc='', fp=C0402):
   return Part(num('C'), 'Device:C', value, fp, {'1': a, '2': b}, desc=desc)
 
 def key_parts(k, n):
-  """a key's switch, diode, LED and the LED's resistor; its stabilizer's cut-out"""
+  """a key's switch, diode, LED and the LED's resistor; its stabilizer's holes"""
   row, col = 'ROW%d' % k['row'], 'COL%d' % k['col']
   mid = 'KD%d' % n; lk = 'LK%d' % n
   parts = [
     Part('SW%d' % n, 'Switch:SW_Push', k['legend'], SWITCH_FP, {'1': row, '2': mid},
-      desc='%s (row %d, column %d): Choc v2 in a hot-swap socket' % (k['legend'], k['row'], k['col'])),
+      desc='%s (row %d, column %d): an MX-style switch in a hot-swap socket' % (k['legend'], k['row'], k['col'])),
     Part('D%d' % n, 'Device:D', '1N4148W', 'Diode_SMD:D_SOD-123', {'2': mid, '1': col},
       desc='the key\'s diode: row (driven high) to column (pulled down)'),
     Part('LED%d' % n, 'Device:LED', BL_LED, LED_REV, {'2': 'VBUS', '1': lk},
@@ -56,8 +56,8 @@ def key_parts(k, n):
     Part('R%d' % n, 'Device:R', BL_R, R0402, {'1': lk, '2': 'BL_K'}, desc='backlight: ~3.75 mA from 5 V'),
   ]
   if k['stab']:
-    parts.append(Part('ST%d' % n, 'Mechanical:MountingHole', 'stab %gu' % k['w'], 'keyboard:Stab_Cutout_%gu' % k['w'], {},
-      desc='%s\'s stabilizer: the key board\'s cut-outs for its housings' % k['legend']))
+    parts.append(Part('ST%d' % n, 'Mechanical:MountingHole', 'stab %gu' % k['w'], 'keyboard:Stab_MX_%gu' % k['w'], {},
+      desc='%s\'s stabilizer: the key board\'s holes for its housings' % k['legend']))
   return parts
 
 def logic():
@@ -68,10 +68,10 @@ def logic():
     for i, pin in enumerate(('11', '12', '13', '14', '3', '4', '5', '6')):
       c = base + i
       nets[pin] = 'COL%d' % c if c < layout.COLS else 'COL_SPARE'
-    return Part(ref, '74xx:74HC165', '74HC165D', SOIC16, nets,
+    return Part(ref, '74xx:74HC165', '74HC165 (TI)', SOIC16, nets,
       desc='columns %d-%d in: loaded while LATCH is low, shifted out on CLK' % (base, min(base + 7, layout.COLS - 1)))
   parts = [
-    Part('U1', '74xx:74HC595', '74HC595D', SOIC16, q,
+    Part('U1', '74xx:74HC595', 'SN74HC595D', SOIC16, q,
       desc='rows 0-4 driven high one at a time, Caps Lock and microSD LEDs; latched on LATCH\'s rising edge'),
     sr165('U2', 0, 'COL_SER', 'COL_Q'), sr165('U3', 8, 'GND', 'COL_SER'),
     C('100n', '+3V3', desc='U1'), C('100n', '+3V3', desc='U2'), C('100n', '+3V3', desc='U3'),

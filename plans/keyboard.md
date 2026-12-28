@@ -15,16 +15,31 @@ not "below it".
 - **Product**: a 65% keyboard with the Rinc inside. The main tier is finished, assembled, and sold below
   $80. A cheaper tier, ideally below $50 (e.g. the Rinc board in a small box, used with any USB keyboard).
   A premium keyboard tier. Against the Pi 400: mechanical keys, instant on, simple and open.
-- **Two boards**: the 4-layer Rinc board, and a separate 2-layer key board, joined by one cheap cable.
-  The Rinc board sits under the key board's top rows, its ports at the case's back edge. No footprint
-  beyond the keys: ~305 x 95 mm of keys, a ~320 x 115 mm case. Back ~25 mm tall, front ~15 mm: a fixed
-  3-5 degree slope from the case itself (no feet on the cheap tier; fold-out feet optional on premium).
-- **Switches**: low profile, Kailh Choc v2 for now. Everything switch-specific (footprints, plate
-  cut-outs, keycap spacing) kept in one place, so the Gateron KS-33 LP 2.0 could be swapped in. The user
-  will try sample packs.
-- **Hot-swap sockets on premium**; the <$80 tier may solder switches (but see "no soldering" below).
-  Stabilizers on space, shifts, enter and backspace. Plate mounted to the top case with foam on the main
-  tier (an FR4 plate); gasket mount optional on premium. Sound and feel matter: foam layers, a stiff case
+- **Two boards**: the 4-layer Rinc board, and a separate 2-layer key board, joined by a short cable
+  (M1: a 10-way 150 mm female-female jumper from the Rinc board's J2, a right-angle header on its
+  underside, to a right-angle header under the space bar; a direct board-to-board joint was rejected:
+  the key board is tilted 5 degrees and 6-12 mm above the Rinc board). Parts stocked at both
+  Digi-Key/Mouser and LCSC where possible, Western makers preferred.
+- **The Rinc board partly under the back rows** (2026-12-27, replacing "under the top rows"): its tall
+  ports (USB-A, HDMI, jack) in a strip behind the keys' first row, the low part of the board under the
+  back rows; the smallest depth with a low front and at most 5 degrees. As built (hardware/keyboard,
+  printed walls 2.5 / moulded 2.0): outside 321 x 113.9 / 320 x 112.9 mm, front edge 15.7 / 15.3 mm,
+  back 25.7 / 25.2 mm, 5.0 degrees, the home row's key tops ~33.2 mm (OEM R3 caps, est.; no feet).
+  Why: MX switches stand ~11 mm taller than Choc v2, so a board fully under the keys made the front too
+  tall; fully behind the keys made it ~5 mm deeper.
+- **Heat**: at least 2 mm of air over the 3.3 V regulator (U2), hub (U4), port switches (U5, U6) and the
+  over-voltage FET (Q2), no foam on them (all five sit under the key board, 4.2-5.4 mm of air; no foam
+  pockets under the Rinc board).
+- **Switches: MX-style, not low profile** (2026-12-27, replacing Choc v2: its hot-swap socket was out
+  of stock at LCSC/JLC and not at Digi-Key, and no 6.25u Choc stabilizer was found). Hot-swap sockets
+  in the Kailh footprint (HanElectricity CPG151101S11-16, LCSC C41430893; Kailh CPG151101S11 as
+  Adafruit 4958 at Digi-Key/Mouser); the footprint also takes a soldered 5-pin switch. Plate-mount
+  clip-in stabilizers (2u, 2.25u, 6.25u); an FR4 plate 1.5 mm (JLC offers 1.2/1.6); the switches' LED
+  window lit by a reverse-mount LTW-C230DS; shine-through MX caps. A generic JLC switch on the cheaper
+  tier, a named one (e.g. Gateron G Pro) on premium, on the same board. Everything switch-specific stays
+  in one module (switch.py).
+- **Stabilizers** on space, shifts, enter and backspace. Plate mounted to the top case with foam on the
+  main tier (an FR4 plate); gasket mount optional on premium. Sound and feel matter: foam layers, a stiff case
   with ribs, factory-lubed stabilizers, the keycaps' material (PBT or ABS).
 - **LEDs**: power and Caps Lock at least; perhaps microSD activity; no Num Lock on a 65%. An Fn layer for
   mute and volume up/down (no knob), with an on-screen level from the Rinc firmware.
@@ -41,7 +56,10 @@ not "below it".
   ribs not thick sections, no undercuts: the shells split at the ports' height, so every port hole is two
   notches (no side actions). Bosses for thread-forming screws when moulded, brass heat-set inserts when
   printed, at the same positions. +-0.2 mm at the port holes; plungers through the case for POWER and
-  BOOT; a reachable microSD slot; a light path for the LEDs.
+  BOOT; a reachable microSD slot; a light path for the LEDs. microSD (2026-12-27): a fingertip or nail
+  pushes the card to latch and release through a slot with a flared mouth, and the released card stands
+  out to be grabbed (checked against Hirose's travel by check.py); the back wall closes up to the board
+  under the port panel (only the plugs' openings); BOOT a paper-clip hole, POWER a plunger.
 - **Licensing** at least as liberal as MIT; nothing copied from CC BY-SA sources. Parts sold by US
   distributors (Digi-Key, Mouser) where practical; LCSC-only parts noted.
 - **No soldering for anyone assembling it** (the user, or a buyer of any tier). Every board is ordered
@@ -536,15 +554,17 @@ mould waits for orders of ~1,000+ (or a pre-order), and printed cases serve ever
 
 ## Milestones
 
-- **M0, samples (January 2027)**: Choc v2 (linear, tactile, silent) and KS-33 sample packs; two or three
-  low-profile MX-stem shine-through cap sets (ABS and PBT); Choc v2 stabilizers (2u and 6.25u if made);
-  sockets; reverse-mount white LEDs; FFC and JST SH parts. Measure every height in section 3 and the LED
-  window. Price switches with Kailh and one other maker.
+- **M0, samples (January 2027)**: MX switches (the generic JLC switch and a Gateron G Pro), MX hot-swap
+  sockets (Adafruit 4958 and LCSC C41430893), plate-mount stabilizers incl. a 6.25u in a 1.5 and a 1.6
+  FR4 plate, OEM shine-through MX caps; reverse-mount white LEDs; FFC and JST SH parts. Measure the
+  keycap height, the LED window's light and every Rinc part's real height (the boxes are KiCad models).
+  (Choc v2 samples dropped 2026-12-27.)
 - **M1, key board rev A and a printed case**: the layout script, KLE file, switch module; the key board
   in KiCad 10 (kbplacer, Trouting), 5 assembled at JLC with plates; a printed case from build123d; an
   adapter cable to a fitted J2 (no Rinc board change; backlight capped at 50%); firmware: the PIO scan,
   the Fn layer, indicators, the backlight PWM, the volume and backlight levels. JLC PCB, PCBA and 3D-print
-  quotes from the real files. M1 design started: hardware/keyboard/ (2026-12-27).
+  quotes from the real files. M1 design started: hardware/keyboard/ (2026-12-27); moved to MX and the
+  partial tuck the same day (check-first.md lists what to check before ordering).
 - **M2, sound, feel and light**: foam choices, ribs, stabilizer lube, caps; recordings side by side; the
   backlight's evenness in a dark room; a spill test (water on a unit with a dummy Rinc board); the heat
   test; the ports-behind-the-keys option if wanted.
