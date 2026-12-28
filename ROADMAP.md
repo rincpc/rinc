@@ -1499,6 +1499,8 @@ Grouped into chunks; their order isn't decided yet.
   only on the second run of unchanged source: the first run of new source notes its hash and saves no
   image; run again unchanged, it saves one. Edit's runs never pay; apps that are just used are cached from
   their second start. No setting to remember.
+  Done (2026-12-28): apps (system, installed, the bundle's) save their image on their first start of new
+  source, so they load it from their second; projects keep the second-start rule (Edit's F5 never pays).
 - **From trying Mountain King (the user, 2026-12-18: notes in /projects/mk/mk.rio on the board).**
   - Done (2026-12-18): the stall every few seconds in Sound: each Space (play, stop) marked Sound changed,
     and the stash's save 3 s later took 50 to 60 ms on the board (now Space marks nothing).

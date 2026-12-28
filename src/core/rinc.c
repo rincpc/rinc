@@ -4128,10 +4128,11 @@ int rinc_appRunHost(rio_Vm *vm, void *space, uint32_t size, const char *name, co
    than compiling it), except on a Rinc that trusts what it's checked (rinc_cacheTrust: one where
    storage changes only through Rinc while it runs), which does that once an app, until something
    under /rinc/apps or /rinc/lib changes (rinc_storageChanged) or it starts again.
-   An image is saved on the second start of the same source, not the first: the first writes the header
-   alone (its image's length 0), and a start that finds that header saves the image. Source being edited
-   and run again and again never pays for saving an image (0.1 to 0.9 s on the board); an app that's just
-   used is cached from its second start (the user, 2026-12-13) */
+   An app's image is saved on its first start of new source; a project's (name+, in /rinc/projects) on
+   its second: its first writes the header alone (its image's length 0), and a start that finds that
+   header saves the image. A project being edited and run again and again (Edit's F5) never pays for
+   saving an image (0.1 to 0.9 s on the board); an app, which is just used, is cached at once (the user,
+   2026-12-13, 2026-12-28) */
 #define rinc_CACHE_MAGIC "RINCIMG3"
 enum { rinc_CACHE_HEAD = 8 + 32 + 4 * 7, rinc_CACHE_KEY = 8 + 32 + 4 * 3 }; /* magic, build, source length, its hash (2 words) (the
   key: what's compared), the app's memory free running and its native code's (as compiled: a start from the
@@ -4299,7 +4300,7 @@ int rinc_appStart(rio_Vm *vm, void *space, uint32_t size, const char *name) {
     const rinc_Reader *m = &rinc_srcFiles[rinc_SRC_FILES];
     if (!m->ended || m->hashed != len || (uint32_t)m->x != hash[0] || (uint32_t)(m->x >> 32) != hash[1]) return rinc_appGo(vm, name);
   }
-  if (res == -3) rinc_cacheSave(vm, name, len, hash); /* (started before, unchanged: its image kept) */
+  if (res == -3 || name[strlen(name) - 1] != rinc_PROJECT) rinc_cacheSave(vm, name, len, hash); /* (an app, or a project started before, unchanged: its image kept) */
   else rinc_cacheSeen(name, len, hash);
   rinc_phaseAt(2);
   rinc_checkedAdd(name, len, hash);
