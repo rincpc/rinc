@@ -3594,7 +3594,7 @@ static int rinc_placeFile(rinc_Places *p, const char *file, int *line, uint32_t 
 static void rinc_place(void *ud, int index, const char *file, uint32_t at, int line, int col, int len, int how) {
   rinc_Places *p = (rinc_Places *)ud; int k; uint32_t i, n; int32_t v;
   (void)col; (void)len;
-  if (index == 0) p->count = 0; /* (the program read again, its tables grown: the places again) */
+  if (index == 0) p->count = 0; /* (the program read again, for a private proc it passed over that a module then used: the places again) */
   p->count++;
   if ((k = rinc_placeFile(p, file, &line, &at)) < 0 || k > 255 || at >= 1u << 20) return;
   v = (int32_t)((uint32_t)k << 23 | at << 3 | (uint32_t)how);
@@ -3637,8 +3637,8 @@ static int rinc_references(rio_Vm *v, const rio_Val *a) { /* (its result: a[0], 
     if (!p->cap) return l; } /* (out empty: where it's declared, F12's, all that's wanted) */
   refs->fn = rinc_place; refs->userData = p;
   r = rinc_checkApp(v, a, code, len, room, size, refs, 12); /* (each file that names it whole: Maps', Paint's and Songs' constants
-                                                                  want a 12th of the room; if it's filled, procs' bodies the rest) */
-  if (r && r != rio_CHECK_STOPPED && refs->found < 0 && !strcmp(rio_error(&rinc_nest), "out of compiler memory")) r = rinc_checkApp(v, a, code, len, room, size, refs, 20);
+                                                                  want a 12th of the room; the compiler's tables take the rest as
+                                                                  they fill, the program read once) */
   return r == rio_CHECK_STOPPED ? -2 : r || refs->found < 0 ? -1 : refs->found;
 }
 #endif

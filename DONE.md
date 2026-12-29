@@ -44,6 +44,12 @@ roadmap.
 
 ### Held while the user tests (2026-12-21 on)
 
+- **2026-12-28:** A check's tables, when one fills: Rio grows them in place and reads only the statement
+  that filled again (Rio's DONE), so a check reads the program once. pc.referencesRio's retry at a 20th
+  for the constants is gone (one check, a 12th: tests/checklib.py's big procs case fails without Rio's
+  change). On the board: Edit's check of Songs 2.75 s (6 reads) to 0.64 s, Maps' 0.67 s to 0.66 s (1
+  read); F2 on Maps' `stale` 5.2 s (7 reads) to 1.6 s, Songs' `pat` 8.9 s (12 reads) to 1.8 s; F12
+  0.43 and 0.84 s to 0.40 and 0.43 s.
 - **2026-12-28:** Edit: references, and rename in one look. Rio finds every place a name's named in one
   check (rio_setReferences: scope-correct, places streamed, nothing kept but what the host keeps), and
   pc.referencesRio(main, path, code, from, at, room, files, out) gives Edit its declaration's file and

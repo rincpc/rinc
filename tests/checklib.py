@@ -6,7 +6,8 @@ and a part, cut where it's edited, ends the check (the main file after it uses t
 cut). And references (pc.referencesRio, Edit's F2 and Shift+F12) of an app's own name fit the room Edit
 lends them (106,496 bytes): a whole check, but of the files that name it only (the library's, and an app's
 big parts that don't, have their declarations taken), a 12th of the room its constants' (an app's
-globals, as many as Maps' or Paint's); and, if that's filled, a 20th (procs' bodies wanting the rest)."""
+globals, as many as Maps' or Paint's), the rest the compiler's: its tables grown as they fill (procs' bodies
+wanting most of it), the program read once."""
 import os, shutil, subprocess, sys
 
 rinc, work = os.path.abspath(sys.argv[1]), sys.argv[2]
@@ -110,6 +111,6 @@ if refs != ['REFS 2 20']: bad.append("references of the app's count, in Edit's r
 bigLine = [l for l in lines if l.startswith('BIG ')]
 if bigLine != ['BIG 3']: bad.append("references of a big app's count, in Edit's room (its parts that don't name it, their bodies skipped; a 12th of the room for its globals): %r" % bigLine)
 bodies = [l for l in lines if l.startswith('BODIES ')]
-if bodies != ['BODIES 3']: bad.append("references of an app with big procs' count, in Edit's room (a 12th of it for constants filled: a 20th): %r" % bodies)
+if bodies != ['BODIES 3']: bad.append("references of an app with big procs' count, in Edit's room (a 12th of it for constants, the compiler's tables grown into the rest): %r" % bodies)
 if bad: sys.exit('a check of an app importing maps: ' + '; '.join(bad) + '\n' + out)
 print("a check of an app importing maps fits, completes and marks errors")

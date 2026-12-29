@@ -41,11 +41,8 @@ window not opening behind others (2026-12-22).
 - **Held while the user tests (2026-12-21 on; the user reorders these later):**
   - A check's sources read faster from the card (Maps' check on the board, 2026-12-28: 0.61 s, of which
     0.29 s is reading, 108 KB in 91 reads of a 2 KB window, the file opened again at each switch between
-    files): a bigger window takes room from the check's tables (Maps then wouldn't fit them the first
-    time); keeping files open, or reading each whole once, are the others to weigh.
-  - A check's tables, when one fills: read again with the others from what a partial read used, which
-    can fill another and read a third time (Maps did, 2026-12-28, before its first sizes were fixed):
-    keep the others' sizes, shrinking them only as the room needs.
+    files): a bigger window takes room from the check's tables (Maps' check needs 83 KB of Edit's 104 on
+    the desktop); keeping files open, or reading each whole once, are the others to weigh.
   - Speed fit for app starts (compiling, loading: not counted yet; the turbo item below).
   - Turbo while running: a system setting, on or off (the turbo item below).
   - Rio's compile timing on the board (Rio's ROADMAP: big apps starting faster).
