@@ -114,7 +114,7 @@ frame: rinc's `songs` library reads the files and calls these, one song at a tim
 
 | proc | |
 |---|---|
-| `pc.songPlay(v, room, notes, patterns, uses, from, how)` | play the song in `room`'s tables, its sounds' notes in `notes`, from use `from` (its track; the others where they'd be then), on voices from `v` on; `how`: 1 just that use (its track alone), 2 round again from the first at its end, and from bit 8 on how many voices it may take (0: 8); in place of the song playing |
+| `pc.songPlay(v, room, notes, patterns, uses, from, how)` | play the song in `room`'s tables, its sounds' notes in `notes`, from use `from` (its track; the others where they'd be then), on voices from `v` on; `how`: 1 just that use (its track alone), 2 round again from the first at its end, from bit 8 on how many voices it may take (0: 8), and from bit 16 on the step of `from`'s pattern to start at (0, or past its end: its start); in place of the song playing |
 | `pc.songStop()` | its voices fading out, as after a sound's last note |
 | `pc.songPause(on)` | 1 holds it where it is (its voices silent), 0 goes on |
 | `pc.songLevers(shift, volume, speed)` | semitones (-96 to 96), eighths (0 to 8), percent (1 to 400) over the whole song: shift and volume at once, speed from the next placements on |

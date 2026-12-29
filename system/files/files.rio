@@ -12,7 +12,8 @@
 # closes what's open, else clears what's typed. / is the root (Rinc's folders, and the stick while one's in); changing is only inside them. Called with
 # pc.call("files", "pick"), it's a picker: Enter on a file gives its path back (pc.done), Esc nothing.
 # Called with "save", it picks where to save: a name typed, in the folder shown (Enter on a file takes
-# its name), and Enter gives that path back.
+# its name), and Enter gives that path back; a file there already, it asks first (Enter or Y replaces it,
+# Esc or N goes back to the name).
 
 rows := 15            # the list's rows (ui.list's: as many as fit, ui.rowsLeft)
 MOST :: 160           # entries in a folder
@@ -65,6 +66,7 @@ DELETE :: 5
 VIEW :: 6
 NEW_FOLDER :: 7
 OPEN_WITH :: 8
+REPLACE :: 9           # (saving: over a file that's there?)
 mode := NONE
 target := -1          # what it's about
 input: Blob[..60]     # a name typed, asked for (ui.askText): renaming, its name to start, the extension left out of what's selected

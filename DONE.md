@@ -44,6 +44,31 @@ roadmap.
 
 ### Held while the user tests (2026-12-21 on)
 
+- **2026-12-28:** Files: ask before overwriting. Saving (an app's Save as, through Files) onto a file
+  that's there asks "name is there already. Replace it?", as Files' other questions look: Enter or Y
+  replaces it, Esc or N goes back to the name. An app's own Ctrl+S on the file it has open doesn't go
+  through Files, so it never asks. tests/files.py. (to try on the board)
+- **2026-12-28:** Sound and Songs copy and paste bugs (Studio). Sound's copy lived only in its memory, so
+  it was gone after anything that starts Sound again (Files, Sys+Tab, Songs' Ctrl+E), and it ignored a
+  selection: it's on the shared clipboard now (kind "sound": the whole sound, or the notes selected,
+  pasted at the cursor). Songs' pasted or moved notes kept their channel, so where that channel already
+  started a sound at the same step one of the two was silent (a channel plays one at a time); they go to
+  the next free channel, as placing one does (an old song's clashes: select all, Alt+Right, Alt+Left
+  mends them). studio/tests/sound.py, songs.py. (to try on the board)
+- **2026-12-28:** Edit: search and replace, rename. Ctrl+H replaces (what to find, Enter, what to put
+  there; Enter replaces the one found and finds the next, Down skips it, Ctrl+Enter replaces them all,
+  undone as one). F2 renames the name at the cursor everywhere it means the same thing, in the
+  project's files (its folder and the folders in it), as Rio sees each place (the check and F12's
+  lookup, a place a frame), so a local or a field of the same name, strings and comments are left
+  alone; it says how many in how many files and asks (Enter); Ctrl+Z undoes it all, the other files too
+  (kept in the stash), Ctrl+Y redoes it. Found on the way: a name declared in a project's part was looked
+  up as /lib/projects/... (F12 there failed too). Room: completion's lists shared, Edit 416 bytes free.
+  tests/editor.py. (to try on the board)
+- **2026-12-28:** Songs: play from the cursor, octave keys, a small piano (Studio). In the roll, Space
+  plays its use from the cursor's step (Shift+Space the song from there): pc.songPlay's how takes the
+  step from bit 16 (Song.play(use, alone, step?)); < and > (or , and .) move the piano an octave, as
+  Sound's; a small piano at the right of the roll's name shows its two octaves and lights the note at
+  the cursor. tests/songrhythm.py, studio/tests/songs.py. (to try on the board)
 - **2026-12-28:** Edit's check, from the keys lost during long work (the user, 2026-12-28): the check
   waits for a pause after anything done (an edit, a key, a file opened: Ctrl+Tab's list let go, say),
   and a check in progress stops as soon as a key, the mouse or a controller does anything (Rio's

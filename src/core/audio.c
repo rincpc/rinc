@@ -688,7 +688,8 @@ static void rinc_songTick(void) {
 }
 /* songPlay(v, room, notes, patterns, uses, from, how): the song in room's tables, its sounds in notes,
    from use from (its track; the others where they'd be then), on voices v on; how: 1 just that use, 2
-   round again at its end, and from bit 8 on how many voices it may take (0: 8) */
+   round again at its end, from bit 8 on how many voices it may take (0: 8), and from bit 16 the step of
+   from's pattern to start at (past its end: its start) */
 static void rinc_hostSongPlay(rio_Vm *vm, rio_Val *a) {
   const uint8_t *room = (const uint8_t *)rio_sliceBytes(vm, a + 1), *notes = (const uint8_t *)rio_sliceBytes(vm, a + 3);
   int v = a[0].i, patterns = a[5].i, uses = a[6].i, from = a[7].i, places = 0, p, c, t, u;
@@ -709,6 +710,13 @@ static void rinc_hostSongPlay(rio_Vm *vm, rio_Val *a) {
     for (u = rinc_songFirst(p); u >= 0 && u < from; u = rinc_songAfter(p, u)) /* (where from starts, in real ticks) */
       if (rinc_songTempo(u) > 0) at += rinc_songLen(u) / rinc_songTempo(u) * (float)rinc_songTimes(u);
     rinc_songBegin(p, from, 0);
+    { rinc_Track *r = &rinc_song.track[p]; /* (from a step in: the placements before it skipped, the others that much later) */
+      int q = rinc_songUse(from, 0), first = rinc_songPat(q, 2) | rinc_songPat(q, 3) << 8, count = rinc_songPat(q, 4);
+      float into = (float)((a[8].i >> 16 & 0xffff) * rinc_songPat(q, 1));
+      if (into < rinc_songLen(from) && rinc_songTempo(from) > 0) {
+        r->pos = into; at += into / rinc_songTempo(from);
+        while (r->next < count && rinc_songStartOf(first + r->next, q) < r->pos) r->next++;
+      } }
     if (!(rinc_song.how & rinc_SONG_ALONE))
       for (t = 0; t < rinc_SONG_TRACKS; t++) if (t != p) rinc_songSeek(t, at);
     rinc_song.follow = rinc_song.how & rinc_SONG_ALONE ? p : 0; /* (songAt's: the first track, the song's own row, but for a use alone) */

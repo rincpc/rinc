@@ -159,7 +159,7 @@ drawOffers :: proc()
   sigs := 0
   for i in 0..<shownCount
     names = max(names, offerLen[shown[i]])
-    sigs = max(sigs, offerSigLen[shown[i]])
+    sigs = max(sigs, offerSigAt[shown[i]] % 4096)
   end
   names = min(names, 24)
   w := names * 6 + 6
@@ -183,7 +183,7 @@ drawOffers :: proc()
     end
     pc.print(s, {x + 3, yy + 1}, textColor)
     pc.print(s[0..<min(typed, s.len())], {x + 3, yy + 1}, accentColor)
-    if offerSigLen[i] > 0
+    if offerSigAt[i] % 4096 > 0
       g := offerSig(i)
       room := (x + w - 6 - (x + 3 + names * 6 + 12)) / 6
       if g.len() > room
@@ -271,18 +271,28 @@ draw* :: proc()
   end
   # the bottom bar: a prompt, a message, or the keys
   pc.rect({0, 229}, {320, 11}, barColor)
-  if mode == GO_TO or mode == FIND or mode == NAMING
+  if mode != NONE
     label := "Go to line: "
     if mode == FIND
       label = "Find (Enter: next): "
+    case mode == REPLACE
+      label = "Replace (Enter: with): "
+    case mode == REPLACE_WITH
+      label = "With (Enter: one, ^Enter: all): "
     case mode == NAMING
       label = "A new project, called: "
+    case mode == RENAMING
+      label = "Rename to: "
+    case mode == RENAME_ASK
+      label = renameAsked()
     end
     pc.print(label, {2, 231}, accentColor)
     at := {2 + label.len() * 6, 231}
-    if mode == FIND
+    if mode == FIND or mode == REPLACE
       queryField.draw(at, 52 - label.len(), textColor, selectColor, accentColor)
-    else
+    case mode == REPLACE_WITH
+      withField.draw(at, 52 - label.len(), textColor, selectColor, accentColor)
+    case mode != RENAME_ASK
       inputField.draw(at, 52 - label.len(), textColor, selectColor, accentColor)
     end
   case message.len() > 0 and pc.appTime() - messageAt < 4.0

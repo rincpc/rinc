@@ -17,6 +17,20 @@ key :: proc(k: Int)
   if files.stop(k) # (another key: Ctrl+Tab's list closes, nothing opened; Esc just that)
     return
   end
+  if mode == RENAME_ASK # (renaming: looking, then asked: Enter renames, Esc doesn't)
+    if k == pc.ESC
+      mode = NONE
+      renaming = 0
+      say("Not renamed", softColor)
+    case k == pc.ENTER and renaming == 2
+      applyRename()
+    end
+    return
+  end
+  if mode == RENAMING and k == pc.ENTER
+    renameTyped()
+    return
+  end
   if mode != NONE
     promptKey(k)
     return
@@ -168,6 +182,8 @@ key :: proc(k: Int)
     ok := save()
   case base == pc.F1 + 4 # F5: save, then run its app (not Ctrl+E: other apps' Ctrl+E edits, Maps' a sheet in Paint, say; nor Ctrl+R, so near the system key's R)
     run()
+  case base == pc.F1 + 1 # F2: the name at the cursor renamed, everywhere it's that
+    startRename()
   case base == pc.F1 + 11 # F12: where the name at the cursor is declared
     if declaredOther() and modified() and confirm != base
       say("Unsaved changes: F12 again drops them", warnColor)
@@ -189,12 +205,16 @@ key :: proc(k: Int)
     else
       newFile()
     end
-  case base == 'f' | pc.CTRL
+  case base == 'f' | pc.CTRL or base == 'h' | pc.CTRL # Ctrl+F finds, Ctrl+H replaces
     if cursor != anchor and selEnd() - selStart() <= 48 # (what's selected, to find)
       query.clear()
       _ = query.pushAll(text[selStart()..<selEnd()])
     end
-    startPrompt(FIND)
+    if base == 'h' | pc.CTRL
+      startPrompt(REPLACE)
+    else
+      startPrompt(FIND)
+    end
   case base == 'g' | pc.CTRL
     startPrompt(GO_TO)
   end
@@ -346,6 +366,7 @@ update* :: proc()
     was := cursor
     activeAt = pc.appTime() # (a key: the check waits for a pause after it)
     key(c)
+    if swapPending >= 0 do swapRenamed() # (a rename undone or redone: its other files too)
     if cursor != was
       movedAt = pc.appTime()
     end
@@ -362,6 +383,7 @@ update* :: proc()
       c = pc.key()
     end
   end
+  if renaming == 1 do renameStep()
   pointer()
   idleCheck()
   keepPlace()

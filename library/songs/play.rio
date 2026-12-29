@@ -36,7 +36,7 @@ Song.now* :: proc() -> Int
   return round(self.startOf(at[0]) + self.ticksOf(at[0]) * (at[1].toFloat() + at[2].toFloat() / 1000.0)).toInt()
 end
 # the song from use from on, played by Rinc (pc.songPlay), how it says (1 just that use, 2 round again at
-# its end): false with nothing to play
+# its end; from bit 16 on, the step in it to start from): false with nothing to play
 Song.start :: proc(from: Int, how: Int) -> Bool
   if not self.hasSounds or from < 0 or from >= self.uses
     return false
@@ -57,8 +57,9 @@ Song.start :: proc(from: Int, how: Int) -> Bool
   self.playPart = 0.0
   return true
 end
-# the song from use from on (alone: just that one): false with nothing to play
-Song.play* :: proc(from: Int, alone: Bool) -> Bool do return self.start(from, alone.toInt())
+# the song from use from on (alone: just that one), from its pattern's step step (Songs' cursor): false
+# with nothing to play
+Song.play* :: proc(from: Int, alone: Bool, step?: Int) -> Bool do return self.start(from, alone.toInt() + max(0, min(step, 65535)) * 65536)
 # the song, round and round: from its start again when it ends (until stop, or a use that stops it); given
 # a path, read first (load: tune.loop("tune.rsong"))
 Song.loop* :: proc(path?: String) -> Bool

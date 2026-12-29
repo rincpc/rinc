@@ -142,7 +142,7 @@ end
 
 # the ui's, over the list: the menu, Open with, what's asked, the text viewed
 menuText: Blob[..200]
-asked: Blob[..48]
+asked: Blob[..64]
 drawUi :: proc()
   if mode == VIEW
     ui.next({plain = true})
@@ -192,6 +192,15 @@ drawUi :: proc()
     r := ui.askText(question, input, promptFrom, promptTo)
     if r == 0 do promptDone()
     if r == 1 do mode = NONE
+  case mode == REPLACE # (saving over a file: Enter or Y, yes; Esc or N, back to its name)
+    t := replacing.asString()
+    s := t.len()
+    for s > 0 and t[s - 1] != '/' do s -= 1
+    asked.clear()
+    _ = asked.print(t[s..<min(t.len(), s + 30)], " is there already. Replace it?")
+    r := ui.ask(asked.asString(), "&Yes, replace it|&No")
+    if r == 0 do finish(replacing.asString())
+    if r == 1 do mode = NONE
   end
 end
 
@@ -207,7 +216,7 @@ draw* :: proc()
     title = "Pick a file"
   end
   ui.begin()
-  if mode == MENU or mode == OPEN_WITH or prompting() do ui.modal() # (one's up: the list and find under it answer to nothing)
+  if mode == MENU or mode == OPEN_WITH or mode == REPLACE or prompting() do ui.modal() # (one's up: the list and find under it answer to nothing)
   ui.title(title)
   p := here()
   if mode == VIEW do p = pathTo(nameOf(target))

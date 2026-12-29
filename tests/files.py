@@ -75,6 +75,15 @@ for typed, want in (('tune.rsound', 'saving as /save/chord/tune.rsound'), ('/sav
     want = 'saving as /save/chord/deep/tune.rsound'
   out = typing(typed + '\\n', app='caller', frames=60)
   check((want in out) if want else 'saving as' not in out, 'saving, %r typed: got %r' % (typed, out))
+# saving over a file that's there: asked first (Enter or Y replaces it; Esc or N, back to the name, to
+# change it; typed as a path, too)
+put('save/chord/taken.rsound', 'old')
+for typed, want in (('taken.rsound\\n', None), ('taken.rsound\\n\\n', '/save/chord/taken.rsound'), ('taken.rsound\\ny', '/save/chord/taken.rsound'),
+                    ('/save/chord/taken.rsound\\nY', '/save/chord/taken.rsound'), ('taken.rsound\\n\\e\\w', None), ('taken.rsound\\nn', None),
+                    ('taken.rsound\\nn2\\n', '/save/chord/taken.rsound2'), ('taken.rsound\\n\\e\\w2\\n', '/save/chord/taken.rsound2')):
+  out = typing(typed, app='caller', frames=60)
+  check(('saving as ' + want in out) if want else 'saving as' not in out, 'saving over a file, %r typed: got %r' % (typed, out))
+check(get('save/chord/taken.rsound') == 'old', 'saving over a file: Files only gives the path back')
 # saving: a new folder made (Ctrl+Shift+N) is gone into, to save there
 out = typing('\\x1b[27;6;110~\\wlevels\\n\\w\\f\\f\\f\\fone\\n', app='caller', frames=120)
 check('saving as /save/chord/levels/one' in out, 'saving, a new folder made: saved in it: got %r' % out)

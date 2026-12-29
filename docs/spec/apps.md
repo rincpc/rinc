@@ -795,6 +795,7 @@ tune := s.Song{buffer = buffer[], voice = 4} # voices from 4 on: 0 to 3 the game
 _ = tune.loop("tune.rsong")                 # read (its sounds too; else the log says why), then round and round
 if tune.load("tune.rsong")                  # or read, then
   _ = tune.play(0, false)                 # from its first pattern (true: that one alone)
+  # (tune.play(2, true, 8): pattern 2 alone, from its step 8)
 end                                       # (Rinc plays it from here: nothing to call each frame)
 tune.sound(0, 2)                          # sound 2, once, on voice 0
 tune.setShift(2)                          # the whole song 2 semitones up, at once (setVolume, setSpeed too)

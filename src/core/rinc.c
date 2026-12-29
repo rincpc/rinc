@@ -3521,7 +3521,7 @@ static void rinc_found(void *ud, const char *name, int nameLen, int kind, const 
     snprintf(where, sizeof where, "/%s", rinc_pcPath(k));
     line -= at - 1;
   } else if (file) /* (storage's, as an app names it; the bundle's and the built-in library's, at theirs) */
-    snprintf(where, sizeof where, "%s%s", file[0] == '/' ? "" : !strncmp(file, "lib/", 4) || !strncmp(file, "apps/", 5) ? "/" : "/lib/", file);
+    snprintf(where, sizeof where, "%s%s", file[0] == '/' ? "" : !strncmp(file, "lib/", 4) || !strncmp(file, "apps/", 5) || !strncmp(file, "projects/", 9) ? "/" : "/lib/", file);
   n = (int)strlen(where);
   if (n) rinc_addOut(f->v, f->path, where, n);
   f->line = line;

@@ -136,7 +136,7 @@ completing = false
 start("pc.rec")
 complete(0)
 i := offeredAt("rect")
-assert(i >= 0 and offerSigLen[shown[i]] > 0, "pc's names, with what each is")
+assert(i >= 0 and offerSigAt[shown[i]] % 4096 > 0, "pc's names, with what each is")
 completing = false
 start("r: pc.Rect\nr.")
 complete(0)

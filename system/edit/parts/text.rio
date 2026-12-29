@@ -257,7 +257,9 @@ logEdit :: proc(a, b: Int, s: String)
   end
 end
 
-# text[a..<b] becomes s, remembered for undo (kind: what it is, to group with the edit before)
+# text[a..<b] becomes s, remembered for undo (kind: what it is, to group with the edit before; ALONG, part
+# of the edit before, whatever it was: one undo for all, as replacing all)
+ALONG :: 4
 edit :: proc(a, b: Int, s: String, kind: Int) -> Bool
   if textLen - (b - a) + s.len() > CAP
     say("No room: 32 KB at most", errorColor)
@@ -267,9 +269,9 @@ edit :: proc(a, b: Int, s: String, kind: Int) -> Bool
     say("Too many lines: 4096 at most", errorColor)
     return false
   end
-  goesOn := kind > 0 and kind == merging and u.position() == mergeAt and
+  goesOn := kind == ALONG or (kind > 0 and kind == merging and u.position() == mergeAt and
     ((kind == 1 and a == b and lastPos + lastIns == a) or (kind == 2 and s.len() == 0 and lastIns == 0 and b == lastPos and mergedDel < 64) or
-     (kind == 3 and s.len() == 0 and lastIns == 0 and a == lastPos))
+     (kind == 3 and s.len() == 0 and lastIns == 0 and a == lastPos)))
   if not goesOn
     u.group()
     mergedDel = 0
@@ -300,10 +302,16 @@ stepNum :: proc(s: String, at: Int, n: Int) -> Int
   end
   return v
 end
-# a step undone (back) or redone: false if the text isn't as it left it (or found it)
+# a step undone (back) or redone: false if the text isn't as it left it (or found it). A rename's other
+# files (a step of no bytes, then which: renaming's) are swapped with what's kept, after (swapPending)
+swapPending := -1
 applyEdit :: callback proc(step: String, back: Bool) -> Bool
   if step.len() < EDIT_HEAD
     return false
+  end
+  if step.len() == EDIT_HEAD + 1 and stepNum(step, 4, 3) == 0 and stepNum(step, 7, 3) == 0
+    swapPending = step[EDIT_HEAD]
+    return true
   end
   pos := stepNum(step, 0, 4)
   del := stepNum(step, 4, 3)

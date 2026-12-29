@@ -18,11 +18,9 @@ ITEMS :: 4096            # what pc.completeRio says fits (a hundred names or mor
 
 completing := false
 wordFrom := 0            # where the word being finished starts
-offerKind: [256]Int      # each name offered: 0 in pool (the file's words), 1 in items (Rio's)
-offerAt: [256]Int
+offerAt: [256]Int        # each name offered: where, in pool (the file's words), or 65536 more, in items (Rio's)
 offerLen: [256]Int
-offerSigAt: [256]Int     # what it is (a proc's signature, a variable's type), in items (offerSigLen 0: nothing)
-offerSigLen: [256]Int
+offerSigAt: [256]Int     # what it is (a proc's signature, a variable's type): where in items * 4096 + how long (0: nothing)
 offerRank: [256]Int      # the order: Rio's names, then its words, then the file's words by their distance
 offers := 0
 pool: Blob[..4096]       # the file's words offered
@@ -34,15 +32,16 @@ offerTop := 0
 listBox := [4]Int{0, 0, 0, 0} # where the list was drawn: x, y, width, rows (for the pointer)
 
 offerText :: proc(i: Int) -> String
-  a := offerAt[i]
-  if offerKind[i] == 0
+  a := offerAt[i] % 65536
+  if offerAt[i] < 65536
     return pool[a..<a + offerLen[i]].asString()
   end
   return items[a..<a + offerLen[i]].asString()
 end
 
 offerSig :: proc(i: Int) -> String
-  return items[offerSigAt[i]..<offerSigAt[i] + offerSigLen[i]].asString()
+  a := offerSigAt[i] / 4096
+  return items[a..<a + offerSigAt[i] % 4096].asString()
 end
 
 # s starts with what's typed (any case)
@@ -109,11 +108,9 @@ offer :: proc(kind, at, n, sigAt, sigLen, rank: Int, s: String)
       return
     end
   end
-  offerKind[slot] = kind
-  offerAt[slot] = where
+  offerAt[slot] = where + kind * 65536
   offerLen[slot] = n
-  offerSigAt[slot] = sigAt
-  offerSigLen[slot] = sigLen
+  offerSigAt[slot] = sigAt * 4096 + sigLen
   offerRank[slot] = rank
   if slot == offers
     offers += 1
@@ -167,19 +164,25 @@ checkMain :: proc() -> String
   return main
 end
 
-# where the text completion sees starts: the cursor's line, or the line of a bracket still open before it
-# (a call or a literal over lines: pc.blit(, then {from = ... on a line of its own), 2 KB back at most
-openFrom :: proc(a: Int) -> Int
+# where p's line starts, in the text from base (this file's: 0; another's, read in past it, renaming)
+lineStartIn :: proc(base, p: Int) -> Int
+  for p > base and text[p - 1] != '\n' do p -= 1
+  return p
+end
+# where the text completion (or a lookup) sees starts, for p: its line (starting at a), or the line of a
+# bracket still open before it (a call or a literal over lines: pc.blit(, then {from = ... on a line of
+# its own), 2 KB back at most; in the text from base
+openBefore :: proc(base, a, p: Int) -> Int
   from := a
   depth := 0
-  i := cursor - 1
-  for i >= max(0, cursor - 2048)
+  i := p - 1
+  for i >= max(base, p - 2048)
     c := text[i]
     if c == ')' or c == ']' or c == '}'
       depth += 1
     case c == '(' or c == '[' or c == '{'
       if depth == 0
-        from = lineAt[lineOf(i)]
+        from = lineStartIn(base, i)
       else
         depth -= 1
       end
@@ -188,6 +191,7 @@ openFrom :: proc(a: Int) -> Int
   end
   return from
 end
+openFrom :: proc(a: Int) -> Int do return openBefore(0, a, cursor) # (the cursor's)
 
 # F12: where the name at the cursor is declared, from the check (as completion's): opened there (pc's own:
 # /sys/pc's part, read only), or there in this file. False if it isn't known
@@ -452,4 +456,353 @@ completeKey :: proc(k: Int) -> Bool
   end
   completing = false
   return false
+end
+
+# ---------------------------------------------------------------- renaming (F2)
+#
+# F2 on a name: what it's renamed to typed, then every place that names it, in this file and the
+# project's other .rio files (in its folder and the folders in it, not dev/), each as Rio sees it there (a
+# check cut at its line, then where the name there is declared, as F12 finds it): only those declared
+# where the one at the cursor is (a local of the same name elsewhere, another type's field, a string or a
+# comment, left as they are). A check a frame, Esc stops it; then it asks (how many, in how many files),
+# and renames: this file's in its text (unsaved, as any edit), the others' written. One Ctrl+Z undoes it
+# all, the other files too (as they were, kept in the stash: stash:ren0 to ren7, a rename each), and
+# Ctrl+Y redoes it. Completion's room is renaming's (they're never at once): pool the files' paths,
+# offerAt the places found, items a folder's files; and F12's paths (declaredIn, switchTarget)
+
+renaming := 0           # 0: not; 1: looking, a check a frame; 2: found, asked
+renOld: Blob[..33]      # the name, and where it is (at the cursor, in this file)
+renNameAt := 0
+renDecl: Blob[..128]    # where it's declared: its file, and line
+renLine := 0
+renFiles := 0           # the files looked in (pool's lines: this one first)
+renFile := 0            # the one being looked in, where in it (-1: not read in yet), and its line there
+renPos := -1
+renLineNo := 1
+renBase := 0            # where its text is in text: this file's, or past it (another's, read in)
+renEnd := 0
+renCut := -1            # the last check's: file * 65536 + its cut (a line's start); others on its line need none
+renCount := 0           # the places found (offerAt's: file * 65536 + where in it, in order)
+renHit := 0             # and the files they're in
+
+renFileName :: proc(k: Int) -> String do return lineIn(pool.asString(), k)
+# is p (in the text from base) in a comment or a string, on its line?
+quotedAt :: proc(base, p: Int) -> Bool
+  q := lineStartIn(base, p)
+  inString := false
+  for q < p
+    c := text[q]
+    if inString
+      if c == 92 do q += 1 # (a backslash: past what it escapes)
+      if c == 34 do inString = false
+    case c == '#'
+      return true
+    case c == 34
+      inString = true
+    case c == 39 # (a character, '"' say: past it)
+      q += 1
+      if q < p and text[q] == 92 do q += 1
+      q += 1
+    end
+    q += 1
+  end
+  return inString
+end
+# where the name ending at e (in file k's text, from base) is declared, as Rio sees it there (a check cut
+# at a, then what's from from to e looked up): its line (0: not known; -1: the check gave way to a key),
+# its file in declaredIn
+whereSeen :: proc(k, base, a, from, e: Int) -> Int
+  file := renFileName(k)
+  if renCut != k * 65536 + a - base
+    if pc.checkRio(checkMain(), file, text[base..<a].asString(), formatted[]) == STOPPED
+      return -1
+    end
+    renCut = k * 65536 + a - base
+  end
+  checkedAt = -1 # (completion's check: not this one)
+  declaredIn.clear()
+  line := pc.lookupRio(text[from..<e].asString(), declaredIn)
+  if line < 0 # (declared in the text looked up itself: that line, in that file)
+    at := from - 1 - line
+    line = 1
+    for q in base..<at
+      if text[q] == '\n' do line += 1
+    end
+    _ = declaredIn.pushAll(file)
+  case declaredIn.len() == 0 # (in the main file)
+    _ = declaredIn.pushAll(checkMain())
+  end
+  return line
+end
+whereDeclared :: proc(k, base, e: Int) -> Int # (as F12 sees it: the check cut at its line)
+  a := lineStartIn(base, e)
+  return whereSeen(k, base, a, openBefore(base, a, e), e)
+end
+
+# a .rio file of folder dir's listing (a line, "f name"), not this one: one to look in (pool's)
+addRenFile :: proc(dir: String, l: String)
+  declaredIn.clear()
+  if l[0] != 'f' or l.len() < 7 or l[l.len() - 4..<l.len()] != ".rio" or renFiles == 32 or not (declaredIn.pushAll(dir) and declaredIn.push('/') and declaredIn.pushAll(l[2..<l.len()]))
+    return
+  end
+  if declaredIn.asString() != here() and pool.pushAll(declaredIn) and pool.push('\n') do renFiles += 1
+end
+# the files to look in: this one, then the project's other .rio files (pool's)
+listRenFiles :: proc()
+  pool.clear()
+  _ = pool.pushAll(here()) and pool.push('\n')
+  renFiles = 1
+  m := checkMain()
+  e := m.len()
+  for e > 0 and m[e - 1] != '/' do e -= 1
+  if appOf(here()).len() == 0 or e < 2 # (in no project: this file alone)
+    return
+  end
+  dir := m[0..<e - 1]
+  built.clear()
+  if pc.dir(dir, built) <= 0 do return
+  for i in 0..<linesIn(built.asString())
+    l := lineIn(built.asString(), i)
+    addRenFile(dir, l)
+    switchTarget.clear()
+    inner: Blob[..] = items
+    if l[0] == 'd' and l[2..<l.len()] != "dev" and switchTarget.pushAll(dir) and switchTarget.push('/') and switchTarget.pushAll(l[2..<l.len()]) and pc.dir(switchTarget.asString(), inner) > 0
+      for j in 0..<linesIn(inner.asString())
+        addRenFile(switchTarget.asString(), lineIn(inner.asString(), j))
+      end
+    end
+  end
+end
+
+# F2: the name at the cursor, where it's declared (in this project: not pc's, nor the library's), then
+# what it's renamed to asked for
+startRename :: proc()
+  a := cursor
+  for a > 0 and isWord(text[a - 1]) do a -= 1
+  e := cursor
+  for e < textLen and isWord(text[e]) do e += 1
+  if not isRio() or readOnly() or path.len() == 0
+    say("F2 renames in a project's own .rio file, saved", softColor)
+    return
+  end
+  if e == a or e - a > 32 or (text[a] >= '0' and text[a] <= '9') or quotedAt(0, a)
+    say("F2 renames the name at the cursor", softColor)
+    return
+  end
+  renOld.clear()
+  _ = renOld.pushAll(text[a..<e])
+  renNameAt = a
+  startPrompt(RENAMING)
+  inputField.set(renOld.asString())
+  inputField.select(0, renOld.len())
+end
+
+# Enter, its new name typed: looking for its places begins
+renameTyped :: proc()
+  n := input.asString()
+  ok := n.len() > 0 and not (n[0] >= '0' and n[0] <= '9') and n != renOld.asString()
+  for c in n
+    ok = ok and isWord(c)
+  end
+  if not ok
+    say("A new name: letters, digits and _ (not a digit first)", errorColor)
+    return
+  end
+  mode = RENAME_ASK
+  renaming = 1
+  renFile = -1 # (first, where the one at the cursor is declared)
+  renPos = -1
+  renCount = 0
+  renHit = 0
+  renCut = -1
+end
+# renaming stopped: why
+renStop :: proc(why: String)
+  say(why, errorColor)
+  mode = NONE
+  renaming = 0
+end
+
+# a frame's looking: the next place the name's written, in the file being looked in (read in first,
+# past this file's text), checked as Rio sees it
+renameStep :: proc()
+  if renFile < 0 # (where the one at the cursor is declared, as Rio sees it there; or, on its declaration, the
+    # check cut after its line, the name alone looked up)
+    e := renNameAt + renOld.len()
+    if renCut < 0 do listRenFiles()
+    line := whereDeclared(0, 0, e)
+    if line == 0
+      l := lineOf(e)
+      line = whereSeen(0, 0, min(lineEnd(l) + 1, textLen), renNameAt, e)
+      if line > 0 and (line != l + 1 or declaredIn.asString() != here()) do line = 0
+    end
+    if line == -1 do return # (a key came: again next frame)
+    known := false
+    for k in 0..<renFiles
+      known = known or declaredIn.asString() == renFileName(k)
+    end
+    if line == 0 or not known
+      renStop("Not one of this project's own: not renamed")
+      return
+    end
+    renDecl.clear()
+    _ = renDecl.pushAll(declaredIn)
+    renLine = line
+    renFile = 0
+    return
+  end
+  if renFile >= renFiles
+    renaming = 2
+    return
+  end
+  if renPos < 0
+    renBase = 0
+    renEnd = textLen
+    if renFile > 0
+      room: Blob[..] = text[textLen..<CAP]
+      n := pc.fileRead(renFileName(renFile), room)
+      if n < 0 or n > CAP - textLen
+        renStop("Not renamed: a file too big to read in beside this one")
+        return
+      end
+      renBase = textLen
+      renEnd = textLen + n
+    end
+    renPos = renBase
+    renLineNo = 1
+  end
+  f := renOld.len()
+  for p in renPos..<renEnd - f + 1
+    if text[p..<p + f].asString() == renOld.asString() and (p == renBase or not isWord(text[p - 1])) and (p + f == renEnd or not isWord(text[p + f])) and not quotedAt(renBase, p)
+      for q in renPos..<p
+        if text[q] == '\n' do renLineNo += 1
+      end
+      d := p + f
+      for d < renEnd and text[d] == ' ' do d += 1
+      line := renLineNo # (a declaration, name: or name :=: itself, on its line; else as Rio sees it there)
+      declaredIn.clear()
+      _ = declaredIn.pushAll(renFileName(renFile))
+      if d == renEnd or text[d] != ':' do line = whereDeclared(renFile, renBase, p + f)
+      if line == -1 # (a key came: again next frame)
+        return
+      end
+      first := true # (the first on its line: on the declaration's, it's the declaration, whatever a lookup says)
+      for q in lineStartIn(renBase, p)..<p
+        first = first and text[q..<q + f].asString() != renOld.asString()
+      end
+      if (line == renLine and declaredIn.asString() == renDecl.asString()) or (first and renLineNo == renLine and renFileName(renFile) == renDecl.asString())
+        if renCount == OFFERED
+          renStop("Not renamed: more than 256 places")
+          return
+        end
+        if renCount == 0 or offerAt[renCount - 1] / 65536 != renFile do renHit += 1
+        offerAt[renCount] = renFile * 65536 + p - renBase
+        renCount += 1
+      end
+      renPos = p + f
+      return
+    end
+  end
+  renFile += 1 # (none left in it: the next file)
+  renPos = -1
+end
+renAsk: Blob[..64]
+renameAsked :: proc() -> String
+  renAsk.clear()
+  if renaming == 1
+    _ = renAsk.print("Renaming: looking, file ", renFile + 1, " of ", renFiles, " (Esc stops)")
+  else
+    _ = renAsk.print("To ", input.asString(), ": ", renCount, " in ", renHit, " files? Enter: yes")
+  end
+  return renAsk.asString()
+end
+
+# Enter, asked: the places found renamed, the other files' first (each kept in the stash as it was, then
+# written), then this file's: one undo for all
+slotName: Blob[..24]
+renSlot :: proc(g: Int, j: Int) -> String # (stash:ren<g>: its files' paths; stash:ren<g>.<j>: file j as it was)
+  slotName.clear()
+  _ = slotName.print("stash:ren", g)
+  if j >= 0 do _ = slotName.print(".", j)
+  return slotName.asString()
+end
+applyRename :: proc()
+  mode = NONE
+  renaming = 0
+  g := u.position() % 8
+  nu := input.asString()
+  f := renOld.len()
+  grow := nu.len() - f
+  written: Blob[..] = items
+  j := 0
+  for k in 1..<renFiles
+    count := 0
+    for i in 0..<renCount
+      if offerAt[i] / 65536 == k do count += 1
+    end
+    room: Blob[..] = text[textLen..<CAP]
+    n := 0
+    if count > 0 do n = pc.fileRead(renFileName(k), room)
+    if count == 0 or n < 0 or n + count * max(grow, 0) > CAP - textLen or pc.fileWrite(renSlot(g, j), text[textLen..<textLen + n].asString()) != 0
+      continue
+    end
+    e := textLen + n
+    i := renCount - 1
+    for i >= 0 # (from the last: the places before stay where they are)
+      if offerAt[i] / 65536 == k
+        at := textLen + offerAt[i] % 65536
+        tail: Blob[..] = text[at + nu.len()..]
+        _ = tail.pushAll(text[at + f..<e])
+        w: Blob[..] = text[at..]
+        _ = w.pushAll(nu)
+        e += grow
+      end
+      i -= 1
+    end
+    if pc.fileWrite(renFileName(k), text[textLen..<e].asString()) == 0 and written.pushAll(renFileName(k)) and written.push('\n')
+      j += 1
+    end
+  end
+  u.group()
+  if j > 0 and pc.fileWrite(renSlot(g, -1), written.asString()) == 0 # (a step of its own: the other files, swapped with what's kept, as it's undone or redone)
+    stepBuf.clear()
+    for b in 0..<EDIT_HEAD do _ = stepBuf.push(0)
+    _ = stepBuf.push(g)
+    if not u.step(stepBuf.asString()) do say("(too big to undo)", softColor)
+  end
+  a := cursor
+  for a > 0 and isWord(text[a - 1]) do a -= 1
+  i := renCount - 1
+  for i >= 0
+    if offerAt[i] / 65536 == 0
+      if offerAt[i] < a do a += grow
+      ok := edit(offerAt[i], offerAt[i] + f, nu, ALONG)
+    end
+    i -= 1
+  end
+  merging = 0
+  cursor = min(textLen, a + nu.len()) # (where the name was: renamed, selected)
+  anchor = a
+  message.clear()
+  _ = message.print("Renamed: ", renCount, " in ", renHit, " files")
+  messageColor = softColor
+  messageAt = pc.appTime()
+end
+
+# a rename undone or redone (its step, applyEdit's): its other files swapped with what's kept of them
+swapRenamed :: proc()
+  g := swapPending
+  swapPending = -1
+  list: Blob[..] = items
+  _ = pc.fileRead(renSlot(g, -1), list)
+  for j in 0..<linesIn(list.asString())
+    p := lineIn(list.asString(), j)
+    now: Blob[..] = formatted[0..<CAP]
+    kept: Blob[..] = formatted[CAP..<CAP * 2]
+    if pc.fileRead(p, now) >= 0 and pc.fileRead(renSlot(g, j), kept) >= 0
+      _ = pc.fileWrite(p, kept.asString()) == 0 and pc.fileWrite(renSlot(g, j), now.asString()) == 0
+    end
+  end
+  checkedAt = -1 # (the check's room, borrowed)
+  edits += 1
 end

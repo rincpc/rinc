@@ -4,7 +4,7 @@ one) and a placement's start past its step (a 9th number, in 120ths of a step) r
 meter only when it isn't 4 and 4, the start only when it isn't 0, its pan then too); a file's placements in
 any order, put in order of their starts (as Rinc plays them: one listed after a later one played all the
 same); a placement's time in the song and the song's time now, in ticks; played, each placement heard at
-its step and part (rinc -wav)."""
+its step and part (rinc -wav), and from a step in."""
 import os, shutil, subprocess, sys, wave, struct
 
 rinc, work = os.path.abspath(sys.argv[1]), sys.argv[2]
@@ -88,5 +88,21 @@ if os.path.exists(wav):
     run = 0 if loud else run + 1
 if not (len(starts) == 3 and all(abs(starts[k] - starts[0] - at) <= 600 for k, at in enumerate((0, 60000, 80000)))):
   print('FAILED: heard at 0, 60,000 and 80,000 frames: %r %s' % (starts, (r.stdout + r.stderr).strip()))
+  sys.exit(1)
+
+# played from a step in (Songs' cursor: play(use, alone, step)): from step 1, the one at step 0 not heard, the
+# one 60 parts past step 1 at once half a step in, step 2's half a step after (20,000 frames)
+put('timing/timing.rio', 'import songs as s\nbuffer: Blob[400]\nt := s.Song{buffer = buffer[]}\nfine := t.load("timing.rsong") and t.play(0, true, 1)\n')
+r = subprocess.run([rinc, os.path.join(work, 'timing') + '/', '-data', os.path.join(work, 'data'), '-frames', '120', '-wav', wav], capture_output=True, text=True, timeout=60)
+starts = []
+if os.path.exists(wav):
+  w = wave.open(wav); n = w.getnframes(); d = struct.unpack('<%dh' % (n * 2), w.readframes(n))
+  run = quiet
+  for f in range(n):
+    loud = abs(d[f * 2]) > 300
+    if loud and run >= quiet: starts.append(f)
+    run = 0 if loud else run + 1
+if not (len(starts) == 2 and abs(starts[1] - starts[0] - 20000) <= 600):
+  print('FAILED: from step 1, heard twice, 20,000 frames apart: %r %s' % (starts, (r.stdout + r.stderr).strip()))
   sys.exit(1)
 print('song rhythm came through')

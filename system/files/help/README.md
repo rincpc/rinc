@@ -76,4 +76,6 @@ An app can call Files to pick a file: `pc.call("files", "pick")`, or `pc.call("f
 /projects/chord")`), it picks where to save: what's typed is a name, Enter on a file takes its
 name, and Enter gives back that name's path in the folder shown. Or, as Windows' Save takes one, a
 path: from `/` (`/save/sound/tune.rsound`), or from the folder shown (`level2/tune.rsound`), its
-folder there already.
+folder there already. A file there by that name already, it asks first: Enter or Y replaces it, and
+Esc or N goes back to the name, to change it. (An app's own Ctrl+S, on the file it has open, saves
+without Files, so without asking.)

@@ -57,52 +57,31 @@ typedPath :: proc(s: String) -> String
   end
   return t
 end
-# saving: what's typed is the name (or a path), Enter with one gives the path back
-saveKey :: proc(c: Int) -> Bool
-  k := pc.keyBase(c)
-  if c == pc.ENTER and saveName.len() > 0
-    named := saveName[0..<saveName.len()].asString()
-    slash := false
-    for ch in named
-      slash = slash or ch == '/'
-    end
-    if slash
-      p := typedPath(named)
-      if p.len() > 0
-        finish(p)
-      end
-    case not validName(named, true)
-      say("A name is letters, digits, _, - and .", errorColor)
-    case not inWritable(here())
-      say("Can't save here: only in Rinc's folders, or on the stick", errorColor)
-    else
-      finish(pathTo(saveName[0..<saveName.len()].asString()))
-    end
-  case c != ' ' and (k < pc.UP or k > pc.END) and saveField.key(c) # (the name's own keys: not up, down, Home and End, which are the list's; nor Space)
-  else
-    return false
-  end
-  return true
-end
-
-# Enter, saving, with a name typed (the find's: the name, or a path): its path back
+# Enter, saving, with a name typed (the find's: the name, or a path): its path back; a file there
+# already, asked first (Replace it? Enter or Y, yes; Esc or N, back to the name)
+replacing: Blob[..112] # (the file asked about)
 saveDone :: proc()
   named := saveName[0..<saveName.len()].asString()
   slash := false
   for ch in named
     slash = slash or ch == '/'
   end
+  p := ""
   if slash
-    p := typedPath(named)
-    if p.len() > 0
-      finish(p)
-    end
+    p = typedPath(named)
   case not validName(named, true)
     say("A name is letters, digits, _, - and .", errorColor)
   case not inWritable(here())
     say("Can't save here: only in Rinc's folders, or on the stick", errorColor)
   else
-    finish(pathTo(saveName[0..<saveName.len()].asString()))
+    p = pathTo(named)
+  end
+  if p.len() > 0 and jobSizeOf(p) >= 0
+    replacing.clear()
+    _ = replacing.pushAll(p)
+    mode = REPLACE
+  case p.len() > 0
+    finish(p)
   end
 end
 

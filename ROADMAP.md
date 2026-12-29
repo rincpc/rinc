@@ -8,18 +8,18 @@ app is a Rio program. What's done (and closed) is in [DONE.md](DONE.md).
 ## Recommended next
 
 1. Faster compiling on the board (a check's card reads: half of Maps' 0.6 s)
-2. Files: ask before overwriting
-3. Sound and Songs copy and paste bugs
-4. UI and controls audit
-5. Settle pc before sharing
-6. Host clipboard (desktop, web)
-7. Edit: search and replace, rename
-8. Songs: play from cursor, octave keys, mini piano
-9. Hex editor
+2. UI and controls audit
+3. Host clipboard (desktop, web)
+4. Hex editor
+5. Settle pc before sharing (shared already, and uptake will be slow: things improved before the API's
+   final, the user, 2026-12-28)
 
 Kept current as work finishes; the user reorders.
 
-Try on the board: Edit's check giving way to input (2026-12-28: Maps open in Edit, keys typed, the cursor
+Try on the board: Edit's F2 rename across a project's files, Ctrl+H replace, and F12 into a project's
+part (2026-12-28); Files asking before saving over a file (2026-12-28); Sound's copy and paste across
+restarts and of selected notes, Songs' paste of a chord (2026-12-28); Songs' roll playing from the cursor,
+< and >, and its small piano (2026-12-28); Edit's check giving way to input (2026-12-28: Maps open in Edit, keys typed, the cursor
 moved, Sys+Tab pressed at once and during pauses: nothing lost or late; a pause of about 3 s checks it,
 an error then marked); Sys+Tab no longer typing a Tab (2026-12-18); Edit's check of an app importing a
 library, its time on a big app and Edit's memory (2026-11-27); Edit completing enum values in an array
@@ -504,9 +504,9 @@ Grouped into chunks; their order isn't decided yet.
   /save/sound when the song has no sounds file); what "the current project" is for, and using it more;
   centering on the cursor (a key for it, in every app; Paint's sheet scrolling less eagerly, not past the
   sheet's content); copy and paste with the host's clipboard on the desktop and the web.
-- **Edit.** Search and replace (find is there), and F2 rename across files (a stretch; a check that
-  reports a name's every use); Markdown highlighting, and plain text; hiding the bottom bar for a line
-  more.
+- **Edit.** Markdown highlighting, and plain text; hiding the bottom bar for a line more. Rename (F2)
+  checks each place the name might be, a check a place (on the board, a moment each): a references
+  lookup from Rio (one check, every use) would make it quick on a big project.
 - **Look.** rinc12's square brackets down to the descender pixel (projects/hithere/rinc12.png); large
   multicolour fonts (do they work? and more than one colour remapped, 2026-11-14), and vector fonts (in C?).
 - **Gradient lists, left:** the colour index parameter, a tutorial bonus, and whether the HDMI picture

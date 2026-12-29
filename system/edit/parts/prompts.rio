@@ -6,6 +6,10 @@ NONE :: 0
 NAMING :: 2
 FIND :: 3
 GO_TO :: 4
+REPLACE :: 5     # Ctrl+H: what to replace (found as it's typed, as Find's)
+REPLACE_WITH :: 6 # then what with: Enter replaces the one found, then finds the next; Ctrl+Enter all
+RENAMING :: 7    # F2: the name's new name
+RENAME_ASK :: 8  # then its places looked for, and asked
 mode := NONE
 input: Blob[..33]
 query: Blob[..48]
@@ -13,6 +17,8 @@ findFrom := 0 # (where the find started: as it's typed, what's found is from the
 revealing := false # (something found: the view to move to it)
 inputField := pc.Field{text = input} # (each edited as a text box is)
 queryField := pc.Field{text = query}
+with: Blob[..48]
+withField := pc.Field{text = with}
 confirm := 0     # an action asked for again after a warning: it goes ahead
 
 lower :: proc(c: Int) -> Int
@@ -23,7 +29,7 @@ lower :: proc(c: Int) -> Int
 end
 
 # every command, for the system's list (Sys+P, or Ctrl+Shift+P here): each the key it is, as typed
-COMMANDS :: 31
+COMMANDS :: 33
 NUMBERS_COMMAND :: pc.COMMAND # (one of its own, with no key: line numbers, shown or not)
 commands := [COMMANDS]pc.Command{
   {label = "Open a file", keys = "^O", key = 'o' | pc.CTRL},
@@ -34,8 +40,10 @@ commands := [COMMANDS]pc.Command{
   {label = "Save as", keys = "^Shift+S", key = 's' | pc.CTRL | pc.SHIFT},
   {label = "Run its app (a new file: a new project, named first)", keys = "F5", key = pc.F1 + 4},
   {label = "Go to its declaration", keys = "F12", key = pc.F1 + 11},
+  {label = "Rename it, everywhere it's that (this project's files)", keys = "F2", key = pc.F1 + 1},
   {label = "New file", keys = "^N", key = 'n' | pc.CTRL},
   {label = "Find", keys = "^F", key = 'f' | pc.CTRL},
+  {label = "Replace (then Enter: one at a time; ^Enter: all)", keys = "^H", key = 'h' | pc.CTRL},
   {label = "Go to line", keys = "^G", key = 'g' | pc.CTRL},
   {label = "Undo", keys = "^Z", key = 'z' | pc.CTRL},
   {label = "Redo", keys = "^Y", key = 'y' | pc.CTRL},
@@ -65,9 +73,12 @@ end
 startPrompt :: proc(m: Int)
   mode = m
   inputField.set("")
-  if m == FIND # (what was found last, or what's selected: all of it selected, so typing replaces it)
+  if m == FIND or m == REPLACE # (what was found last, or what's selected: all of it selected, so typing replaces it)
     queryField.select(0, query.len())
     findFrom = selStart()
+  end
+  if m == REPLACE_WITH # (what it was with last, selected)
+    withField.select(0, with.len())
   end
 end
 
@@ -115,6 +126,56 @@ findNext :: proc()
   findAt(selEnd())
 end
 
+# is what's selected what's found (as Find matches: any case)?
+isFound :: proc() -> Bool
+  f := query.len()
+  if f == 0 or selEnd() - selStart() != f
+    return false
+  end
+  for k in 0..<f
+    if lower(text[selStart() + k]) != lower(query[k]) do return false
+  end
+  return true
+end
+# Enter, replacing: the one found (selected) replaced, then the next found; else just the next
+replaceOne :: proc()
+  if isFound()
+    ok := edit(selStart(), selEnd(), with.asString(), 0)
+    merging = 0
+  end
+  findAt(cursor)
+end
+# Ctrl+Enter, replacing: every one, from the start (one undo), the cursor after the last
+replaceAll :: proc()
+  f := query.len()
+  n := 0
+  p := 0
+  for f > 0 and p + f <= textLen
+    k := 0
+    for k < f and lower(text[p + k]) == lower(query[k])
+      k += 1
+    end
+    if k < f
+      p += 1
+      continue
+    end
+    kind := ALONG
+    if n == 0 do kind = 0
+    if not edit(p, p + f, with.asString(), kind)
+      break
+    end
+    n += 1
+    p += with.len()
+  end
+  merging = 0
+  mode = NONE
+  revealing = true
+  message.clear()
+  _ = message.print("Replaced: ", n)
+  messageColor = softColor
+  messageAt = pc.appTime()
+end
+
 # what the prompt does with Enter
 promptDone :: proc()
   m := mode
@@ -155,6 +216,10 @@ promptDone :: proc()
     end
   case m == FIND
     findNext()
+  case m == REPLACE and query.len() > 0 # (what with, next: the one found stays selected)
+    startPrompt(REPLACE_WITH)
+  case m == REPLACE_WITH
+    replaceOne()
   end
 end
 
@@ -169,7 +234,19 @@ promptKey :: proc(k: Int)
     promptDone()
     return
   end
-  if mode == FIND # (found as it's typed: from where the find started, shown)
+  if mode == REPLACE_WITH and k == pc.ENTER | pc.CTRL
+    replaceAll()
+    return
+  end
+  if mode == REPLACE_WITH and k == pc.DOWN # (Down: this one left as it is, the next found)
+    findNext()
+    return
+  end
+  if mode == REPLACE_WITH
+    _ = withField.key(k)
+    return
+  end
+  if mode == FIND or mode == REPLACE # (found as it's typed: from where the find started, shown)
     if queryField.key(k)
       if query.len() == 0
         anchor = findFrom

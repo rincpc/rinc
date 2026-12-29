@@ -146,6 +146,18 @@ put('projects/place/place.rio', 'ab\nab\nab\n')
 put('save/edit/last', '/projects/place/place.rio 0 0 0 0')
 typing('\\x06ab\\n\\eZ' + SAVE)
 check(get('projects/place/place.rio') == 'ab\nZ\nab\n', 'Enter: the next one: %r' % get('projects/place/place.rio'))
+# Replace (Ctrl+H): what, found as it's typed (as Find's, any case), then Enter, what with: Enter replaces
+# the one found and finds the next, Down leaves it and finds the next, Ctrl+Enter replaces every one (one
+# undo, kept for the next run as every edit's is)
+CTRL_H, CTRL_ENTER, UNDO = '\\x1b[27;5;104~', '\\x1b[27;5;13~', '\\x1a'
+for keys, want in (('ab\\nxy\\n\\n\\e', 'xy\nxy\nab\n'), ('ab\\nxy\\n' + DOWN + '\\n\\e', 'xy\nAb\nxy\n'), ('zz\\nxy' + CTRL_ENTER, 'ab\nAb\nab\n'),
+                   ('b\\nbb' + CTRL_ENTER, 'abb\nAbb\nabb\n'), ('ab\\nxy' + CTRL_ENTER, 'xy\nxy\nxy\n')):
+  put('projects/place/place.rio', 'ab\nAb\nab\n')
+  put('save/edit/last', '/projects/place/place.rio 0 0 0 0')
+  typing(CTRL_H + keys + SAVE)
+  check(get('projects/place/place.rio') == want, 'Ctrl+H, %r typed: %r' % (keys, get('projects/place/place.rio')))
+typing(UNDO + SAVE) # (the last that changed it, all in one: back)
+check(get('projects/place/place.rio') == 'ab\nAb\nab\n', 'Ctrl+H, all replaced, then Ctrl+Z (the next run): all back: %r' % get('projects/place/place.rio'))
 # F12: where the name at the cursor is declared: pc's in its /sys/pc part (read only), at the line (its
 # place kept as the last: the part's text there starts with the declaration); one in this file, there
 F12 = '\\x1b[24~'
@@ -163,6 +175,41 @@ put('projects/cpl/cpl.rio', 'far :: 3\nlog(far)\n')
 put('save/edit/last', '/projects/cpl/cpl.rio 14 0 14 0') # (in log(far)'s far)
 typing(F12)
 check(get('save/edit/last').startswith('/projects/cpl/cpl.rio 0 '), 'F12: in this file: %r' % get('save/edit/last'))
+put('projects/cpl/cpl.rio', 'include "parts/b.rio"\nlog(twice(2))\n')
+put('projects/cpl/parts/b.rio', 'z :: 0\ntwice :: proc(n: Int) -> Int do return n * 2\n')
+put('save/edit/last', '/projects/cpl/cpl.rio 28 0 28 0') # (in twice)
+typing(F12)
+check(get('save/edit/last').startswith('/projects/cpl/parts/b.rio 7 '), 'F12: in a part of the project: %r' % get('save/edit/last'))
+# F2: a name renamed everywhere it's that (as Rio sees each place: a check, then where it's declared), in
+# this file and the project's others, after asking (Enter); not a local of the same name, nor a string or a
+# comment; another type's field, or a parameter, the same way. Ctrl+Z undoes it all (the other files too),
+# Ctrl+Y redoes it, in the runs after
+F2, REDO = '\\x1bOQ', '\\x19'
+def renaming(main, part, at, name, confirm='\\n'): # (the cursor at main's at, or part's -at; \f: time for the checks)
+  shutil.rmtree(os.path.join(data, 'projects', 'ren'), ignore_errors=True)
+  put('projects/ren/ren.rio', main)
+  if part: put('projects/ren/parts/b.rio', part)
+  put('settings/active', 'ren+')
+  put('save/edit/last', '/projects/ren/%s %d 0 %d 0' % ('ren.rio' if at >= 0 else 'parts/b.rio', abs(at), abs(at)))
+  typing(F2 + '\\w' + name + '\\n' + '\\f' * 200 + confirm + SAVE, 700)
+  return get('projects/ren/ren.rio'), part and get('projects/ren/parts/b.rio')
+main = 'count := 0\nbump :: proc(by: Int)\n  count += by\nend\ninclude "parts/b.rio"\nshow :: proc()\n  count := 5\n  log(count)\nend\nlog("count", count) # count\n'
+part = 'more :: proc()\n  count += 2\nend\n'
+renamed = ('total := 0\nbump :: proc(by: Int)\n  total += by\nend\ninclude "parts/b.rio"\nshow :: proc()\n  count := 5\n  log(count)\nend\nlog("count", total) # count\n',
+           'more :: proc()\n  total += 2\nend\n')
+got = renaming(main, part, 2, 'total')
+check(got == renamed, 'F2: renamed in both files, not the local, string or comment: %r' % (got,))
+typing(UNDO + SAVE)
+check((get('projects/ren/ren.rio'), get('projects/ren/parts/b.rio')) == (main, part), 'F2, then Ctrl+Z: both files as they were')
+typing(REDO + SAVE)
+check((get('projects/ren/ren.rio'), get('projects/ren/parts/b.rio')) == renamed, 'F2, Ctrl+Z, then Ctrl+Y: renamed again')
+got = renaming(main, part, 2, 'total', '\\e')
+check(got == (main, part), 'F2, then Esc when asked: nothing renamed: %r' % (got,))
+main = 'Point :: struct\n  x: Int\nend\np := Point{x = 1}\nx := 3\nlog(p.x, x)\n'
+got = renaming(main, '', main.index('p.x') + 2, 'across')
+check(got[0] == main.replace('x: Int', 'across: Int').replace('{x', '{across').replace('p.x', 'p.across'), 'F2 on a field: its uses, not a variable of its name: %r' % (got,))
+got = renaming('include "parts/b.rio"\nlog(twice(2))\n', 'twice :: proc(n: Int) -> Int\n  return n * 2\nend\n', -15, 'k')
+check(got[1] == 'twice :: proc(k: Int) -> Int\n  return k * 2\nend\n', 'F2 on a parameter, in a part: %r' % (got,))
 # the hint names the keys as they are (Run: F5; Ctrl+E is other apps' edit, Ctrl+R too near Sys+R)
 hints = open(os.path.join(system, 'edit', 'parts', 'files.rio'), encoding='utf-8').read()
 check('F5 runs' in hints and '^E runs' not in hints and '^R runs' not in hints, 'the hint: F5 runs')
