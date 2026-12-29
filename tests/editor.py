@@ -210,6 +210,46 @@ got = renaming(main, '', main.index('p.x') + 2, 'across')
 check(got[0] == main.replace('x: Int', 'across: Int').replace('{x', '{across').replace('p.x', 'p.across'), 'F2 on a field: its uses, not a variable of its name: %r' % (got,))
 got = renaming('include "parts/b.rio"\nlog(twice(2))\n', 'twice :: proc(n: Int) -> Int\n  return n * 2\nend\n', -15, 'k')
 check(got[1] == 'twice :: proc(k: Int) -> Int\n  return k * 2\nend\n', 'F2 on a parameter, in a part: %r' % (got,))
+# found from one check of the app (pc.referencesRio), which a key stops and the next frame does again: x
+# typed while it looks (nothing, in its question; \f: time passing in the check) stops it, found the same
+main = 'count := 0\nbump :: proc(by: Int)\n  count += by\nend\ninclude "parts/b.rio"\nshow :: proc()\n  count := 5\n  log(count)\nend\nlog("count", count) # count\n'
+shutil.rmtree(os.path.join(data, 'projects', 'ren'), ignore_errors=True)
+put('projects/ren/ren.rio', main)
+put('projects/ren/parts/b.rio', part)
+put('save/edit/last', '/projects/ren/ren.rio 2 0 2 0')
+typing(F2 + '\\w' + 'total' + '\\n' + ('\\f' * 3 + 'x') * 5 + '\\f' * 200 + '\\n' + SAVE, 700)
+check((get('projects/ren/ren.rio'), get('projects/ren/parts/b.rio')) == renamed, 'F2, keys while it looks: renamed the same: %r' % ((get('projects/ren/ren.rio'), get('projects/ren/parts/b.rio')),))
+# only the project's own files change (its folder, and the folders in it): a name declared outside it (a
+# library's) isn't renamed, nothing changed, the library's file least of all
+LIB = 'use* :: proc(w: Int) -> Int do return w + 1\n'
+put('lib/zz.rio', LIB)
+main = 'import zz\ninclude "parts/b.rio"\nlog(zz.use(2))\n' # (in a part, so the main file would be written)
+got = renaming(main, 'log(zz.use(3))\n', -8, 'apply')
+check(got[0] == main and get('lib/zz.rio') == LIB, 'F2 on a library proc: not renamed, no file changed: %r %r' % (got, get('lib/zz.rio')))
+main = 'import zz\nlog(zz.use(2))\nlog(zz.use(3))\n'
+# and a library file can't name a project's (its .shapes is the library's own: there's none), so there's no
+# place outside the project to rename: the app doesn't check, and nothing's renamed
+put('lib/zz.rio', 'import .shapes\nuse* :: proc() -> Int do return shapes.area(3)\n')
+shutil.rmtree(os.path.join(data, 'projects', 'ren'), ignore_errors=True)
+put('projects/ren/ren.rio', 'import .shapes\nimport zz\nlog(shapes.area(2), zz.use())\n')
+put('projects/ren/shapes.rio', 'area* :: proc(w: Int) -> Int do return w * 2\n')
+put('save/edit/last', '/projects/ren/shapes.rio 2 0 2 0')
+typing(F2 + '\\w' + 'size' + '\\n' + '\\f' * 200 + SAVE, 700)
+check(get('projects/ren/shapes.rio') == 'area* :: proc(w: Int) -> Int do return w * 2\n' and get('lib/zz.rio').startswith('import .shapes\n'),
+      "F2 where a library file would name the project's: nothing renamed: %r" % get('projects/ren/shapes.rio'))
+# Shift+F12: the places listed, in completion's list (the declaration's file first, here the library's:
+# outside the project, by its whole path); Enter goes to the pick, there in its file
+SHIFT_F12 = '\\x1b[24;2~'
+put('lib/zz.rio', LIB)
+shutil.rmtree(os.path.join(data, 'projects', 'ren'), ignore_errors=True)
+put('projects/ren/ren.rio', main)
+put('save/edit/last', '/projects/ren/ren.rio %d 0 %d 0' % (main.index('use') + 1, main.index('use') + 1))
+typing(SHIFT_F12 + '\\f' * 200 + DOWN + DOWN + '\\n', 400)
+at = main.rindex('use')
+check(get('save/edit/last').startswith('/projects/ren/ren.rio %d ' % at), 'Shift+F12, the third: its place: %r' % get('save/edit/last'))
+typing(SHIFT_F12 + '\\f' * 200 + '\\n', 400)
+check(get('save/edit/last').startswith('/lib/zz.rio 0 '), "Shift+F12, the first: the library's declaration: %r" % get('save/edit/last'))
+os.remove(os.path.join(data, 'lib', 'zz.rio'))
 # the hint names the keys as they are (Run: F5; Ctrl+E is other apps' edit, Ctrl+R too near Sys+R)
 hints = open(os.path.join(system, 'edit', 'parts', 'files.rio'), encoding='utf-8').read()
 check('F5 runs' in hints and '^E runs' not in hints and '^R runs' not in hints, 'the hint: F5 runs')

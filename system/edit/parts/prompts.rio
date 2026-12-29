@@ -29,7 +29,7 @@ lower :: proc(c: Int) -> Int
 end
 
 # every command, for the system's list (Sys+P, or Ctrl+Shift+P here): each the key it is, as typed
-COMMANDS :: 33
+COMMANDS :: 34
 NUMBERS_COMMAND :: pc.COMMAND # (one of its own, with no key: line numbers, shown or not)
 commands := [COMMANDS]pc.Command{
   {label = "Open a file", keys = "^O", key = 'o' | pc.CTRL},
@@ -41,6 +41,7 @@ commands := [COMMANDS]pc.Command{
   {label = "Run its app (a new file: a new project, named first)", keys = "F5", key = pc.F1 + 4},
   {label = "Go to its declaration", keys = "F12", key = pc.F1 + 11},
   {label = "Rename it, everywhere it's that (this project's files)", keys = "F2", key = pc.F1 + 1},
+  {label = "Find references (every place it's named)", keys = "Shift+F12", key = pc.F1 + 11 | pc.SHIFT},
   {label = "New file", keys = "^N", key = 'n' | pc.CTRL},
   {label = "Find", keys = "^F", key = 'f' | pc.CTRL},
   {label = "Replace (then Enter: one at a time; ^Enter: all)", keys = "^H", key = 'h' | pc.CTRL},

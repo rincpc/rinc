@@ -20,8 +20,8 @@ key :: proc(k: Int)
   if mode == RENAME_ASK # (renaming: looking, then asked: Enter renames, Esc doesn't)
     if k == pc.ESC
       mode = NONE
+      if renaming != 3 do say("Not renamed", softColor)
       renaming = 0
-      say("Not renamed", softColor)
     case k == pc.ENTER and renaming == 2
       applyRename()
     end
@@ -34,6 +34,16 @@ key :: proc(k: Int)
   if mode != NONE
     promptKey(k)
     return
+  end
+  if completing and listing # (Shift+F12's list: Enter or Tab goes to the pick; a key but its moves closes it, Esc just that)
+    move := k & ~pc.SHIFT
+    if k == pc.ENTER or k == pc.TAB
+      openPlace()
+      return
+    case move != pc.UP and move != pc.DOWN and move != pc.PAGE_UP and move != pc.PAGE_DOWN
+      completing = false
+      if k == pc.ESC do return
+    end
   end
   if completing and completeKey(k)
     return
@@ -183,12 +193,17 @@ key :: proc(k: Int)
   case base == pc.F1 + 4 # F5: save, then run its app (not Ctrl+E: other apps' Ctrl+E edits, Maps' a sheet in Paint, say; nor Ctrl+R, so near the system key's R)
     run()
   case base == pc.F1 + 1 # F2: the name at the cursor renamed, everywhere it's that
-    startRename()
+    startRename(1)
+  case base == pc.F1 + 11 and shift # Shift+F12: every place it's named, listed
+    startRename(3)
   case base == pc.F1 + 11 # F12: where the name at the cursor is declared
-    if declaredOther() and modified() and confirm != base
+    line := lookUp()
+    if line == 0
+      say("Not found: where that's declared", softColor)
+    case lineIn(declaredIn.asString(), 0) != here() and modified() and confirm != base
       say("Unsaved changes: F12 again drops them", warnColor)
       confirm = base
-    case not goDeclared()
+    case not goDeclared(line)
       say("Not found: where that's declared", softColor)
     end
   case base == 'o' | pc.CTRL # Ctrl+O
@@ -269,7 +284,11 @@ pointer :: proc()
   inList := completing and px >= listBox[0] and px < listBox[0] + listBox[2] and py >= listBox[1] and py < listBox[1] + listBox[3] * 9
   if down == 1 and clicked == 0 and inList # (the completion list: a click puts that one in)
     offerPick = offerTop + (py - listBox[1]) / 9
-    takeOffer()
+    if listing
+      openPlace()
+    else
+      takeOffer()
+    end
     clicked = down
     return
   end
@@ -383,7 +402,7 @@ update* :: proc()
       c = pc.key()
     end
   end
-  if renaming == 1 do renameStep()
+  if renaming == 1 or renaming == 3 do renameStep()
   pointer()
   idleCheck()
   keepPlace()

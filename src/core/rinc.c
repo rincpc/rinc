@@ -3371,6 +3371,28 @@ static int rinc_checkKept(void) { /* the check's tables, as it left them: the ne
 }
 #endif
 #ifndef rio_NO_COMPILER
+/* references': does a file's text have the name in it at all? If not, nothing in it names it, so its procs'
+   bodies are skipped, as a check for completion skips the other files' (far less of the room, and quicker:
+   an app's libraries, say, and its files that don't use the name) */
+static int rinc_names(const rio_Source *s, const struct rio_Refs *refs) {
+  char buf[128]; /* (on the check's own big stack) */
+  uint32_t at = 0, k;
+  int n = refs ? refs->nameLen : 0, got, total, keep = 0, i;
+  if (n <= 0 || n >= (int)sizeof buf / 2) return 1;
+  if (s->src) {
+    for (k = 0; k + (uint32_t)n <= s->len; k++) if (s->src[k] == refs->name[0] && !memcmp(s->src + k, refs->name, (size_t)n)) return 1;
+    return 0;
+  }
+  if (!s->read) return 1;
+  for (;;) { /* (read a part at a time: its last n - 1 bytes kept, for a name across two) */
+    if ((got = s->read(s->readData, buf + keep, at, (uint32_t)(sizeof buf - (size_t)keep))) <= 0) return got < 0;
+    at += (uint32_t)got;
+    total = keep + got;
+    for (i = 0; i + n <= total; i++) if (buf[i] == refs->name[0] && !memcmp(buf + i, refs->name, (size_t)n)) return 1;
+    keep = total < n - 1 ? total : n - 1;
+    memmove(buf, buf + total - keep, (size_t)keep);
+  }
+}
 static int rinc_checkLoader(void *ud, const char *path, int kind, rio_Source *out) { /* (the file being edited: the editor's text) */
   int res = rinc_loader(ud, path, kind, out);
   const char *name = out->name;
@@ -3378,8 +3400,8 @@ static int rinc_checkLoader(void *ud, const char *path, int kind, rio_Source *ou
   if (out->read == rinc_readAt) name = rinc_srcPath((rinc_Reader *)out->readData); /* (storage's: /rinc/apps/...) */
   if (!strcmp(name, rinc_checkPath) || (!strncmp(rinc_checkPath, "/rinc/", 6) && !strcmp(name, rinc_checkPath + 6))) {
     out->src = rinc_checkCode; out->len = rinc_checkLen; out->read = 0; out->readData = 0;
-    out->endsCheck = 1; /* (cut at the cursor's line: the check ends with it) */
-  } else out->declsOnly = 1; /* (the others: their declarations, for completion, not their procs' bodies) */
+    out->endsCheck = !rinc_nest.refs; /* (cut at the cursor's line: the check ends with it; references': whole) */
+  } else out->declsOnly = !rinc_nest.refs || !rinc_names(out, rinc_nest.refs); /* (the others: their declarations, for completion, not their procs' bodies; references': those that name it, whole) */
   return 0;
 }
 #endif
@@ -3401,34 +3423,43 @@ static void rinc_runCheck(void *arg) {
   else {
     rinc_Reader *top = &rinc_srcFiles[rinc_SRC_FILES];
     if (!rinc_readerStart(top, rinc_checking.main, 0)) top->path = 0;
-    rio_checkMainDeclsOnly(&rinc_nest, 1); /* (a part's being edited: main's declarations, as the other files', not its bodies) */
+    rio_Source s;
+    memset(&s, 0, sizeof s);
+    s.read = rinc_readAt; s.readData = top;
+    rio_checkMainDeclsOnly(&rinc_nest, !rinc_nest.refs || !rinc_names(&s, rinc_nest.refs)); /* (a part's being edited: main's declarations, as the other files', not its bodies; references': whole, if it names it) */
     rinc_checking.result = rio_check(&rinc_nest, 0, 0, rinc_readAt, top, rinc_checking.room, rinc_checking.size);
     rio_checkMainDeclsOnly(&rinc_nest, 0);
   }
 #endif
 }
-static void rinc_hostCheckrio(rio_Vm *v, rio_Val *a) {
-  const char *main = (const char *)rio_sliceBytes(v, a), *path = (const char *)rio_sliceBytes(v, a + 2), *code = (const char *)rio_sliceBytes(v, a + 4);
-  uint8_t *room = (uint8_t *)rio_sliceBytes(v, a + 6);
-  uint32_t size = a[7].u, constRoom = size / 20 < 4096 ? 4096 : size / 20; /* (the constants: ~1000 in 4 KB; a 20th of Edit's 104 KB, Paint's needing just over 4 KB, the rest the compiler's, Songs' needing all but 1 KB of it: studio/tests/checks.py) */
+/* a check of an app's main file (main, path: the file being edited, its text code, len bytes of it) in the
+   room lent, with refs's references to find (0: none), a shareth of the room its constants': rio_check's
+   result (-1: not even begun) */
+static int rinc_checkBegun; /* (rinc_checkApp got as far as the check: the nest's tables, if any, are its) */
+static int rinc_checkApp(rio_Vm *v, const rio_Val *a, const char *code, uint32_t len, uint8_t *room, uint32_t size, struct rio_Refs *refs, uint32_t share) {
+  const char *main = (const char *)rio_sliceBytes(v, a), *path = (const char *)rio_sliceBytes(v, a + 2);
+  uint32_t constRoom = (size / share < 4096 ? 4096 : size / share) & ~7u; /* (the compiler's room after it aligned, whatever room's size. The constants: ~1000 in 4 KB; a 20th of Edit's 104 KB, Paint's needing just over 4 KB, the rest the compiler's, Songs' needing all but 1 KB of it: studio/tests/checks.py) */
   static char mainPath[100], editPath[100]; /* (off the stack: see rinc_readAt) */
   char host;
-  a[0].i = -1;
-  rinc_cplOn = 0;
-  if (v == &rinc_nest || !main || !path || !room || a[1].u >= sizeof mainPath || a[3].u >= sizeof editPath || size < constRoom + 4096) return;
+  int r;
+  rinc_cplOn = rinc_checkBegun = 0;
+  if (v == &rinc_nest || !main || !path || !room || a[1].u >= sizeof mainPath || a[3].u >= sizeof editPath || size < constRoom + 4096) return -1;
 #ifdef rio_NO_COMPILER
-  (void)code;
+  (void)code; (void)len; (void)refs; (void)host; (void)r;
+  return -1;
 #else
   { char in[100]; /* (as storage has them) */
     memcpy(in, main, a[1].u); in[a[1].u] = 0; rinc_stored(in, mainPath, sizeof mainPath);
     memcpy(in, path, a[3].u); in[a[3].u] = 0; rinc_stored(in, editPath, sizeof editPath); }
   rinc_nestOn = 0; rinc_nestTried = 1; /* (the session's vm: a session there is over) */
-  if (rio_init(&rinc_nest, room, constRoom, 0, 0)) return;
+  if (rio_init(&rinc_nest, room, constRoom, 0, 0)) return -1;
   rio_setLoader(&rinc_nest, rinc_checkLoader, 0);
-  if (rinc_hostProcs(&rinc_nest) || rio_autoImport(&rinc_nest, "pc")) return;
+  if (rinc_hostProcs(&rinc_nest) || rio_autoImport(&rinc_nest, "pc")) return -1;
+  rinc_checkBegun = 1;
   rinc_checkInputs = rinc_inputCount; /* (input since the frame's own, polled: it stops the check, the app's next) */
   rio_setCheckStop(&rinc_nest, rinc_inputPoll ? rinc_checkStop : 0);
-  rinc_checkPath = editPath; rinc_checkCode = code ? code : ""; rinc_checkLen = code ? a[5].u : 0;
+  rio_setReferences(&rinc_nest, refs);
+  rinc_checkPath = editPath; rinc_checkCode = code ? code : ""; rinc_checkLen = code ? len : 0;
   { /* (its app: the folder its own files come from, /rinc/apps/name/... or /rinc/projects/name/..., as name+) */
     const char *p = mainPath, *e; int project = !strncmp(p, "/rinc/projects/", 15);
     rinc_loadApp[0] = 0;
@@ -3446,11 +3477,12 @@ static void rinc_hostCheckrio(rio_Vm *v, rio_Val *a) {
   rinc_checking.main = mainPath; rinc_checking.room = room + constRoom; rinc_checking.size = size - constRoom;
   if (rinc_onBigStack) rinc_onBigStack(rinc_runCheck, 0); /* (the board's: a stack of its own) */
   else rinc_runCheck(0);
-  a[0].i = rinc_checking.result;
-  if (a[0].i != rio_CHECK_STOPPED) { /* (its error, kept for pc.appError's check: in which file, /rinc/... or main's own; a
-                                         check stopped keeps the last one's) */
+  rio_setReferences(&rinc_nest, 0);
+  r = rinc_checking.result;
+  if (r != rio_CHECK_STOPPED) { /* (its error, kept for pc.appError's check: in which file, /rinc/... or main's own; a
+                                   check stopped keeps the last one's) */
     rio_Error e = rio_errorInfo(&rinc_nest);
-    rinc_checkError.line = a[0].i < 0 && e.kind == rio_ErrorKind_compile ? e.line : 0;
+    rinc_checkError.line = r < 0 && e.kind == rio_ErrorKind_compile ? e.line : 0;
     rinc_checkError.col = e.col; rinc_checkError.len = e.len;
     if (!e.file) snprintf(rinc_checkError.path, sizeof rinc_checkError.path, "%s", mainPath);
     else snprintf(rinc_checkError.path, sizeof rinc_checkError.path, "%s%s", e.file[0] == '/' ? "" : "/rinc/", e.file);
@@ -3460,8 +3492,15 @@ static void rinc_hostCheckrio(rio_Vm *v, rio_Val *a) {
   rinc_hostFolder[0] = host;
   if (rinc_readerOpen) { rinc_fs->close(); rinc_readerOpen = 0; }
   rinc_checkPath = rinc_checkCode = 0;
-  if (!rinc_nest.compiler) return;
-  rinc_cplOn = 1; rinc_checkRoom = room; rinc_checkSize = size; rinc_checkHash = rinc_roomHash(room, size);
+  return r;
+#endif
+}
+static void rinc_hostCheckrio(rio_Vm *v, rio_Val *a) {
+  uint8_t *room = (uint8_t *)rio_sliceBytes(v, a + 6);
+  a[0].i = rinc_checkApp(v, a, (const char *)rio_sliceBytes(v, a + 4), a[5].u, room, a[7].u, 0, 20);
+#ifndef rio_NO_COMPILER
+  if (!rinc_nest.compiler || v == &rinc_nest) return;
+  rinc_cplOn = 1; rinc_checkRoom = room; rinc_checkSize = a[7].u; rinc_checkHash = rinc_roomHash(room, a[7].u);
 #endif
 }
 /* appError(path, message, check) -> pc.AppError: the last check's error (line 0: none), its file and what it
@@ -3500,44 +3539,116 @@ static void rinc_hostCompleterio(rio_Vm *v, rio_Val *a) {
   a[0].i = (int32_t)o.n;
 }
 
-/* lookupRio(text, path) -> line: where the name ending text is declared (rio_lookupAt), its file as an
-   app names it (pc's: its /sys/pc part, the line in that) */
-typedef struct { rio_Vm *v; rio_Val *path; int32_t line; } rinc_Found;
 #ifndef rio_NO_COMPILER
-static void rinc_found(void *ud, const char *name, int nameLen, int kind, const char *detail, int detailLen, const char *file, int line, int textAt) {
-  rinc_Found *f = (rinc_Found *)ud; char where[112] = ""; int n;
-  (void)name; (void)nameLen; (void)kind; (void)detail; (void)detailLen;
-  if (f->line) return; /* (the first: the one in scope) */
-  if (textAt >= 0) { f->line = -1 - textAt; return; }
-  if (line <= 0) return;
-  if (file && !strcmp(file, "pc.rio")) { /* (pc.rio: its part, and the line in that) */
-    int k = rinc_pcParts() - 1, at = 1; uint32_t i;
-    if (k < 0) return;
-    for (i = 0; k >= 0; k--) {
-      for (at = 1, i = 0; i < rinc_pcAt[k]; i++) at += rinc_pcText[i] == '\n';
-      if (at <= line) break;
+/* a file a check read, as an app names it, into where: pc.rio's, its /sys/pc part (line, and at if not 0, made
+   that part's); storage's, the bundle's and the built-in library's, at theirs. Its length (0: the main file) */
+static int rinc_appFile(const char *file, int *line, uint32_t *at, char *where, size_t size) {
+  where[0] = 0;
+  if (file && !strcmp(file, "pc.rio")) {
+    int k = rinc_pcParts() - 1, from = 1; uint32_t i;
+    if (k < 0) return 0;
+    for (; k >= 0; k--) {
+      for (from = 1, i = 0; i < rinc_pcAt[k]; i++) from += rinc_pcText[i] == '\n';
+      if (from <= *line) break;
     }
-    if (k < 0) { k = rinc_PC_PARTS; at = 1; } /* (before the parts: pc.rio's opening words) */
-    snprintf(where, sizeof where, "/%s", rinc_pcPath(k));
-    line -= at - 1;
-  } else if (file) /* (storage's, as an app names it; the bundle's and the built-in library's, at theirs) */
-    snprintf(where, sizeof where, "%s%s", file[0] == '/' ? "" : !strncmp(file, "lib/", 4) || !strncmp(file, "apps/", 5) || !strncmp(file, "projects/", 9) ? "/" : "/lib/", file);
-  n = (int)strlen(where);
-  if (n) rinc_addOut(f->v, f->path, where, n);
-  f->line = line;
+    if (k < 0) { k = rinc_PC_PARTS; from = 1; } /* (before the parts: pc.rio's opening words) */
+    snprintf(where, size, "/%s", rinc_pcPath(k));
+    *line -= from - 1;
+    if (at && k < rinc_PC_PARTS) *at -= rinc_pcAt[k];
+  } else if (file)
+    snprintf(where, size, "%s%s", file[0] == '/' ? "" : !strncmp(file, "lib/", 4) || !strncmp(file, "apps/", 5) || !strncmp(file, "projects/", 9) ? "/" : "/lib/", file);
+  return (int)strlen(where);
 }
 #endif
-static void rinc_hostLookuprio(rio_Vm *v, rio_Val *a) {
-  const char *text = (const char *)rio_sliceBytes(v, a);
-  rinc_Found f;
-  f.v = v; f.path = a + 2; f.line = 0;
-  if (v == &rinc_nest) { a[0].i = 0; return; }
+
+/* referencesRio(main, path, code, from, at, room, files, out) -> Int: where the name ending at at (in code,
+   the file being edited, path) is declared, in main's app, and every place it's named: what it is, from a
+   check cut after its line, or else at its start (rio_refsTarget: the text it looks up from from, as
+   completion's line), its file files' first line (the main file: main; pc's, its /sys/pc part). out empty:
+   its line there. Else the places, from a check of all the app's files (code whole, the others from
+   storage), each in out (as many as fit, the first, in order) as file * 8388608 + where in it * 8 + how
+   (rio_Ref_*: 0 a use, 1 the declaration, 2 a module named as its file, 3 to 7 a value standing for a
+   field: what's put in where); file: its line in files, each added once, as an app names it. How many
+   places (even past out), or -1 (an error in the app: appError's check says), -2 (stopped: input came),
+   -3 (not a name this app declares) */
 #ifndef rio_NO_COMPILER
-  if (rinc_checkKept() && text) rio_lookupAt(&rinc_nest, text, a[1].u, rinc_found, &f);
-#else
-  (void)text;
+typedef struct { rio_Vm *v; const rio_Val *files, *main; int32_t *out; uint32_t cap, count; } rinc_Places;
+static int rinc_placeFile(rinc_Places *p, const char *file, int *line, uint32_t *at) { /* (its line in files: added if it's not there) */
+  char where[112]; rinc_Out o; const char *start, *q, *e; int n, k = 0;
+  if (!(n = rinc_appFile(file, line, at, where, sizeof where))) { /* (the main file) */
+    const char *m = (const char *)rio_sliceBytes(p->v, p->main);
+    n = m && p->main[1].u < sizeof where ? (int)p->main[1].u : 0;
+    if (n) memcpy(where, m, (size_t)n);
+  }
+  if (!n || !rinc_into(p->v, p->files, &o)) return -1;
+  start = (const char *)o.end - (p->files[2].u - o.room);
+  for (q = start; q < (const char *)o.end; q = e + 1, k++) {
+    for (e = q; e < (const char *)o.end && *e != '\n'; e++) {}
+    if (e - q == n && !memcmp(q, where, (size_t)n)) return k;
+  }
+  if (o.room < (uint32_t)n + 1) return -1;
+  memcpy(o.end, where, (size_t)n); o.end[n] = '\n';
+  rinc_outAdd(p->v, &o, (uint32_t)n + 1);
+  return k;
+}
+static void rinc_place(void *ud, int index, const char *file, uint32_t at, int line, int col, int len, int how) {
+  rinc_Places *p = (rinc_Places *)ud; int k; uint32_t i, n; int32_t v;
+  (void)col; (void)len;
+  if (index == 0) p->count = 0; /* (the program read again, its tables grown: the places again) */
+  p->count++;
+  if ((k = rinc_placeFile(p, file, &line, &at)) < 0 || k > 255 || at >= 1u << 20) return;
+  v = (int32_t)((uint32_t)k << 23 | at << 3 | (uint32_t)how);
+  n = p->count - 1 < p->cap ? p->count - 1 : p->cap; /* (in order: put in where it goes, the last dropped if it's full) */
+  for (i = n; i > 0 && p->out[i - 1] > v; i--) if (i < p->cap) p->out[i] = p->out[i - 1];
+  if (i < p->cap) p->out[i] = v;
+}
 #endif
-  a[0].i = f.line;
+#ifndef rio_NO_COMPILER
+static int rinc_references(rio_Vm *v, const rio_Val *a) { /* (its result: a[0], the args' too, set after) */
+  const char *code = (const char *)rio_sliceBytes(v, a + 4);
+  uint32_t len = a[5].u, from = a[6].u, at = a[7].u, lineStart = at, lineEnd = at, i, size = a[9].u, keep;
+  uint8_t *room = (uint8_t *)rio_sliceBytes(v, a + 8);
+  rio_Refs *refs; rinc_Places *p; int r, found = 0, got = 0, line = 1;
+  if (v == &rinc_nest || !code || !room || at > len || from > at) return -3;
+  /* (what it keeps, off the board's small stack and out of its RAM: at the room's end, the compile's room short of it) */
+  if (size < sizeof(rio_Refs) + sizeof(rinc_Places) + 8) return -1;
+  keep = (uint32_t)(((uintptr_t)room + size - sizeof(rio_Refs) - sizeof(rinc_Places)) & 7);
+  size -= (uint32_t)(sizeof(rio_Refs) + sizeof(rinc_Places)) + keep;
+  refs = (rio_Refs *)(room + size); p = (rinc_Places *)(refs + 1);
+  while (lineStart > 0 && code[lineStart - 1] != '\n') lineStart--;
+  while (lineEnd < len && code[lineEnd] != '\n') lineEnd++;
+  if (lineEnd < len) lineEnd++;
+  if (from > lineStart) from = lineStart;
+  for (i = 0; i < from; i++) line += code[i] == '\n';
+  memset(refs, 0, sizeof *refs);
+  for (i = 0; i < 3; i++) { /* (cut after its line: its own declaration's known; else at its start, as completion's; then,
+                               if only the first had it, that again, so its tables are the ones its file's named from) */
+    r = rinc_checkApp(v, a, code, i == 1 ? lineStart : lineEnd, room, size, 0, 20);
+    if (r == rio_CHECK_STOPPED) return -2;
+    got = rinc_checkBegun && rinc_nest.compiler ? rio_refsTarget(&rinc_nest, code + from, at - from, line, refs) : 0;
+    if (got == 1 || i == 2 || (i == 1 && (got || found != 2))) break;
+    found = got;
+  }
+  if (!got) return -3;
+  p->v = v; p->files = a + 10; p->main = a; p->count = 0;
+  p->out = (int32_t *)rio_sliceBytes(v, a + 13); p->cap = p->out ? a[14].u : 0;
+  { int l = refs->line; uint32_t z = 0; /* (files' first line: the declaration's file) */
+    if (rinc_placeFile(p, rio_refsFile(&rinc_nest, refs), &l, &z) != 0) return -1;
+    if (!p->cap) return l; } /* (out empty: where it's declared, F12's, all that's wanted) */
+  refs->fn = rinc_place; refs->userData = p;
+  r = rinc_checkApp(v, a, code, len, room, size, refs, 12); /* (each file that names it whole: Maps', Paint's and Songs' constants
+                                                                  want a 12th of the room; if it's filled, procs' bodies the rest) */
+  if (r && r != rio_CHECK_STOPPED && refs->found < 0 && !strcmp(rio_error(&rinc_nest), "out of compiler memory")) r = rinc_checkApp(v, a, code, len, room, size, refs, 20);
+  return r == rio_CHECK_STOPPED ? -2 : r || refs->found < 0 ? -1 : refs->found;
+}
+#endif
+static void rinc_hostReferencesrio(rio_Vm *v, rio_Val *a) {
+#ifdef rio_NO_COMPILER
+  (void)v;
+  a[0].i = -1;
+#else
+  a[0].i = rinc_references(v, a);
+#endif
 }
 
 /* where an app's error is: the file it included or imported, if it was in one (else 0: the app's own) */
@@ -4008,7 +4119,7 @@ int rinc_hostProcs(rio_Vm *vm) {
          rio_addFfi(vm, "pc.rioStart", pc_rioStart_SIG, rinc_hostRioStart) ||
          rio_addFfi(vm, "pc.rioEval", pc_rioEval_SIG, rinc_hostRioEval) || rio_addFfi(vm, "pc.rioFrame", pc_rioFrame_SIG, rinc_hostRioFrame) ||
          rio_addFfi(vm, "pc.rioType", pc_rioType_SIG, rinc_hostRioType) || rio_addFfi(vm, "pc.rioError", pc_rioError_SIG, rinc_hostRioError) ||
-         rio_addFfi(vm, "pc.rioLog", pc_rioLog_SIG, rinc_hostRioLog) || rio_addFfi(vm, "pc.rioIndent", pc_rioIndent_SIG, rinc_hostRioIndent) || rio_addFfi(vm, "pc.checkRio", pc_checkRio_SIG, rinc_hostCheckrio) || rio_addFfi(vm, "pc.completeRio", pc_completeRio_SIG, rinc_hostCompleterio) || rio_addFfi(vm, "pc.lookupRio", pc_lookupRio_SIG, rinc_hostLookuprio) ||
+         rio_addFfi(vm, "pc.rioLog", pc_rioLog_SIG, rinc_hostRioLog) || rio_addFfi(vm, "pc.rioIndent", pc_rioIndent_SIG, rinc_hostRioIndent) || rio_addFfi(vm, "pc.checkRio", pc_checkRio_SIG, rinc_hostCheckrio) || rio_addFfi(vm, "pc.completeRio", pc_completeRio_SIG, rinc_hostCompleterio) || rio_addFfi(vm, "pc.referencesRio", pc_referencesRio_SIG, rinc_hostReferencesrio) ||
          rinc_pcSource(vm) || (rinc_platformProcs && rinc_platformProcs(vm));
 }
 

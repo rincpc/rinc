@@ -41,7 +41,7 @@ with what's active (another app can pick one for it), else the file it had last,
 | Ctrl+Shift+A, B, X, Y | type a button, Ⓐ Ⓑ Ⓧ Ⓨ, which `pc.print` draws as a button's badge (for a hint that names one: "Ⓐ jump") |
 | Ctrl+F, Ctrl+G | find (Enter finds the next), go to a line |
 | Ctrl+H | replace: what to find, Enter, then what to put there; Enter replaces the one found and finds the next, Down skips it, Ctrl+Enter replaces them all |
-| F12, F2 | go to where the name at the cursor is declared; rename it, everywhere it's that name |
+| F12, Shift+F12, F2 | go to where the name at the cursor is declared; list every place it's named; rename it, everywhere it's that name |
 | Esc | let go of the selection, or close the bar at the bottom |
 
 With a mouse, a click puts the cursor there and dragging selects (past the top or bottom, scrolling),
@@ -85,13 +85,19 @@ comma to put it over lines, and take it off, with Ctrl+Shift+J on the opening br
 bring it back. Code between `# nofmt` and `# /nofmt` comment lines is left as it is. Ctrl+Z undoes
 the layout.
 
-F2 renames the name at the cursor everywhere it means the same thing: in this file and the project's
-others (its folder, and the folders in it), as Rio sees each place, so a local or a field of the same
-name elsewhere, and words in strings and comments, are left alone. Type the new name and Enter; it
-looks (a check for each place it might be, so a moment, or longer on the board), then says how many
-it found, in how many files, and Enter renames them (Esc doesn't). Ctrl+Z undoes the whole rename,
-the other files too, and Ctrl+Y redoes it. Only names the project declares are renamed: not pc's,
-nor a library's.
+F2 renames the name at the cursor everywhere it means the same thing, as Rio sees the whole app (one
+check of all its files), so a local or a field of the same name elsewhere, and words in strings and
+comments, are left alone. Type the new name and Enter; it looks (a moment, or about as long as a
+check on the board; a key makes it wait, then it looks again), then says how many it found, in how
+many files, and Enter renames them (Esc doesn't). Ctrl+Z undoes the whole rename, the other files
+too, and Ctrl+Y redoes it. Only the project's own files change (its folder, and the folders in it):
+a name declared outside it, a library's, pc's or another app's, isn't renamed ("Declared in
+/lib/...: rename it there"), and nothing outside it is ever changed.
+
+Shift+F12 lists every place the name at the cursor is named, in the list completion uses: each its
+file and line, then what's on that line (a place outside the project by its whole path, /lib/...,
+the bottom bar saying how many are outside). Up and Down pick, Enter (or a click) goes there, in its
+file, and Esc or any other key closes it.
 
 Undo groups typing by words, and goes back as far as the file was opened: it's kept on the card (the
 editor's stash), so it's there after another app has run, or Rinc has started again. When

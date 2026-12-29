@@ -10,8 +10,8 @@
 # Ctrl+A selects all; Ctrl+X, C and V cut, copy and paste (the line, with nothing selected); Ctrl+Z
 # undoes, Ctrl+Y (or Ctrl+Shift+Z) redoes. Tab and Shift+Tab indent and outdent, Alt+Up and Down move
 # lines, Ctrl+Shift+K deletes them, Ctrl+Shift+J joins them, Ctrl+L selects one, Ctrl+F finds, Ctrl+H
-# replaces, Ctrl+G goes to a line, F12 goes to a name's declaration, F2 renames it across the project's
-# files (as Rio sees each place; undone as one), Ctrl+/ comments lines (or uncomments them), Ctrl+Space completes the word, as Rio sees
+# replaces, Ctrl+G goes to a line, F12 goes to a name's declaration, Shift+F12 lists every place it's
+# named, F2 renames it across the project's own files (as Rio sees the app: one check; undone as one), Ctrl+/ comments lines (or uncomments them), Ctrl+Space completes the word, as Rio sees
 # it there. A pause in typing checks the file, and its first error is underlined,
 # what it says on the bottom bar while the cursor's on its line. Line numbers are in the list of
 # commands (hidden, a slim gutter marks the cursor's line). Saving a .rio file

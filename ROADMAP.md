@@ -16,8 +16,9 @@ app is a Rio program. What's done (and closed) is in [DONE.md](DONE.md).
 
 Kept current as work finishes; the user reorders.
 
-Try on the board: Edit's F2 rename across a project's files, Ctrl+H replace, and F12 into a project's
-part (2026-12-28); Files asking before saving over a file (2026-12-28); Sound's copy and paste across
+Try on the board: Edit's F2 rename across a project's files (one look for every place now, its own files
+only: a library's name refused), Shift+F12 listing every place a name's named (Enter goes there), Ctrl+H
+replace, and F12 into a project's part (2026-12-28); Files asking before saving over a file (2026-12-28); Sound's copy and paste across
 restarts and of selected notes, Songs' paste of a chord (2026-12-28); Songs' roll playing from the cursor,
 < and >, and its small piano (2026-12-28); Edit's check giving way to input (2026-12-28: Maps open in Edit, keys typed, the cursor
 moved, Sys+Tab pressed at once and during pauses: nothing lost or late; a pause of about 3 s checks it,
@@ -504,9 +505,7 @@ Grouped into chunks; their order isn't decided yet.
   /save/sound when the song has no sounds file); what "the current project" is for, and using it more;
   centering on the cursor (a key for it, in every app; Paint's sheet scrolling less eagerly, not past the
   sheet's content); copy and paste with the host's clipboard on the desktop and the web.
-- **Edit.** Markdown highlighting, and plain text; hiding the bottom bar for a line more. Rename (F2)
-  checks each place the name might be, a check a place (on the board, a moment each): a references
-  lookup from Rio (one check, every use) would make it quick on a big project.
+- **Edit.** Markdown highlighting, and plain text; hiding the bottom bar for a line more.
 - **Look.** rinc12's square brackets down to the descender pixel (projects/hithere/rinc12.png); large
   multicolour fonts (do they work? and more than one colour remapped, 2026-11-14), and vector fonts (in C?).
 - **Gradient lists, left:** the colour index parameter, a tutorial bonus, and whether the HDMI picture

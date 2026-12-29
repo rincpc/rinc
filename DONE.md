@@ -44,6 +44,22 @@ roadmap.
 
 ### Held while the user tests (2026-12-21 on)
 
+- **2026-12-28:** Edit: references, and rename in one look. Rio finds every place a name's named in one
+  check (rio_setReferences: scope-correct, places streamed, nothing kept but what the host keeps), and
+  pc.referencesRio(main, path, code, from, at, room, files, out) gives Edit its declaration's file and
+  line (out empty: F12's, which pc.lookupRio did: gone, pc's procs 91, under the FFI cap with desktop's)
+  or every place (file, where, how). F2 renames with it: one look (Esc stops it, a key typed has it look
+  again after), then "To x: N in F files? Enter: yes"; it only ever changes the project's own files
+  (its folder and the folders in it): a name declared outside it (a /lib or library module, /sys/pc,
+  another app) is refused, "Declared in /lib/...: rename it there", nothing changed. Shift+F12 lists
+  every place (Edit's list, as completion's: file:line and the line; places outside the project by
+  their whole path), Enter goes there. On the board, Maps' `stale` (94 places, 7 files): 29.4 s
+  looked for a place at a time, 5.0 s now; Songs' `pat` (165 places) 8.5 s; F12 0.4 to 0.8 s. A
+  references check reads whole only the files that name it (the others' declarations, as completion's)
+  and gives its constants a 12th of the room (a 20th, if that fills): Maps', Paint's and Songs' biggest
+  names fit Edit's 104 KB with 6 KB or more to spare. An odd-sized room no longer fails a check silently
+  (the compiler's room aligned). Edit 444 bytes free (416 before), the board's RAM 1392 as it was.
+  tests/editor.py, checklib.py. (to try on the board)
 - **2026-12-28:** Files: ask before overwriting. Saving (an app's Save as, through Files) onto a file
   that's there asks "name is there already. Replace it?", as Files' other questions look: Enter or Y
   replaces it, Esc or N goes back to the name. An app's own Ctrl+S on the file it has open doesn't go

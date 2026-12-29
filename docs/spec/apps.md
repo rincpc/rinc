@@ -979,3 +979,11 @@ stash meanwhile). An installed app's files are read only: saving one of
 an app's saves it in its project, made from the app first (see projects). F5 saves and runs the
 app or project the file is in, and Ctrl+Shift+P lists every command. Its help text, `edit/README`,
 lists the keys.
+
+In a `.rio` file, Rio's view of the app (`pc.checkRio`, `pc.completeRio` and `pc.referencesRio`: checks
+of the app's files, which a key, the mouse or a controller stops, to be done again later) gives
+completion (Ctrl+Space), where a name is declared (F12), every place it's named (Shift+F12, listed by
+file and line: Enter goes there) and renaming it (F2), only where it means the same thing. A rename
+changes the project's own files only (its folder, and the folders in it): a name declared outside the
+project (a library's, pc's, another app's) isn't renamed, and it says where it's declared. It asks
+first, and one Ctrl+Z undoes it, the other files too.

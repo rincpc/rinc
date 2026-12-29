@@ -23,8 +23,17 @@ checkRio* :: host proc(main: String, path: String, code: String, room: Blob) -> 
 # Rio's, v a variable, c a constant, t a type, p a proc, m a method, f a field, M a module, e an enum's
 # value), a tab, its type or signature. How long
 completeRio* :: host proc(line: String, out: Blob[..]) -> Int
-# and where the name ending text (as completeRio's line) is declared, from the same check: its line (from
-# 1) in the file added to path (empty: the main file checked), so an editor can go to it; pc's own are in
-# /sys/pc's parts. Or -1 - at: declared in text itself, at that place. 0: not found
-lookupRio* :: host proc(text: String, path: Blob[..]) -> Int
+# where a name is declared, and every place it's named, for an editor's go to declaration, find
+# references and rename: the name ending at at in code (the file being edited, path, in main's app), what
+# it is from a check cut after its line (or else at its start: as completion sees it there, the text it
+# looks up from from, a line's start, as completeRio's line), room as checkRio's. files gets the file
+# it's declared in (as an app names it: pc's own in /sys/pc's parts; main for the main file), its first
+# line. With out empty, that's all: its line there (from 1). Else a check of all the app's files (code
+# whole, the others as stored) adds each place to out, as many as fit, in order: file * 8388608 + where in
+# it * 8 + how (0 a use, 1 the declaration; 2 a module named as its file, not to rename; a value standing
+# for a field: 3 "new = " goes there, 4 " = new", 5 "new as ", 6 " as new", 7 "old = "); file: its line
+# in files (each added once). How many (even past out's). Or -1 (an error in the app: appError's check
+# says), -2 (stopped by input, as checkRio is: again later), -3 (not one of the app's names: a builtin,
+# a word of Rio's, or not a name)
+referencesRio* :: host proc(main: String, path: String, code: String, from: Int, at: Int, room: Blob, files: Blob[..], out: []Int) -> Int
 
