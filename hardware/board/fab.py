@@ -16,7 +16,10 @@ Writes into out/fab/ beside each board (hardware/board/out/fab, hardware/keyboar
                       rotation (counter-clockwise, seen from the top, no maker's offsets), every fitted part
   NAME.XYRS           MacroFab: tab-separated Designator, X-Loc, Y-Loc (mils from the board's bottom-left corner),
                       Rotation, Side (1 top, 2 bottom), Type (1 SMD, 2 PTH), X-Size, Y-Size (the pads, mils),
-                      Value, Footprint, Populate (1, or 0 for DNP), MPN: every part
+                      Value, Footprint, Populate (1, or 0 for DNP), MPN: every part; the column names on a '#'
+                      line (MacroFab ignores those, and reads every other line as a part); LF
+  NAME-macrofab-bom.xlsx  MacroFab (it takes BOMs only as .xlsx): Designator, Value, Package, Populate, MPN, one
+                      row a part, as MacroFab's template; fabcheck.py checks both files as MacroFab reads them
   NAME-bom-us.csv     Item, Qty, Designators, Manufacturer, MPN, Description, Digi-Key, LCSC, DNP: every line
   NAME-summary.txt    the counts, the checks below and the notes for the order
 
@@ -30,9 +33,10 @@ Placement: the centre of each part's pads (JLCPCB's parts are centred on their b
 SMD pads are all on the other side (the key board's hot-swap sockets: a switch footprint on the top, its
 socket's pads underneath) is placed on that side, at those pads' centre. Coordinates are the Gerbers' own
 (absolute: x, -y in mm). Rotation: KiCad's, with JLCPCB's offsets for footprints whose library zero
-differs (ROTATIONS: the community table JLCKicadTools/kicad-jlcpcb-tools use); the bottom side as KiBot's
-JLCPCB setting, 180 - angle + offset. JLCPCB shows each part on the board before it places it: check the
-preview for the parts listed in the summary."""
+differs (ROTATIONS: the community table JLCKicadTools/kicad-jlcpcb-tools use; JLC_FIX, by LCSC number, ahead
+of it: turns and moves to the LCSC part's own EasyEDA footprint, which JLCPCB places; jlccheck.py checks them);
+the bottom side as KiBot's JLCPCB setting, 180 - angle + offset. JLCPCB shows each part on the board before it
+places it: check the preview for the parts listed in the summary."""
 import csv, math, os, re, shutil, subprocess, sys, time, zipfile
 import pcbnew
 
@@ -55,11 +59,13 @@ BOARDS = {
     layers='F.Cu,B.Cu,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts'),
 }
 NOTES = {
-  'rinc': ['order: 4 layers, 1.6 mm, impedance control JLC04161H-7628, ENIG (or HASL lead-free), vias epoxy filled and capped '
-      '(vias in U1, U4, U12 pads), 0.12 mm stencil (the microSD); assembly top side only, Economic if the quote offers it, else Standard (ORDERING.md)',
+  'rinc': ['order: 4 layers, 1.6 mm, stackup JLC04161H-7628 (Specify Stackup; impedance control not needed), OSP or ENIG (not HASL: '
+      '0.4 mm QFN), vias epoxy filled and capped (vias in the pads of small parts too, not only U1, U4, U12: never tented or open), '
+      '0.12 mm stencil (the microSD); assembly top side only, Economic if the quote offers it, else Standard (ORDERING.md)',
     'through-hole by hand: J5 J6 J9 J10 (USB-A) and the shell legs of J1 (USB-C) and J3 (HDMI)',
     'check in JLC\'s preview: U1 (Raspberry Pi\'s footprint), U4 (QFN-36) and U12 (QFN-32) pin 1 (no table row for them), '
-      'Q2 (SOIC +270), the SOT-23s (-90), RN1-RN3 (+90), D1-D4 and the LED D2 polarity, J1 J3 J7 J8 centres, SW1 SW2'],
+      'Q2 (SOIC +270), the SOT-23s (-90), RN1-RN3 (+90), D1-D4 and the LED D2 polarity, the openings of J1 J3 J5 J6 J8 J9 J10 '
+      'at the top edge (J1 shown at all), J7 on its pads, SW1 SW2 plungers to the edge'],
   'keyboard': ['order: 2 layers, 1.6 mm, HASL lead-free; assembly BOTTOM side only (Economic if offered, else Standard): every placed part is underneath '
       '(SW1-SW68 are the hot-swap sockets, placed at their pads under each switch footprint)',
     'through-hole by hand: J2 (the M1 header, 10 joints)',
@@ -71,6 +77,23 @@ NOT_PARTS = ('MH', 'JP', 'PEG', 'ST', '#')  # holes, solder jumpers, stabilizer 
 # JLCPCB rotation offsets by footprint name (JLCKicadTools' cpl_rotations_db.csv, 2026-12-27: the rows for our footprints)
 ROTATIONS = [(r'^R_Array_Convex_', 90), (r'^SOT-223', 180), (r'^SOT-23', -90), (r'^SOT-89', 180), (r'^SOIC-', 270),
   (r'^(.*?_|V)?QFN-(16|20|24|28|40)(-|_|$)', 270)]
+# JLCPCB's preview and machines use the LCSC part's own EasyEDA footprint, whose zero turn and origin can differ from
+# both KiCad's and the table above (even for one package: EasyEDA's SOT-23s marked -BR sit 180 from KiCad's, -BL ones
+# -90). Found by laying each LCSC part's EasyEDA footprint over the board's pads and pin numbers (jlccheck.py,
+# 2026-12-30). By LCSC number: (turn added, (dx, dy) mm moved, in the footprint's own frame: x right,
+# y up at KiCad's zero turn). Takes the place of ROTATIONS for that part. A new LCSC part: check its turn in the preview.
+JLC_FIX = {
+  'C464564': (180, (0, -0.424)),  # USB-A UE27AC54100: EasyEDA's opening faces the other way
+  'C4991872': (-90, (0, 0.15)),  # jack SJ-3523-SMT: EasyEDA's opening faces left
+  'C114218': (0, (-0.075, 0.175)),  # microSD DM3AT
+  'C3020560': (0, (0, 0.166)),  # USB-C USB4105
+  'C160403': (0, (0, 0.062)),  # JST SH 3-pin
+  'C14308': (180, (0, 0)), 'C16338': (180, (0, 0)), 'C53444': (180, (0, 0)), 'C701720': (180, (0, 0)),  # SOT-23 -BR
+  'C181752': (180, (0, 0)),  # TPS2069C SOT-23-5 -BR (the AP2112K's is -BL: the table's -90)
+  'C16251': (-90, (0, 0)),  # USB2514B QFN-36: EasyEDA's pin 1 bottom left
+  'C179677': (-90, (0, 0)),  # TLV320DAC3100 QFN-32: as above
+  'C326872': (-90, (0, 0)),  # 10k array (its EasyEDA pins match KiCad's at -90; the 220 array's either way)
+}
 # JLCPCB's fees (its price page, 2026-12-27, as plans/next.md): setup and stencil a side, an extended part's feeder,
 # through-hole joints by hand, SMT joints
 FEES = dict(setup=25.56, stencil=8.21, extended=1.53, tht_base=3.58, tht_joint=0.0164, smt_joint=0.0016)
@@ -130,10 +153,17 @@ def mount(f):
   sm = any(p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD for p in f.Pads())
   return 'SMD+THT' if th and sm and not f.GetReference().startswith('SW') else 'THT' if th and not sm else 'SMD'
 
-def jlc_rotation(name, rot, side):
-  off = next((o for pat, o in ROTATIONS if re.search(pat, name)), 0)
+def jlc_rotation(name, rot, side, lcsc=''):
+  off = JLC_FIX[lcsc][0] if lcsc in JLC_FIX else next((o for pat, o in ROTATIONS if re.search(pat, name)), 0)
   r = (180 - rot + off) if side == 'Bottom' else (rot + off)
   return round(r % 360, 2), off
+
+def jlc_shift(lcsc, rot, side):
+  """JLC_FIX's move for an LCSC part, turned with the part, in the Gerbers' frame (y up; the bottom seen from the top: x mirrored)"""
+  dx, dy = JLC_FIX.get(lcsc, (0, (0, 0)))[1]
+  if side == 'Bottom': dx = -dx
+  a = math.radians(rot)
+  return dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a)
 
 def gerbers(spec, name, out):
   g = os.path.join(out, 'gerbers')
@@ -151,6 +181,41 @@ def gerbers(spec, name, out):
 def write_csv(path, header, rows):
   with open(path, 'w', encoding='utf-8', newline='') as f:
     w = csv.writer(f); w.writerow(header); w.writerows(rows)
+
+def write_xlsx(path, header, rows):
+  """a one-sheet .xlsx (the least of Office Open XML that Excel, LibreOffice and MacroFab read): ints as numbers,
+  everything else as text; dated 1980 inside, so the same rows make the same bytes"""
+  esc = lambda s: str(s).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
+  col = lambda i: (col(i // 26 - 1) if i >= 26 else '') + chr(65 + i % 26)
+  strings, index = [], {}
+  def cell(r, i, v):
+    if isinstance(v, int): return '<c r="%s%d"><v>%d</v></c>' % (col(i), r, v)
+    if v not in index: index[v] = len(strings); strings.append(v)
+    return '<c r="%s%d" t="s"><v>%d</v></c>' % (col(i), r, index[v])
+  body = ''.join('<row r="%d">%s</row>' % (r, ''.join(cell(r, i, v) for i, v in enumerate(row)))
+    for r, row in enumerate([header] + rows, start=1))
+  main, rel = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+  ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml.'
+  head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  parts = {
+    '[Content_Types].xml': '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+      '<Default Extension="xml" ContentType="application/xml"/>'
+      '<Override PartName="/xl/workbook.xml" ContentType="%ssheet.main+xml"/>'
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="%sworksheet+xml"/>'
+      '<Override PartName="/xl/sharedStrings.xml" ContentType="%ssharedStrings+xml"/></Types>' % (ct, ct, ct),
+    '_rels/.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      '<Relationship Id="rId1" Type="%s/officeDocument" Target="xl/workbook.xml"/></Relationships>' % rel,
+    'xl/workbook.xml': '<workbook xmlns="%s" xmlns:r="%s"><sheets><sheet name="BOM" sheetId="1" r:id="rId1"/></sheets></workbook>' % (main, rel),
+    'xl/_rels/workbook.xml.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      '<Relationship Id="rId1" Type="%s/worksheet" Target="worksheets/sheet1.xml"/>'
+      '<Relationship Id="rId2" Type="%s/sharedStrings" Target="sharedStrings.xml"/></Relationships>' % (rel, rel),
+    'xl/worksheets/sheet1.xml': '<worksheet xmlns="%s"><sheetData>%s</sheetData></worksheet>' % (main, body),
+    'xl/sharedStrings.xml': '<sst xmlns="%s" count="%d" uniqueCount="%d">%s</sst>' % (main, len(strings), len(strings),
+      ''.join('<si><t xml:space="preserve">%s</t></si>' % esc(s) for s in strings)),
+  }
+  with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as zf:
+    for name, xml in parts.items(): zf.writestr(zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0)), head + xml, zipfile.ZIP_DEFLATED)
 
 def package(name):
   spec = BOARDS[name]; out = spec['out']; os.makedirs(out, exist_ok=True)
@@ -195,15 +260,20 @@ def package(name):
     if same: same[1] = ','.join(sorted(same[1].split(',') + refs, key=natural))
     else: jlc_bom.append([comment, ','.join(refs), fpname, row['lcsc']])
   # placement: every fitted part with an LCSC number
-  fitted = {r for row in rows if not row['dnp'] and row['lcsc'] for r in row['refs']}
+  fitted = {r: row['lcsc'] for row in rows if not row['dnp'] and row['lcsc'] for r in row['refs']}
   review, offsets, sides = [], {}, {'Top': 0, 'Bottom': 0}
   tht_joints = smd_joints = 0
   for ref in sorted(fitted, key=natural):
     f = fps[ref]
     x, y, side, rot, fpn = placement(f)
-    r, off = jlc_rotation(fpn, rot, side)
-    if off: offsets.setdefault('%s %+d' % (re.sub(r'_.*', '', fpn) if fpn.startswith(('SOT', 'SOIC', 'QFN')) else fpn, off), []).append(ref)
-    cpl.append([ref, '%.4fmm' % x, '%.4fmm' % -y, side, '%g' % r])
+    lcsc = fitted[ref]
+    r, off = jlc_rotation(fpn, rot, side, lcsc)
+    sx, sy = jlc_shift(lcsc, rot, side)
+    if off or sx or sy:
+      label = re.sub(r'_.*', '', fpn) if fpn.startswith(('SOT', 'SOIC', 'QFN')) else fpn
+      if lcsc in JLC_FIX: label += ' ' + lcsc
+      offsets.setdefault('%s %+d%s' % (label, off, ' moved %.2f mm' % math.hypot(sx, sy) if sx or sy else ''), []).append(ref)
+    cpl.append([ref, '%.4fmm' % (x + sx), '%.4fmm' % (-y + sy), side, '%g' % r])
     sides[side] += 1
     th = legs(f)
     sm = [p for p in f.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD]
@@ -229,9 +299,15 @@ def package(name):
   write_csv(os.path.join(out, name + '-cpl.csv'), ['Designator', 'Footprint', 'Mid X', 'Mid Y', 'Layer', 'Rotation', 'Comment'], any_cpl)
   write_csv(os.path.join(out, name + '-bom.csv'), ['Item #', 'Designator', 'Qty', 'Manufacturer', 'Mfg Part #',
     'Description / Value', 'Package/Footprint', 'Type', 'Digi-Key Part #', 'LCSC Part #', 'Your Instructions / Notes'], any_bom)
-  with open(os.path.join(out, name + '.XYRS'), 'w', encoding='utf-8', newline='') as fx:
-    csv.writer(fx, delimiter='\t', lineterminator='\r\n').writerows([['Designator', 'X-Loc', 'Y-Loc', 'Rotation', 'Side', 'Type',
-      'X-Size', 'Y-Size', 'Value', 'Footprint', 'Populate', 'MPN']] + xyrs)
+  # MacroFab reads every line not starting with '#' as a part: the column names go on a '#' line, as its example.XYRS
+  field = lambda v: re.sub(r'\s', ' ', str(v))  # no tabs or line ends inside a field
+  with open(os.path.join(out, name + '.XYRS'), 'w', encoding='utf-8', newline='\n') as fx:
+    fx.write('#%s placement and parts for MacroFab: mils from the board\'s bottom-left corner, degrees\n' % name)
+    fx.write('#' + '\t'.join(['Designator', 'X-Loc', 'Y-Loc', 'Rotation', 'Side', 'Type', 'X-Size', 'Y-Size', 'Value',
+      'Footprint', 'Populate', 'MPN']) + '\n')
+    fx.writelines('\t'.join(field(v) for v in r) + '\n' for r in xyrs)
+  write_xlsx(os.path.join(out, name + '-macrofab-bom.xlsx'), ['Designator', 'Value', 'Package', 'Populate', 'MPN'],
+    [[r[0], r[8], r[9], r[10], r[11]] for r in xyrs])
   write_csv(os.path.join(out, name + '-bom-jlc.csv'), ['Comment', 'Designator', 'Footprint', 'LCSC Part #'], jlc_bom)
   write_csv(os.path.join(out, name + '-bom-us.csv'), ['Item', 'Qty', 'Designators', 'Manufacturer', 'MPN', 'Description',
     'Digi-Key (part number, or a search by MPN)', 'LCSC', 'DNP', 'Alternate / notes'], us_bom)
@@ -247,9 +323,9 @@ def package(name):
       % (len(rows), len(jlc_bom), sum(r['dnp'] for r in rows), len(cpl), sides['Top'], sides['Bottom']),
     'by type: ' + ', '.join('%s %d' % kv for kv in sorted(kinds.items())),
     'joints: SMT %d, through-hole (by hand) %d' % (smd_joints, tht_joints),
-    'rotation offsets applied (JLCKicadTools table): ' + ('; '.join('%s: %s' % (k, ' '.join(v)) for k, v in sorted(offsets.items())) or 'none')]
+    'JLC turns and moves applied (JLCKicadTools table; JLC_FIX by LCSC number): ' + ('; '.join('%s: %s' % (k, ' '.join(v)) for k, v in sorted(offsets.items())) or 'none')]
   lines += ['files: JLCPCB %(n)s-gerbers.zip, %(n)s-bom-jlc.csv, %(n)s-cpl-jlc.csv; PCBWay and other assemblers %(n)s-gerbers.zip, '
-    '%(n)s-bom.csv, %(n)s-cpl.csv (KiCad rotations: no JLC offsets); MacroFab %(n)s-gerbers.zip, %(n)s.XYRS, %(n)s-bom.csv' % dict(n=name),
+    '%(n)s-bom.csv, %(n)s-cpl.csv (KiCad rotations: no JLC offsets); MacroFab %(n)s-gerbers.zip, %(n)s.XYRS, %(n)s-macrofab-bom.xlsx' % dict(n=name),
     'other makers: %d placed (every fitted part, through-hole too), %d BOM lines' % (len(any_cpl), len(any_bom))]
   lines += checks
   open(os.path.join(out, name + '-summary.txt'), 'w', encoding='utf-8', newline='\n').write('\n'.join(lines) + '\n')

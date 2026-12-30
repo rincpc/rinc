@@ -1,6 +1,6 @@
 refs,what,maker,mpn,digikey,lcsc,lcsc_mpn,jlc,alt,dnp
 U1,MCU (2 MB flash inside),Raspberry Pi,RP2354A,,C41378174,,,,
-X1,12 MHz crystal,Abracon,ABM8-272-T3,,C20625731,,,,
+X1,12 MHz crystal,Abracon,ABM8-272-T3,,C20625731,,,"Raspberry Pi's tested crystal (10 pF, 50 ohm max ESR, 30 ppm): keep it. At JLC when short: pre-order C20625731 (Parts Manager) or Global Sourcing. LCSC's stocked 12 MHz 3225s (2026-12-30): the 10 pF ones are 60-120 ohm ESR on their datasheets; the 50 ohm ones are 20 pF, needing 33 pF caps, which with R2's 1k cut the drive well below the tested circuit: not drop-ins",
 L1,3.3 uH inductor (the core regulator),Abracon,AOTA-B201610S3R3-101-T,,C42411119,,AOTA-B201610S3R3,,
 U2,"LDO 3.3 V (1 A, SOT-89-5)",Diodes Inc,AP7361C-33Y5-13,,C460397,,,,
 U13,LDO 1.8 V (the DAC's core),Diodes Inc,AP2112K-1.8TRG1,,C176944,,,,
