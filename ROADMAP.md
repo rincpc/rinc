@@ -13,6 +13,7 @@ app is a Rio program. What's done (and closed) is in [DONE.md](DONE.md).
 4. Hex editor
 5. Settle pc before sharing (shared already, and uptake will be slow: things improved before the API's
    final, the user, 2026-12-28)
+6. Edit saying "Too big to check in Edit" when a project outgrows its check room (2026-12-29)
 
 Kept current as work finishes; the user reorders.
 
@@ -60,6 +61,10 @@ window not opening behind others (2026-12-22).
   they can come later, though their shape is best known before the freeze.
 - More apps on the ui library: Help, the console, Edit (left from the list for Friday 2026-12-04).
 - **From the user, 2026-12-02 on (to place in the list):**
+  - A project too big for Edit's check room, said plainly (2026-12-29): today the check fails quietly;
+    instead Edit says so ("Too big to check in Edit", say), and check, completion, F12, F2 rename and
+    Shift+F12 all show it. The room stays at 104 KB (the user, 2026-12-29: shrinking it toward 88 KB
+    isn't safe).
   - Files asking before it writes over a file: Paint, Maps, Sound and Songs save through Files, and its
     save writes without asking (files/parts/input.rio's saveKey). Edit already never saves over a project
     (a new one, chord2+). The last "nothing loses work" gap (the user, 2026-12-04).

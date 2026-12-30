@@ -1,12 +1,22 @@
-"""The order package: Gerbers and drill files (zipped), JLCPCB's placement (CPL) and BOM, and a US BOM
-(MPN, maker, Digi-Key) for the Rinc board, the key board and its plate. Run with KiCad's own Python:
+"""The order package: Gerbers and drill files (zipped), placement and BOM files for several assemblers,
+for the Rinc board, the key board and its plate. Run with KiCad's own Python (KiCad 10; hardware/board/ORDERING.md):
 
-  "C:/Program Files/KiCad/10.0/bin/python.exe" fab.py [rinc] [keyboard] [plate]   (none: all three)
+  Windows:  "C:/Program Files/KiCad/10.0/bin/python.exe" fab.py [rinc] [keyboard] [plate]   (none: all three)
+  macOS:    /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 fab.py
+  Linux:    python3 fab.py   (the system Python that KiCad's package installs pcbnew into)
 
 Writes into out/fab/ beside each board (hardware/board/out/fab, hardware/keyboard/out/fab; out/ is not in git):
   NAME-gerbers.zip    the copper, mask, paste, silk and outline Gerbers (Protel names) and Excellon drill files
-  NAME-cpl-jlc.csv    Designator, Mid X, Mid Y, Layer, Rotation (JLCPCB's columns), every fitted part
-  NAME-bom-jlc.csv    Comment, Designator, Footprint, LCSC Part # (JLCPCB's columns), fitted parts
+  NAME-cpl-jlc.csv    JLCPCB: Designator, Mid X, Mid Y, Layer, Rotation, with JLCPCB's rotation offsets
+  NAME-bom-jlc.csv    JLCPCB: Comment, Designator, Footprint, LCSC Part #, fitted parts
+  NAME-bom.csv        any turnkey assembler (PCBWay's template columns): Item #, Designator, Qty, Manufacturer,
+                      Mfg Part #, Description / Value, Package/Footprint, Type (SMD, THT, SMD+THT, DNS), Digi-Key,
+                      LCSC, notes: every line
+  NAME-cpl.csv        any assembler: Designator, Footprint, Mid X, Mid Y, Layer, Rotation, Comment in mm, KiCad's
+                      rotation (counter-clockwise, seen from the top, no maker's offsets), every fitted part
+  NAME.XYRS           MacroFab: tab-separated Designator, X-Loc, Y-Loc (mils from the board's bottom-left corner),
+                      Rotation, Side (1 top, 2 bottom), Type (1 SMD, 2 PTH), X-Size, Y-Size (the pads, mils),
+                      Value, Footprint, Populate (1, or 0 for DNP), MPN: every part
   NAME-bom-us.csv     Item, Qty, Designators, Manufacturer, MPN, Description, Digi-Key, LCSC, DNP: every line
   NAME-summary.txt    the counts, the checks below and the notes for the order
 
@@ -23,12 +33,19 @@ socket's pads underneath) is placed on that side, at those pads' centre. Coordin
 differs (ROTATIONS: the community table JLCKicadTools/kicad-jlcpcb-tools use); the bottom side as KiBot's
 JLCPCB setting, 180 - angle + offset. JLCPCB shows each part on the board before it places it: check the
 preview for the parts listed in the summary."""
-import csv, math, os, re, shutil, subprocess, sys, zipfile
+import csv, math, os, re, shutil, subprocess, sys, time, zipfile
 import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KB = os.path.join(HERE, '..', 'keyboard')
-CLI = os.path.join(os.path.dirname(sys.executable), 'kicad-cli.exe' if os.name == 'nt' else 'kicad-cli')
+def find_cli():
+  """kicad-cli: beside KiCad's Python (Windows), in the app bundle (macOS) or on the PATH (Linux)"""
+  exe = 'kicad-cli.exe' if os.name == 'nt' else 'kicad-cli'
+  near = [os.path.join(os.path.dirname(sys.executable), exe)]
+  app = sys.executable.split('/Contents/')[0]  # macOS: .../KiCad.app/Contents/Frameworks/Python.framework/...
+  if app != sys.executable: near.append(os.path.join(app, 'Contents', 'MacOS', exe))
+  return next((p for p in near if os.path.isfile(p)), None) or shutil.which(exe) or near[0]
+CLI = find_cli()
 BOARDS = {
   'rinc': dict(pcb=os.path.join(HERE, 'rinc-board.kicad_pcb'), parts=os.path.join(HERE, 'parts.csv'), out=os.path.join(HERE, 'out', 'fab'),
     layers='F.Cu,In1.Cu,In2.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts'),
@@ -39,11 +56,11 @@ BOARDS = {
 }
 NOTES = {
   'rinc': ['order: 4 layers, 1.6 mm, impedance control JLC04161H-7628, ENIG (or HASL lead-free), vias epoxy filled and capped '
-      '(vias in U1, U4, U12 pads), 0.12 mm stencil (the microSD); assembly Standard, top side only',
+      '(vias in U1, U4, U12 pads), 0.12 mm stencil (the microSD); assembly top side only, Economic if the quote offers it, else Standard (ORDERING.md)',
     'through-hole by hand: J5 J6 J9 J10 (USB-A) and the shell legs of J1 (USB-C) and J3 (HDMI)',
     'check in JLC\'s preview: U1 (Raspberry Pi\'s footprint), U4 (QFN-36) and U12 (QFN-32) pin 1 (no table row for them), '
       'Q2 (SOIC +270), the SOT-23s (-90), RN1-RN3 (+90), D1-D4 and the LED D2 polarity, J1 J3 J7 J8 centres, SW1 SW2'],
-  'keyboard': ['order: 2 layers, 1.6 mm, HASL lead-free; assembly Standard, BOTTOM side only: every placed part is underneath '
+  'keyboard': ['order: 2 layers, 1.6 mm, HASL lead-free; assembly BOTTOM side only (Economic if offered, else Standard): every placed part is underneath '
       '(SW1-SW68 are the hot-swap sockets, placed at their pads under each switch footprint)',
     'through-hole by hand: J2 (the M1 header, 10 joints)',
     'check in JLC\'s preview: SW1-SW68 socket rotation (all alike: one correction fixes all), LED1-LED68 and LED101-LED103 '
@@ -103,6 +120,16 @@ def placement(f):
   x, y = pads_centre(f, pads)
   return x, y, side, f.GetOrientationDegrees(), f.GetFPID().GetUniStringLibItemName()
 
+def legs(f):
+  """a footprint's soldered through-hole pads: numbered, plated, drilled 0.5 mm or more (smaller ones are vias, as U1's)"""
+  return [p for p in f.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and p.GetNumber() and p.GetDrillSize().x >= pcbnew.FromMM(0.5)]
+
+def mount(f):
+  """SMD, THT, or SMD+THT (SMD parts with soldered legs: the USB-C and HDMI shells; the key board's sockets: SMD)"""
+  th = bool(legs(f))
+  sm = any(p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD for p in f.Pads())
+  return 'SMD+THT' if th and sm and not f.GetReference().startswith('SW') else 'THT' if th and not sm else 'SMD'
+
 def jlc_rotation(name, rot, side):
   off = next((o for pat, o in ROTATIONS if re.search(pat, name)), 0)
   r = (180 - rot + off) if side == 'Bottom' else (rot + off)
@@ -128,7 +155,10 @@ def write_csv(path, header, rows):
 def package(name):
   spec = BOARDS[name]; out = spec['out']; os.makedirs(out, exist_ok=True)
   zipped, files = gerbers(spec, name, out)
-  lines = ['%s: %s' % (name, os.path.relpath(spec['pcb'], HERE)), 'gerbers: %s (%s)' % (os.path.basename(zipped), ', '.join(files))] + NOTES[name]
+  stamp = lambda t: time.strftime('%Y-%m-%d %H:%M', time.localtime(t))
+  lines = ['%s: %s' % (name, os.path.relpath(spec['pcb'], HERE)),
+    'made %s from the board saved %s (if the board is newer than this, run fab.py again)' % (stamp(time.time()), stamp(os.path.getmtime(spec['pcb']))),
+    'gerbers: %s (%s)' % (os.path.basename(zipped), ', '.join(files))] + NOTES[name]
   if not spec['parts']:
     open(os.path.join(out, name + '-summary.txt'), 'w', encoding='utf-8', newline='\n').write('\n'.join(lines) + '\n')
     print('\n'.join(lines)); return
@@ -147,8 +177,7 @@ def package(name):
     if r in fps and fps[r].IsDNP() != rows[i]['dnp']: errors.append('%s: DNP on the board %s, in parts.csv %s' % (r, fps[r].IsDNP(), rows[i]['dnp']))
   if errors: sys.exit('\n'.join(['%s: parts.csv and the board disagree:' % name] + errors))
   # the BOMs
-  jlc_bom, us_bom, cpl, checks = [], [], [], []
-  extended = []
+  jlc_bom, us_bom, any_bom, cpl, any_cpl, xyrs, checks = [], [], [], [], [], [], []
   for n, row in enumerate(sorted(rows, key=lambda r: natural(sorted(r['refs'], key=natural)[0])), start=1):
     refs = sorted(row['refs'], key=natural)
     fpname = fps[refs[0]].GetFPID().GetUniStringLibItemName()
@@ -156,6 +185,8 @@ def package(name):
     us_bom.append([n, len(refs), ' '.join(refs), row['maker'], row['mpn'], row['what'],
       row['digikey'] or 'https://www.digikey.com/en/products/result?keywords=' + row['mpn'],
       row['lcsc'], 'DNP' if row['dnp'] else '', row['alt']])
+    any_bom.append([n, ','.join(refs), len(refs), row['maker'], row['mpn'], row['what'], fpname,
+      'DNS' if row['dnp'] else mount(fps[refs[0]]), row['digikey'], row['lcsc'], row['alt']])
     if row['dnp']: continue
     if not row['lcsc']: checks.append('no LCSC number: ' + ' '.join(refs)); continue
     # the comment: a passive's value, else the part number JLCPCB fits; rows with one LCSC number are one line
@@ -174,12 +205,33 @@ def package(name):
     if off: offsets.setdefault('%s %+d' % (re.sub(r'_.*', '', fpn) if fpn.startswith(('SOT', 'SOIC', 'QFN')) else fpn, off), []).append(ref)
     cpl.append([ref, '%.4fmm' % x, '%.4fmm' % -y, side, '%g' % r])
     sides[side] += 1
-    th = [p for p in f.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and p.GetNumber()]
+    th = legs(f)
     sm = [p for p in f.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD]
     if th and not sm: tht_joints += len(th)  # a through-hole part, soldered by hand
     else: smd_joints += len(sm)
     if th and sm and not ref.startswith('SW'): tht_joints += len(th)  # SMD parts with soldered legs (USB-C, HDMI shells)
+  # the other makers' placement: KiCad's rotation, every fitted part (any CSV), every part (MacroFab's XYRS)
+  edge = b.GetBoardEdgesBoundingBox()
+  left, bottom = pcbnew.ToMM(edge.GetLeft()), pcbnew.ToMM(edge.GetBottom())
+  mils = lambda mm: '%.2f' % (mm / 0.0254)
+  for ref in sorted((r for r in seen if r in fps), key=natural):
+    f, row = fps[ref], rows[seen[ref]]
+    x, y, side, rot, fpn = placement(f)
+    if not row['dnp']: any_cpl.append([ref, fpn, '%.4fmm' % x, '%.4fmm' % -y, side, '%g' % round(rot % 360, 2), f.GetValue()])
+    smd = [p for p in f.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD]
+    pads = smd if side != ('Bottom' if f.IsFlipped() else 'Top') else [p for p in f.Pads() if p.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH]
+    bb = [p.GetBoundingBox() for p in pads] or [f.GetBoundingBox()]
+    w = pcbnew.ToMM(max(q.GetRight() for q in bb) - min(q.GetLeft() for q in bb))
+    h = pcbnew.ToMM(max(q.GetBottom() for q in bb) - min(q.GetTop() for q in bb))
+    xyrs.append([ref, mils(x - left), mils(bottom - y), '%g' % round(rot % 360, 2), 2 if side == 'Bottom' else 1,
+      2 if mount(f) == 'THT' else 1, mils(w), mils(h), f.GetValue(), fpn, 0 if row['dnp'] else 1, row['mpn']])
   write_csv(os.path.join(out, name + '-cpl-jlc.csv'), ['Designator', 'Mid X', 'Mid Y', 'Layer', 'Rotation'], cpl)
+  write_csv(os.path.join(out, name + '-cpl.csv'), ['Designator', 'Footprint', 'Mid X', 'Mid Y', 'Layer', 'Rotation', 'Comment'], any_cpl)
+  write_csv(os.path.join(out, name + '-bom.csv'), ['Item #', 'Designator', 'Qty', 'Manufacturer', 'Mfg Part #',
+    'Description / Value', 'Package/Footprint', 'Type', 'Digi-Key Part #', 'LCSC Part #', 'Your Instructions / Notes'], any_bom)
+  with open(os.path.join(out, name + '.XYRS'), 'w', encoding='utf-8', newline='') as fx:
+    csv.writer(fx, delimiter='\t', lineterminator='\r\n').writerows([['Designator', 'X-Loc', 'Y-Loc', 'Rotation', 'Side', 'Type',
+      'X-Size', 'Y-Size', 'Value', 'Footprint', 'Populate', 'MPN']] + xyrs)
   write_csv(os.path.join(out, name + '-bom-jlc.csv'), ['Comment', 'Designator', 'Footprint', 'LCSC Part #'], jlc_bom)
   write_csv(os.path.join(out, name + '-bom-us.csv'), ['Item', 'Qty', 'Designators', 'Manufacturer', 'MPN', 'Description',
     'Digi-Key (part number, or a search by MPN)', 'LCSC', 'DNP', 'Alternate / notes'], us_bom)
@@ -196,6 +248,9 @@ def package(name):
     'by type: ' + ', '.join('%s %d' % kv for kv in sorted(kinds.items())),
     'joints: SMT %d, through-hole (by hand) %d' % (smd_joints, tht_joints),
     'rotation offsets applied (JLCKicadTools table): ' + ('; '.join('%s: %s' % (k, ' '.join(v)) for k, v in sorted(offsets.items())) or 'none')]
+  lines += ['files: JLCPCB %(n)s-gerbers.zip, %(n)s-bom-jlc.csv, %(n)s-cpl-jlc.csv; PCBWay and other assemblers %(n)s-gerbers.zip, '
+    '%(n)s-bom.csv, %(n)s-cpl.csv (KiCad rotations: no JLC offsets); MacroFab %(n)s-gerbers.zip, %(n)s.XYRS, %(n)s-bom.csv' % dict(n=name),
+    'other makers: %d placed (every fitted part, through-hole too), %d BOM lines' % (len(any_cpl), len(any_bom))]
   lines += checks
   open(os.path.join(out, name + '-summary.txt'), 'w', encoding='utf-8', newline='\n').write('\n'.join(lines) + '\n')
   print('\n'.join(lines))

@@ -10,22 +10,10 @@ rest refuse scripts and were confirmed by search. (US) = a US company.
 2. **Regenerate the order package** after any board change (the command below). It writes
    `hardware/board/out/fab/` and `hardware/keyboard/out/fab/` (not in git). Every BOM line has an MPN and an
    LCSC number. Pre-order checks: review.md.
-3. **Quote 5 Rinc boards**: [JLC](https://jlcpcb.com/quote)* plus [MacroFab](https://macrofab.com/)* (US) or [Sierra](https://www.protoexpress.com/pcb/pcb-fab-and-assembly/)* (US).
-   - Upload from `hardware/board/out/fab/`: rinc-gerbers.zip, rinc-bom-jlc.csv, rinc-cpl-jlc.csv.
-     rinc-bom-us.csv is the BOM with Digi-Key links, for a fab that buys the parts itself.
-   - Choose: 4 layers, 137.5 x 40 mm, 1.6 mm, ENIG (HASL lead-free is cheaper), impedance control with
-     JLC04161H-7628, vias "epoxy filled & capped", qty 5. Assembly: Standard, top side, 5 (or 2).
-   - In the notes, ask for a 0.12 mm stencil and say the USB-A, HDMI and USB-C legs are through-hole.
-     At US firms, also ask for "US-made bare board" (ordering.md).
-   - In the preview, check U1, U4 and U12 (pin 1), Q2, the SOT-23s, RN1-RN3, the diodes' polarity and the
-     centres of J1, J3, J7 and J8 (rinc-summary.txt lists them all).
-4. **Quote the key board and plate** at [JLC](https://jlcpcb.com/quote)*.
-   - Upload from `hardware/keyboard/out/fab/`: keyboard-gerbers.zip, keyboard-bom-jlc.csv,
-     keyboard-cpl-jlc.csv. Key board: 2 layers, 314.4 x 105.6, 1.6, HASL lead-free, qty 5, Standard
-     assembly on the **bottom side only** (all 299 parts; the sockets sit under the switches).
-   - Plate: plate-gerbers.zip, 2 layers (it has no copper), FR4 1.6, qty 5, no assembly.
-   - In the preview, check the socket rotation on SW1: one correction fixes all 68. Then the reverse-mount
-     LEDs, D1-D68 polarity and U1-U3 pin 1 (keyboard-summary.txt).
+3. **Quote 5 Rinc boards** (2 assembled) at JLCPCB plus another maker or two (PCBWay, MacroFab, Aisler,
+   Eurocircuits): step by step, with the files and options for each, in
+   [hardware/board/ORDERING.md](../hardware/board/ORDERING.md).
+4. **Quote the key board and plate** the same way: ORDERING.md, "The key board and plate".
 5. **Order samples, the charger and the headers.**
    - Switches: a [Gateron tester](https://www.keychron.com/products/gateron-switch-tester)* and a 110-pack of
      [G Pro 3.0](https://www.keychron.com/products/gateron-g-pro-3-0-switch)*.
@@ -44,6 +32,8 @@ rest refuse scripts and were confirmed by search. (US) = a US company.
 ```
 "C:/Program Files/KiCad/10.0/bin/python.exe" hardware/board/fab.py          # the Rinc board, key board and plate
 ```
+
+(macOS and Linux: ORDERING.md, step 0.)
 
 **Stock to check by hand** (step 1). The search links open each site's results for the part number.
 
@@ -95,7 +85,7 @@ minimum. Ask Sierra and the others. Setup costs dominate, so 1 costs nearly as m
 | Charger (separate) | ~$3-5 bulk | ~$9.90 at 1 (Phihong, Digi-Key) |
 
 Main cost drivers:
-- **JLC fees** (its price page today): setup $25.56 a side, stencil $8.21 a side, $1.53 a feeder (38 extended parts on the Rinc board, 14 on the key board), hand soldering $3.58 + $0.0164 a joint (51 through-hole pads), SMT $0.0016 a joint. fab.py's estimate (LCSC prices today): Rinc x5 ~$191 assembled (parts $88, fees $103), key board x5 ~$114, before bare boards.
+- **JLC fees** (its price page today): setup $25.56 a side, stencil $8.21 a side, $1.53 a feeder (38 extended parts on the Rinc board, 14 on the key board), hand soldering $3.58 + $0.0164 a joint (32 through-hole joints on the Rinc board: rinc-summary.txt), SMT $0.0016 a joint. fab.py's estimate (LCSC prices today): Rinc x5 ~$191 assembled (parts $88, fees $103), key board x5 ~$114, before bare boards.
 - **Rinc board, qty 2-5**: bare boards ~$20-30, parts ~$12-18 a board (minimum buys), DHL ~$25, import duty (into the US ~25-55% of value: Section 301 + current IEEPA rates; elsewhere, the local rate): the biggest unknown at small runs.
 - **Small runs at US makers**: setup, stencil and cut-tape parts dominate (ordering.md). At 1,000 pcb.md's $10-11 factory cost, plus $7-11 in the US; at 10,000 reels cut parts 15-25%.
 - **Prototype keyboard**: Rinc ~$55, key board + plate ~$55-70, G Pro switches ~$20 (110 for $27-34), stabilizers $8.50, caps $24-34, printed case $30-80, cable + headers ~$4, screws/foam ~$8, shipping ~$10.
