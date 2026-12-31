@@ -154,6 +154,8 @@ jobs:
     runs-on: macos-latest # (codesign: macOS's app signed whole, ad hoc; unsigned, macOS calls it "damaged")
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true # (the export reads lib/rio/docs)
       - uses: actions/download-artifact@v4
         with:
           name: rinc-downloads
