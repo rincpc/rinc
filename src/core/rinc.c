@@ -255,7 +255,7 @@ void (*rinc_videoStats)(char *said, size_t cap);
 static int rinc_colorListWanted; /* (the app's: rinc_colorListOn is it, but not while the command list's up) */
 static void rinc_hostColorList(rio_Vm *v, rio_Val *a) {
   const int32_t *c = (const int32_t *)rio_sliceBytes(v, a);
-  int n = c ? (int)(a[1].u < 16384 ? a[1].u : 16384) : 0, s = 1 << rinc_zoom; /* (past 16384: unused, so a pixel's p fits) */
+  int n = c ? (int)(a[1].u < 256 ? a[1].u : 256) : 0, s = 1 << rinc_zoom; /* (past 256: unused; at an angle, 256 steps show) */
   double fx = a[2].f * s, fy = a[3].f * s, dx = a[4].f * s - fx, dy = a[5].f * s - fy, len2, k;
   if (dx * dx + dy * dy < 1.0 / 65536) { fx = fy = dx = 0; dy = rinc_H; } /* (down the screen, all of it) */
   len2 = dx * dx + dy * dy; k = rinc_LIST_STEPS * 65536.0 / len2; /* (along it, a pixel: k * its step's share) */
@@ -267,7 +267,7 @@ static void rinc_hostColorList(rio_Vm *v, rio_Val *a) {
     double most = 1 << 19, spread = most * (rinc_W + rinc_H), p0 = ((0.5 - fx) * dx + (0.5 - fy) * dy) * k; /* (a pixel's middle) */ /* (no fmin, fmax: on the board, they'd take RAM) */
     dx = dx * k < -most ? -most : dx * k > most ? most : dx * k;
     dy = dy * k < -most ? -most : dy * k > most ? most : dy * k;
-    p0 = p0 < -spread ? -spread : p0 > 16383.0 * 65536 + spread ? 16383.0 * 65536 + spread : p0; /* (16383: the most there are of either) */
+    p0 = p0 < -spread ? -spread : p0 > 255.0 * 65536 + spread ? 255.0 * 65536 + spread : p0; /* (255: the most there are of either) */
     rinc_colorList.dx = (int32_t)floor(dx + 0.5); rinc_colorList.dy = (int32_t)floor(dy + 0.5); rinc_colorList.p0 = (int32_t)floor(p0 + 0.5);
   }
   rinc_colorListOn = rinc_colorListWanted = n > 0; /* (the app's drawing: the command list isn't up) */
