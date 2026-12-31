@@ -17,7 +17,7 @@ blurred, and the rest of the window is black. A window too small for one each sh
 A page can carry several apps, as an exported program does (see [the desktop](desktop.md)):
 
 ```sh
-rinc system/home system/console system/edit system/files system/help system/colors system/themes \
+rinc system/home system/console system/edit system/files system/help system/log system/colors system/themes system/setup \
   apps/*.rio apps/chord -home home -name rinc -files apps/rinc=system/rinc -web rinc.html
 ```
 
@@ -61,7 +61,7 @@ They're built in when the desktop rinc is configured with `-DRINC_WEB_WASM=rinc.
 `-DRINC_WEB_WASM_FULL=rinc-full.wasm`, which the CI does for the releases. Making them takes zig
 (`zig cc`, no emscripten): `python tools/web.py --wasm=rinc.wasm --wasm-full=rinc-full.wasm`.
 
-The [demo site](https://rincpc.com/) is made this way from `apps/` on each push to `main`, with a page
-for each app, one of the whole Rinc, and these docs at [rincpc.com/docs](https://rincpc.com/docs/). `tools/demosite.py` makes
+The [demos](https://rincpc.com/demos.html) on rincpc.com are made this way from `apps/` on each push to `main`, with a page
+for each demo, one of the whole Rinc, and these docs at [rincpc.com/docs](https://rincpc.com/docs/). `tools/site.py` and `tools/demosite.py` make
 the pages (with Rinc's logo as their icon, as every page `rinc -web` makes has), and the demo_site test makes
 the same ones and plays each.

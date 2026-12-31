@@ -40,7 +40,7 @@ The first time (or if the board isn't answering on USB), hold BOOT while resetti
 `build/rinc.uf2` to the drive that appears.
 
 The firmware carries no apps, as on the desktop and the web: they go on the SD card (below), so the
-firmware stays small (about 650 KB) and quick to flash, and apps change without flashing. A firmware
+firmware stays small (about 1 MB) and quick to flash, and apps change without flashing. A firmware
 can still carry apps, such as a game of its own, as its bundle: `RINC_BUNDLE`, its apps' `.rio` files
 separated by `|`, `RINC_HOME`, the one home means (by default the only app, or one named home), and
 `RINC_HELP`, help texts (`name=folder` pairs: Rinc's docs as `rinc`, say). A bundled app wins over one of
@@ -92,7 +92,7 @@ beside them, each app's own files in `/rinc/save/name`, and help texts in `/rinc
 the board plugged in over USB:
 
 ```sh
-uv run tools/install.py              # home, the console, the editor, help, files, colors, the demos, and Rinc's and Rio's docs
+uv run tools/install.py              # the system apps and the library, the demos, and Rinc's and Rio's docs
 uv run tools/install.py home chord   # just these apps
 uv run tools/install.py --to E:      # or into a card in a reader, at E:
 ```

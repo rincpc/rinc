@@ -5,7 +5,7 @@ an instant to its home screen and a console, and its programs, called apps, are 
 [Rio](https://contextfreeinfo.github.io/rio/). It runs on RP2350 boards (the Adafruit Fruit Jam first),
 on the desktop, and in the browser, and an app runs the same on all of them.
 
-- **[Play the demo apps](https://rincpc.com/)** in a browser.
+- **[Play the demo apps](https://rincpc.com/demos.html)** in a browser.
 - **[Making apps](apps/first-app.md)** shows how, by example.
 - **[The Rinc platform](spec/platform.md)** says exactly what a Rinc provides, for apps and for anyone
   making another Rinc.

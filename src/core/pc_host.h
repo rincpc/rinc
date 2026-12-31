@@ -306,7 +306,7 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   X(rioLog, pc_rioLog_SIG) \
   X(rioIndent, pc_rioIndent_SIG)
 
-#define pc_HASH 0xdac7c5d5u /* (rio_hashText of the source) */
+#define pc_HASH 0xd7b8ce22u /* (rio_hashText of the source) */
 #define pc_SOURCE \
   "# pc.rio: Rinc's host procs, the pc module. Apps don't import it: pc is there everywhere (pc.cls(0)).\n" \
   "# This is what pc is, written in Rio, and built into Rinc: each app compiles it first, against what\n" \
@@ -422,12 +422,12 @@ typedef char pc_ImageWrite_size[sizeof(pc_ImageWrite) == 24 ? 1 : -1]; /* (Rio's
   "end\n" \
   "rgb* :: host proc(c: Int) -> Int                    # color c of the palette, as 0xRRGGBB\n" \
   "# color 0, as the app draws it (cls(0), say; not a sprite's, which isn't drawn), shown in colors (0xRRGGBB),\n" \
-  "# beyond the palette: spread from from to to (pixels: the first at from, the last at to, and before and past\n" \
-  "# them too) and blended between, so two make a sky. Neither, or the same: down the screen, top to bottom\n" \
-  "# (240 colours: one a row). At an angle: each pixel its own, so bars can turn. Up to 256 colours (more:\n" \
-  "# unused). Kept, not copied (a global's, a constant's or a literal's: static), so a change to it shows at\n" \
-  "# once, as the screen's drawn (two lists, taking turns, for one made anew each frame). Until it's called\n" \
-  "# again; none: color 0 again\n" \
+  "# beyond the palette: spread evenly from from to to (pixels: the first before from, the last past to), each\n" \
+  "# a band of its own, nothing blended (two: two halves; a smooth sky: a colour a row). Neither, or the same:\n" \
+  "# down the screen, top to bottom (240 colours: one a row). At an angle: 256 steps along it, so bars can\n" \
+  "# turn. Up to 256 colours (more: unused). Kept, not copied (a global's, a constant's or a literal's:\n" \
+  "# static), so a change to it shows at once, as the screen's drawn (two lists, taking turns, for one made\n" \
+  "# anew each frame). Until it's called again; none: color 0 again\n" \
   "colorList* :: host proc(colors: static []Int, from?: [2]Float, to?: [2]Float)\n" \
   "\n" \
   "# a rectangle on the screen: its top left and its size, in pixels\n" \

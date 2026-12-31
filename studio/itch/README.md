@@ -8,14 +8,14 @@ way to set a page's text, pictures or settings from a script (butler uploads bui
   headings, bold, lists, links; or paste the HTML of its preview).
 - `cover.png`: the cover (630x500: listings and links). Made by Rinc itself: the title in Rinc's font,
   over Gem Hunt's maze at twice its size.
-- Screenshots, in this order: `../../site/shots/paint.png` (Rinc's site's), `maps.png`, `sound.png`, `songs.png`,
-  `mountain-king.png`, `gem-hunt.png` (the site's own).
+- Screenshots, the site's (`../../site/shots/`), in this order: `paint.png`, `maps.png`, `sound.png`,
+  `songs.png`, `edit.png`, `colors.png`, `gem-hunt.png`, `mountain-king.png`.
 
 ## Its settings
 
 - Title: Rinc Studio. Short description: "Make little games, start to finish."
 - Kind of project: Downloadable. Classification: Tools.
-- Pricing: "No payment required" with donations, or "$0 or donate" (people can give, nothing's asked).
+- Pricing: "No payment required".
 - Uploads: from the release workflow's channels (windows, mac, linux, linux-arm64); each marked with
   its system.
 - Genre: none (it's a tool). Tags: game-maker, pixel-art, music, sprite-editor, fantasy-console.

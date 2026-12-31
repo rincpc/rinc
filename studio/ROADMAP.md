@@ -593,12 +593,9 @@ Grouped into chunks; their order isn't decided yet.
 
 ## Shipping
 
-- Free, or with an optional donation, on itch.io, as a zip laid out like the card.
-- Compiled images rather than source.
-- License kept open between open source and paid for now.
-- rincpc.com (the user, 2026-11-21): once it has a better home page, its prominent link is to itch,
-  where a whole Rinc with studio is easy to get, pay what you want to start; the GitHub repo still
-  linked, in a margin.
+- Done (2026-12-31): CC0, in Rinc's repo; its downloads (one per system) on Rinc's GitHub releases and on
+  itch.io (rincpc.itch.io/studio, studio/RELEASING.md); rincpc.com's main button goes to itch, GitHub
+  beside it.
 - The site's screenshots as a gallery (the user, 2026-12-20, for later): a shot clicked opens it large,
   arrows (and the keys) to the next and the last, Esc to close. The tutorials' shots link to their
   tutorials now: a gallery fits them only if the shot opens large and a link under it goes on to the

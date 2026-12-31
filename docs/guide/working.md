@@ -23,11 +23,12 @@ When a Rio change is pushed, move the submodule to it: `git -C lib/rio pull`, an
 ## CI and releases
 
 `.github/workflows/ci.yml` builds and tests on every push: the web players' wasm (with zig), the
-desktop rinc for Windows, macOS (Apple silicon) and Linux with those built in (each runs the tests), and
+desktop rinc for Windows, macOS (Apple silicon) and Linux (x86-64 and arm64) with those built in (each runs the tests), and
 `rinc.uf2` for the Fruit Jam (Arm's toolchain and the Pico SDK). Each is kept as a download on the run. A
 tag like `v0.1.0` also publishes them as a GitHub release. Each night that `main` has changed, and
-whenever the ci workflow is run by hand (Actions > ci > Run workflow), they're published as the rolling
+whenever the ci workflow is run by hand (Actions > ci > Run workflow), they're published, with Rinc Studio's downloads (studio/RELEASING.md), as the rolling
 [nightly](https://github.com/rincpc/rinc/releases/tag/nightly) prerelease.
 
-`.github/workflows/pages.yml` makes the [demo site](https://rincpc.com/) on each push to `main`: a page
-for each app, an index, and these docs under `/docs`.
+`.github/workflows/pages.yml` makes [rincpc.com](https://rincpc.com/) on each push to `main` (`tools/site.py`): the front page, a page
+for each demo and one of the whole Rinc, the tutorials under `/tutorials`, these docs under `/docs` and
+Rio's under `/rio`.
