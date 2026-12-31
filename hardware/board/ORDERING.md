@@ -110,8 +110,9 @@ the parts for you (MacroFab and others) usually costs several times more for 2 b
 
 ### Before you order: vias in pads
 
-The board has vias drilled inside the pads of small parts (0402 capacitors and resistors, SOT-23s, the microSD
-socket's pins, some QFN pins), not only in the chips' big centre pads. Those vias must be **filled and capped**
+Besides the chips' big centre pads, 4 vias still touch or sit in small pads: C14 and R18 (0402), U4 pin 35 and
+U12 pin 2 (QFN pins). `viacheck.py` lists them
+(KiCad's Python, as fab.py; it exits 1 while any is left). Those vias must be **filled and capped**
 (JLCPCB: "Epoxy Filled & Capped"); open or tented vias there would drain the solder from the joints. On 2026-12-30
 JLCPCB showed "Epoxy Filled & Capped is temporarily unavailable for 2- and 4-layer FR4 PCBs". Until it is back:
 
