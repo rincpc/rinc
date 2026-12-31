@@ -1,0 +1,275 @@
+# Maps: the selection: copied, cut, pasted, emptied, filled (part of maps.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- the selection: copied, cut, pasted, emptied, filled
+
+# The clipboard is the one every app shares (rinc's clip, kind "maps": on the card, no room of the app's;
+# there again after another app's run, and a restart): the kind of layer it's from (a byte); a tiles layer's: its width and height, then each cell
+# (2 bytes each), row by row; a things layer's: how many, then each thing, from the selection's top left:
+# x, y, sprite (2 bytes each), span (a byte), its name's length and its name. Written through logBuf (undo's
+# steps on the card first), read back through clipBuf, a piece at a time
+clipBuf: Blob[..] = seeds # (the fill's room, shared: a fill and a paste don't overlap)
+clipFirst := true
+# logBuf onto the clip: the first piece in place of what was there, the others after it
+clipOut :: proc()
+  if clipFirst
+    fine = clip.copy("maps", logBuf.asString())
+  else
+    fine = clip.more(logBuf.asString())
+  end
+  clipFirst = false
+  logBuf.clear()
+end
+clip2 :: proc(v: Int)
+  fine = logBuf.push(0) and logBuf.push(0)
+  logBuf.setInt(logBuf.len() - 2, 16, v)
+end
+# the selection, copied onto the clip: false if there's none
+copyMark :: proc() -> Bool
+  if not marking
+    say("Nothing selected: Shift and the arrows select", errorColor)
+    return false
+  end
+  flush()
+  clipFirst = true
+  clipBuf.clear() # (what was read of the clip before: not this one's)
+  logBuf.clear()
+  fine = logBuf.push(m.layers[L].kind)
+  lo := markLo()
+  if isThings(L)
+    n := 0
+    for j in 0..<m.things(L)
+      n += inMark(m.thing(L, j)).toInt()
+    end
+    clip2(n)
+    for j in 0..<m.things(L)
+      t := m.thing(L, j)
+      if inMark(t)
+        if logBuf.len() > LOG_ROOM - 32
+          clipOut()
+        end
+        clip2(t.at.x - lo.x)
+        clip2(t.at.y - lo.y)
+        clip2(ma.packed(t.sprite))
+        fine = logBuf.push((t.span.x - 1) * 16 + t.span.y - 1) and logBuf.push(t.name.len()) and logBuf.pushAll(t.name.asString())
+      end
+    end
+    message.clear()
+    _ = message.print("Copied: ", n, " things")
+  else
+    size := markHi() - lo + 1
+    clip2(size.x)
+    clip2(size.y)
+    for y in 0..<size.y
+      for x in 0..<size.x
+        if logBuf.len() > LOG_ROOM - 2
+          clipOut()
+        end
+        clip2(tileAt(L, lo + {x, y}))
+      end
+    end
+    message.clear()
+    _ = message.print("Copied: ", size.x, " by ", size.y)
+  end
+  messageColor = softColor
+  clipOut()
+  return true
+end
+# the selection emptied (its cells), or its things taken out: a group
+eraseMark :: proc()
+  newGroup()
+  if isThings(L)
+    j := m.things(L)
+    for j > 0
+      j -= 1
+      if inMark(m.thing(L, j))
+        takeThing(j)
+      end
+    end
+    return
+  end
+  lo := markLo()
+  for y in lo.y..=markHi().y
+    for x in lo.x..=markHi().x
+      change(L, {x, y}, EMPTY)
+    end
+  end
+end
+# the selection filled with the brush (a rectangle's sprites, over and over): a group
+fillMark :: proc()
+  if isThings(L)
+    say("A things layer has no cells to fill", errorColor)
+    return
+  end
+  newGroup()
+  lo := markLo()
+  s := span[L]
+  for y in 0..=markHi().y - lo.y
+    for x in 0..=markHi().x - lo.x
+      t := picked[L]
+      if t != EMPTY
+        t = nextTo(t, {x % s.x, y % s.y})
+      end
+      change(L, lo + {x, y}, t)
+    end
+  end
+end
+# all of the layer selected: its cells, or its things
+selectAll :: proc()
+  if isThings(L)
+    if m.things(L) == 0
+      return
+    end
+    markFrom = {0, 0} # (from the layer's own corner: pasted elsewhere, each keeps where it was in it)
+    markTo = m.thing(L, 0).at
+    for j in 0..<m.things(L)
+      markFrom = min(markFrom, m.thing(L, j).at)
+      markTo = max(markTo, m.thing(L, j).at)
+    end
+  else
+    markFrom = {0, 0}
+    markTo = sizeOf(L) - 1
+  end
+  marking = true
+end
+# the clip pasted, its top left at the cursor (a tiles layer grows past its edges, as drawing does): a group
+clipAt := 0           # (the clip's byte that clipBuf starts with)
+clipHas :: proc(at: Int, n: Int) -> Bool # (bytes at..<at + n in clipBuf, read if they aren't)
+  if seedsUsed # (a fill used the room since: read again)
+    clipBuf.clear()
+    seedsUsed = false
+  end
+  if at < clipAt or at + n > clipAt + clipBuf.len()
+    clipBuf.clear()
+    clipAt = at
+    _ = clip.pasteAt("maps", at, clipBuf) # (none, if the newest isn't Maps')
+  end
+  return at + n <= clipAt + clipBuf.len()
+end
+paste :: proc()
+  clipBuf.clear() # (read afresh: the clip may have changed since, in another run too)
+  if not clipHas(0, 5)
+    say("Nothing of Maps' copied: Ctrl+C copies the selection", errorColor)
+    return
+  end
+  if clipBuf[0] != m.layers[L].kind
+    say("Copied from a layer of the other kind: paste it in one like it", errorColor)
+    return
+  end
+  newGroup()
+  if isThings(L)
+    n := clipBuf.getInt(1, 16)
+    at := 3
+    for k in 0..<n
+      if not clipHas(at, 8) or not clipHas(at, 8 + clipBuf[at - clipAt + 7])
+        break
+      end
+      b := at - clipAt
+      t := ma.Thing{at = spot + {clipBuf.getInt(b, -16), clipBuf.getInt(b + 2, -16)}, sprite = ma.unpacked(clipBuf.getInt(b + 4, 16)),
+                         span = {clipBuf[b + 6] / 16 + 1, clipBuf[b + 6] % 16 + 1}}
+      fine = t.name.pushAll(clipBuf[b + 8..<b + 8 + clipBuf[b + 7]].asString())
+      if not placeThingIn(t)
+        break
+      end
+      at += 8 + clipBuf[b + 7]
+    end
+    return
+  end
+  size := {clipBuf.getInt(1, 16), clipBuf.getInt(3, 16)}
+  corner := offOf(L) + cur * tileOf(L) # (where it goes on the map: the layer can grow left or up as it does)
+  for k in 0..<size.x * size.y
+    if not clipHas(5 + k * 2, 2)
+      break
+    end
+    set(fdiv2(corner - offOf(L), tileOf(L)) + {k % size.x, k / size.x}, clipBuf.getInt(5 + k * 2 - clipAt, 16))
+  end
+end
+
+# Maps: undo and redo (part of maps.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- undo and redo
+
+# a step of the log at at (n bytes, its kind k) undone (back) or done again: each kind keeps what it was
+# before and what it became, so one way or the other is which it takes
+applyStep :: proc(at: Int, n: Int, k: Int, back: Bool)
+  i := logged(at, 0)
+  o := 2 # (done again: what it became, after what it was)
+  if back do o = 0
+  if k == CELL
+    m.setCell(i, {logged(at, 1), logged(at, 2)}, logged(at, 3 + o / 2) & 65535)
+  case k == THING
+    thingStep(at, n, i, logged(at, 1), back)
+  case k == AT
+    m.layers[i].at = {logged(at, 1 + o), logged(at, 2 + o)}
+  case k == ORDER and back
+    swapLayers(logged(at, 1), i)
+  case k == ORDER
+    swapLayers(i, logged(at, 1))
+  case k == NAME
+    nameStep(at, n, i, back)
+  case k == RESHEET
+    sheetStep(at, n, i, back)
+  case k == RUN
+    runStep(at, i, back)
+  case k == LAYER and (logShort(at, 2) != 0) == back # (added and undone, or taken out and done again: out)
+    dropLayer(i)
+  case k == LAYER
+    putLayer(at, n, i)
+  case k == SHAPE # (its size before, its cells moved back; or after, moved again)
+    d := {logged(at, 5), logged(at, 6)}
+    if back do d = {0, 0} - d
+    _ = reshape(i, {logged(at, 1 + o), logged(at, 2 + o)}, d, false)
+  end
+end
+# the last group undone, its steps last to first (back to the log's head, at most)
+undo :: proc()
+  flush()
+  for logAt >= 8
+    window(logAt - 4, 4, true)
+    k := logKind(logAt - 1)
+    at := logAt - logLen(logAt - 4) - 8
+    if k == HEAD
+      break
+    end
+    if at >= 0 and logAt - at <= LOG_ROOM
+      window(at, logAt - at, true)
+    end
+    if at < 0 or logAt - at > LOG_ROOM or not stepOk(at, logAt - at, k, true)
+      broken()
+      return
+    end
+    logAt = at
+    if k == MARK
+      break
+    end
+    applyStep(at, logLen(at + 1) + 8, k, true)
+  end
+  logBuf.clear()
+  changed = true
+  stale = max(stale, 1)
+end
+# the group after where undo is, done again, its steps first to last
+redo :: proc()
+  flush()
+  first := true
+  for logAt + 8 <= logEnd
+    window(logAt, 4, false)
+    k := logKind(logAt)
+    n := logLen(logAt + 1) + 8
+    if k == MARK and not first
+      break
+    end
+    if n <= LOG_ROOM and logAt + n <= logEnd
+      window(logAt, n, false)
+    end
+    if n > LOG_ROOM or logAt + n > logEnd or (k != HEAD and not stepOk(logAt, n, k, false))
+      broken()
+      return
+    end
+    applyStep(logAt, n, k, false)
+    logAt += n
+    first = false
+  end
+  logBuf.clear()
+  changed = true
+  stale = max(stale, 1)
+end

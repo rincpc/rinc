@@ -1,0 +1,16 @@
+# shared by the mock-ups (included): settings drawn as the ui draws a value beside its label, unfocused, and
+# the hints' line as the ui draws it for a focused chart
+import ui
+setting :: proc(label: String, value: String, at: [2]Int)
+  ui.ink(label, at, pc.theme(.text))
+  ui.ink(value, at + {ui.measure(label) + 6, 0}, pc.theme(.text))
+end
+hintLine :: proc(s: String)
+  z := pc.screenSize()
+  pc.rect({0, z.y - 12}, {z.x, 12}, pc.theme(.bar))
+  ui.ink(ui.fitted(s, z.x - 12), {6, z.y - 12}, pc.theme(.dim))
+end
+titleLine :: proc(app: String, file: String)
+  ui.ink(app, {6, 4}, pc.theme(.accent))
+  ui.ink(file, {12 + ui.measure(app), 4}, pc.theme(.soft))
+end

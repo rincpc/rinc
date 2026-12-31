@@ -1,0 +1,126 @@
+# shared by Paint's mock-ups (included, not an app): tool icons, a sprite to show, the sheet, the colors,
+# captions with their Alt letter underlined, and the title and hints lines as the ui draws them
+import ui
+
+# 8x8 icons, a string a row ('#' lit): pencil, eraser, fill, line, rectangle, box (filled), ellipse, select,
+# color picker, then a stamp (the brush)
+TOOLS :: 10
+icons := [TOOLS * 8]String{
+  "......##", ".....#.#", "....#.#.", "...#.#..", "..#.#...", ".##.....", ".#......", "#.......",
+  "........", "...###..", "..#####.", ".#####.#", "#####.#.", "#.#.#.#.", ".#.#.#..", "..###...",
+  "...#....", "..###...", ".#####..", "#######.", ".#####.#", "..###..#", "...#...#", "........",
+  "......##", ".....##.", "....##..", "...##...", "..##....", ".##.....", "##......", "#.......",
+  "########", "#......#", "#......#", "#......#", "#......#", "#......#", "#......#", "########",
+  "########", "########", "########", "########", "########", "########", "########", "########",
+  "..####..", ".#....#.", "#......#", "#......#", "#......#", "#......#", ".#....#.", "..####..",
+  "#.#.#.#.", "........", "#......#", "........", "#......#", "........", "#.#.#.#.", "........",
+  ".....###", "....####", "...####.", "..#.##..", ".#.#....", "#.#.....", "##......", "#.......",
+  "..####..", "..####..", "...##...", "########", "########", "#......#", "########", "........"}
+toolNames := [TOOLS]String{"Pencil", "Eraser", "Fill", "Line", "Rectangle", "Box", "Ellipse", "Select", "Pick color", "Stamp"}
+toolKeys := [TOOLS]String{"P", "E", "F", "L", "R", "B", "O", "S", "I", "K"}
+icon :: proc(t: Int, at: [2]Int, by: Int, c: Int)
+  for y in 0..<8
+    row := icons[t * 8 + y]
+    for x in 0..<8
+      if row[x] == '#' do pc.rect(at + {x, y} * by, {by, by}, c)
+    end
+  end
+end
+
+# a 16x16 sprite, a hex digit a pixel (PICO-8's colors; . see-through)
+art := [16]String{
+  "................", ".....bbbbbb.....", "....bbbbbbbb....", "...b99999999b...", "...9919991999...",
+  "...9999999999...", "....99988999....", ".....999999.....", "...8888888888...", "..988888888889..",
+  "..9.88888888.9..", "....cccccccc....", "....cccccccc....", "....cc....cc....", "....99....99....", "...999....999..."}
+hexOf :: proc(ch: Int) -> Int
+  if ch >= '0' and ch <= '9' do return ch - '0'
+  if ch >= 'a' and ch <= 'f' do return ch - 'a' + 10
+  return 0
+end
+checker :: proc(r: pc.Rect, k: Int)
+  pc.rect(r.pos, r.size, 242)
+  for j in 0..<(r.size.y + k - 1) / k
+    i := j % 2
+    for i < (r.size.x + k - 1) / k
+      at := {i, j} * k
+      pc.rect(r.pos + at, min({k, k}, r.size - at), 244)
+      i += 2
+    end
+  end
+end
+sprite :: proc(at: [2]Int, by: Int)
+  checker(pc.Rect.of(at, {16, 16} * by), max(1, by / 2))
+  for y in 0..<16
+    for x in 0..<16
+      ch := art[y][x]
+      if ch != '.' do pc.rect(at + {x, y} * by, {by, by}, hexOf(ch))
+    end
+  end
+end
+# the sheet: the sprite and some others (blocks of color), the picked one framed
+sheet :: proc(r: pc.Rect, cellPx: Int)
+  checker(r, 4)
+  others := [6]Int{3, 11, 12, 13, 4, 5}
+  sprite(r.pos, cellPx / 16)
+  for k in 0..<6
+    at := r.pos + {(k + 1) % 4, (k + 1) / 4} * cellPx
+    pc.rect(at + 3, {cellPx - 6, cellPx - 6}, others[k])
+  end
+  pc.rect(r.pos, {cellPx, 1}, pc.theme(.accent))
+  pc.rect(r.pos, {1, cellPx}, pc.theme(.accent))
+  pc.rect(r.pos + {0, cellPx - 1}, {cellPx, 1}, pc.theme(.accent))
+  pc.rect(r.pos + {cellPx - 1, 0}, {1, cellPx}, pc.theme(.accent))
+end
+# PICO-8's 32, cols across, each a cell; the picked one framed
+pico := [32]Int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143}
+colors :: proc(at: [2]Int, cols: Int, cell: Int, picked: Int, count: Int)
+  for i in 0..<count
+    p := at + {i % cols, i / cols} * cell
+    if pico[i] == 0
+      checker(pc.Rect.of(p, {cell - 1, cell - 1}), max(1, cell / 3))
+    else
+      pc.rect(p, {cell - 1, cell - 1}, pico[i])
+    end
+    if pico[i] == picked do pc.rect(p - 1, {cell + 1, cell + 1}, pc.theme(.text), {outline = true})
+  end
+end
+# a caption: its letter after & underlined (Alt and it goes there), in the text's color (focused: the accent)
+caption :: proc(label: String, at: [2]Int, focused: Bool) -> Int
+  c := pc.theme(.dim)
+  if focused do c = pc.theme(.text)
+  x := at.x
+  under := false
+  for i in 0..<label.len()
+    ch := label[i..<i + 1]
+    if ch == "&"
+      under = true
+      continue
+    end
+    ui.ink(ch, {x, at.y}, c)
+    w := ui.measure(ch)
+    if under do pc.rect({x, at.y + ui.lineHeight() - 2}, {w, 1}, c)
+    under = false
+    x += w
+  end
+  return x
+end
+frame :: proc(r: pc.Rect, c: Int) do pc.rect(r.pos - 1, r.size + 2, c, {outline = true})
+hintLine :: proc(s: String)
+  z := pc.screenSize()
+  pc.rect({0, z.y - 12}, {z.x, 12}, pc.theme(.bar))
+  ui.ink(ui.fitted(s, z.x - 12), {6, z.y - 12}, pc.theme(.dim))
+end
+titleLine :: proc(app: String, file: String)
+  ui.ink(app, {6, 2}, pc.theme(.accent))
+  ui.ink(file, {12 + ui.measure(app), 2}, pc.theme(.soft))
+end
+# a value as the ui draws one: its label (Alt letter underlined), then the value
+setting :: proc(label: String, value: String, at: [2]Int, focused: Bool) -> Int
+  x := caption(label, at, focused)
+  c := pc.theme(.text)
+  if focused
+    pc.rect({x + 2, at.y}, {ui.measure(value) + 8, ui.lineHeight()}, pc.theme(.select))
+  end
+  ui.ink(value, {x + 6, at.y}, c)
+  return x + 6 + ui.measure(value) + 12
+end

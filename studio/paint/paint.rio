@@ -1,0 +1,210 @@
+# Paint: sprite sheets and pictures, a pixel at a time
+#
+# A sheet of sprites, in any of Rinc's 256 colors, 0 see-through (shown checkered). It's saved as big as
+# what's drawn: from its corner out to the furthest sprite with anything in it (up to 320 across, wider
+# than the screen, and 256 down),
+# the sprites' size noted in the PNG. Its sprites are any size to 32 by 32 (Z: 8, 16, 32 square); the sprite
+# picked is big at the left, to draw in, and the sheet beside it. A click on the sheet, or - and =, picks
+# another. The mouse draws (its other button picks up a color), or the arrows move the cursor and Space
+# uses the tool there (held as they move, the pencil's or eraser's stroke): P pencil, E eraser, F fill,
+# L line, R rectangle, B box (filled), I picks up a color, O oval (again: filled), D gradient (from the color before to this one; again: radial; Shift+D: by noise), W words; each keeps to the sprite. Its parts are the ui's areas: Alt and a letter goes to one (S the
+# sprite, H the sheet, C the colors, T the tools, A the flags; held, it shows them, and each tool's key), Tab to the next (Shift+Tab back), and Space
+# or Enter brings the arrows back to the sprite. A controller's d-pad moves
+# the cursor too, A draws there (held: a stroke), and X picks up a color. H and V flip the sprite, T
+# turns it, Delete erases the pixel (held: as it moves), and Shift and the arrows select (Ctrl+A: all of
+# it): Ctrl+C copies (the sprite, with nothing selected) and holds it as a brush (Space stamps it, its 0s
+# see-through; H V T flip and turn it; Esc puts it down), Ctrl+X cuts, Ctrl+V picks up the newest copy (in
+# the sheet view: pastes a whole sprite), K shows the brushes copied lately, Delete clears it. The pencil started on its own color erases that color instead. PICO-8's 32 colors are at the
+# right, the ones picked lately under them; C opens Colors for any of the 256, and [ and ] step through
+# them. G shows the grid. Ctrl+Z undoes, Ctrl+Y redoes, Ctrl+S saves (Files picks where, the first time),
+# Ctrl+Shift+S saves as, Ctrl+O opens, Ctrl+N starts a new sheet. Alt and an arrow shifts the sprite
+# that way, round. Ctrl+Shift+P (or the system key with P) lists every command. A sheet's file is a PNG
+# (Rinc's colors its own, 0 see-through), its sprites' size and flags' names in its notes, its flags in a
+# chunk of their own (pc.imageFlags reads them), so other programs show it as a picture.
+
+WIDEST :: 320         # a sheet, at most: as wide as the screen (and some), 256 down
+TALLEST :: 256
+CELLS :: 81920        # WIDEST * TALLEST
+import ui           # (rinc's library: the areas focused, Tab and Alt letters, the hints, as every app's)
+import undolog      # (rinc's library: undo and redo kept on the card)
+import clip         # (and the clipboard every app shares)
+import recent         # (and the files it had lately: Ctrl+Tab, Ctrl+W)
+MARKS :: 1280       # a sheet's flag records Paint keeps, at most (each sprite of a whole sheet of 8s: 40 by 32)
+SPRITE_MOST :: 32     # a sprite's side, at most
+VIEW :: 128           # the sprite, big, and the sheet: each VIEW pixels square
+CELL :: 8             # a color, under the sheet: 16 a row, as wide as the sheet (PICO-8's 32 in two rows, a
+                      # ramp's colors, the colors picked lately)
+RECENTS :: 16         # the colors picked lately, kept (a row of them)
+RAMP_MOST :: 16     # a ramp file's ramps, and a ramp's colors, at most (as Ramps makes them)
+TOOL_H :: 12          # a tool, down the left: its icon
+PENCIL :: 0           # the tools
+ERASER :: 1
+FILL :: 2
+LINE :: 3
+RECT :: 4             # a rectangle's outline, or (rectFilled: R again, or B) filled
+PICKER :: 5
+OVAL :: 6              # an ellipse's outline, drawn by pc into the sprite
+GRADIENT :: 7          # the sprite a gradient, from the color picked before to this one
+TEXT :: 8              # words typed, drawn into the sprite
+TOOLS :: 9
+IN_SPRITE :: 0        # where the arrows work (Tab moves on): the sprite's pixels, the sheet's sprites,
+IN_SHEET :: 1         # the colors, the tools
+IN_COLORS :: 2
+IN_TOOLS :: 3
+IN_FLAGS :: 4         # (the flags' boxes: the sprite picked's flags)
+AREAS :: 5
+areaLabels := [AREAS]String{"&Sprite", "S&heet", "&Colors", "&Tools", "Fl&ags"} # (Alt and its letter goes to each; Tab too)
+PAGE :: 8             # flags shown at a time (of FLAGS)
+CLEAR_SPRITE :: pc.COMMAND  # commands of Paint's own (from the command list: no key of their own)
+NAME_FLAG :: pc.COMMAND + 1
+NEXT_STRANDED :: pc.COMMAND + 2
+SNAP_STRANDED :: pc.COMMAND + 3
+DROP_STRANDED :: pc.COMMAND + 4
+MAKE_FONT :: pc.COMMAND + 5
+SET_SIZE :: pc.COMMAND + 6
+SET_RANGE :: pc.COMMAND + 7
+COPY_CODE :: pc.COMMAND + 8    # (the code a game needs to read it: studio's Snippet shows it)
+FIXED_WIDTH :: pc.COMMAND + 9  # (a font: fixed width, or proportional)
+WHOLE_TALL :: pc.COMMAND + 11 # (the whole picture: the screen's 240 high, or the whole sheet)
+GRAD_RAMP :: pc.COMMAND + 10 # (the gradient: the ramp's colors, or between the two picked)
+NONE :: 0             # what Paint is waiting on: nothing, a new sheet's size, or an app it called
+NEW :: 1
+COLORS :: 1
+OPENING :: 2
+SAVING :: 3
+RAMPING :: 4        # (Files, picking a .rramp file)
+RAMP_EDITING :: 5   # (Ramps, on the ramp picked: Ctrl+E; coming back, the file read again)
+
+# where things are, each its top left
+toolsPos := {4, 16}     # the tools, down the left (icons)
+bigColorPos := {4, 190} # the color, big, low down (the tools above it with room to grow; a font's line under it)
+editPos := {30, 16}     # the sprite, big
+sheetPos := {166, 16}   # the sheet, as it is (or twice, for one of 64)
+sheetZoomBy := 1        # (M: the sheet seen twice or four times as big as it fits)
+colorsPos := {166, 150} # the colors' rows, under the sheet: PICO-8's two, the ones picked lately, a ramp's
+                        # (each of those two its name over it)
+colorRows := [4]Int{0, 8, 28, 48} # (each row's top, from colorsPos)
+# what a click can land on
+editView := VIEW       # the sprite's view, square, and the sheet's: VIEW each, or (expanded) the screen's
+sheetView := {VIEW, VIEW}
+expanded := -1          # the part expanded to the whole screen (IN_SPRITE, IN_SHEET), or -1
+editBox := pc.Rect.of(editPos, {VIEW, VIEW})
+sheetBox := pc.Rect.of(sheetPos, {VIEW, VIEW})
+# the parts where they go: as laid out, or the one expanded filling the screen under the title, above the hints
+layout :: proc()
+  editPos = {30, 16}
+  editView = VIEW
+  sheetPos = {166, 16}
+  sheetView = {VIEW, VIEW}
+  if expanded == IN_SPRITE
+    editView = 214
+    editPos = {(320 - editView) / 2, 13}
+  case expanded == IN_SHEET # (the whole picture: the whole screen, no bars)
+    sheetPos = {0, 0}
+    sheetView = {320, 240}
+  end
+  editBox = pc.Rect.of(editPos, {editView, editView})
+  sheetBox = pc.Rect.of(sheetPos, sheetView)
+end
+colorsBox := pc.Rect.of(colorsPos, {16 * CELL, 56})
+toolsBox := pc.Rect.of(toolsPos, {20, TOOLS * TOOL_H})
+flagsPos := {30, 150}   # the flags' boxes, a page of them, under the sprite
+FLAG_W :: 12
+flagsBox := pc.Rect.of(flagsPos, {PAGE * FLAG_W, 10})
+
+toolNames := [TOOLS]String{"Pen", "Erase", "Fill", "Line", "Rect", "Pick", "Oval", "Gradient", "Words"} # (each's key after its name in Alt's tips: the pick's I, the gradient's D, the rest their first)
+toolKeys := [TOOLS]Int{'p', 'e', 'f', 'l', 'r', 'i', 'o', 'd', 'w'}
+# each tool's icon, 8 by 8, a string a row ('#' lit)
+toolIcons := [(TOOLS + 3) * 8]String{ # (and three more: the oval filled, the gradient radial, the rectangle filled)
+  "......##", ".....#.#", "....#.#.", "...#.#..", "..#.#...", ".##.....", ".#......", "#.......",
+  "........", "...###..", "..#####.", ".#####.#", "#####.#.", "#.#.#.#.", ".#.#.#..", "..###...",
+  "...#....", "..###...", ".#####..", "#######.", ".#####.#", "..###..#", "...#...#", "........",
+  "......##", ".....##.", "....##..", "...##...", "..##....", ".##.....", "##......", "#.......",
+  "########", "#......#", "#......#", "#......#", "#......#", "#......#", "#......#", "########",
+  ".....###", "....####", "...####.", "..#.##..", ".#.#....", "#.#.....", "##......", "#.......",
+  "..####..", ".#....#.", "#......#", "#......#", "#......#", "#......#", ".#....#.", "..####..",
+  "########", "#.#.#.#.", "##.##.##", "#.#.#.#.", ".#.#.#.#", "#.#.#.#.", ".#...#..", "........",
+  "........", "#######.", "#..#..#.", "...#....", "...#....", "...#....", "...#....", "..###...",
+  "..####..", ".######.", "########", "########", "########", "########", ".######.", "..####..",
+  "#.#.#.#.", ".#.#.#.#", "#.#..#.#", ".#.##.#.", "#.#..#.#", ".#.#.#.#", "#.#.#.#.", "........",
+  "########", "########", "########", "########", "########", "########", "########", "########"}
+
+# colors: the theme's, for each role (pc.Role)
+backColor := pc.theme(pc.Role.bg)
+barColor := pc.theme(pc.Role.bar)
+textColor := pc.theme(pc.Role.text)
+dimColor := pc.theme(pc.Role.dim)
+faintColor := pc.theme(pc.Role.faint)
+accentColor := pc.theme(pc.Role.accent)
+pickColor := pc.theme(pc.Role.pick)
+errorColor := pc.theme(pc.Role.error)
+okColor := pc.theme(pc.Role.ok)
+fine := true
+
+# the sheet as its PNG has it: its pixels read into the sheet itself (its rows as tight as the picture's,
+# then spread to the sheet's width: spread), and written from there (gathered tight first: gather); and
+# its flags: their names, and a record (x, y, flags) for each sprite with any
+markRoom: [3 * MARKS]Int
+files := recent.Recent{} # the files it had lately (rinc's recent library): Ctrl+Tab walks them, Ctrl+W closes this one
+include "parts/flagged.rio"
+# the sheet as a picture, as pc.blit takes one (its width and height, 2 bytes each, then its pixels: parts/sheet.rio)
+sheet: Blob[4 + CELLS + TALLEST] # (and room for a picture's rows as they're read: a row's width and a byte, each)
+sheetPixels: Blob[..] = sheet[4..<sheet.len()] # (its pixels: a file's read here)
+flagged := Flagged{pixels = sheetPixels, marks = markRoom[]}
+include "parts/sheet.rio"
+include "parts/drawing.rio"
+include "parts/files.rio"
+include "parts/flags.rio"
+include "parts/font.rio"
+include "parts/size.rio"
+
+# starting: as it was (coming back from Colors or Files, with what they picked), else a new sheet
+newSheet()
+restore()
+fine = restoreFlags() # (unsaved flags, as the stash kept them; else as restore read them, from its file)
+stale = 0 # (nothing new to keep, yet)
+answer: Blob[100]
+answerIn: Blob[..] = answer
+answerLen := pc.result(answerIn)
+if answerLen > 0 and answerLen <= 100
+  a := answer[0..<answerLen].asString()
+  switch calling
+  case COLORS # (a color's number)
+    v := 0
+    for k in 0..<a.len()
+      if a[k] >= '0' and a[k] <= '9'
+        v = v * 10 + a[k] - '0'
+      end
+    end
+    if v < 256
+      pickAColor(v)
+    end
+  case OPENING # (a file's path)
+    fine = open(a)
+  case RAMPING # (a .rramp file: its first ramp)
+    if readRamps(a)
+      rampPick = 0
+      gradRamp = true
+    end
+  case SAVING # (a sheet: .png added to a name without it)
+    path.clear()
+    fine = path.pushAll(a)
+    if not endsWith(a, ".png")
+      fine = path.pushAll(".png")
+    end
+    fine = save()
+  end
+end
+if calling == NONE # (called to open a file, "open /a/path": Files, for one of its kind; not on coming back from an app it called)
+  opening: Blob[..112]
+  _ = pc.args(opening)
+  if opening.len() > 5 and opening[0..<5].asString() == "open "
+    fine = open(opening[5..<opening.len()].asString())
+  end
+end
+calling = NONE
+pc.pointer(pc.Pointer.ui)
+
+include "parts/commands.rio"
+include "parts/input.rio"
+include "parts/screen.rio"

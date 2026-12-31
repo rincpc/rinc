@@ -1,0 +1,821 @@
+# Paint: keys, buttons and the mouse (part of paint.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- input
+
+mode := NONE
+area := IN_SPRITE     # where the arrows work
+held := 0
+repeat := 0
+anchor := {-1, -1}    # a line's or rectangle's first corner, while it's being drawn (x -1: none)
+last := {-1, -1}      # where the mouse drew last (a stroke)
+down := 0
+downOther := 0
+padDown := 0          # a controller's A and X, held (with the pointer hidden: at the cursor)
+padOther := 0
+padLast := {-1, -1}   # where A drew last (a stroke)
+spaceLast := {-1, -1} # where Space drew last, held (a stroke, as A's)
+deleteLast := {-1, -1} # where Delete erased last, held (a stroke too)
+strokeInk := 0        # the stroke's color: the tool's, or (an erasing one) 0
+spaceUsed := false    # this press of Space used already (typed again while it's held: its repeat, not a new one)
+sinceMeasure := 0
+
+# a stroke of the pencil or the eraser starting at p: its color the tool's; or, the pencil started on a
+# pixel of its own color, an erasing one, of just that color (the others left as they are)
+# the sprite or the sheet expanded to the whole screen, or back (another part: nothing)
+# a new sheet, the one open left (noted where it was: Ctrl+Tab gets back to it)
+newFile :: proc()
+  leaveFile()
+  setCell({8, 8}) # (a new sheet's sprites: 8 by 8, whatever the last one's were; Z steps them)
+  newSheet()
+  flagged.clearFlags() # (a new sheet: no flags)
+  stale = max(stale, 1) # (kept: coming back finds the new sheet, not the last)
+end
+expand :: proc(a: Int)
+  if a != IN_SPRITE and a != IN_SHEET do return
+  anchor.x = -1
+  if expanded == a
+    expanded = -1
+  else
+    expanded = a
+  end
+  if expanded == IN_SHEET # (the whole picture: its cursor where the sprite's was, in the sheet's pixels)
+    wcur = spritePos() + cur
+    say("Whole picture: ^arrows a sprite at a time, Esc back", textColor)
+  end
+  layout()
+end
+# the arrows' area: focused (as the ui has it, from the next frame)
+goArea :: proc(a: Int)
+  area = a
+  ui.focusOn(areaLabels[a])
+end
+startStroke :: proc(p: [2]Int)
+  onlyOver = -1
+  strokeInk = ink()
+  if tool == PENCIL and color != 0 and at(p) == color
+    onlyOver = color
+    strokeInk = 0
+  end
+end
+# the tool used at p in the sprite: from Space, or a click (a line or rectangle: its first corner, then
+# its second)
+use :: proc(p: [2]Int)
+  onlyOver = -1
+  switch tool
+  case PICKER
+    pickAColor(max(at(p), 0))
+  case TEXT # (the words' top left: typed, then drawn there)
+    startWording(p)
+  case LINE, RECT, OVAL, GRADIENT
+    if anchor.x < 0
+      anchor = p
+      return
+    end
+    keep()
+    shapeTool(anchor, p, ink())
+    anchor.x = -1
+  case FILL
+    keep()
+    fill(p, ink())
+  else # (the pencil and the eraser)
+    keep()
+    startStroke(p)
+    plot(p, strokeInk)
+  end
+end
+
+# the whole picture: a tool used at sheet pixel p (the sprite it's in picked: the title says where)
+useWhole :: proc(p: [2]Int)
+  pickSprite(spriteAt(p))
+  whole = true
+  use(p)
+  whole = false
+end
+# its cursor moved by d, kept on the sheet
+moveWhole :: proc(d: [2]Int)
+  wcur = clamp(wcur + d, {0, 0}, wholeArea() - 1)
+  pickSprite(spriteAt(wcur))
+  stale = max(stale, 1)
+end
+holdBrush :: proc(what: String, at: [2]Int) # (picked up, at its pixel at: say so)
+  brushing = true
+  grip = at
+  marking = false
+  anchor.x = -1
+  say(what, okColor)
+end
+kitChoose :: proc()
+  kitOpen = false
+  clipboard.clear() # (read whole again, from the card: gone since, or not Paint's now, it says so)
+  if clip.paste("paint", clipboard, kitBack[kitPick]) < 3 or clipboard[0] < 1 or clipboard[1] < 1 or clipboard.len() < 3 + clipboard[0] * clipboard[1]
+    brushing = false
+    say("That brush is gone from the clipboard", errorColor)
+    return
+  end
+  copied = clipboard[0]
+  copiedTall = clipboard[1]
+  goArea(IN_SPRITE)
+  holdBrush("A brush: Space stamps it, Esc puts it down", {0, 0})
+end
+setTool :: proc(t: Int)
+  tool = t
+  brushing = false
+  anchor.x = -1
+  stale = max(stale, 1)
+end
+move :: proc(d: [2]Int) # (kept, like the tool and the sprite picked, when it's stashed: see update)
+  cur = min(max(cur + d, {0, 0}), cell - 1)
+  stale = max(stale, 1)
+end
+# an arrow's step in the sprite: with Shift, the selection grown (from where the cursor was); without, the
+# selection gone
+spriteStep :: proc(d: [2]Int, shift: Bool)
+  if kitOpen
+    kitMove(d)
+    return
+  end
+  if shift and not marking
+    marking = true
+    markFrom = cur
+  end
+  if not shift
+    marking = false
+  end
+  move(d)
+  markTo = cur
+end
+# a step d, where the arrows work: the cursor in the sprite, the sprite picked in the sheet, the color
+# picked (PICO-8's, then the ones picked lately, under them), or the tool
+moveIn :: proc(d: [2]Int)
+  if kitOpen
+    kitMove(d)
+    return
+  end
+  switch area
+  case IN_SHEET # (along a row, not off its end)
+    x := sprite % across() + d.x
+    if x >= 0 and x < across()
+      pickSprite(sprite + d.x + d.y * across())
+    end
+  case IN_COLORS # (the rows: PICO-8's two, the ones picked lately, the ramp's; a row with none passed over)
+    if rowColor(colorAt) != color # (the color picked elsewhere: from its place in PICO-8's, or the first)
+      colorAt = {0, 0}
+      if color < 32 do colorAt = {panelSpot(color) % 16, panelSpot(color) / 16}
+    end
+    r := colorAt.y + d.y
+    for r >= 0 and r <= 3 and rowLen(r) == 0 do r += d.y
+    if r < 0 or r > 3 do r = colorAt.y
+    takeColor({clamp(colorAt.x + d.x, 0, rowLen(r) - 1), r})
+  case IN_TOOLS # (down the left: up and down, or left and right, the one before or after)
+    setTool(clamp(tool + d.x + d.y, 0, PICKER))
+  case IN_FLAGS # (left and right: the flag picked, over its pages; up and down: the sprite before, after)
+    flagPick = clamp(flagPick + d.x, 0, FLAGS - 1)
+    if d.y != 0
+      pickSprite(sprite + d.y)
+    end
+    stale = max(stale, 1)
+  else
+    move(d)
+  end
+end
+# the sprite picked, all of it, cleared (Delete, Ctrl+X in the sheet): undoable
+clearSprite :: proc()
+  keep()
+  onlyOver = -1
+  for y in 0..<cell.y
+    for x in 0..<cell.x do set({x, y}, 0)
+  end
+  stale = max(stale, 1)
+end
+nextSize :: proc() # 8, 16, 32, then 8 (from any other: 8): the sprite picked stays where its corner is
+  next := {8, 8}
+  if cell.x == cell.y and cell.x >= 8 and cell.x < SPRITE_MOST
+    next = cell * 2
+  end
+  setCell(next)
+end
+
+# the sheet's view: its zoom (2 for a small sheet; M, twice or four times that, while the picked sprite
+# still fits: a font's small cells, say), and the corner shown (the sprite picked kept in view)
+sheetZoom :: proc() -> Int
+  z := max(1, min(sheetView.x / w, sheetView.y / h))
+  if expanded == IN_SHEET do z = max(1, min(sheetView.x / wholeArea().x, sheetView.y / wholeArea().y)) # (the whole picture: its size filling the screen, 2 or 4 times for a half or a quarter's)
+  by := sheetZoomBy
+  for by > 1 and max(cell.x, cell.y) * z * by > min(sheetView.x, sheetView.y) do by /= 2
+  return z * by
+end
+sheetCorner :: proc() -> [2]Int
+  shown := sheetView / sheetZoom() # (the sheet's pixels in view)
+  if expanded == IN_SHEET # (the whole picture: the view moved only as the cursor nears its edge; not past its size, but for what's drawn past it)
+    m := min(shown / 4, {16, 16})
+    c := min(wcorner, wcur - m)
+    c = max(c, wcur + m + 1 - shown)
+    return max(0, min(max(wholeArea(), min(drawn, {w, h})) - shown, c))
+  end
+  return max(0, min({w, h} - shown, spritePos() + cell / 2 - shown / 2))
+end
+zoomSheet :: proc() # (M: twice as big, four times, back as it fits)
+  sheetZoomBy *= 2
+  if sheetZoomBy > 4 or sheetZoom() == max(1, min(sheetView.x / w, sheetView.y / h)) * sheetZoomBy / 2 do sheetZoomBy = 1
+  stale = max(stale, 1)
+end
+# Ctrl+plus, Ctrl+minus, Ctrl+0: the sheet's view twice as big (while its sprite fits), half, as it fits
+zoomSheetBy :: proc(d: Int)
+  was := sheetZoom()
+  if d > 0 and sheetZoomBy < 4
+    sheetZoomBy *= 2
+    if sheetZoom() == was do sheetZoomBy /= 2 # (no bigger: the sprite wouldn't fit)
+  end
+  for d < 0 and sheetZoomBy > 1 and sheetZoom() == was do sheetZoomBy /= 2
+  if d == 0 do sheetZoomBy = 1
+  stale = max(stale, 1)
+end
+
+# ---------------------------------------------------------------- the files it had lately
+
+recentConfirm := 0 # (Ctrl+Tab or Ctrl+W with changes not saved: the same key again drops them)
+dropping :: proc(k: Int) -> Bool
+  if changed and recentConfirm != k
+    say("Not saved: the same key again drops the changes", errorColor)
+    recentConfirm = k
+    return false
+  end
+  recentConfirm = 0
+  return true
+end
+# a file of the list opened (one that isn't there any more: out of it)
+openRecent :: proc(p: String)
+  if not open(p)
+    _ = files.drop(p)
+  end
+end
+# Ctrl+Tab: the file it had before this one (Shift: the one longest ago; with Ctrl held, the list shows
+# and letting go opens the pick); Ctrl+W: this file closed, out of the list, the one before it opened (none
+# left: a new one). True: the key's taken
+recentKey :: proc(c: Int) -> Bool
+  base := pc.keyBase(c)
+  if files.stop(c) # (another key: the list closed; Esc did just that)
+    return true
+  end
+  if base == pc.TAB and c & pc.CTRL != 0
+    if files.walking or dropping(pc.TAB)
+      k := files.step(c & pc.SHIFT != 0, path.asString())
+      if k < 0
+        say("No other file lately", errorColor)
+      case k > 0
+        openRecent(files.pickPath())
+      end
+    end
+    return true
+  end
+  if base == 'w' | pc.CTRL and c & pc.ALT == 0
+    if dropping('w' | pc.CTRL)
+      next := files.drop(path.asString())
+      path.clear() # (closed: not noted again as the next opens)
+      if next.len() > 0
+        openRecent(next)
+      else
+        newSheet()
+        stale = max(stale, 1) # (kept, as Ctrl+N's is)
+        say("Closed: no other file lately", errorColor)
+      end
+    end
+    return true
+  end
+  recentConfirm = 0
+  return false
+end
+
+key :: proc(c: Int)
+  if stale > 0 do stale = 1 # (stashed 3 seconds after the last key: not in the middle of it)
+  if not (c & ~pc.MODS >= pc.LEFT and c & ~pc.MODS <= pc.DOWN and c & pc.ALT == 0) and c != ' ' and c != pc.ENTER and c != pc.DELETE # (a key that may change its notes or the sheet's size: the font's line redone whole; a key that draws, a pixel at a time: its glyph)
+    fontLineStale = true
+  end
+  if recentKey(c)
+    return
+  end
+  if naming
+    nameKey(c)
+    return
+  end
+  if wording
+    wordKey(c)
+    return
+  end
+  if sizing
+    sizeKey(c)
+    return
+  end
+  if ranging
+    rangeKey(c)
+    return
+  end
+  base := pc.keyBase(c)
+  shift := c & pc.SHIFT != 0
+  if c & ~pc.SHIFT == pc.ENTER | pc.CTRL # (Ctrl+Enter: the sprite or the sheet, focused, the whole screen; again, back. Its own: keyBase keeps Ctrl with letters alone)
+    expand(area)
+    return
+  end
+  if c & pc.ALT != 0 and c & pc.CTRL == 0 # (Alt and a tool's key: the tool too, as the key alone is)
+    for t in 0..<TOOLS
+      if base & ~pc.MODS == toolKeys[t]
+        setTool(t)
+        return
+      end
+    end
+  end
+  if base != ' ' do spaceUsed = false # (another key between: the next Space a press of its own, not a held one's repeat)
+  if kitOpen and (base == ' ' or base == pc.ENTER) and c & pc.MODS == 0 # (the kit: the brush picked, held; Esc or K closes it)
+    kitChoose()
+    return
+  end
+  if kitOpen and (base == pc.ESC or base == 'k')
+    kitOpen = false
+    return
+  end
+  if mode == NEW do return # (Ctrl+N's question's: its keys read before the ui's)
+  if c & pc.ALT != 0 and base >= pc.LEFT and base <= pc.DOWN # (Alt and an arrow: the sprite shifted, round)
+    shiftSprite({(base == pc.RIGHT).toInt() - (base == pc.LEFT).toInt(), (base == pc.DOWN).toInt() - (base == pc.UP).toInt()})
+    return
+  end
+  if c >= CLEAR_SPRITE # (a command of Paint's own)
+    switch c
+    case NAME_FLAG
+      startNaming()
+    case NEXT_STRANDED
+      nextStranded()
+    case SNAP_STRANDED
+      snapStranded()
+    case DROP_STRANDED
+      dropStranded()
+    case MAKE_FONT
+      makeFont()
+    case SET_SIZE
+      startSizing()
+    case SET_RANGE
+      startRanging()
+    case COPY_CODE
+      copyCode()
+    case FIXED_WIDTH
+      toggleProportional()
+    case WHOLE_TALL
+      startPicturing()
+    case GRAD_RAMP
+      gradRamp = not gradRamp and rampLen() > 0
+      if rampLen() == 0 do say("No ramps yet: ^Shift+O opens a .rramp file (Ramps makes them)", errorColor)
+      stale = max(stale, 1)
+    else
+      clear()
+    end
+    return
+  end
+  if expanded == IN_SHEET and not brushing and not kitOpen # (the whole picture: its cursor, Space, X)
+    if base == ' '
+      if spaceUsed and (tool == PENCIL or tool == ERASER) do return # (held: the stroke goes on, in update)
+      spaceUsed = true
+      useWhole(wcur)
+      spaceLast = wcur
+      return
+    end
+    if base == 'x'
+      pickAColor(max(sheet[4 + wcur.y * w + wcur.x], 0))
+      return
+    end
+  end
+  if base >= '1' and base <= '8' and c & pc.MODS == 0 # (a flag of the page shown, on or off, for the sprite picked)
+    toggleFlag(flagPick / PAGE * PAGE + base - '1', spritePos())
+    return
+  end
+  if c & pc.ALT == 0 and base >= pc.LEFT and base <= pc.DOWN and pc.btn(pc.keyButton(base)) == 0 # (an arrow typed, not held)
+    d := {(base == pc.RIGHT).toInt() - (base == pc.LEFT).toInt(), (base == pc.DOWN).toInt() - (base == pc.UP).toInt()}
+    if area == IN_SPRITE # (Shift: selecting)
+      spriteStep(d, shift)
+    else
+      moveIn(d)
+    end
+    return
+  end
+  switch base
+  case ' ', pc.ENTER # (in the sprite, Space draws; in the flags, Space sets or clears the one picked, Enter names it; elsewhere, either comes back to the sprite)
+    if area == IN_FLAGS
+      if base == ' '
+        toggleFlag(flagPick, spritePos())
+      else
+        startNaming()
+      end
+      return
+    end
+    repeated := base == ' ' and spaceUsed
+    if base == ' ' do spaceUsed = true
+    if area == IN_SPRITE and base == ' ' and not repeated and brushing # (a brush: stamped; held, at each pixel it comes to)
+      keep()
+      stamp(cur)
+      spaceLast = cur
+    case area == IN_SPRITE and base == ' ' and not repeated # (held on, repeating: the stroke goes on, in update)
+      use(cur)
+      if tool == PENCIL or tool == ERASER
+        spaceLast = cur
+      end
+    end
+    goArea(IN_SPRITE)
+  case 'x' # pick up the color under the cursor
+    pickAColor(max(at(cur), 0))
+  case 'c'
+    pickColorElsewhere()
+  case 'g'
+    grid = not grid
+    stale = max(stale, 1) # (kept, with the rest)
+  case ',', '<' # the ramp before, and after
+    stepRamp(-1)
+  case '.', '>'
+    stepRamp(1)
+  case '[' # the color before, and after
+    stepColor(-1)
+  case ']'
+    stepColor(1)
+  case '-' # the sprite before, and after (a font's: its character)
+    stepSprite(-1)
+  case '=', '+'
+    stepSprite(1)
+  case 'm' # the sheet seen bigger, and back
+    zoomSheet()
+  case '=' | pc.CTRL, '+' | pc.CTRL # (the sheet zoomed in, out, as it fits: as every app zooms; - and + alone are the sprites')
+    zoomSheetBy(1)
+  case '-' | pc.CTRL
+    zoomSheetBy(-1)
+  case '0' | pc.CTRL
+    zoomSheetBy(0)
+  case 'z'
+    nextSize()
+  case 'h' # (a brush held: it, not the sprite)
+    if brushing
+      brushFlip(true)
+    else
+      flip(true)
+    end
+  case 'v'
+    if brushing
+      brushFlip(false)
+    else
+      flip(false)
+    end
+  case 't'
+    if brushing
+      brushTurn()
+    else
+      turn()
+    end
+  case pc.DELETE # (in the sheet: the sprite picked cleared; the selection cleared; with none, the pixel under the cursor erased: held, as it moves)
+    if area == IN_SHEET
+      clearSprite()
+    case marking
+      clearMark()
+    else
+      keep()
+      onlyOver = -1
+      set(cur, 0)
+      deleteLast = cur
+    end
+  case 'a' | pc.CTRL
+    marking = true
+    markFrom = {0, 0}
+    markTo = cell - 1
+  case 'x' | pc.CTRL # (in the sheet: the sprite picked, whole, copied and cleared, held as Ctrl+C holds it; else the selection)
+    if area == IN_SHEET
+      marking = false
+      copy()
+      clearSprite()
+      holdBrush("Cut: Ctrl+V pastes it in a sprite, Space stamps it", {0, 0})
+    case marking
+      at := cur - markLo()
+      copy()
+      clearMark()
+      holdBrush("Cut: Space stamps it, Esc puts it down", at)
+    end
+  case 'p'
+    setTool(PENCIL)
+  case 'e'
+    setTool(ERASER)
+  case 'f'
+    setTool(FILL)
+  case 'l'
+    setTool(LINE)
+  case 'r' # (again: filled, or its outline)
+    if tool == RECT do rectFilled = not rectFilled
+    setTool(RECT)
+  case 'b' # (a box: the rectangle, filled)
+    rectFilled = true
+    setTool(RECT)
+  case 'i'
+    setTool(PICKER)
+  case 'o' # (again: the oval filled, or not)
+    if tool == OVAL do ovalFilled = not ovalFilled
+    setTool(OVAL)
+  case 'd' # (again: radial, or not; Shift+D: dithered by noise, then bands, then by the pattern again)
+    if pc.shifted(c)
+      gradDither = (gradDither + 1) % 3
+    case tool == GRADIENT
+      gradRadial = not gradRadial
+    end
+    setTool(GRADIENT)
+  case 'w'
+    setTool(TEXT)
+  case pc.ESC
+    if expanded >= 0 and anchor.x < 0 and not marking and not brushing # (expanded: back, first)
+      expand(expanded)
+      return
+    end
+    anchor.x = -1
+    marking = false
+    brushing = false
+  case 'k' # the kit: the brushes copied lately
+    openKit()
+  case 'z' | pc.CTRL # (with Shift: redo, as Ctrl+Y)
+    if shift
+      redo()
+    else
+      undo()
+    end
+  case 'y' | pc.CTRL
+    redo()
+  case 'c' | pc.CTRL # (held as the brush, too: where it was copied from, the cursor where it is)
+    at := cur
+    if marking do at = cur - markLo()
+    copy()
+    holdBrush("Copied: Space stamps it, Esc puts it down", at)
+  case 'v' | pc.CTRL # (in the sheet view: a whole sprite pasted into the one picked; else the newest copy held as the brush)
+    if area == IN_SHEET
+      paste()
+    case readClip()
+      goArea(IN_SPRITE)
+      holdBrush("A brush: Space stamps it, Esc puts it down", {0, 0})
+    end
+  case 's' | pc.CTRL # (saving as: with Shift, or the first time)
+    if shift or path.len() == 0
+      saveAs()
+    else
+      fine = save()
+    end
+  case 'e' | pc.CTRL # (the ramps, in Ramps)
+    editRamps()
+  case 'o' | pc.CTRL # (with Shift: a .rramp file's ramps)
+    if shift
+      openRamps()
+    else
+      openElsewhere()
+    end
+  case 'n' | pc.CTRL # (a new sheet: unsaved, asked first)
+    if changed
+      mode = NEW
+    else
+      newFile()
+    end
+  case 'p' | pc.CTRL # (with Shift: every command, the system's list)
+    if shift
+      pc.showCommands()
+    end
+  end
+end
+
+
+arrows :: proc(m: [3]Int)
+  if (m.x == 0 and m.y == 0) or mode != NONE do return
+  spaceUsed = false # (an arrow between: the next Space a press of its own; a held key's repeat stops as another is pressed)
+  if expanded == IN_SHEET and not brushing and not kitOpen # (the whole picture: its cursor, a pixel; Ctrl, a sprite's)
+    d := {m.x, m.y}
+    if m.z & pc.CTRL != 0 do d = d * cell
+    moveWhole(d)
+  case m.z & pc.ALT != 0 # (Alt and an arrow: the sprite shifted, round)
+    shiftSprite({m.x, m.y})
+  case area == IN_SPRITE
+    spriteStep({m.x, m.y}, m.z & pc.SHIFT != 0)
+  else
+    moveIn({m.x, m.y})
+  end
+  stale = max(stale, 1)
+end
+
+# a point on the screen, in the big sprite: its pixel, or {-1, -1} (the sprite fills editBox)
+cellAt :: proc(p: [2]Int) -> [2]Int
+  if not editBox.has(p)
+    return {-1, -1}
+  end
+  return (p - editPos) / zoom()
+end
+
+# a click elsewhere: on the sheet, a sprite; on the right, a color or a recent one; under, a tool
+click :: proc(p: [2]Int)
+  if sheetBox.has(p)
+    s := (p - sheetPos) / sheetZoom() + sheetCorner()
+    if s.x < w and s.y < h
+      pickSprite(spriteAt(s))
+      if area == IN_FLAGS # (the flag view: a click sets or clears the picked flag there)
+        toggleFlag(flagPick, spritePos())
+      else
+        goArea(IN_SHEET)
+      end
+    end
+    return
+  end
+  if flagsBox.has(p) # (a flag's box: picked, and set or cleared for the sprite picked)
+    toggleFlag(flagPick / PAGE * PAGE + (p.x - flagsPos.x) / FLAG_W, spritePos())
+    goArea(IN_FLAGS)
+    return
+  end
+  if colorsBox.has(p) # (a row's color; the ramp's name, the next ramp, or with none, a file of them)
+    y := p.y - colorsPos.y
+    r := 3
+    for r > 0 and y < colorRows[r] do r -= 1
+    if r == 3 and y < colorRows[3] - 2
+      if rampCount == 0
+        openRamps()
+      else
+        stepRamp(1)
+      end
+    case y - colorRows[r] < CELL
+      takeColor({(p.x - colorsPos.x) / CELL, r})
+    end
+    goArea(IN_COLORS)
+  case toolsBox.has(p)
+    setTool((p.y - toolsPos.y) / TOOL_H)
+    goArea(IN_TOOLS)
+  end
+end
+
+# drawing across sprites: the sheet expanded, the pencil's or eraser's stroke in the sheet's own pixels, each
+# plotted in the sprite it's in (that one picked), so a picture bigger than a sprite is drawn whole
+sheetLast := {-1, -1} # (where the stroke in the sheet was last: x -1, none)
+# the mouse in the whole picture: a click uses the tool there (the cursor moved to it); the pencil's and
+# the eraser's held, a stroke: true if it was in the sheet (the rest of the mouse's left be)
+sheetStroke :: proc(p: [2]Int, press: Int) -> Bool
+  if expanded != IN_SHEET or brushing or kitOpen
+    sheetLast.x = -1
+    return false
+  end
+  q := (p - sheetPos) / wz + wcorner
+  on := sheetBox.has(p) and q.x < wholeArea().x and q.y < wholeArea().y
+  if press == 1 and down == 0 and on
+    wcur = q
+    useWhole(q)
+    if tool == PENCIL or tool == ERASER do sheetLast = q
+  case press == 1 and sheetLast.x >= 0 and on and q != sheetLast
+    whole = true
+    line(sheetLast, q, strokeInk)
+    whole = false
+    sheetLast = q
+    wcur = q
+  end
+  if press == 0 do sheetLast.x = -1
+  return on or sheetLast.x >= 0
+end
+KIT_BOX :: 64
+kitAt :: proc(i: Int) -> [2]Int do return editPos + {i % 4 * (KIT_BOX + 4) + 2, i / 4 * (KIT_BOX + 14) + 12}
+kitClick :: proc(p: [2]Int) # (a brush clicked: held; elsewhere: the kit closed)
+  for i in 0..<kitCount
+    if pc.Rect.of(kitAt(i), {KIT_BOX, KIT_BOX}).has(p)
+      kitPick = i
+      kitChoose()
+      return
+    end
+  end
+  kitOpen = false
+end
+update* :: proc()
+  if files.released(path.asString()) # (Ctrl let go after Ctrl+Tab: its pick opened)
+    openRecent(files.pickPath())
+  end
+  if calling != NONE do return # (another app takes over)
+  wasIn := area # (A types Enter too, which brings the arrows back to the sprite: that press doesn't draw)
+  ps := pc.pointerState()
+  if stale > 0 and (pc.btn(.left) + pc.btn(.right) + pc.btn(.up) + pc.btn(.down) != 0 or ps.primary or ps.secondary) # (stashed 3 seconds after the last of it: not in the middle, a 64 KB write is 0.1 s on the board)
+    stale = 1
+  end
+  # Space held as the cursor moves (pc.keyHeld): the pencil's or the eraser's stroke, joined up, as A's is
+  spaceHeld := pc.keyHeld(' ') == 1
+  if spaceHeld and spaceLast.x >= 0 and cur != spaceLast and area == IN_SPRITE and brushing
+    stamp(cur)
+    spaceLast = cur
+  case spaceHeld and spaceLast.x >= 0 and cur != spaceLast and area == IN_SPRITE
+    line(spaceLast, cur, strokeInk)
+    spaceLast = cur
+  case spaceHeld and spaceLast.x >= 0 and wcur != spaceLast and expanded == IN_SHEET and (tool == PENCIL or tool == ERASER) # (the whole picture's stroke)
+    whole = true
+    line(spaceLast, wcur, strokeInk)
+    whole = false
+    spaceLast = wcur
+  case not spaceHeld
+    spaceLast.x = -1
+  end
+  # Delete held as the cursor moves: each pixel it comes to erased
+  if pc.keyHeld(pc.DELETE) == 1 and deleteLast.x >= 0 and cur != deleteLast and area == IN_SPRITE
+    onlyOver = -1
+    line(deleteLast, cur, 0)
+    deleteLast = cur
+  case pc.keyHeld(pc.DELETE) != 1
+    deleteLast.x = -1
+  end
+  # a controller, with the pointer hidden: A uses the tool at the cursor, held as a mouse button is (a
+  # stroke as the cursor moves; a line's or rectangle's corners where it's pressed and let go), and X
+  # picks up the color there
+  shown := ps.shown.toInt()
+  pad := pc.btn(.a) * (1 - shown)
+  padPick := pc.btn(.x) * (1 - shown)
+  if pad == 1 and padDown == 0 and wasIn == IN_SPRITE and area == IN_SPRITE and mode == NONE and kitOpen
+    kitChoose()
+  case pad == 1 and padDown == 0 and wasIn == IN_SPRITE and area == IN_SPRITE and mode == NONE and brushing
+    keep()
+    stamp(cur)
+    padLast = cur
+  case pad == 1 and padDown == 0 and wasIn == IN_SPRITE and area == IN_SPRITE and mode == NONE
+    if tool == PENCIL or tool == ERASER
+      keep()
+      startStroke(cur)
+      plot(cur, strokeInk)
+      padLast = cur
+    else
+      use(cur) # (a line or rectangle: its first corner)
+    end
+  case pad == 1 and padLast.x >= 0 and cur != padLast and brushing
+    stamp(cur)
+    padLast = cur
+  case pad == 1 and padLast.x >= 0 and cur != padLast
+    line(padLast, cur, strokeInk)
+    padLast = cur
+  case pad == 0 and padDown == 1 and anchor.x >= 0 and cur != anchor
+    use(cur) # (moved while held: its second corner where it's let go)
+  end
+  if pad == 0
+    padLast.x = -1
+  end
+  padDown = pad
+  if padPick == 1 and padOther == 0 and area == IN_SPRITE
+    pickAColor(max(at(cur), 0))
+  end
+  padOther = padPick
+  # the mouse: its main button draws (a stroke, joined up), its other one picks up a color
+  p := ps.at
+  cell := cellAt(p)
+  inside := cell.x >= 0
+  press := ps.primary.toInt()
+  other := ps.secondary.toInt()
+  if sheetStroke(p, press)
+    fine = true # (drawn in the sheet, expanded: across its sprites)
+  case press == 1 and down == 0 and kitOpen
+    kitClick(p)
+  case press == 1 and down == 0
+    if inside and brushing
+      goArea(IN_SPRITE)
+      cur = cell
+      keep()
+      stamp(cell)
+      last = cell
+    case inside
+      goArea(IN_SPRITE)
+      cur = cell
+      if tool == PENCIL or tool == ERASER
+        keep()
+        startStroke(cell)
+        plot(cell, strokeInk)
+        last = cell
+      else
+        use(cell) # (a line or rectangle: its first corner)
+      end
+    else
+      click(p)
+    end
+  case press == 1 and last.x >= 0 and inside and cell != last and brushing
+    stamp(cell)
+    last = cell
+    cur = cell
+  case press == 1 and last.x >= 0 and inside and cell != last
+    line(last, cell, strokeInk)
+    last = cell
+    cur = cell
+  case press == 0 and down == 1 and anchor.x >= 0 and inside and cell != anchor
+    use(cell) # (dragged: its second corner where it's let go)
+  end
+  if press == 0
+    last.x = -1
+  end
+  down = press
+  if other == 1 and downOther == 0 and inside
+    pickAColor(max(at(cell), 0))
+  end
+  downOther = other
+  # what's drawn, measured again now and then after a change (erasing may have made it less)
+  drawingNow = ps.primary or pc.keyHeld(' ') == 1 or pc.btn(.a) == 1 or pc.keyHeld(pc.DELETE) == 1
+  sinceMeasure += 1
+  if not measured and sinceMeasure >= 20
+    measure()
+    sinceMeasure = 0
+  end
+  u.tick() # (undo's steps onto the card, a moment after the last)
+  # where it is, stashed three seconds after the last change (a sheet's 64 KB: not each stroke)
+  if stale > 0
+    stale += 1
+    if stale > 180
+      remember()
+      stale = 0
+    end
+  end
+end

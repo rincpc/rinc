@@ -1,0 +1,527 @@
+# Songs: keys, buttons and the mouse (part of songs.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- where things are (set as they're drawn, from the ui's boxes)
+
+rollX := 26           # the roll's cells: where they start, how wide, its rows' height, how many show
+rollY := 24
+rollW := 288
+ROW_H :: 8           # (a row's height, as it fits; zoomed out, shorter: 4, 3, 2 pixels, more octaves shown, its names hidden)
+rowsShown := 16
+songX := 4            # the song's tracks: where they start, how wide, their rows (a row a track)
+songY := 26
+songW := 312
+TRACK_H :: 18
+BLOCK_H :: 14
+
+held := 0             # a controller's buttons, held (with the pointer hidden)
+askingNew := false    # Ctrl+N, unsaved: recent's question asked (Enter a new song, Esc not), and nothing else answers
+
+cellW :: proc() -> Int
+  if zoom > 0 do return 8 >> zoom
+  return clampTo(rollW / max(pSteps[pat], 1), 8, 32)
+end
+rowH :: proc() -> Int
+  if zoom > 0 do return 5 - zoom
+  return ROW_H
+end
+# how far the use playing is: 0 to 1, this time round (or -1, not playing)
+playedPart :: proc() -> Float
+  if not tune.playing do return -1.0
+  return tune.playPart # (as Rinc plays it: tune.tick, each frame, keeps it)
+end
+# a use's block's width in its track's row (as long as it plays: 6 ticks a pixel, 12 at least, so the tracks
+# line up in time)
+blockW :: proc(k: Int) -> Int do return max(12, ticksOf(k) / 6)
+# where use k's block starts on the screen (its track's row scrolled by songScroll pixels), and the rows' width
+blockX :: proc(k: Int) -> Int
+  x := songX - songScroll
+  for j in 0..<k
+    if trackOf(j) == trackOf(k) do x += blockW(j) + 2
+  end
+  return x
+end
+rowWidth :: proc() -> Int
+  w := 0
+  for k in 0..<uCount do w = max(w, blockX(k) + blockW(k) + songScroll - songX)
+  return w
+end
+rowY :: proc(t: Int) -> Int do return songY + 2 + t * TRACK_H # (a track's row, down the screen)
+# the cursor kept in view: the roll's, or the song's row's
+reveal :: proc()
+  if view == ROLL
+    x := cs * cellW() # (scrolled as little as shows the cursor's cell, and no more past the end than it needs)
+    if x < rollScroll
+      rollScroll = x
+    case x + cellW() > rollScroll + rollW
+      rollScroll = x + cellW() - rollW
+    end
+    rollScroll = clampTo(rollScroll, 0, max(0, max(pSteps[pat], cs + 1) * cellW() - rollW))
+    rollTop = clampTo(rollTop, cp, cp + rowsShown - 1)
+    rollTop = clampTo(rollTop, rowsShown - 1, 107)
+    return
+  end
+  x := blockX(cur) # (scrolled as little as shows all of the cursor's block)
+  if x < songX
+    songScroll -= songX - x
+  case x + blockW(cur) > songX + songW
+    songScroll += x + blockW(cur) - songX - songW
+  end
+  songScroll = max(0, songScroll)
+end
+# the roll zoomed out (d -1: 4, 2, 1 pixels a step, its rows shorter too), or in (1), or as it fits (0): the
+# middle row kept
+zoomBy :: proc(d: Int)
+  h := rowH()
+  mid := rollTop - rowsShown / 2
+  zoom = clampTo(zoom - d, 0, 3)
+  if d == 0 do zoom = 0
+  rowsShown = rowsShown * h / rowH()
+  rollTop = mid + rowsShown / 2
+  reveal()
+  stale = max(stale, 1)
+end
+# a step along (the song: a use along its track; the roll: a step), or up and down (the song: the track
+# above or below; the roll: a semitone, or with by 12 an octave)
+moveIn :: proc(dx: Int, dy: Int)
+  holdView = tune.playing # (moved by hand: the view stays where it's put, while this plays)
+  if view == ROLL
+    cs = clampTo(cs + dx, 0, STEPS - 1) # (past the pattern's end too: placing there makes it longer)
+    cp = clampTo(cp - dy, 0, 107)
+  else
+    if cur + dx >= 0 and cur + dx < uCount and trackOf(cur + dx) == trackOf(cur) do cur += dx # (along its track)
+    if dy != 0 do moveTrack(dy)
+  end
+  reveal()
+  stale = max(stale, 1)
+end
+openRoll :: proc()
+  view = ROLL
+  selA = -1
+  rollSel = false
+  patUse = cur
+  pat = useAt(cur, 0)
+  cs = clampTo(cs, 0, STEPS - 1)
+  if pPlaced[pat] > 0 and placedAt(pat, cs, cp) < 0 do cp = pitchOf(pat, 0) # (the cursor near what's there)
+  ui.focusOn("&Roll")
+  reveal()
+  stale = max(stale, 1)
+end
+closeRoll :: proc()
+  view = SONG
+  rollSel = false
+  cur = patUse
+  ui.focusOn("&Song")
+  reveal()
+  stale = max(stale, 1)
+end
+playKey :: proc(alone: Bool)
+  if tune.playing
+    tune.stop()
+    return
+  end
+  if view == ROLL
+    play(patUse, not alone, min(cs, pSteps[pat] - 1)) # (in the roll: its use alone, from the cursor's step; with Shift, the song from there)
+  else
+    play(cur, alone)
+  end
+end
+
+# ---------------------------------------------------------------- the files it had lately
+
+recentConfirm := 0 # (Ctrl+Tab or Ctrl+W with changes not saved: the same key again drops them)
+dropping :: proc(k: Int) -> Bool
+  if changed and recentConfirm != k
+    say("Not saved: the same key again drops the changes", errorColor)
+    recentConfirm = k
+    return false
+  end
+  recentConfirm = 0
+  return true
+end
+# a file of the list opened (one that isn't there any more: out of it)
+openRecent :: proc(p: String)
+  if not open(p) do _ = files.drop(p)
+end
+# Ctrl+Tab: the file it had before this one (Shift: the one longest ago; with Ctrl held, the list shows
+# and letting go opens the pick); Ctrl+W: this file closed, out of the list, the one before it opened (none
+# left: a new one). True: the key's taken
+recentKey :: proc(c: Int) -> Bool
+  base := pc.keyBase(c)
+  if files.stop(c) do return true # (another key: the list closed; Esc did just that)
+  if base == pc.TAB and c & pc.CTRL != 0
+    if files.walking or dropping(pc.TAB)
+      k := files.step(c & pc.SHIFT != 0, path.asString())
+      if k < 0
+        say("No other file lately", errorColor)
+      case k > 0
+        openRecent(files.pickPath())
+      end
+    end
+    return true
+  end
+  if base == 'w' | pc.CTRL and c & pc.ALT == 0
+    if dropping('w' | pc.CTRL)
+      next := files.drop(path.asString())
+      path.clear() # (closed: not noted again as the next opens)
+      if next.len() > 0
+        openRecent(next)
+      else
+        newSong()
+        stale = max(stale, 1) # (kept, as Ctrl+N's is)
+        say("Closed: no other file lately", errorColor)
+      end
+    end
+    return true
+  end
+  recentConfirm = 0
+  return false
+end
+
+# ---------------------------------------------------------------- keys anywhere (those the ui left: ui.key), and the areas' own
+
+key :: proc(c: Int)
+  if recentKey(c) do return
+  if c == COPY_CODE
+    copyCode()
+    return
+  end
+  base := pc.keyBase(c)
+  shift := c & pc.SHIFT != 0
+  switch base
+  case ' '
+    playKey(shift)
+  case pc.ENTER # (in the roll, with Shift: the beat in three, a triplet)
+    if view == SONG
+      openRoll()
+    case shift
+      triplet()
+      reveal()
+    else
+      place()
+    end
+  case pc.DELETE
+    if view == ROLL and rollSel
+      deleteSounds()
+    case view == ROLL
+      unplace()
+    case selA >= 0
+      deleteUses()
+    case shift
+      removeUse()
+    end
+  case 'a' | pc.CTRL # (all of the song's uses, or the pattern's sounds)
+    if view == ROLL
+      rollSel = true
+      selStep = 0
+      selPitch = 107
+      cs = max(pSteps[pat] - 1, 0)
+      cp = 0
+    else
+      selA = 0
+      cur = uCount - 1
+    end
+    reveal()
+  case 'c' | pc.CTRL
+    if view == ROLL
+      if copySounds()
+        say("Copied: Ctrl+V pastes it at the cursor", okColor)
+        if rollSel # (the cursor at the selection's top left, the selection as it was: where a paste puts its top left)
+          x := rollLo()
+          y := pitchHi()
+          selStep = rollHi()
+          selPitch = pitchLo()
+          cs = x
+          cp = y
+        end
+      end
+    case copyUses()
+      say("Copied: Ctrl+V pastes it after a use", okColor)
+    end
+  case 'x' | pc.CTRL
+    if view == ROLL
+      cutSounds()
+    else
+      cutUses()
+    end
+  case 'v' | pc.CTRL
+    if view == ROLL
+      pasteSounds()
+    else
+      pasteUses()
+    end
+    reveal()
+  case 'f' # (what plays, followed)
+    follow = not follow
+    if follow
+      say("Following what plays", okColor)
+    else
+      say("Not following", okColor)
+    end
+  case pc.HOME # Home, End
+    if view == ROLL
+      cs = 0
+    else
+      cur = 0
+    end
+    reveal()
+  case pc.END
+    if view == ROLL
+      cs = pSteps[pat] - 1
+    else
+      cur = uCount - 1
+    end
+    reveal()
+  case 'z' | pc.CTRL # (with Shift: redo, as Ctrl+Y; either shown in the view its change was made in)
+    if shift
+      redo()
+    else
+      undo()
+    end
+    reveal()
+  case 'y' | pc.CTRL
+    redo()
+    reveal()
+  case 's' | pc.CTRL # (saving as: with Shift, or the first time)
+    if shift or path.len() == 0
+      saveAs()
+    else
+      fine = save()
+    end
+  case 'o' | pc.CTRL
+    openElsewhere()
+  case 'e' | pc.CTRL # (in the roll: the sound at the cursor edited in Sound, and back)
+    if view == ROLL do editSound()
+  case 't' | pc.CTRL
+    if view == ROLL # (in the roll: this pattern's own file of sounds; in the song, the song's)
+      pickPatternSounds()
+    else
+      pickSounds()
+    end
+  case 'n' | pc.CTRL # (a new song: unsaved, asked first; the screen does it, before the ui has the keys)
+    askingNew = true
+  case 'p' | pc.CTRL # (with Shift: every command, the system's list)
+    if shift do pc.showCommands()
+  case '-' | pc.CTRL, '=' | pc.CTRL, '+' | pc.CTRL, '0' | pc.CTRL # (the roll zoomed out, in, as it fits: as every app zooms)
+    if view == ROLL do zoomBy((base != '-' | pc.CTRL).toInt() - (base == '-' | pc.CTRL).toInt() - (base == '0' | pc.CTRL).toInt())
+  end
+end
+# the song's own keys (its area focused): the arrows (Shift selects uses; Alt moves them), and its letters:
+# B, E, S its marks, N a new pattern after this use, D this one's pattern again, C a copy of it, T a track
+songKey :: proc(c: Int)
+  switch pc.keyBase(c)
+  case 'b'
+    toggleFlag(LOOP_BEGINS)
+  case 'e'
+    toggleFlag(LOOP_ENDS)
+  case 's'
+    toggleFlag(STOPS)
+  case 'n'
+    addNew()
+    reveal()
+  case 'd'
+    useAgain()
+    reveal()
+  case 'c'
+    copyPattern()
+  case 't' # (a new track, its first use a new pattern's)
+    addTrack()
+  else
+    key(c)
+    return
+  end
+  stale = max(stale, 1)
+end
+songMove :: proc(m: [3]Int)
+  if m.x == 0 and m.y == 0 do return
+  if m.z & pc.ALT != 0 # (Alt: the uses selected, or the one at the cursor, moved along)
+    if m.x != 0 do moveUses(m.x)
+    reveal()
+    return
+  end
+  if m.z & pc.SHIFT != 0 and selA < 0 and m.x != 0 do selA = cur # (Shift: selecting, from where the cursor was)
+  if m.z & pc.SHIFT == 0 do selA = -1
+  moveIn(m.x, m.y)
+end
+lowered :: proc(c: Int) -> Int
+  if c >= 'A' and c <= 'Z' do return c + 32
+  return c
+end
+pianoKeys := [24]Int{'z', 's', 'x', 'd', 'c', 'v', 'g', 'b', 'h', 'n', 'j', 'm', 'q', '2', 'w', '3', 'e', 'r', '5', 't', '6', 'y', '7', 'u'}
+semitone :: proc(c: Int) -> Int
+  for k in 0..<24
+    if pianoKeys[k] == c do return k
+  end
+  return -1
+end
+
+# the roll's own (its area focused): the arrows move the cursor (Ctrl: up and down an octave; Shift
+# selects; Alt moves what's selected, or at the cursor); the keyboard's a piano, as Sound's is (Z S X D C V G
+# B H N J M the cursor's octave, Q 2 W 3 E R 5 T 6 Y 7 U the one above): the sound picked placed there, the
+# cursor moving on. The piano's octave is the cursor's when typing starts, and stays while notes are typed
+# (a note placed moves the cursor to its pitch: the octave doesn't climb with a tune's high notes); moving
+# the cursor takes it again from where the cursor goes. < and > (or , and .) move the piano an octave
+pianoBase := -1 # (the piano's C, in semitones; -1: the cursor's octave's, when a key is next typed)
+rollKey :: proc(c: Int)
+  switch c
+  case '[', ']' # (the hold a note value shorter, longer)
+    holdBy((c == ']').toInt() * 2 - 1)
+    return
+  case '-', '=', '+' # (zoomed out, or in)
+    zoomBy((c != '-').toInt() * 2 - 1)
+    return
+  case ',', '<', '.', '>' # (the piano an octave down, or up: the cursor where it is)
+    if pianoBase < 0 do pianoBase = cp / 12 * 12
+    pianoBase = clampTo(pianoBase + (c == '.' or c == '>').toInt() * 24 - 12, 0, 96)
+    return
+  end
+  k := semitone(lowered(pc.keyBase(c)))
+  if c & (pc.CTRL | pc.ALT) == 0 and k >= 0
+    if pianoBase < 0 do pianoBase = cp / 12 * 12
+    cp = clampTo(pianoBase + k, 0, 107)
+    place()
+    cs = clampTo(cs + 1, 0, STEPS - 1)
+    reveal()
+    stale = max(stale, 1)
+    return
+  end
+  key(c)
+end
+rollMove :: proc(m: [3]Int)
+  if m.y != 0 do pianoBase = -1 # (moved up or down: the piano's octave from where the cursor goes)
+  if m.x == 0 and m.y == 0 do return
+  if m.z & pc.ALT != 0
+    moveSounds(m.x, -m.y)
+    reveal()
+    return
+  end
+  if m.z & pc.SHIFT != 0 and not rollSel # (Shift: selecting, from where the cursor was)
+    rollSel = true
+    selStep = cs
+    selPitch = cp
+  end
+  if m.z & pc.SHIFT == 0 do rollSel = false
+  dx := m.x
+  by := 1
+  if m.z & pc.CTRL != 0 # (Ctrl: to the next beat, or the one before; an octave)
+    b := pBeat[pat]
+    dx = (cs / b + 1) * b - cs
+    if m.x < 0 do dx = max(cs - 1, 0) / b * b - cs
+    if m.x == 0 do dx = 0
+    by = 12
+  end
+  moveIn(dx, m.y * by)
+end
+# what plays, followed (F): the song's cursor on the use playing; the roll on its pattern
+followPlaying :: proc()
+  if not follow or not tune.playing do return
+  k := tune.playUse
+  if view == SONG and cur != k
+    cur = k
+    reveal()
+  case view == ROLL and patUse != k
+    patUse = k
+    pat = useAt(k, 0)
+  end
+end
+# while it plays (and the view isn't moved by hand), the view scrolled with the playhead: the playhead
+# kept in the middle, the song or pattern moving under it, but at their start and end, which show whole
+playheadView :: proc()
+  part := playedPart()
+  if holdView or part < 0.0 do return
+  k := tune.playUse
+  if view == SONG
+    whole := (part + tune.playRep.toFloat()) / useTimes(k).toFloat()
+    x := blockX(k) + songScroll + (whole * blockW(k).toFloat()).toInt()
+    songScroll = clampTo(x - songX - songW / 2, 0, max(0, rowWidth() - songW))
+  case useAt(k, 0) == pat
+    x := (part * (pSteps[pat] * cellW()).toFloat()).toInt()
+    rollScroll = clampTo(x - rollW / 2, 0, max(0, pSteps[pat] * cellW() - rollW))
+  end
+end
+# where the mouse is in the song's rows: the use's block there, or -1
+blockAt :: proc(x: Int, y: Int) -> Int
+  for k in 0..<uCount
+    r := rowY(trackOf(k))
+    if y >= r and y < r + BLOCK_H and x >= blockX(k) and x < blockX(k) + blockW(k) do return k
+  end
+  return -1
+end
+# the mouse, in the song's rows or the roll: a click picks a use (on the one picked: opens its roll), or a
+# cell (on the cursor's: places there); the wheel scrolls
+clicked := 0
+mouseIn :: proc(box: pc.Rect)
+  ps := pc.pointerState()
+  click := ps.primary.toInt()
+  p := ps.at
+  inside := p.x >= box.pos.x and p.y >= box.pos.y and p.x < box.pos.x + box.size.x and p.y < box.pos.y + box.size.y
+  if click == 1 and clicked == 0 and inside
+    if view == SONG
+      k := blockAt(p.x, p.y)
+      if k >= 0 and k == cur
+        openRoll()
+      case k >= 0
+        cur = k
+        stale = max(stale, 1)
+      end
+    case p.x >= rollX
+      x := (p.x - rollX + rollScroll) / cellW()
+      y := rollTop - (p.y - rollY) / rowH()
+      if x < STEPS
+        if x == cs and y == cp do place()
+        cs = x
+        cp = y
+        stale = max(stale, 1)
+      end
+    end
+  end
+  clicked = click
+  if not inside do return
+  across := ps.scrolled.x # (sideways: a trackpad's, or a tilted wheel's)
+  if across != 0
+    holdView = tune.playing
+    if view == ROLL
+      rollScroll = clampTo(rollScroll + across * 24, 0, max(0, pSteps[pat] * cellW() - rollW / 2))
+    else
+      songScroll = clampTo(songScroll + across * 24, 0, max(0, rowWidth() - songW))
+    end
+  end
+  s := ps.scrolled.y
+  if s != 0
+    holdView = tune.playing
+    if view == ROLL
+      rollTop = clampTo(rollTop + s, rowsShown - 1, 107)
+    else
+      songScroll = clampTo(songScroll - s * 24, 0, max(0, rowWidth() - songW))
+    end
+  end
+end
+
+pc.pointer(pc.Pointer.ui)
+focusWas := 0 # (the widget focused, as last kept)
+update* :: proc()
+  if files.released(path.asString()) do openRecent(files.pickPath()) # (Ctrl let go after Ctrl+Tab: its pick opened)
+  tune.tick()
+  followPlaying()
+  playheadView()
+  # a controller, the pointer hidden: X plays, Y is Enter (LB and RB move between the settings and the areas,
+  # as Tab does; the d-pad moves, B is Esc: the ui's)
+  ps := pc.pointerState()
+  pad := (pc.btn(.x) + pc.btn(.y) * 2) * (1 - ps.shown.toInt())
+  pressed := pad & ~held
+  held = pad
+  if pressed & 1 != 0 do key(' ')
+  if pressed & 2 != 0 do key(pc.ENTER)
+  # where it is (and the widget focused), kept three seconds after the last change
+  if ui.focusId() != focusWas
+    focusWas = ui.focusId()
+    stale = max(stale, 1)
+  end
+  u.tick() # (undo's steps onto the card, a moment after the last)
+  if stale > 0
+    stale += 1
+    if stale > 180
+      remember()
+      stale = 0
+    end
+  end
+end

@@ -1,0 +1,368 @@
+# Sound: the sounds and their notes, and changing them (part of sound.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- the sounds
+
+# each note's pitch, wave, volume and effect, sound by sound (note n of sound s at s * NOTES + n)
+pitches: Blob[ALL]
+waves: Blob[ALL]
+volumes: Blob[ALL]
+effects: Blob[ALL]
+speeds: Blob[SOUNDS]  # each sound's speed (1 to 255), and its loop: from note loopA to before loopB
+loopAs: Blob[SOUNDS]  # (loopB 0: none)
+loopBs: Blob[SOUNDS]
+smooths: Blob[SOUNDS] # and whether it's smoothed (1): its noise glides, its saw, square and pulse are rounded where they jump
+names: Blob[SOUNDS * 16] # and its name, 16 bytes each: up to NAME characters, then 0s ("": none)
+
+snd := 0              # the sound picked
+returning := false    # (opened by an app at a sound, Songs' roll: Esc goes back to it)
+row := 0              # the note at the cursor, and its field
+anchor := -1          # (a run of notes selected: its other end, the cursor its one; -1: none)
+field := F_PITCH
+octave := 3           # what notes are entered with: the piano's octave (3: C4, middle C), the wave and volume
+wave := 0
+volume := 5
+changed := false
+stale := 0            # frames since a change not yet stashed (0: none)
+path: Blob[..96]      # the file, once saved or opened
+
+message: Blob[..64]   # said at the bottom, till the next key
+messageColor := 0
+say :: proc(s: String, c: Int)
+  message.clear()
+  fine = message.pushAll(s)
+  messageColor = c
+end
+
+at :: proc(n: Int) -> Int # (note n of the sound picked)
+  return snd * NOTES + n
+end
+# sound s's name ("": none)
+nameOf :: proc(s: Int) -> String
+  e := 0
+  for e < NAME and names[s * 16 + e] != 0 do e += 1
+  return names[s * 16..<s * 16 + e].asString()
+end
+putName :: proc(s: Int, t: String) # (as it is: up to NAME characters)
+  for k in 0..<16
+    names[s * 16 + k] = 0
+    if k < min(t.len(), NAME) do names[s * 16 + k] = t[k]
+  end
+end
+# ---------------------------------------------------------------- undo: the sound picked, as it was before each change
+
+SNAP :: 148           # a sound: its notes' 4 fields, speed, loop (its start + 128: smoothed), which sound, and its name (16)
+# undo: each change a step in a log on the card (rinc's undolog: the stash's "undo"), as far back as
+# the sounds were started or opened, and there again after another app's run. A step is the sound as it
+# was before the change (snapInto's); undo and redo swap it with the sound as it is
+undoRoom: Blob[..SNAP + 64]
+u := undolog.Log{room = undoRoom, version = 2} # (2: a step with its name)
+snap: Blob[SNAP]
+stepCopy: Blob[SNAP]
+snapInto :: proc(out: Blob, k: Int)
+  for n in 0..<NOTES
+    out[k * SNAP + n * 4] = pitches[at(n)]
+    out[k * SNAP + n * 4 + 1] = waves[at(n)]
+    out[k * SNAP + n * 4 + 2] = volumes[at(n)]
+    out[k * SNAP + n * 4 + 3] = effects[at(n)]
+  end
+  out[k * SNAP + 128] = speeds[snd]
+  out[k * SNAP + 129] = loopAs[snd] | smooths[snd] * 128
+  out[k * SNAP + 130] = loopBs[snd]
+  out[k * SNAP + 131] = snd
+  for c in 0..<16
+    out[k * SNAP + 132 + c] = names[snd * 16 + c]
+  end
+end
+snapFrom :: proc(from: Blob, k: Int)
+  snd = from[k * SNAP + 131]
+  for n in 0..<NOTES
+    pitches[at(n)] = from[k * SNAP + n * 4]
+    waves[at(n)] = from[k * SNAP + n * 4 + 1]
+    volumes[at(n)] = from[k * SNAP + n * 4 + 2]
+    effects[at(n)] = from[k * SNAP + n * 4 + 3]
+  end
+  speeds[snd] = from[k * SNAP + 128]
+  loopAs[snd] = from[k * SNAP + 129] & 127
+  smooths[snd] = from[k * SNAP + 129] >> 7
+  loopBs[snd] = from[k * SNAP + 130]
+  for c in 0..<16
+    names[snd * 16 + c] = from[k * SNAP + 132 + c]
+  end
+end
+# before a change: the sound as it is, a step of its own (a group: one undo)
+keep :: proc()
+  snapInto(snap, 0)
+  u.group()
+  fine = u.step(snap.asString())
+  changed = true
+  stale = max(stale, 1)
+end
+# a step undone or redone: the sound it was trades places with the sound as it is (false: not a sound's)
+swapStep :: callback proc(step: String, back: Bool) -> Bool
+  if step.len() != SNAP or step[131] >= SOUNDS
+    return false
+  end
+  snd = step[131]
+  stepCopy.pack(0, step)
+  snapInto(snap, 0)
+  snapFrom(stepCopy, 0)
+  u.rewrite(snap.asString())
+  changed = true
+  stale = max(stale, 1)
+  return true
+end
+undo :: proc()
+  if not u.undo(swapStep) and u.broke
+    say("Undo's log didn't fit the sounds: it starts again", errorColor)
+  end
+end
+redo :: proc()
+  if not u.redo(swapStep) and u.broke
+    say("Undo's log didn't fit the sounds: it starts again", errorColor)
+  end
+end
+
+clearSound :: proc(s: Int)
+  for n in 0..<NOTES
+    pitches[s * NOTES + n] = 0
+    waves[s * NOTES + n] = 0
+    volumes[s * NOTES + n] = 0
+    effects[s * NOTES + n] = 0
+  end
+  speeds[s] = 16
+  loopAs[s] = 0
+  loopBs[s] = 0
+  smooths[s] = 0
+  putName(s, "")
+end
+newSounds :: proc()
+  for s in 0..<SOUNDS
+    clearSound(s)
+  end
+  snd = 0
+  row = 0
+  field = F_PITCH
+  path.clear()
+  changed = false
+  u.start("undo", "sounds")
+end
+
+# ---------------------------------------------------------------- changes
+
+clip :: proc(v: Int, most: Int) -> Int
+  return max(0, min(most, v))
+end
+# the pitch lane's rows: VIEW of the PITCHES, from laneBase up (C2 to D#7 to start), scrolled to show pitch p
+laneBase := 12
+showPitch :: proc(p: Int)
+  laneBase = max(0, min(PITCHES - VIEW, min(laneBase, p)))
+  laneBase = max(laneBase, p - VIEW + 1)
+end
+# a note entered: its pitch, with the wave and volume picked
+enter :: proc(n: Int, p: Int)
+  keep()
+  pitches[at(n)] = clip(p, PITCHES - 1)
+  waves[at(n)] = wave
+  volumes[at(n)] = volume
+end
+# a field of note n set (a pitch, or 0 to 7): putField as part of a change kept already
+putField :: proc(n: Int, f: Int, v: Int)
+  switch f
+  case F_PITCH
+    pitches[at(n)] = clip(v, PITCHES - 1)
+  case F_WAVE
+    waves[at(n)] = clip(v, 7)
+  case F_VOLUME
+    volumes[at(n)] = clip(v, 7)
+  else
+    effects[at(n)] = clip(v, 7)
+  end
+end
+setField :: proc(n: Int, f: Int, v: Int)
+  keep()
+  putField(n, f, v)
+end
+fieldOf :: proc(n: Int, f: Int) -> Int
+  switch f
+  case F_PITCH
+    return pitches[at(n)]
+  case F_WAVE
+    return waves[at(n)]
+  case F_VOLUME
+    return volumes[at(n)]
+  end
+  return effects[at(n)]
+end
+# the sound picked: cleared, or each note heard moved by semitones (kept in C1 to D#7)
+clearAll :: proc()
+  keep()
+  for n in 0..<NOTES
+    pitches[at(n)] = 0
+    waves[at(n)] = 0
+    volumes[at(n)] = 0
+    effects[at(n)] = 0
+  end
+end
+transpose :: proc(by: Int)
+  keep()
+  for n in 0..<NOTES
+    if volumes[at(n)] > 0
+      pitches[at(n)] = clip(pitches[at(n)] + by, PITCHES - 1)
+    end
+  end
+end
+clearNote :: proc(n: Int)
+  keep()
+  pitches[at(n)] = 0
+  waves[at(n)] = 0
+  volumes[at(n)] = 0
+  effects[at(n)] = 0
+end
+setSpeed :: proc(v: Int)
+  keep()
+  speeds[snd] = max(1, min(255, v))
+end
+# the loop: its start and end, kept apart (an end of 0: no loop)
+setLoop :: proc(a: Int, b: Int)
+  keep()
+  loopAs[snd] = clip(a, NOTES - 1)
+  loopBs[snd] = clip(b, NOTES)
+  if loopBs[snd] > 0 and loopBs[snd] <= loopAs[snd]
+    loopBs[snd] = loopAs[snd] + 1
+  end
+end
+setSmooth :: proc(on: Bool)
+  keep()
+  smooths[snd] = on.toInt()
+end
+# ---------------------------------------------------------------- its name
+
+# a name's character: a letter, a digit or _
+nameChar :: proc(c: Int) -> Bool do return (c >= 'a' and c <= 'z') or (c >= 'A' and c <= 'Z') or (c >= '0' and c <= '9') or c == '_'
+rioWords := [22]String{"and", "break", "case", "continue", "do", "else", "end", "enum", "for", "if", "import", "in", "include", "is", "nil", "not", "or", "proc", "return", "struct", "switch", "union"}
+# the sound picked's name, as typed: made one a game's code can say (Snippet's enum: kick, lead2), a
+# lowercase letter, then letters, digits and _ (others left out, a capital first made small), and said
+# so; one of Rio's words, or another sound's name, kept but said (Snippet's enum leaves it out)
+nameMade: Blob[..NAME]
+setName :: proc(t: String)
+  nameMade.clear()
+  for c in t
+    d := c
+    if nameMade.len() == 0 and d >= 'A' and d <= 'Z' do d += 32
+    if nameChar(d) and (nameMade.len() > 0 or (d >= 'a' and d <= 'z')) do fine = nameMade.push(d)
+  end
+  made := nameMade.asString()
+  if made == nameOf(snd) and made == t do return
+  keep()
+  putName(snd, made)
+  if made != t do say("A name: a lowercase letter, then letters, digits or _ (kick, lead2)", errorColor)
+  for w in rioWords
+    if made == w do say("One of Rio's words: Snippet's enum leaves it out", errorColor)
+  end
+  for s in 0..<SOUNDS
+    if s != snd and made.len() > 0 and nameOf(s) == made
+      message.clear()
+      fine = message.print("Sound ", s, " is ", made, " too: Snippet's enum names the first")
+      messageColor = errorColor
+    end
+  end
+end
+pickSound :: proc(s: Int) # (from its first note)
+  snd = (s + SOUNDS) % SOUNDS
+  row = 0
+  anchor = -1
+  stale = max(stale, 1)
+end
+
+# ---------------------------------------------------------------- a run of notes selected (Shift+Left, Right)
+
+hasSelection :: proc() -> Bool do return anchor >= 0 and anchor != row
+selected :: proc() -> [2]Int # (its first and last notes: none, the cursor's alone)
+  if anchor < 0 do return {row, row}
+  return {min(anchor, row), max(anchor, row)}
+end
+# a wave or effect, v, for every note selected (kept: a change of its own, else part of one)
+setSelected :: proc(f: Int, v: Int, own: Bool)
+  sel := selected()
+  if own do keep()
+  for n in sel.x..<sel.y + 1
+    putField(n, f, v)
+  end
+end
+# Up or Down (d) in lane f, on the notes selected: a pitch or volume each its step from where it is (a pitch a
+# semitone, big 12; a melody keeps its shape), each kept in its range, a silent note left so; a wave
+# or effect the first's next, for every one
+stepSelected :: proc(f: Int, d: Int, big: Bool)
+  sel := selected()
+  keep()
+  if f == F_WAVE or f == F_EFFECT
+    v := clip(fieldOf(sel.x, f) + d, 7)
+    if f == F_WAVE do v = (fieldOf(sel.x, f) + d + 8) % 8 # (round the waves)
+    setSelected(f, v, false)
+    return
+  end
+  for n in sel.x..<sel.y + 1
+    if volumes[at(n)] == 0 do continue
+    if f == F_PITCH
+      by := d
+      if big do by *= 12
+      pitches[at(n)] = clip(pitches[at(n)] + by, PITCHES - 1)
+    else
+      volumes[at(n)] = max(1, min(7, volumes[at(n)] + d)) # (a note quieter, not gone: Delete silences one)
+    end
+  end
+end
+
+# Ctrl+C: onto the clipboard every app shares (rinc's clip, kind "sound": there after Files opens another
+# file, after Sound starts again, in another Sound): the notes selected, 4 bytes each (their fields), else
+# the whole sound (SNAP bytes, as undo keeps it)
+copied: Blob[..SNAP]
+copy :: proc()
+  copied.clear()
+  sel := selected()
+  if hasSelection()
+    for k in sel.x..<sel.y + 1
+      fine = copied.push(pitches[at(k)]) and copied.push(waves[at(k)]) and copied.push(volumes[at(k)]) and copied.push(effects[at(k)])
+    end
+  else
+    snapInto(snap, 0)
+    fine = copied.pushAll(snap.asString())
+  end
+  if clipboard.copy("sound", copied.asString())
+    message.clear()
+    if hasSelection()
+      fine = message.print("Copied: ", sel.y - sel.x + 1, " notes")
+    else
+      fine = message.print("Copied: the sound")
+    end
+    messageColor = okColor
+  else
+    say("Couldn't copy it", errorColor)
+  end
+end
+# Ctrl+V: the newest copy of Sound's: a sound, into the one picked (its notes, speed, loop, smoothing and
+# name); notes, at the cursor on (selected then, as Songs' paste is)
+paste :: proc()
+  copied.clear()
+  n := clipboard.paste("sound", copied)
+  if n == SNAP
+    keep()
+    stepCopy.pack(0, copied.asString())
+    stepCopy[131] = snd # (into the sound picked, not the one it came from)
+    snapFrom(stepCopy, 0)
+  case n >= 4 and n <= NOTES * 4 and n % 4 == 0
+    keep()
+    last := min(row + n / 4, NOTES) - 1
+    for r in row..<last + 1
+      k := (r - row) * 4
+      pitches[at(r)] = clip(copied[k], PITCHES - 1)
+      waves[at(r)] = clip(copied[k + 1], 7)
+      volumes[at(r)] = clip(copied[k + 2], 7)
+      effects[at(r)] = clip(copied[k + 3], 7)
+    end
+    anchor = row
+    row = last
+  else
+    say("Nothing copied here: Ctrl+C copies a sound, or notes selected", errorColor)
+  end
+end

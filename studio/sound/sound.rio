@@ -1,0 +1,134 @@
+# Sound: sound effects and short tunes, made of notes, as PICO-8's are
+#
+# 32 sounds, each of 32 notes. A note is a pitch (C1 to D#7: 0 is C1, 36 middle C), a wave (triangle, tilted saw, saw, square,
+# pulse, organ, noise, phaser), a volume (0 silent to 7) and an effect (slide, vibrato, drop, fade in,
+# fade out, fast and slow arpeggios). A sound's speed is how long each note lasts (in 120ths of a
+# second), and it can loop, and be smoothed (its noise gliding), and have a name (kick: a game's code says
+# it by its name, Snippet's enum). On the ui library: the settings at the top (the sound, its name, its
+# speed, its loop, Smooth: Left and Right, typing, Space, change them), then the notes as lanes under one time axis, a lane each for pitch, volume,
+# wave and effect, the cursor a column through them. Tab (or Alt and a lane's letter: P, V, W, F; S, N, E, L,
+# T and M for the settings) moves between them. In a lane, Left and Right move along the notes and Up and Down
+# change the lane's value at the cursor: a pitch a semitone (Shift: an octave; a silent note: one entered),
+# a volume, wave or effect a step; 0 to 7 set it. Shift+Left and Right select a run of notes: Up and Down
+# move each pitch or volume from its own, or give them all the first's next wave or effect (0 to 7 too). In the pitch lane the keyboard is a piano too (Z S X D C V
+# G B H N J M an octave, Q 2 W 3 E R 5 T 6 Y 7 U the one above, drawn under the lanes with its letters),
+# a note entered with the wave and volume of the note before it; < and > move the piano an octave. The
+# mouse draws pitches and volumes in their lanes. Space plays the sound (and stops it), Enter a note, Esc
+# stops. - and = pick the sound before and after. Delete silences a note, Shift+Delete the sound; Alt+Up
+# and Down move the sound a semitone (with Shift, an octave). Ctrl+C and Ctrl+V copy and paste a sound (or
+# the notes selected, pasted at the cursor; on rinc's clipboard, so another file or run takes them too),
+# Ctrl+Z undoes, Ctrl+Y redoes, Ctrl+S saves (Files picks where, the first time), Ctrl+Shift+S saves as,
+# Ctrl+O opens, Ctrl+N starts anew, Ctrl+E writes the sound as a WAV file, for a game's pc.soundWav. Ctrl+R
+# picks the quality it plays and writes WAV files at. Ctrl+Shift+P (or the system key with P) lists every
+# command. A controller's d-pad moves (LB and RB from lane to lane), A and B change what's at the cursor up
+# and down, X plays.
+#
+# Rinc's synth (pc.synth) plays the notes as Sound keeps them, and makes WAV files' sound (pc.synthMake):
+# parts/synth.rio.
+
+SOUNDS :: 32          # sounds in a file, and notes in a sound
+NOTES :: 32
+ALL :: 1024           # SOUNDS * NOTES
+PITCHES :: 76         # C1 (32.7 Hz) to D#7: 0 is C1, 12 C2, 36 C4 (middle C), a semitone a step
+VIEW :: 64            # the pitch lane's rows, a pixel a semitone: 64 of them, scrolled to the notes
+TOP_OCTAVE :: 5       # the piano's octave, at most (C6: its two octaves to D#7)
+NAME :: 15            # a sound's name, at most: letters, digits and _, from a lowercase letter (a Rio name)
+BUF :: 98304          # a WAV file's sound, at most: 384 blocks of ADPCM (12 seconds at 16000 a second, 4 at 48000)
+import ui           # (rinc's library: the settings, the lanes, the hints, as every app's)
+import undolog      # (rinc's library: undo and redo kept on the card)
+import recent         # (and the files it had lately: Ctrl+Tab, Ctrl+W)
+import clip as clipboard # (and the clipboard every app shares: a sound or notes copied; clip is a proc here)
+IN_NOTES :: 0         # what's focused: a lane of the notes, or a setting
+IN_SETTINGS :: 1
+SET_SOUND :: 0        # the settings, in order
+SET_SPEED :: 1
+SET_LOOP_A :: 2
+SET_LOOP_B :: 3
+SET_OCTAVE :: 4
+SET_WAVE :: 5
+SET_VOLUME :: 6
+SETTINGS :: 7
+F_PITCH :: 0          # a note's fields
+F_WAVE :: 1
+F_VOLUME :: 2
+F_EFFECT :: 3
+NONE :: 0             # what Sound is waiting on: nothing, a yes to start anew, or an app it called
+NEW :: 1
+OPENING :: 2
+SAVING :: 3
+
+waveNames := [8]String{"tri", "tilt", "saw", "sqr", "pulse", "organ", "noise", "phase"}
+effectNames := [8]String{"none", "slide", "vibrato", "drop", "fade in", "fade out", "arp fast", "arp slow"}
+noteNames := [12]String{"C-", "C#", "D-", "D#", "E-", "F-", "F#", "G-", "G#", "A-", "A#", "B-"}
+# the piano: each key's semitone from the octave picked (the row under it, then the one above)
+pianoKeys := [24]Int{'z', 's', 'x', 'd', 'c', 'v', 'g', 'b', 'h', 'n', 'j', 'm', 'q', '2', 'w', '3', 'e', 'r', '5', 't', '6', 'y', '7', 'u'}
+
+# colors: the theme's, for each role (pc.Role), and a color for each wave (PICO-8's)
+backColor := pc.theme(pc.Role.bg)
+barColor := pc.theme(pc.Role.bar)
+textColor := pc.theme(pc.Role.text)
+dimColor := pc.theme(pc.Role.dim)
+faintColor := pc.theme(pc.Role.faint)
+accentColor := pc.theme(pc.Role.accent)
+pickColor := pc.theme(pc.Role.pick)
+errorColor := pc.theme(pc.Role.error)
+okColor := pc.theme(pc.Role.ok)
+waveColors := [8]Int{12, 9, 11, 8, 14, 10, 6, 13}
+fine := true
+
+files := recent.Recent{} # the files it had lately (rinc's recent library): Ctrl+Tab walks them, Ctrl+W closes this one
+include "parts/notes.rio"
+include "parts/synth.rio"
+include "parts/files.rio"
+
+# starting: as it was (coming back from Files, with what it picked), else anew
+newSounds()
+ui.focusOn("&Pitch") # (the pitch lane, to start: else where it was left, restore's)
+restore()
+stale = 0 # (nothing new to keep, yet)
+answer: Blob[100]
+answerIn: Blob[..] = answer
+answerLen := pc.result(answerIn)
+if answerLen > 0 and answerLen <= 100
+  a := answer[0..<answerLen].asString()
+  switch calling
+  case OPENING # (a file's path)
+    fine = open(a)
+  case SAVING # (a file: .rsound added to a name without it)
+    path.clear()
+    fine = path.pushAll(a)
+    if not endsWith(a, ".rsound")
+      fine = path.pushAll(".rsound")
+    end
+    fine = save()
+  end
+end
+if calling == NONE # (called to open a file, "open /a/path": Files, for one of its kind; not on coming back from an app it called)
+  opening: Blob[..112]
+  _ = pc.args(opening)
+  if opening.len() > 5 and opening[0..<5].asString() == "open "
+    a := opening[5..<opening.len()].asString()
+    k := a.len() # (a line, then a sound's number: opened at it, and Esc goes back, its file saved: Songs' roll)
+    for k > 0 and a[k - 1] != '\n'
+      k -= 1
+    end
+    if k > 0
+      at := 0
+      for d in k..<a.len()
+        at = at * 10 + a[d] - '0'
+      end
+      if open(a[0..<k - 1]) and at < SOUNDS
+        snd = at
+        returning = true
+      end
+    else
+      fine = open(a)
+    end
+  end
+end
+calling = NONE
+pc.pointer(pc.Pointer.ui)
+
+include "parts/commands.rio"
+include "parts/input.rio"
+include "parts/screen.rio"

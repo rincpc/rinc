@@ -1,0 +1,178 @@
+# Paint: a sheet that's a font (part of paint.rio, included there, in order: the names it uses are
+# declared before it). Rinc's docs/spec/screen.md#fonts: its notes say it's one ("font 32 126"), its
+# sprites are its glyphs' cells, a character each across the rows. The picked one's character shows by
+# the sprite's number, and a line is drawn in the font as it is, under the sprite, as it's drawn
+
+fontText: Blob[..320]   # the notes as a font reads them (its sprites' size, then the rest)
+fontRoom: Blob[..600]   # the font's glyphs' widths, worked out each time it's drawn
+fontNotesNow :: proc() -> pc.FontNotes
+  fontText.clear()
+  fine = fontText.print("sprite ", cell.x, "x", cell.y, "\n") and fontText.pushAll(otherNotes.asString())
+  return pc.fontNotes(fontText.asString())
+end
+# the sheet made a font: characters 32 (space) to 126 (~), 16 across, proportional (each glyph as wide
+# as it's drawn, a pixel after it)
+makeFont :: proc()
+  if fontNotesNow().isFont
+    say("It's a font already", okColor)
+    return
+  end
+  fine = otherNotes.pushAll("font 32 126\nacross 16\nproportional\n")
+  changed = true
+  stale = max(stale, 1)
+  say("A font: 32 (space) to 126 (~), 16 across", okColor)
+end
+# the font made fixed width (each glyph its whole cell, as Rinc's own), or proportional again: its notes'
+# "proportional" line taken out, or put back
+toggleProportional :: proc()
+  if not fontNotesNow().isFont
+    say("Not a font: Make it a font first", errorColor)
+    return
+  end
+  kept: Blob[..256]
+  t := otherNotes.asString()
+  was := false
+  at := 0
+  for at < t.len()
+    stop := at
+    for stop < t.len() and t[stop] != '\n' do stop += 1
+    l := t[at..<stop]
+    if l == "proportional" do was = true
+    if l != "proportional" and l.len() > 0
+      fine = fine and kept.pushAll(l) and kept.push('\n')
+    end
+    at = stop + 1
+  end
+  if not was do fine = kept.pushAll("proportional\n")
+  otherNotes.clear()
+  fine = otherNotes.pushAll(kept.asString())
+  changed = true
+  stale = max(stale, 1)
+  if was
+    say("Fixed width: each glyph its whole cell", okColor)
+  else
+    say("Proportional: each glyph as wide as it's drawn", okColor)
+  end
+end
+# the font's characters: first to last (its notes' font line, the rest kept as they are)
+setFontRange :: proc(first: Int, last: Int)
+  kept: Blob[..256]
+  t := otherNotes.asString()
+  fine = kept.print("font ", first, " ", last, "\n")
+  at := 0
+  for at < t.len()
+    stop := at
+    for stop < t.len() and t[stop] != '\n' do stop += 1
+    l := t[at..<stop]
+    if not (l.len() > 5 and l[0..<5] == "font ") and l.len() > 0
+      fine = fine and kept.pushAll(l) and kept.push('\n')
+    end
+    at = stop + 1
+  end
+  if not fine
+    say("No room in its notes for that", errorColor)
+    return
+  end
+  otherNotes.clear()
+  fine = otherNotes.pushAll(kept.asString())
+  changed = true
+  stale = max(stale, 1)
+  said: Blob[..48]
+  fine = said.print("Its characters: ", first, " to ", last)
+  say(said.asString(), okColor)
+end
+# the picked sprite's character (nil: not a font, or a cell past its characters)
+fontChar :: proc() -> ?Int
+  n := fontNotesNow()
+  if not n.isFont
+    return nil
+  end
+  s := spritePos() / cell
+  across := n.across
+  if across <= 0 do across = w / cell.x
+  c := n.first + s.y * across + s.x
+  if s.x >= across or c > n.last
+    return nil
+  end
+  return c
+end
+# the sprite by sprites on (-, =): a font's go by its characters, its across a row, first to last (not
+# the sheet's whole width, past its cells); any other sheet's, by its sprites
+stepSprite :: proc(by: Int)
+  n := fontNotesNow()
+  if not n.isFont or n.across <= 0
+    pickSprite(sprite + by)
+    return
+  end
+  s := spritePos() / cell
+  g := min(s.y * n.across + min(s.x, n.across - 1), n.last - n.first)
+  if s.x >= n.across do g = min(s.y * n.across + n.across - 1, n.last - n.first) # (past its cells: from the row's last)
+  g = max(0, min(n.last - n.first, g + by))
+  pickSprite(spriteAt({g % n.across, g / n.across} * cell))
+end
+# the font's characters drawn so far, a line of them in it as it is now, at at (so each shows as it's
+# drawn, beside the others): false if the sheet isn't a font
+fontLine: Blob[..52]
+fontLineFont := pc.Font{}
+# a character onto text as print reads it (UTF-8: past 127, two bytes)
+pushChar :: proc(b: Blob[..], c: Int) -> Bool
+  if c < 128 do return b.push(c)
+  return b.push(192 + c / 64) and b.push(128 + c % 64)
+end
+inkedGlyphs: Blob[256]  # (each glyph: 1 if anything's drawn in it)
+# glyph g of a font across cells wide: anything drawn in it (from its first pixel that is)
+inkedAt :: proc(g: Int, across: Int) -> Bool
+  corner := {g % across, g / across} * cell
+  for y in corner.y..<min(corner.y + cell.y, h)
+    for x in corner.x..<min(corner.x + cell.x, w)
+      if sheet[4 + y * w + x] != 0 do return true
+    end
+  end
+  return false
+end
+# the line from which glyphs are drawn (inkedGlyphs), and the font as it is now (its widths)
+fontLineFrom :: proc(n: pc.FontNotes, count: Int)
+  fontLine.clear()
+  for g in 0..<count
+    if inkedGlyphs[g] == 1 and fontLine.len() + 2 <= fontLine.cap() do fine = pushChar(fontLine, n.first + g)
+  end
+  fontRoom.clear()
+  fontLineFont = pc.fontOf(pc.Image{pixels = sheet[4..<4 + w * h], size = {w, h}}, n, fontRoom)
+end
+drawFontLine :: proc(at: [2]Int) -> Bool
+  n := fontNotesNow()
+  if not n.isFont
+    return false
+  end
+  across := n.across
+  if across <= 0 do across = w / cell.x
+  count := min(n.last - n.first + 1, 256)
+  if glyphTouched and not fontLineStale and not drawingNow # (the sprite picked drawn in: its glyph, again)
+    glyphTouched = false
+    pos := spritePos() / cell
+    g := pos.y * across + pos.x
+    if pos.x < across and g < count
+      was := inkedGlyphs[g]
+      inkedGlyphs[g] = inkedAt(g, across).toInt()
+      if inkedGlyphs[g] != was or inkedGlyphs[g] == 1 do fontLineFrom(n, count)
+    end
+  end
+  if not fontLineStale or drawingNow # (as it was, while a stroke goes on: redone when it ends)
+    if fontLine.len() == 0
+      pc.print("(a font: its letters show here as they're drawn)", at, faintColor)
+    else
+      pc.print(fontLine.asString(), at, textColor, {font = fontLineFont})
+    end
+    return true
+  end
+  fontLineStale = false
+  glyphTouched = false
+  for g in 0..<count do inkedGlyphs[g] = inkedAt(g, across).toInt()
+  fontLineFrom(n, count)
+  if fontLine.len() == 0
+    pc.print("(a font: its letters show here as they're drawn)", at, faintColor)
+    return true
+  end
+  pc.print(fontLine.asString(), at, textColor, {font = fontLineFont})
+  return true
+end

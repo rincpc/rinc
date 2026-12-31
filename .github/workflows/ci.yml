@@ -10,9 +10,14 @@
 #   apps     rinc-system-apps.zip (the system apps, and Rinc's and Rio's docs as help texts) and
 #            rinc-demo-apps.zip, each a /rinc folder to unzip onto an SD card's top, since the firmware
 #            carries no apps
+#   studio   Rinc Studio's downloads, one a system (studio/tools/export.py, from the package job's)
 # A tag like v0.1.0 also publishes all of them as a GitHub release. Each night (if main changed since
 # the last one), and whenever it's run by hand (Actions > ci > Run workflow), they go to the rolling
-# "nightly" prerelease instead.
+# "nightly" prerelease instead. Rinc Studio goes to itch.io too, each system to its own channel (windows, mac,
+# linux, linux-arm64), only when the repository has these (Settings, Secrets and variables, Actions):
+#   secret BUTLER_API_KEY   an itch.io API key (itch.io/user/settings/api-keys)
+#   variable ITCH_GAME      the itch.io project, as user/game (rincpc/studio)
+# Without them, tools/studio-fetch.py gets a release's Studio downloads ready to push to itch by hand.
 name: ci
 
 on:
@@ -140,6 +145,52 @@ jobs:
           name: rinc-downloads
           path: dist/*
 
+  # Rinc Studio (studio/, in this repo since 2026-12-31): one program a system with every system and Studio app
+  # in it (studio/tools/export.py: rinc -export, with each system's rinc from the package job as its runner).
+  # Each download is a folder: that program, and beside it the runners/ of Rinc's download (every system's
+  # slim program, the web players, the board's files), so Studio exports games and sets up a board anywhere.
+  studio:
+    needs: package
+    runs-on: macos-latest # (codesign: macOS's app signed whole, ad hoc; unsigned, macOS calls it "damaged")
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: rinc-downloads
+          path: downloads
+      - name: Unpack Rinc for each system
+        run: |
+          # (each runners/<system>/: its rinc, and runners/ beside it; a .tar.gz holds a folder of its own, the zip doesn't)
+          for d in macos-arm64 linux-x86_64 linux-arm64; do mkdir -p "runners/$d"; tar xzf downloads/rinc-*-"$d".tar.gz -C "runners/$d" --strip-components=1; done
+          mkdir -p runners/windows-x86_64 && unzip -q -o downloads/rinc-*-windows-x86_64.zip -d runners/windows-x86_64
+      - name: Export Rinc Studio for each system
+        run: |
+          host=runners/macos-arm64/rinc # (this runner's: a Mac)
+          # (the same stamp as Rinc's downloads: a tag's name, or a nightly's time built)
+          stamp=$(basename downloads/rinc-*-linux-x86_64.tar.gz | sed 's/^rinc-//; s/-linux-x86_64.tar.gz$//')
+          mkdir -p dist
+          for sys in windows-x86_64 macos-arm64 linux-x86_64 linux-arm64; do
+            rinc="runners/$sys"
+            runner="$rinc/rinc"; [ "$sys" = windows-x86_64 ] && runner="$rinc/rinc.exe"
+            name="rinc-studio-$stamp-$sys"
+            mkdir -p "out/$sys/$name"
+            if [ "$sys" = macos-arm64 ]; then # (an app, as Rinc's: Finder opens it without a terminal; runners inside it, linked beside)
+              python3 studio/tools/export.py --rinc "$host" --runner "$runner" --out "out/made-$sys/rinc-studio"
+              python3 tools/package.py --app "Rinc Studio" --exe rinc-studio --id com.rincpc.studio --version "$stamp" \
+                --program "out/made-$sys/rinc-studio" --runners "$rinc/runners" --out "out/$sys/$name"
+            else
+              python3 studio/tools/export.py --rinc "$host" --runner "$runner" --out "out/$sys/$name/rinc-studio"
+              cp -r "$rinc/runners" "out/$sys/$name/" # (Rinc's runners: exports for every system)
+            fi
+            if [ "$sys" = windows-x86_64 ]; then (cd "out/$sys/$name" && zip -qr "../../../dist/$name.zip" .) # (at the zip's top: Windows unzips into a folder)
+            else chmod +x "out/$sys/$name/rinc-studio" && tar czf "dist/$name.tar.gz" -C "out/$sys" "$name"; fi # (macOS's links kept as links)
+          done
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rinc-studio
+          path: dist/*
+
   board:
     needs: check
     if: needs.check.outputs.go == 'true'
@@ -196,11 +247,14 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    needs: [web, package, board, apps]
+    needs: [web, package, board, apps, studio]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4 # (tools/studio-fetch.py, for itch)
+        with:
+          path: src
       - uses: actions/download-artifact@v4
         with:
           pattern: rinc* # (not the package job's builds)
@@ -219,3 +273,15 @@ jobs:
           gh release delete nightly --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
           gh release create nightly dist/* --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Nightly" \
             --notes "Built from ${GITHUB_SHA::7} on $(date -u +%Y-%m-%d). Replaced each night main changes, and when the ci workflow is run by hand."
+      - name: Push Rinc Studio to itch.io
+        if: ${{ vars.ITCH_GAME != '' }}
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then echo 'no BUTLER_API_KEY: not pushed'; exit 0; fi
+          python3 src/tools/studio-fetch.py --from dist --out itch
+          curl -sL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler && chmod +x butler/butler
+          for channel in windows mac linux linux-arm64; do
+            butler/butler push "itch/$channel" "${{ vars.ITCH_GAME }}:$channel" --userversion "$(cat itch/version.txt)-${GITHUB_SHA::7}"
+          done

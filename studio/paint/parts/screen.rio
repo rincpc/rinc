@@ -1,0 +1,518 @@
+# Paint: the screen (part of paint.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- the screen
+
+frame :: proc(r: pc.Rect, c: Int) # a line around a box, just outside it
+  at := r.pos - 1
+  far := r.corner()
+  pc.rect(at, {r.size.x + 2, 1}, c)
+  pc.rect({at.x, far.y}, {r.size.x + 2, 1}, c)
+  pc.rect({at.x, r.pos.y}, {1, r.size.y}, c)
+  pc.rect({far.x, r.pos.y}, {1, r.size.y}, c)
+end
+# a checkerboard, cells of k: what's see-through shows it
+# (drawn as one picture, tiled: a 2k by 2k tile of the two grays, pc.blitRows wrapping it a row at a time,
+# kept inside r; a rect a square was 500 calls a frame for the sheet, its 3 ms of Paint's 6.4 on the board.
+# The tile made again only when k changes, the rows only when r does)
+checkTile: Blob[1024]
+checkK := 0
+checkRows: [160][4]Float
+checkAt := {-1, -1}
+checker :: proc(r: pc.Rect, k: Int)
+  if r.size.y > 160 or k > 16 or k < 1 # (bigger than kept for: a square at a time, as before)
+    pc.rect(r.pos, r.size, 242) # (two dark grays: 202020 and 404040)
+    for j in 0..<(r.size.y + k - 1) / k
+      i := j % 2
+      for i < (r.size.x + k - 1) / k
+        at := {i, j} * k
+        pc.rect(r.pos + at, min({k, k}, r.size - at), 244)
+        i += 2
+      end
+    end
+    return
+  end
+  if k != checkK
+    checkK = k
+    for y in 0..<2 * k
+      for x in 0..<2 * k
+        c := 242
+        if (x / k + y / k) % 2 == 0 do c = 244
+        checkTile[y * 2 * k + x] = c
+      end
+    end
+  end
+  if checkAt != {r.pos.x, r.size.y}
+    checkAt = {r.pos.x, r.size.y}
+    for j in 0..<r.size.y do checkRows[j] = {-r.pos.x.toFloat(), j.toFloat(), 1.0, 0.0}
+  end
+  was := pc.clip()
+  inside := r.clip(was)
+  if inside.size.x > 0 and inside.size.y > 0
+    _ = pc.clip(inside)
+    pc.blitRows({pixels = checkTile[0..<4 * k * k], size = {2 * k, 2 * k}}, r.pos.y, checkRows[0..<r.size.y], true)
+  end
+  _ = pc.clip(was)
+end
+# an area's edge: brighter where the arrows work
+edge :: proc(a: Int) -> Int
+  if a == area
+    return textColor
+  end
+  return dimColor
+end
+chip :: proc(r: pc.Rect, c: Int) # (a color's chip: see-through checkered)
+  if c == 0 # (see-through: checkered)
+    checker(r, max(1, r.size.x / 2))
+  else
+    pc.rect(r.pos, r.size, c)
+  end
+end
+
+drawSprite :: proc()
+  z := zoom()
+  checker(editBox, max(1, z / 2)) # (each see-through pixel checkered within itself: never a pixel of its own grays)
+  s := spritePos()
+  pc.blit({pixels = sheet[4..<4 + w * h], size = {w, h}}, editPos, {from = s, size = cell, scale = {z, z}})
+  if grid and z >= 5
+    for i in 1..<cell.x
+      pc.rect(editPos + {i * z, 0}, {1, cell.y * z}, barColor)
+    end
+    for i in 1..<cell.y
+      pc.rect(editPos + {0, i * z}, {cell.x * z, 1}, barColor)
+    end
+  end
+  frame(editBox, edge(IN_SPRITE))
+  if anchor.x >= 0 # (a line or rectangle being drawn, to the cursor, or the mouse)
+    to := cur
+    cell := cellAt(pc.pointerState().at)
+    if down == 1 and cell.x >= 0
+      to = cell
+    end
+    preview = true
+    if tool == LINE
+      line(anchor, to, ink())
+    else
+      shapeTool(anchor, to, ink())
+    end
+    preview = false
+  end
+  if marking # (the selection, dashed)
+    lo := min(markFrom, markTo)
+    hi := max(markFrom, markTo) + 1
+    a := editPos + lo * z - 1
+    b := editPos + hi * z
+    for x in a.x..=b.x
+      if x % 2 == 0
+        pc.pset({x, a.y}, accentColor)
+        pc.pset({x, b.y}, accentColor)
+      end
+    end
+    for y in a.y..=b.y
+      if y % 2 == 0
+        pc.pset({a.x, y}, accentColor)
+        pc.pset({b.x, y}, accentColor)
+      end
+    end
+  end
+  if brushing and area == IN_SPRITE # (the brush where it would stamp: the pointer's pixel, over the sprite, else the cursor's)
+    to := cur
+    ps := pc.pointerState()
+    cell := cellAt(ps.at)
+    if ps.shown and cell.x >= 0
+      to = cell
+    end
+    preview = true
+    for y in 0..<copiedTall
+      for x in 0..<copied
+        v := clipboard[3 + y * copied + x]
+        if v != 0 do plot(to - grip + {x, y}, v)
+      end
+    end
+    preview = false
+    from := max(to - grip, {0, 0})
+    lo := editPos + from * z
+    frame(pc.Rect.of(lo, min((to - grip + {copied, copiedTall} - from) * z, editPos + {editView, editView} - lo)), pickColor)
+  end
+  frame(pc.Rect.of(editPos + cur * z, {z, z}), accentColor)
+end
+
+# the kit (K), over the sprite and the sheet: the brushes copied lately, 4 a row, each as big as fits its box
+drawKit :: proc()
+  pc.rect(editPos - 3, {4 * (KIT_BOX + 4) + 8, 2 * (KIT_BOX + 14) + 20}, backColor) # (a margin over the frames round what's under it)
+  frame(pc.Rect.of(editPos, {4 * (KIT_BOX + 4) + 2, 2 * (KIT_BOX + 14) + 14}), textColor)
+  pc.print("Brushes: arrows pick, Space holds it, Esc", editPos + {2, 2}, accentColor)
+  for i in 0..<kitCount
+    at := kitAt(i)
+    wide := kitRoom[i * THUMB]
+    tall := kitRoom[i * THUMB + 1]
+    by := max(1, KIT_BOX / max(wide, tall))
+    checker(pc.Rect.of(at, {wide, tall} * by), max(1, by / 2))
+    pc.blit({pixels = kitRoom[i * THUMB + 2..<i * THUMB + 2 + wide * tall], size = {wide, tall}}, at, {size = {wide, tall}, scale = {by, by}})
+    if i == kitPick
+      frame(pc.Rect.of(at - 1, {KIT_BOX + 2, KIT_BOX + 2}), accentColor)
+    end
+  end
+end
+
+# what's being typed (words, a size, a font's characters), at a line's start
+drawTyping :: proc(at: [2]Int)
+  if wording # (shown in the sprite as they'd be, too)
+    drawWording(at)
+  case sizing
+    drawSizing(at)
+  case ranging
+    drawRanging(at)
+  end
+end
+drawSheet :: proc()
+  z := sheetZoom()
+  corner := sheetCorner()
+  wz = z # (as drawn: the whole picture's previews, its mouse, go by them)
+  wcorner = corner
+  view := min(sheetView, {w, h} * z)
+  checker(pc.Rect.of(sheetPos, view), 4)
+  pc.blit({pixels = sheet[4..<4 + w * h], size = {w, h}}, sheetPos, {from = corner, size = view / z, scale = {z, z}})
+  if grid # (each sprite's edge)
+    x := cell.x - corner.x % cell.x
+    for x < view.x / z
+      pc.rect(sheetPos + {x * z, 0}, {1, view.y}, dimColor)
+      x += cell.x
+    end
+    y := cell.y - corner.y % cell.y
+    for y < view.y / z
+      pc.rect(sheetPos + {0, y * z}, {view.x, 1}, dimColor)
+      y += cell.y
+    end
+  end
+  # what's saved: out to the furthest sprite drawn in (its edges, where they're in view)
+  s := saved() - corner
+  if s.x > 0 and s.x * z < view.x and s.y > 0
+    pc.rect(sheetPos + {s.x * z, 0}, {1, min(view.y, s.y * z)}, okColor)
+  end
+  if s.y > 0 and s.y * z < view.y and s.x > 0
+    pc.rect(sheetPos + {0, s.y * z}, {min(view.x, s.x * z), 1}, okColor)
+  end
+  if grid # (a font's: each cell's character in its corner, where it has room for one)
+    n := fontNotesNow()
+    if n.isFont and cell.x * z >= 7 and cell.y * z >= 10
+      across := n.across
+      if across <= 0 do across = w / cell.x
+      one: Blob[..1]
+      for cy in corner.y / cell.y..<min(h / cell.y, (corner.y + view.y / z) / cell.y + 1)
+        for cx in corner.x / cell.x..<min(across, (corner.x + view.x / z) / cell.x + 1)
+          c := n.first + cy * across + cx
+          at := ({cx, cy} * cell - corner) * z + 1
+          if c <= n.last and c > 32 and at.x >= 0 and at.y >= 0 and at.x + 6 <= view.x and at.y + 9 <= view.y
+            one.clear()
+            fine = one.push(c)
+            pc.print(one.asString(), sheetPos + at, faintColor)
+          end
+        end
+      end
+    end
+  end
+  if area == IN_FLAGS # (the flag view: each sprite with the picked flag, outlined)
+    for i in 0..<flagged.marked
+      if markRoom[i * 3 + 2] >> flagPick & 1 == 1 and not stranded(i)
+        at := ({markRoom[i * 3], markRoom[i * 3 + 1]} - corner) * z
+        if at.x >= 0 and at.y >= 0 and at.x < view.x and at.y < view.y
+          frame(pc.Rect.of(sheetPos + at, min(unit() * z, view - at)), okColor)
+          frame(pc.Rect.of(sheetPos + at + 1, max(min(unit() * z, view - at) - 2, 1)), okColor)
+        end
+      end
+    end
+  end
+  if expanded == IN_SHEET # (the whole picture: a shape's preview, from its first point to the cursor; the cursor)
+    if anchor.x >= 0 and (tool == LINE or tool == RECT or tool == OVAL or tool == GRADIENT)
+      whole = true
+      preview = true
+      shapeTool(anchor, wcur, ink())
+      preview = false
+      whole = false
+    end
+    v := viewOf(wcur) # (a crosshair round the pixel's box, its middle open: the pixel itself left to be seen;
+    t := 2 - z % 2    # its arms 2 thick at an even zoom, so they're in its middle at any)
+    mid := (z - t) / 2
+    pc.rect({v.x - 6, v.y + mid}, {4, t}, accentColor)
+    pc.rect({v.x + z + 2, v.y + mid}, {4, t}, accentColor)
+    pc.rect({v.x + mid, v.y - 6}, {t, 4}, accentColor)
+    pc.rect({v.x + mid, v.y + z + 2}, {t, 4}, accentColor)
+    if wording or sizing or ranging # (what's being typed: on a bar of its own, over the picture)
+      pc.rect({0, 228}, {320, 12}, barColor)
+      drawTyping({4, 230})
+    end
+    a := wholeArea() # (its edges: a line at its right and bottom, where the sheet goes on past them)
+    if a.y < h do pc.rect(viewOf({0, a.y}), {a.x * z, 1}, accentColor)
+    if a.x < w do pc.rect(viewOf({a.x, 0}), {1, a.y * z}, accentColor)
+    return
+  end
+  frame(pc.Rect.of(sheetPos, view), edge(IN_SHEET))
+  frame(pc.Rect.of(sheetPos + (spritePos() - corner) * z, cell * z), accentColor)
+end
+
+number: Blob[..48]
+# the flags' boxes: the picked sprite's flags, a page of 8 (a box filled: on); the picked one framed, its
+# name beside them; the stranded, counted
+drawFlags :: proc()
+  page := flagPick / PAGE * PAGE
+  m := 0
+  m = maskAt(spritePos().x, spritePos().y)
+  for k in 0..<PAGE
+    at := flagsPos + {k * FLAG_W, 0}
+    on := m >> (page + k) & 1 == 1
+    if on
+      pc.rect(at, {FLAG_W - 2, 10}, okColor)
+    else
+      frame(pc.Rect.of(at, {FLAG_W - 2, 10}), dimColor)
+    end
+    digit: Blob[..2]
+    fine = digit.push('1' + k)
+    c := textColor
+    if on
+      c = backColor
+    end
+    pc.print(digit.asString(), at + {2, 1}, c)
+    if page + k == flagPick
+      frame(pc.Rect.of(at - 1, {FLAG_W, 12}), accentColor)
+    end
+  end
+  if area == IN_FLAGS
+    frame(pc.Rect.of(flagsPos - {3, 2}, {PAGE * FLAG_W + 3, 14}), textColor)
+  end
+  label: Blob[..40]
+  name := flagged.flagName(flagPick)
+  if naming
+    fine = label.print(flagPick + 1, ":") # (counted from 1, as the boxes and keys are)
+    pc.print(label.asString(), flagsPos + {0, 14}, dimColor)
+    nameField.draw(flagsPos + {label.len() * 6, 14}, NAME, textColor, pc.theme(pc.Role.select), accentColor)
+    return
+  end
+  if name.len() > 0
+    fine = label.print(flagPick + 1, " ", name)
+  else
+    fine = label.print(flagPick + 1, " (Enter names it)")
+  end
+  pc.print(ui.fitted(label.asString(), VIEW), flagsPos + {0, 14}, textColor)
+  lost := strandedCount()
+  if lost > 0
+    label.clear()
+    fine = label.print(lost, " stranded")
+    pc.print(label.asString(), flagsPos + {0, 26}, errorColor)
+  end
+end
+# the toolbox: each tool's icon, down the left (the picked one on the pick's color); under it the color, big
+# (see-through: checkered), and the ones picked lately, 2 a row; PICO-8's 32 under the sheet, 8 a row
+# the tools' icons, as a picture made once (8 wide, a tool's 8 rows after another's; lit: the text's color):
+# a pixel a time, each frame, they were 576 checks
+iconPixels: Blob[(TOOLS + 3) * 64]
+for i in 0..<(TOOLS + 3) * 64
+  if toolIcons[i / 8][i % 8] == '#' do iconPixels[i] = textColor
+end
+iconImage := pc.Image{pixels = iconPixels[], size = {8, (TOOLS + 3) * 8}}
+drawPanel :: proc()
+  for t in 0..<TOOLS
+    at := toolsPos + {0, t * TOOL_H}
+    if t == tool do pc.rect(at, {20, TOOL_H - 1}, pickColor)
+    icon := t
+    if t == OVAL and ovalFilled do icon = TOOLS # (a variant: its own icon)
+    if t == GRADIENT and gradRadial do icon = TOOLS + 1
+    if t == RECT and rectFilled do icon = TOOLS + 2
+    pc.blit(iconImage, at + {6, 2}, {from = {0, icon * 8}, size = {8, 8}})
+    if t == GRADIENT and gradDither == 1 # (by noise: specks beside it)
+      pc.pset(at + {16, 3}, textColor)
+      pc.pset(at + {17, 6}, textColor)
+      pc.pset(at + {16, 8}, textColor)
+    case t == GRADIENT and gradDither == 2 # (bands: a dash each)
+      for k in 0..<3 do pc.rect(at + {15, 3 + 3 * k}, {3, 1}, textColor)
+    end
+  end
+  if area == IN_TOOLS do frame(toolsBox, textColor)
+  chip(pc.Rect.of(bigColorPos, {20, 16}), color)
+  frame(pc.Rect.of(bigColorPos, {20, 16}), dimColor)
+  # the colors' rows: PICO-8's two, the ones picked lately, the ramp's (each of those its name over it)
+  pc.print("Recent", colorsPos + {0, colorRows[2] - 10}, dimColor)
+  label: Blob[..48]
+  if rampCount == 0
+    fine = label.print("Ramps: ^Shift+O")
+  else
+    fine = label.print("< ", rampName(rampPick), " >")
+    if gradRamp do fine = label.print(" gradient")
+  end
+  labelColor := dimColor
+  if gradRamp do labelColor = accentColor
+  pc.print(label.asString(), colorsPos + {0, colorRows[3] - 10}, labelColor)
+  for r in 0..<4
+    for x in 0..<rowLen(r)
+      c := rowColor({x, r})
+      at := colorsPos + {x * CELL, colorRows[r]}
+      chip(pc.Rect.of(at, {CELL - 1, CELL - 1}), c)
+      if c == color do frame(pc.Rect.of(at - 1, {CELL + 1, CELL + 1}), accentColor)
+    end
+  end
+  if area == IN_COLORS
+    if rowColor(colorAt) == color do frame(pc.Rect.of(colorsPos + {colorAt.x * CELL, colorRows[colorAt.y]} - 2, {CELL + 3, CELL + 3}), textColor) # (the arrows' place: where it's the color picked)
+    frame(pc.Rect.of(colorsPos - 2, colorsBox.size + 3), textColor)
+  end
+  drawTyping({30, 208}) # (words, a size or a font's characters being typed: a line of their own, under all)
+  drawFlags()
+  _ = drawFontLine({editPos.x, 216}) # (a font: a line in it, as it's drawn)
+end
+# its areas, each the ui's (focused by Tab, its Alt letter, a click): the focused one's arrows and keys
+# Paint's; then the keys left, the ui's leftovers (Ctrl's, Space and the like from any of them)
+areaRects :: proc(a: Int) -> pc.Rect
+  switch a
+  case IN_SPRITE
+    return editBox
+  case IN_SHEET
+    return sheetBox
+  case IN_COLORS
+    return colorsBox
+  case IN_TOOLS
+    return toolsBox
+  end
+  return flagsBox
+end
+areaHints := [AREAS]String{"Sprite (Alt+S): Space draw  X pick color  ^Enter big", "Sheet (Alt+H): arrows pick  M zoom  ^Enter big", "Colors (Alt+C): arrows pick  [ ] step  C all 256", "Tools (Alt+T): Left Right pick, or its key (Alt too)", "Flags (Alt+A): Left Right  Space set  Enter name"} # (each says its own letter: Tab round them teaches them)
+areaInput :: proc()
+  for a in 0..<AREAS
+    if expanded >= 0 and a != expanded do continue # (expanded: it alone)
+    _ = ui.areaAt(areaLabels[a], areaRects(a), true)
+    if ui.hasFocus()
+      area = a
+      arrows(ui.areaMove())
+      for
+        c := ui.areaKey()
+        if c < 0 or calling != NONE do break
+        key(c)
+      end
+    end
+  end
+end
+infoEnd := 0 # (where the title line's info ends: the color's ramp after it, expanded)
+valuesSum := -1 # (the flags as last counted, by a sum of them: their different values, counted again when it changes)
+values := 0
+draw* :: proc()
+  pc.cls(backColor)
+  if mode == NEW # (Ctrl+N's question: its answer, from the keys before the ui has them)
+    a := recent.newFileAnswer()
+    if a == 1 do newFile()
+    if a >= 0 do mode = NONE
+  end
+  ui.begin()
+  areaInput()
+  pc.rect({0, 0}, {320, 11}, barColor)
+  pc.print("Paint", {3, 2}, accentColor)
+  name := "untitled"
+  if path.len() > 0
+    p := path[].asString()
+    slash := 0
+    for k in 0..<p.len()
+      if p[k] == '/'
+        slash = k + 1
+      end
+    end
+    name = p[slash..<p.len()]
+  end
+  name = name[0..<min(name.len(), 18)]
+  pc.print(name, {39, 2}, textColor)
+  if changed
+    pc.print("*", {39 + name.len() * 6, 2}, accentColor)
+  end
+  room: Blob[..40] # (at the right: what it saves as, and the room a game needs to read it, a Blob: its pixels,
+  big := saved()   # then its flags; while it's read, its rows as they come, a byte more each)
+  s := cell
+  sum := big.x * 7 + big.y # (its flags as saved: a game keeps an index, a byte a sprite, 2 past 255 values, then each
+  for i in 0..<flagged.marked # different value once, 4 bytes: counted again only when they change)
+    if markRoom[i * 3 + 2] != 0 and markRoom[i * 3] < big.x and markRoom[i * 3 + 1] < big.y do sum = sum * 31 + markRoom[i * 3 + 2] + i
+  end
+  if sum != valuesSum
+    valuesSum = sum
+    values = 0
+    for i in 0..<flagged.marked
+      v := markRoom[i * 3 + 2]
+      if v == 0 or markRoom[i * 3] >= big.x or markRoom[i * 3 + 1] >= big.y do continue
+      seen := false
+      for j in 0..<i
+        if markRoom[j * 3 + 2] == v and markRoom[j * 3] < big.x and markRoom[j * 3 + 1] < big.y do seen = true
+      end
+      if not seen do values += 1
+    end
+  end
+  flagBytes := 0
+  if values > 0 do flagBytes = (big.x / max(1, s.x)) * (big.y / max(1, s.y)) * (1 + values / 256) + 4 * values
+  _ = room.print(big.x, "x", big.y, " Blob[..", max((big.x + 1) * big.y, big.x * big.y + flagBytes), "]")
+  roomAt := 317 - room.len() * 6
+  pc.print(room.asString(), {roomAt, 2}, faintColor)
+  # between them, the sprite picked: where, its size, the color (a font's: its character, and its code
+  # point); as much as fits (short of room: the color left out, then the rest cut)
+  infoAt := 39 + name.len() * 6 + 12 # (room for the * of a change between)
+  fits := max(0, (roomAt - 6 - infoAt) / 6)
+  sp := spritePos() / cell
+  number.clear()
+  fine = number.print(sp.x, ",", sp.y, " ", cell.x, "x", cell.y, "  color ", color)
+  if number.len() > fits
+    number.clear()
+    fine = number.print(sp.x, ",", sp.y, " ", cell.x, "x", cell.y)
+  end
+  if c := fontChar()
+    number.clear()
+    fine = number.print(sp.x, ",", sp.y, " '") and pushChar(number, c) and number.print("' U+")
+    for k in 0..<4
+      d := (c >> (12 - 4 * k)) & 15
+      fine = fine and number.push(d + '0' + (d > 9).toInt() * 7)
+    end
+  end
+  shown := number[].asString()
+  if shown.len() > fits do shown = ui.fitted(shown, fits * 6)
+  pc.print(shown, {infoAt, 2}, dimColor)
+  infoEnd = infoAt + ui.measure(shown)
+  if expanded != IN_SHEET do drawSprite()
+  if expanded != IN_SPRITE do drawSheet()
+  if expanded < 0
+    drawPanel()
+  case expanded == IN_SPRITE
+    chip(pc.Rect.of({infoEnd + 4, 2}, {8, 8}), color) # (the color, small, after its number in the title line)
+  end
+  ui.done()
+  if kitOpen do drawKit() # (over all: the areas' focus frames, which ui.done draws, too)
+  if ui.back() do key(pc.ESC) # (Esc: a line, a selection or a brush let go of)
+  for
+    c := ui.key()
+    if c < 0 or calling != NONE do break
+    key(c)
+  end
+  if message.len() > 0 # (what's said: a toast, in the hints' line)
+    ui.toast(message[].asString())
+    message.clear()
+  end
+  if brushing
+    ui.hint("Space stamp  H V flip  T turn  Esc put down  K brushes")
+  case expanded >= 0
+    ui.hint("Esc or ^Enter back   Space draw   P E F L R B I O D W tool")
+  case area == IN_SPRITE and tool == GRADIENT and gradRamp # (the tool's variants, said: how they're found)
+    ui.hint("Ramp gradient: D radial  Shift+D dither")
+  case area == IN_SPRITE and tool == GRADIENT
+    ui.hint("Gradient: Space each end  D radial  Shift+D dither")
+  case area == IN_COLORS and colorAt.y == 3
+    ui.hint("Ramp: < > another  ^E edit  ^Shift+O open")
+  case area == IN_SPRITE and tool == OVAL
+    ui.hint("Oval: Space each corner  O again: filled")
+  case area == IN_SPRITE and tool == RECT
+    ui.hint("Rectangle: Space each corner  R again: filled")
+  else
+    ui.hint(areaHints[area])
+  end
+  if expanded != IN_SHEET do ui.hints() # (the whole picture: the whole screen, no bars)
+  if ui.tipsShown() # (Alt held: each tool's name and key, beside its icon, as the ui's own tips show)
+    tipText: Blob[..16]
+    for t in 0..<TOOLS
+      tipText.clear()
+      _ = tipText.print(toolNames[t], " ")
+      _ = tipText.push(toolKeys[t] - 32) # (its key, a capital)
+      ui.tip(tipText.asString(), toolsPos + {22, t * TOOL_H + 1}) # (beside its icon)
+    end
+  end
+  files.draw() # (Ctrl+Tab's list, while Ctrl's held)
+  if mode == NEW do recent.drawNewFile(path[].asString()) # (Ctrl+N, unsaved: its question)
+  if pc.keyHeld(' ') != 1 do spaceUsed = false # (let go: the next press of Space a new one)
+end

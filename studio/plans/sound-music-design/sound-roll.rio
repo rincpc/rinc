@@ -1,0 +1,71 @@
+# A mock-up (not an app): Sound as a roll, as Songs' pattern is: time across, pitch up (a row a semitone,
+# scrolled to the notes), each note a block in its wave's color, its volume its block's height, its effect a
+# mark above it. Left and Right the note; Up and Down its pitch (Shift an octave); Tab to the volume lane
+# under it, then the settings. The note at the cursor in words at the right
+include "mock.rio"
+cur := 5
+pitch := [32]Int{36, 38, 40, 43, 45, 48, 45, 43, 40, 38, 36, 36, 31, 33, 35, 36, 40, 43, 47, 48, 52, 55, 52, 48, 43, 40, 36, 33, 31, 31, 31, 31}
+vol := [32]Int{5, 5, 6, 6, 7, 7, 6, 5, 5, 4, 4, 3, 5, 5, 6, 6, 6, 7, 7, 7, 7, 6, 6, 5, 4, 4, 3, 3, 2, 2, 1, 0}
+wave := [32]Int{3, 3, 3, 3, 3, 4, 4, 4, 3, 3, 3, 3, 0, 0, 0, 0, 1, 1, 1, 1, 5, 5, 5, 5, 3, 3, 3, 3, 6, 6, 6, 6}
+fx := [32]Int{0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 5, 1, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 5, 3, 0, 0, 0}
+waveNames := [8]String{"triangle", "tilted saw", "saw", "square", "pulse", "organ", "noise", "phaser"}
+waveColors := [8]Int{12, 11, 10, 9, 14, 13, 6, 8}
+fxNames := [8]String{"none", "slide", "vibrato", "drop", "fade in", "fade out", "arp fast", "arp slow"}
+fxMarks := [8]String{"", "/", "~", "\\", "<", ">", "#", "="}
+notes := [12]String{"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}
+W :: 7
+draw* :: proc()
+  pc.cls(pc.theme(.bg))
+  text := pc.theme(.text)
+  dim := pc.theme(.dim)
+  faint := pc.theme(.faint)
+  accent := pc.theme(.accent)
+  bar := pc.theme(.bar)
+  titleLine("Sound", "laser.snd")
+  setting("Sound", "3  laser", {6, 18})
+  setting("Speed", "16 (0.13 s)", {110, 18})
+  setting("Loop", "off", {240, 18})
+  # the roll: rows from G1 (31) to G4 (55), 4 pixels each; note names at the left, C's lines brighter
+  x0 := 26
+  y0 := 34
+  rows := 26
+  pc.rect({x0 - 2, y0}, {32 * (W + 1) + 3, rows * 4 + 4}, bar, {outline = true})
+  for r in 0..<rows
+    p := 56 - r
+    y := y0 + 2 + r * 4
+    if p % 12 == 0
+      pc.line({x0, y + 2}, {x0 + 32 * (W + 1) - 2, y + 2}, faint)
+      label: Blob[..4]
+      _ = label.print("C", p / 12)
+      ui.ink(label.asString(), {6, y - 4}, dim)
+    end
+  end
+  for i in 0..<32
+    x := x0 + i * (W + 1)
+    if vol[i] == 0 do continue
+    y := y0 + 2 + (56 - pitch[i]) * 4
+    h := 1 + vol[i] / 2 # (louder, taller: 1 to 4 pixels)
+    pc.rect({x, y + 2 - h / 2}, {W, h}, waveColors[wave[i]])
+    if fx[i] != 0 do ui.ink(fxMarks[fx[i]], {x + 1, y - 10}, dim)
+  end
+  # the cursor: its column, and its note boxed
+  cx := x0 + cur * (W + 1)
+  pc.rect({cx - 1, y0 + 1}, {W + 2, rows * 4 + 2}, accent, {outline = true})
+  # the volume lane under it
+  ly := y0 + rows * 4 + 8
+  pc.rect({x0 - 2, ly}, {32 * (W + 1) + 3, 22}, bar)
+  ui.ink("vol", {4, ly + 4}, dim)
+  for i in 0..<32
+    if vol[i] > 0 do pc.rect({x0 + i * (W + 1), ly + 21 - vol[i] * 3}, {W, vol[i] * 3}, dim)
+  end
+  # the note at the cursor, in words, and its wave and effect as values (Tab to them, as to the lanes)
+  y := ly + 28
+  said: Blob[..40]
+  _ = said.print("note ", cur, "  ", notes[pitch[cur] % 12], pitch[cur] / 12)
+  ui.ink(said.asString(), {6, y}, accent)
+  setting("Wave", waveNames[wave[cur]], {110, y})
+  setting("Effect", fxNames[fx[cur]], {210, y})
+  setting("Volume", "7", {6, y + 14})
+
+  hintLine("Left Right note   Up Down pitch   Shift octave   Tab volume   W wave   E effect")
+end

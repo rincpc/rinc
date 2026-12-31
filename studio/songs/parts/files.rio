@@ -1,0 +1,474 @@
+# Songs: its file, and its state kept while another app runs (part of songs.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- a song's file
+
+# text, as rinc's songs library reads it (version 2): "rinc music 2", "sounds" and its sound file's path,
+# "levers" (shift, volume, speed in percent); then each pattern, "pattern" with its steps, speed and
+# name, its meter ("meter", steps a beat and beats a bar, unless they're 4 and 4), and its sounds placed, a
+# line each (step, channel, sound, shift, volume, speed, hold; pan, and its start past its step, when
+# there are any); then "song", and its uses, a line each (pattern, shift, shift at end, volume, volume at
+# end, speed in percent, marks: - or b, e, s). Version 1's open too (the library converts them)
+text: Blob[..TEXT]
+endsWith :: proc(t: String, suffix: String) -> Bool
+  return t.len() >= suffix.len() and t[t.len() - suffix.len()..<t.len()] == suffix
+end
+startsWith :: proc(t: String, w: String) -> Bool do return t.len() >= w.len() and t[0..<w.len()] == w
+# the folder file p's in (to its last /: "" for none)
+folderOf :: proc(p: String) -> String
+  k := p.len()
+  for k > 0 and p[k - 1] != '/'
+    k -= 1
+  end
+  return p[0..<k]
+end
+songFolder :: proc() -> String do return folderOf(path.asString())
+# target, a path from folder (each app, song and game an island: its files found from where it is, not by
+# where they were on one card): up (..) as far as they part, then down
+relPath: Blob[..200]
+relativeTo :: proc(folder: String, target: String) -> String
+  if folder.len() == 0 or target.len() == 0 or target[0] != '/'
+    return target
+  end
+  same := 0 # (how much of them is the same: whole folders, to a /)
+  for k in 0..<min(folder.len(), target.len())
+    if folder[k] != target[k]
+      break
+    end
+    if folder[k] == '/'
+      same = k + 1
+    end
+  end
+  relPath.clear()
+  for k in same..<folder.len()
+    if folder[k] == '/'
+      fine = relPath.pushAll("../")
+    end
+  end
+  fine = relPath.pushAll(target[same..<target.len()])
+  return relPath.asString()
+end
+# a sounds file's path as the song names it, noted when it's outside the song's folder (../ first): a game
+# there can't read it (an app reads its own folder only); save says so
+soundsOutside := false
+soundsPathOf :: proc(folder: String, file: String) -> String
+  rel := relativeTo(folder, file)
+  game := path.len() > 10 and path[0..<10].asString() == "/projects/" # (a project's: a game reads it)
+  if game and rel.len() >= 3 and rel[0..<3] == "../" do soundsOutside = true
+  return rel
+end
+# pattern p's lines, as the file has them: its steps, speed and name; its meter (4 and 4: none); its own
+# file of sounds (from folder); its sounds placed, their pans when pans says (or one starts past its step:
+# then its pan, and that)
+patternText :: proc(out: Blob[..], p: Int, pans: Bool, folder: String) -> Bool
+  ok := out.print("pattern ", pSteps[p], " ", pSpeed[p])
+  if pNameLen[p] > 0
+    ok = ok and out.print(" ", nameOf(p))
+  end
+  ok = ok and out.pushAll("\n")
+  if pBeat[p] != 4 or pBar[p] != 4
+    ok = ok and out.print("meter ", pBeat[p], " ", pBar[p], "\n")
+  end
+  if pBank[p] > 0
+    ok = ok and out.print("sounds ", soundsPathOf(folder, bankFile(pBank[p])), "\n")
+  end
+  for i in 0..<pPlaced[p]
+    ok = ok and out.print(plAt(p, i, 0), " ", plAt(p, i, 1), " ", plAt(p, i, 2), " ", plShift(p, i), " ", plAt(p, i, 4), " ", plAt(p, i, 5), " ", plAt(p, i, 6))
+    if pans or plAt(p, i, 8) > 0
+      ok = ok and out.print(" ", plPan(p, i))
+    end
+    if plAt(p, i, 8) > 0
+      ok = ok and out.print(" ", plAt(p, i, 8))
+    end
+    ok = ok and out.pushAll("\n")
+  end
+  return ok
+end
+writeSong :: proc(out: Blob[..]) -> Bool
+  out.clear()
+  tracks := trackCount()
+  pans := anyPans() # (its pans written only when it has any)
+  soundsOutside = false
+  ok := out.print("rinc music ", 2 + (tracks > 1).toInt(), "\nsounds ", soundsPathOf(songFolder(), tune.soundsPath.asString()), "\nlevers ", leverShift, " ", leverVolume, " ", leverSpeed, "\n")
+  for p in 0..<pCount
+    ok = ok and patternText(out, p, pans, songFolder()) # (its own file of sounds from the song's folder)
+  end
+  ok = ok and out.pushAll("song\n")
+  for q in 0..<tracks * uCount # (each track's uses after its line: track 2, and on; the first's, after song)
+    t := q / uCount
+    k := q % uCount
+    if k == 0 and t > 0
+      ok = ok and out.print("track ", t + 1, "\n")
+    end
+    if trackOf(k) != t
+      continue
+    end
+    ok = ok and out.print(useAt(k, 0), " ", useShift(k, false), " ", useShift(k, true), " ", useAt(k, 3), " ", useAt(k, 4), " ", useSpeed(k), " ", useTimes(k), " ")
+    if pans
+      ok = ok and out.print(usePan(k, false), " ", usePan(k, true), " ")
+    end
+    f := marksOf(k)
+    if f == 0
+      ok = ok and out.pushAll("-")
+    end
+    if f & LOOP_BEGINS != 0
+      ok = ok and out.pushAll("b")
+    end
+    if f & LOOP_ENDS != 0
+      ok = ok and out.pushAll("e")
+    end
+    if f & STOPS != 0
+      ok = ok and out.pushAll("s")
+    end
+    ok = ok and out.pushAll("\n")
+  end
+  return ok
+end
+write :: proc()
+  tidyBanks() # (the files of sounds in the order the library numbers them)
+  if not writeSong(text)
+    say("Too long a song to keep whole", errorColor)
+  end
+end
+# the name on a pattern's line: what's after its two numbers
+nameOnLine :: proc(l: String) -> String
+  k := 7 # (past "pattern")
+  for _ in 0..<2
+    for k < l.len() and l[k] == ' '
+      k += 1
+    end
+    for k < l.len() and l[k] != ' '
+      k += 1
+    end
+  end
+  for k < l.len() and l[k] == ' '
+    k += 1
+  end
+  return l[k..<l.len()]
+end
+# a song's text read: false if it isn't one, or doesn't fit (the song's as it was then, but for the
+# library's copy). The library reads it (either version), and Songs' tables are filled from its
+lines: Blob[..200]
+read :: proc(t: String, folder: String) -> Bool
+  if not tune.readSongIn(t, folder) # (its sounds, from folder: where the song is)
+    return false
+  end
+  mains()
+  bankCount = max(1, min(tune.banks, BANKS)) # (the files of sounds the patterns pick, whole)
+  for b in 1..<bankCount
+    f := tune.bankFile(b)
+    bankLens[b] = min(f.len(), 200)
+    for k in 0..<bankLens[b]
+      bankFiles[b * 200 + k] = f[k]
+    end
+  end
+  pCount = max(1, min(tune.patterns, PATTERNS))
+  cut := false
+  for p in 0..<pCount
+    pSteps[p] = 32
+    pSpeed[p] = 8
+    pBeat[p] = 4
+    pBar[p] = 4
+    pPlaced[p] = 0
+    pNameLen[p] = 0
+    pBank[p] = 0
+    if p < tune.patterns
+      pBank[p] = min(tune.patternBank(p), bankCount - 1)
+      pSteps[p] = tune.patternSteps(p)
+      pSpeed[p] = tune.patternSpeed(p)
+      pBeat[p] = tune.patternBeat(p)
+      pBar[p] = tune.patternBar(p)
+      n := tune.patternCount(p)
+      cut = cut or n > PER
+      pPlaced[p] = min(n, PER)
+      for i in 0..<pPlaced[p]
+        j := tune.patternFirst(p) + i
+        plSet(p, i, 0, tune.placeStep(j))
+        plSet(p, i, 1, tune.placeChannel(j))
+        plSet(p, i, 2, tune.placeOwnSound(j)) # (as its file numbers it)
+        plSet(p, i, 3, tune.placeShift(j) + 64)
+        plSet(p, i, 4, tune.placeVolume(j))
+        plSet(p, i, 5, tune.placeSpeed(j))
+        plSet(p, i, 6, tune.placeHold(j))
+        plSet(p, i, 7, tune.placePan(j) + PANS)
+        plSet(p, i, 8, tune.placeOffset(j))
+      end
+    end
+  end
+  uCount = max(1, min(tune.uses, USES))
+  for k in 0..<uCount
+    useSet(k, 0, min(tune.usePattern(k), pCount - 1))
+    useSet(k, 1, tune.useShift(k) + 64)
+    useSet(k, 2, tune.useShiftEnd(k) + 64)
+    useSet(k, 3, tune.useVolume(k))
+    useSet(k, 4, tune.useVolumeEnd(k))
+    setUseSpeed(k, tune.useSpeed(k))
+    useSet(k, 7, tune.useTrack(k) * 16 + tune.useFlags(k))
+    useSet(k, 8, tune.useTimes(k))
+    useSet(k, 9, tune.usePan(k) + PANS)
+    useSet(k, 10, tune.usePanEnd(k) + PANS)
+  end
+  levers := tune.levers()
+  leverShift = levers.shift
+  leverVolume = levers.volume
+  leverSpeed = levers.speed
+  at := 0 # (the patterns' names, from their lines)
+  k := 0
+  for i in 0..<t.len() + 1
+    if i == t.len() or t[i] == '\n'
+      e := i
+      if e > at and t[e - 1] == '\r'
+        e -= 1
+      end
+      l := t[at..<e]
+      if startsWith(l, "pattern ") and k < pCount
+        setName(k, nameOnLine(l))
+        k += 1
+      end
+      at = i + 1
+    end
+  end
+  cur = min(cur, uCount - 1)
+  pat = min(pat, pCount - 1)
+  patUse = min(patUse, uCount - 1)
+  cs = min(cs, STEPS - 1)
+  dirty = true
+  if cut
+    say("64 sounds a pattern here: some left out", errorColor)
+  case tune.soundsPath.len() > 0 and not tune.hasSounds
+    say("Its sounds aren't there: Ctrl+T picks a file", errorColor)
+  end
+  return true
+end
+# the library's copy made the song as it is (before it plays, or the room it needs is shown)
+sync :: proc() -> Bool
+  if dirty
+    write()
+    if not tune.readSongIn(text.asString(), songFolder())
+      return false
+    end
+    dirty = false
+  end
+  return true
+end
+lastFile: Blob[..96]      # the song last opened or saved (kept after Ctrl+N): Files starts in its folder
+# where it is in this file (its place, a few numbers), kept in the files it had lately (rinc's recent library)
+# as it leaves the file, and taken up again as the file opens again
+placeText: Blob[..80]
+placeKept: Blob[..80]
+# the place kept for file p (before anything's noted over it), into placeKept
+keepPlace :: proc(p: String)
+  placeKept.clear()
+  fine = placeKept.pushAll(files.placeOf(p))
+end
+placeNow :: proc() -> String # (the song or the roll, its use, its pattern, the roll's cursor, the scrolls)
+  placeText.clear()
+  fine = placeText.print(view, " ", cur, " ", pat, " ", patUse, " ", cs, " ", cp, " ", rollTop, " ", rollScroll, " ", songScroll)
+  return placeText.asString()
+end
+applyPlace :: proc()
+  s := placeKept.asString()
+  if s.len() == 0
+    return
+  end
+  cur = max(0, min(recent.num(s, 1, 0), uCount - 1))
+  pat = max(0, min(recent.num(s, 2, 0), pCount - 1))
+  patUse = max(0, min(recent.num(s, 3, 0), uCount - 1))
+  cs = max(0, min(recent.num(s, 4, 0), STEPS - 1))
+  cp = max(0, min(recent.num(s, 5, 48), 107))
+  rollTop = max(0, min(recent.num(s, 6, 62), 107))
+  rollScroll = max(0, recent.num(s, 7, 0))
+  songScroll = max(0, recent.num(s, 8, 0))
+  view = SONG
+  if recent.num(s, 0, SONG) == ROLL and useAt(patUse, 0) == pat
+    view = ROLL
+  end
+end
+# this file left (another opens): where it was, noted
+leaveFile :: proc()
+  if path.len() > 0
+    files.note(path.asString(), placeNow())
+  end
+end
+lastIs :: proc(p: String)
+  files.note(p, placeNow()) # (first in the files it had lately, where it is)
+  lastFile.clear()
+  fine = lastFile.pushAll(p)
+  stale = max(stale, 1)
+end
+save :: proc() -> Bool
+  write()
+  if pc.fileWrite(path.asString(), text.asString()) != 0
+    say("Couldn't save it", errorColor)
+    return false
+  end
+  changed = false
+  lastIs(path.asString())
+  if soundsOutside
+    say("Saved, but its sounds are outside its project", errorColor)
+    log("Saved, but its sounds are outside its project: a game there can't read them (^T picks a file in it)")
+  else
+    say("Saved", okColor)
+  end
+  return true
+end
+open :: proc(p: String) -> Bool
+  keepPlace(p)
+  leaveFile()
+  tune.stop()
+  text.clear()
+  n := pc.fileRead(p, text)
+  if n < 0 or n > text.len() or not read(text.asString(), folderOf(p))
+    say("Not a song of Songs', or too long", errorColor)
+    return false
+  end
+  path.clear()
+  fine = path.pushAll(p)
+  lastIs(p)
+  view = SONG
+  cur = 0
+  pat = 0
+  patUse = 0
+  songScroll = 0
+  selA = -1
+  rollSel = false
+  applyPlace() # (where it was, the last time it was open)
+  files.note(p, placeNow())
+  changed = false
+  u.start("undo", "song") # (another song: a log of its own)
+  say("", 0)
+  return true
+end
+
+# ---------------------------------------------------------------- the state, kept while another app runs
+
+calling := NONE
+STATE :: 24 # (19 before the brush's pan: such a state read, the pan centered; 20 before the widget focused; 23 before the zoom)
+remember :: proc()
+  u.flush() # (undo's steps onto the card: its log, as the song is)
+  write()
+  ok := pc.fileWrite("stash:song", text.asString())
+  state: Blob[..STATE]
+  f := ui.focusId() # (the widget focused, to start at: its id, 3 bytes)
+  vals := [STATE]Int{view, cur, 0, pat, patUse, cs, cp, rollTop, min(rollScroll / 16, 255), songScroll % 256, follow.toInt(), brushSound, brushChan, brushVolume, brushSpeed, brushHold, changed.toInt(), calling, songScroll / 256, brushPan + PANS, f & 255, f >> 8 & 255, f >> 16 & 255, zoom}
+  for v in vals
+    fine = state.push(v)
+  end
+  ok = pc.fileWrite("stash:state", state.asString())
+  ok = pc.fileWrite("stash:path", path.asString())
+  ok = pc.fileWrite("stash:last", lastFile.asString())
+end
+restore :: proc()
+  path.clear() # (its path first: the song's sounds are found from its folder)
+  _ = pc.fileRead("stash:path", path)
+  text.clear()
+  if pc.fileRead("stash:song", text) > 0
+    fine = read(text.asString(), songFolder())
+  end
+  state: Blob[..STATE]
+  n := pc.fileRead("stash:state", state)
+  if n >= 19
+    view = min(state[0], ROLL)
+    cur = min(state[1], uCount - 1)
+    pat = min(state[3], pCount - 1)
+    patUse = min(state[4], uCount - 1)
+    cs = min(state[5], STEPS - 1)
+    cp = min(state[6], 107)
+    rollTop = state[7]
+    rollScroll = state[8] * 16
+    songScroll = state[9] + state[18] * 256
+    follow = state[10] != 0
+    brushSound = min(state[11], SOUNDS - 1)
+    brushChan = min(state[12], CHANNELS - 1)
+    brushVolume = min(state[13], 8)
+    brushSpeed = state[14]
+    brushHold = state[15]
+    changed = state[16] != 0
+    calling = state[17]
+    brushPan = 0
+    if n >= 20 do brushPan = clampTo(state[19] - PANS, -PANS, PANS)
+    if n >= 23 do ui.focusAt(state[20] | state[21] << 8 | state[22] << 16) # (the widget focused, as it was left)
+    zoom = 0
+    if n >= STATE do zoom = min(state[23], 3)
+  end
+  lastFile.clear()
+  _ = pc.fileRead("stash:last", lastFile)
+  _ = u.resume("undo", "song") # (undo's log, as it was: back as far as it went before)
+end
+# leaving for another app (the system key's Tab, say): what's changed since it was last kept, kept now,
+# so coming back finds it as it was
+leaving* :: proc()
+  if stale > 0
+    remember()
+    stale = 0
+  end
+end
+call :: proc(what: Int, app: String, args: String)
+  tune.stop()
+  calling = what
+  remember()
+  pc.call(app, args)
+end
+# the sound at the roll's cursor (or the brush's: what Enter places) edited in Sound, its file opened there at
+# it ("open /its/path", a line, its number); Sound's Esc comes back, its file saved, and the song read again
+# (as Songs starts) has it
+editArgs: Blob[..220]
+editSound :: proc()
+  i := placedAt(pat, cs, cp)
+  s := brushSound
+  if i >= 0 do s = plAt(pat, i, 2)
+  f := tune.soundsPath.asString()
+  if pBank[pat] > 0 do f = bankFile(pBank[pat])
+  if f.len() == 0
+    say("No sounds: ^T picks a file of Sound's", errorColor)
+    return
+  end
+  editArgs.clear()
+  _ = editArgs.print("open ", f, "\n", s)
+  call(EDITING, "sound", editArgs.asString())
+end
+# Files, called to pick (how: "pick", or "save" for where to save), starting in the folder file p's in (with
+# none, in otherwise: made, the first time)
+filesArgs: Blob[..112]
+callFiles :: proc(what: Int, how: String, p: String, otherwise: String)
+  filesArgs.clear()
+  fine = filesArgs.pushAll(how)
+  fine = filesArgs.push(' ')
+  e := p.len()
+  for e > 0 and p[e - 1] != '/'
+    e -= 1
+  end
+  if e > 1
+    fine = filesArgs.pushAll(p[0..<e - 1])
+  else
+    made := pc.dirMake(otherwise)
+    fine = filesArgs.pushAll(otherwise)
+  end
+  call(what, "files", filesArgs.asString())
+end
+saveAs :: proc() # (where songs go, unless picked elsewhere: the last one opened or saved's folder)
+  callFiles(SAVING, "save", lastFile.asString(), "/save/music")
+end
+openElsewhere :: proc()
+  callFiles(OPENING, "pick", lastFile.asString(), "/save/music")
+end
+pickSounds :: proc() # (its sounds' folder, or Sound's)
+  callFiles(SOUNDS_FILE, "pick", tune.soundsPath.asString(), "/save/sound")
+end
+pickPatternSounds :: proc() # (in the roll: the pattern's own; from its file's folder, or the song's)
+  from := tune.soundsPath.asString()
+  if pBank[pat] > 0
+    from = bankFile(pBank[pat])
+  end
+  callFiles(PATTERN_SOUNDS, "pick", from, "/save/sound")
+end
+# the code a game needs to load the song (as saved): studio's Snippet shows it, to copy, then comes back here
+codeArgs: Blob[..104]
+copyCode :: proc()
+  if path.len() == 0 or changed
+    say("Save it first: the code's for the song as saved", errorColor)
+    return
+  end
+  codeArgs.clear()
+  fine = codeArgs.pushAll("for ") and codeArgs.pushAll(path.asString())
+  call(NONE, "snippet", codeArgs.asString())
+end

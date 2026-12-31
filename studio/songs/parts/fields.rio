@@ -1,0 +1,186 @@
+# Songs: the settings the ui shows, each read as a number and set by Songs' rules (part of songs.rio, included there, in order: the names it uses are declared before it)
+
+# the use at the cursor's: 0 its pattern, 1 its shift and 2 at its end, 3 its volume and 4 at its end, 5 its
+# speed (percent), 6 times played, 7 its pan and 8 at its end. Its shift, volume or pan changed while its
+# end's the same moves the end too (no ramp until the end's changed on its own)
+useValue :: proc(f: Int) -> Int
+  switch f
+  case 0
+    return useAt(cur, 0)
+  case 1, 2
+    return useShift(cur, f == 2)
+  case 3, 4
+    return useAt(cur, f)
+  case 5
+    return useSpeed(cur)
+  case 6
+    return useTimes(cur)
+  end
+  return usePan(cur, f == 8)
+end
+# (a ramp's start and end, stored at k and k + 1: the start set, the end with it if it was the same)
+setRamp :: proc(k: Int, v: Int, isEnd: Bool)
+  at := k + isEnd.toInt()
+  was := useAt(cur, at)
+  if v == was do return
+  keep()
+  if not isEnd and useAt(cur, k + 1) == was do useSet(cur, k + 1, v)
+  useSet(cur, at, v)
+end
+setUse :: proc(f: Int, v: Int)
+  switch f
+  case 0
+    p := clampTo(v, 0, pCount - 1)
+    if p != useAt(cur, 0)
+      keep()
+      useSet(cur, 0, p)
+    end
+  case 1, 2
+    setRamp(1, clampTo(v, -SHIFTS, SHIFTS) + 64, f == 2)
+  case 3, 4
+    setRamp(3, clampTo(v, 0, 8), f == 4)
+  case 5
+    s := clampTo(v, 10, 400)
+    if s != useSpeed(cur)
+      keep()
+      setUseSpeed(cur, s)
+    end
+  case 6
+    t := clampTo(v, 1, TIMES)
+    if t != useTimes(cur)
+      keep()
+      useSet(cur, 8, t)
+    end
+  else
+    setRamp(9, clampTo(v, -PANS, PANS) + PANS, f == 8)
+  end
+end
+# the levers, the whole song's: 0 its shift, 1 its volume, 2 its speed (heard at once, if it's playing)
+leverValue :: proc(k: Int) -> Int
+  if k == 0 do return leverShift
+  if k == 1 do return leverVolume
+  return leverSpeed
+end
+setLever :: proc(k: Int, v: Int)
+  if v == leverValue(k) do return
+  keep()
+  switch k
+  case 0
+    leverShift = clampTo(v, -SHIFTS, SHIFTS)
+    tune.setShift(leverShift)
+  case 1
+    leverVolume = clampTo(v, 0, 8)
+    tune.setVolume(leverVolume)
+  else
+    leverSpeed = clampTo(v, 10, 400)
+    tune.setSpeed(leverSpeed)
+  end
+end
+
+# the roll's: the sound at the cursor's (or, on none, what Enter places): 0 its sound, 1 its channel (from
+# 1), 2 its volume, 3 its speed (0: its sound's own), 4 its hold (steps it plays at most: 0, all), 5 its pan;
+# then the pattern's: 6 its steps, 7 a step's length (120ths of a second), 8 its steps a beat, 9 beats a bar
+ROLL_KEYS := [6]Int{2, 1, 4, 5, 6, 7} # (each one's byte in a placement)
+rollValue :: proc(f: Int) -> Int
+  if f >= 6
+    pattern := [4]Int{pSteps[pat], pSpeed[pat], pBeat[pat], pBar[pat]}
+    return pattern[f - 6]
+  end
+  i := placedAt(pat, cs, cp)
+  if i < 0
+    brush := [6]Int{brushSound, brushChan + 1, brushVolume, brushSpeed, brushHold, brushPan}
+    return brush[f]
+  end
+  if f == 1 do return plAt(pat, i, 1) + 1
+  if f == 5 do return plPan(pat, i)
+  return plAt(pat, i, ROLL_KEYS[f])
+end
+setRoll :: proc(f: Int, v: Int)
+  if v == rollValue(f) do return
+  if f >= 6
+    keep()
+    if f == 6 do pSteps[pat] = clampTo(v, 1, STEPS)
+    if f == 7 do pSpeed[pat] = clampTo(v, 1, 255)
+    if f == 8 do pBeat[pat] = clampTo(v, 1, sg.METER)
+    if f == 9 do pBar[pat] = clampTo(v, 1, sg.METER)
+    return
+  end
+  hi := [6]Int{SOUNDS - 1, CHANNELS, 8, 255, STEPS, PANS}
+  lo := [6]Int{0, 1, 0, 0, 0, -PANS}
+  w := clampTo(v, lo[f], hi[f])
+  i := placedAt(pat, cs, cp)
+  if i < 0 # (no sound at the cursor: what Enter places)
+    switch f
+    case 0
+      brushSound = w
+    case 1
+      brushChan = w - 1
+    case 2
+      brushVolume = w
+    case 3
+      brushSpeed = w
+    case 4
+      brushHold = w
+    else
+      brushPan = w
+    end
+    stale = max(stale, 1)
+    return
+  end
+  stored := w
+  if f == 1 do stored = w - 1
+  if f == 5 do stored = w + PANS
+  if f == 0 # (another sound: it stays on its row, its shift changed to keep it there)
+    shift := pitchOf(pat, i) - mainIn(pat, w)
+    if shift < -SHIFTS or shift > SHIFTS
+      say("Too far from that sound's own note", errorColor)
+      return
+    end
+    keep()
+    plSet(pat, i, 3, shift + 64)
+  else
+    keep()
+  end
+  plSet(pat, i, ROLL_KEYS[f], stored)
+end
+
+# note values, longest first, in 192ths of a whole note (a beat a quarter: 48), and what they're called
+noteValues := [16]Int{192, 144, 96, 72, 64, 48, 36, 32, 24, 18, 16, 12, 8, 6, 4, 3}
+valueNames := [16]String{"a whole", "a dotted half", "a half", "a dotted quarter", "a half triplet", "a quarter", "a dotted eighth", "a quarter triplet", "an eighth", "a dotted sixteenth", "an eighth triplet", "a sixteenth", "a sixteenth triplet", "a 32nd", "a 32nd triplet", "a 64th"}
+# n steps of the roll's pattern as a note value, at its meter ("": none is)
+noteOf :: proc(n: Int) -> String
+  for k in 0..<16
+    if n * 48 == noteValues[k] * pBeat[pat] do return valueNames[k]
+  end
+  return ""
+end
+# [ and ] in the roll: the hold (the sound at the cursor's, or what Enter places) the next note value shorter
+# or longer, of those a whole number of steps at the pattern's meter (shorter than all: none, all its sound)
+holdBy :: proc(d: Int)
+  h := rollValue(4)
+  for j in 0..<16
+    k := j # (shorter: from the longest; longer: from the shortest)
+    if d > 0 do k = 15 - j
+    v := noteValues[k] * pBeat[pat]
+    if v % 48 == 0 and v / 48 * d > h * d and v / 48 <= STEPS
+      setRoll(4, v / 48)
+      return
+    end
+  end
+  if d < 0 do setRoll(4, 0)
+end
+
+# a pattern's name, as a field edits it (ui.field): the name shown, and kept as it's changed
+nameText: Blob[..NAME]
+nameOfShown := -1
+nameField :: proc(p: Int)
+  if p != nameOfShown # (another pattern: its name in the field)
+    nameText.clear()
+    _ = nameText.pushAll(nameOf(p))
+    nameOfShown = p
+  end
+  if ui.field("Na&me", nameText) and nameText.asString() != nameOf(p)
+    keep()
+    setName(p, nameText.asString())
+  end
+end

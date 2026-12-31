@@ -1,0 +1,1028 @@
+# Maps: keys, buttons and the mouse (part of maps.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- input
+
+down := 0             # the mouse's buttons, held
+downOther := 0
+padDown := 0
+padOther := 0
+padTook := false      # A held on, after taking the pick in the sheet
+downIn := -1          # where the mouse's press started: the map, the sheet (or -1)
+keyStroke := {-1000, -1000} # Space (or Delete) held: the cell it last put the brush in (emptied)
+spaceBefore := false  # Space held as the frame before ended (typed again while held: its repeat)
+confirm := 0          # a key asked for again after a warning (Ctrl+Shift+L): it goes ahead
+askingNew := false    # Ctrl+N, unsaved: recent's question asked (Enter a new map, Esc not), and nothing else answers
+
+# a new map, the one open left (noted where it was: Ctrl+Tab gets back to it)
+newFile :: proc()
+  leaveFile()
+  newMap()
+  stale = max(stale, 1)
+end
+pickUp :: proc(t: Int) # (a cell's tile, picked: an empty one empties cells it's put in)
+  picked[L] = t
+  span[L] = {1, 1}
+  stale = max(stale, 1)
+end
+
+# the sheet (Tab): layer L's sheet as it's laid out, shown as big as it fits (4, 2 or 1 times), scrolled
+# down as the picking goes past its bottom; a sprite picked in it, or a rectangle of them (from selA to
+# selB, corners, in sprites across and down)
+sheetGrid :: proc() -> [2]Int do return {sheets[L].size.x / tileOf(L).x, sheets[L].size.y / tileOf(L).y} # (its whole sprites)
+# the brush stepped d sprites on in its sheet, across its rows (one sprite: [ and ]; with no sheet, along
+# the first 16 across)
+pickStep :: proc(d: Int)
+  g := {16, 16}
+  if hasSheet(L)
+    g = max(sheetGrid(), {1, 1})
+  end
+  u := ma.unpacked(picked[L])
+  n := 0
+  if u.x >= 0
+    n = max(0, min(u.y * g.x + u.x + d, g.x * g.y - 1))
+  end
+  picked[L] = ma.packed({n % g.x, n / g.x})
+  span[L] = {1, 1}
+  stale = max(stale, 1)
+end
+# the parts' places: the map full screen, or the sheet big over it, or each in its place
+layout :: proc()
+  if expanded == IN_MAP
+    mapBox = pc.Rect.of({0, 0}, {320, 240})
+    return
+  end
+  mapBox = pc.Rect.of({22, TOP}, {212, 202})
+  layersBox = pc.Rect.of({237, TOP}, {83, 12 + max(1, m.count) * 10})
+  y := layersBox.corner().y + 12
+  sheetBox = pc.Rect.of({238, y}, {80, max(8, 146 - y)})
+  if expanded == IN_SHEET
+    sheetBox = pc.Rect.of({0, TOP + 1}, {320, 200})
+  end
+end
+# the arrows' area: focused (as the ui has it, from the next frame)
+goArea :: proc(a: Int)
+  area = a
+  ui.focusOn(areaLabels[a])
+  stale = max(stale, 1)
+end
+sheetZoom :: proc() -> Int
+  if expanded != IN_SHEET # (in the panel: as it is, or twice as big, a small one)
+    if sheets[L].size.x * 2 <= sheetBox.size.x do return 2
+    return 1
+  end
+  if sheets[L].size.x <= 80
+    return 4
+  case sheets[L].size.x <= 160
+    return 2
+  end
+  return 1
+end
+# the view scrolled so selB's row is in it
+showPicked :: proc()
+  z := sheetZoom()
+  ty := tileOf(L).y
+  tx := tileOf(L).x
+  sheetTop = min(sheetTop, selB.y * ty)
+  sheetTop = max(sheetTop, (selB.y + 1) * ty - sheetBox.size.y / z)
+  sheetTop = max(0, sheetTop)
+  sheetLeft = min(sheetLeft, selB.x * tx)
+  sheetLeft = max(sheetLeft, (selB.x + 1) * tx - sheetBox.size.x / z)
+  sheetLeft = max(0, sheetLeft)
+end
+openSheet :: proc()
+  if not hasSheet(L)
+    say("No sheet: ^T picks one (Paint's)", errorColor)
+    return
+  end
+  g := sheetGrid()
+  selA = ma.unpacked(picked[L])
+  if selA.x < 0 or selA.x >= g.x or selA.y >= g.y
+    selA = {0, 0}
+  end
+  selB = min(selA + span[L] - 1, g - 1)
+  goArea(IN_SHEET)
+  showPicked()
+  stale = max(stale, 1)
+end
+# the pick moved d (extending: its rectangle's corner, 16 sprites across and down at most)
+pickMove :: proc(d: [2]Int, extending: Bool)
+  g := sheetGrid()
+  if extending
+    selB = max({0, 0}, min(selB + d, g - 1))
+    selB = max(selA - 15, min(selB, selA + 15))
+  else
+    selA = max({0, 0}, min(selA + d, g - 1))
+    selB = selA
+  end
+  showPicked()
+  stale = max(stale, 1)
+end
+# the pick made the brush, kept in the kit, and back to the map
+takePick :: proc()
+  lo := min(selA, selB)
+  t := ma.packed(lo)
+  goArea(IN_MAP)
+  if expanded == IN_SHEET do expanded = -1
+  if t >= EMPTY - 1 # (past 255 across or down, or the last two: maps's none, and the fill's mark)
+    say("Past the 256th sprite across or down: a map can't place it", errorColor)
+    return
+  end
+  picked[L] = t
+  span[L] = max(selA, selB) - lo + 1
+  toKit()
+  stale = max(stale, 1)
+end
+# the sprite under a point on the screen, in the sheet ({-1, -1}: none)
+pickAt :: proc(p: [2]Int) -> [2]Int
+  z := sheetZoom()
+  q := fdiv2(p - sheetBox.pos, {z, z}) + {sheetLeft, sheetTop}
+  g := sheetGrid()
+  s := fdiv2(q, tileOf(L))
+  if not sheetBox.has(p) or s.x < 0 or s.y < 0 or s.x >= g.x or s.y >= g.y
+    return {-1, -1}
+  end
+  return s
+end
+
+# a step d where the arrows work: the cursor in the layer (as far as a cell past its edge), or the pick
+# in the sheet
+moveIn :: proc(d: [2]Int)
+  if area == IN_SHEET
+    pickMove(d, false)
+  else
+    cur = anywhere(cur + d)
+    follow()
+    stale = max(stale, 1)
+  end
+end
+# layer L moved d pixels (the cursor with it)
+nudge :: proc(d: [2]Int)
+  newGroup()
+  logIt(AT, {L, offOf(L).x, offOf(L).y, offOf(L).x + d.x, offOf(L).y + d.y, 0, 0}, 5)
+  m.layers[L].at += d
+  changed = true
+  stale = max(stale, 1)
+  message.clear()
+  _ = message.print("Layer ", L + 1, " at ", offOf(L).x, ",", offOf(L).y)
+  messageColor = softColor
+end
+put :: proc(p: [2]Int) # (the brush put down, a group of its own: on its own tile, erasing it)
+  newGroup()
+  strokeStarts(p)
+  putBrush(p)
+end
+arrow :: proc(base: Int) -> [2]Int do return {(base == pc.RIGHT).toInt() - (base == pc.LEFT).toInt(), (base == pc.DOWN).toInt() - (base == pc.UP).toInt()}
+
+# whether c can be in a name (a layer's, a thing's): a letter, a digit, _, - or .
+nameChar :: proc(c: Int) -> Bool
+  return (c >= 'a' and c <= 'z') or (c >= 'A' and c <= 'Z') or (c >= '0' and c <= '9') or c == '_' or c == '-' or c == '.'
+end
+# ---------------------------------------------------------------- a things layer: the cursor a spot, in pixels
+
+# the thing under the cursor (the one drawn last, if they overlap; -1: none)
+thingUnder :: proc() -> Int do return m.thingOver(L, offOf(L) + spot)
+# the brush, as a thing at the cursor (sprite: the brush's, or EMPTY for one with nothing to see)
+brushThing :: proc(sprite: Int) -> ma.Thing
+  t := ma.Thing{at = spot, sprite = ma.unpacked(sprite), span = span[L]}
+  if picked[L] == EMPTY
+    t.span = {1, 1}
+  end
+  return t
+end
+# the cursor moved d steps of step pixels (as far as a thing's place goes: 32767 each way)
+moveSpot :: proc(d: [2]Int, step: [2]Int)
+  spot = max({-32768, -32768}, min(spot + d * step, {32767, 32767}))
+  follow()
+  stale = max(stale, 1)
+end
+# the thing under the cursor moved d steps (a tile with snap on, else a pixel), the cursor with it
+moveThing :: proc(d: [2]Int)
+  j := thingUnder()
+  if j < 0
+    say("Nothing under the cursor to move", errorColor)
+    return
+  end
+  t := m.thing(L, j)
+  t.at += d * stepOf()
+  changeThing(j, t)
+  moveSpot(d, stepOf())
+end
+# a thing's brush picked up: its sprite and span (one with none: EMPTY)
+pickUpThing :: proc(j: Int)
+  if j >= 0
+    t := m.thing(L, j)
+    picked[L] = ma.packed(t.sprite)
+    span[L] = t.span
+    stale = max(stale, 1)
+  end
+end
+namingAt := -1         # the thing being named
+# a key while a thing's name is typed: Enter names it (none, with nothing typed), Esc doesn't
+thingNameKey :: proc(c: Int)
+  switch c
+  case pc.ENTER
+    thingNaming = false
+    if namingAt >= 0 and namingAt < m.things(L)
+      t := m.thing(L, namingAt)
+      t.name.clear()
+      fine = t.name.pushAll(nameText.asString())
+      changeThing(namingAt, t)
+    end
+  case pc.ESC
+    thingNaming = false
+  case pc.BACKSPACE
+    if nameFresh do nameText.clear()
+    if nameText.len() > 0
+      _ = nameText.pop()
+    end
+    nameFresh = false
+  else
+    if nameChar(c) and nameFresh do nameText.clear()
+    if nameChar(c) and nameText.len() < ma.NAME_MOST
+      fine = nameText.push(c)
+      nameFresh = false
+    end
+  end
+end
+# a key in a things layer: true if it's a things layer's (the others work as in a tiles layer)
+thingKey :: proc(c: Int) -> Bool
+  base := pc.keyBase(c)
+  if thingNaming
+    thingNameKey(c)
+    return true
+  end
+  if c == CTRL_SPACE
+    placeThing(brushThing(EMPTY))
+    return true
+  end
+  if marking and (base == pc.DELETE or base == 'f')
+    return false # (the selection's: as in a tiles layer)
+  end
+  switch base
+  case ' '
+    if not spaceBefore # (held on, repeating: one thing, not more)
+      placeThing(brushThing(picked[L]))
+    end
+  case pc.DELETE
+    if thingUnder() >= 0
+      newGroup()
+      takeThing(thingUnder())
+    end
+  case pc.ENTER
+    namingAt = thingUnder()
+    if namingAt < 0
+      say("Nothing under the cursor to name", errorColor)
+    else
+      thingNaming = true
+      nameText.clear()
+      fine = nameText.pushAll(m.thing(L, namingAt).name.asString())
+      nameFresh = true
+    end
+  case 's'
+    snap = not snap
+    if snap
+      cursorTo(cursorAt())
+      say("Snap: things go on the grid of the sheet's sprites", softColor)
+    else
+      say("Snap off: a pixel at a time", softColor)
+    end
+    stale = max(stale, 1)
+  case 'n'
+    showNames = not showNames
+    stale = max(stale, 1)
+  case 'x'
+    pickUpThing(thingUnder())
+  case 'f'
+    say("A things layer has no cells to fill or fit", errorColor)
+  case pc.HOME # Home: the layer's offset
+    spot = {0, 0}
+    follow()
+  else
+    return false
+  end
+  return true
+end
+
+# an arrow's step d in the map, with the modifiers held (as key() adds them): Ctrl, the view scrolled a
+# tile; Ctrl+Shift, the layer moved a pixel; Alt, a tiles layer a cell bigger or smaller (Shift: 8), a
+# things layer's thing under the cursor moved; Shift, the selection grown; none, the cursor moved (the
+# selection gone)
+mapArrow :: proc(d: [2]Int, mods: Int)
+  ctrl := mods & pc.CTRL != 0
+  shift := mods & pc.SHIFT != 0
+  if ctrl and shift
+    nudge(d)
+  case ctrl
+    view += d * tileOf(L)
+    stale = max(stale, 1)
+  case mods & pc.ALT != 0 and isThings(L)
+    moveThing(d)
+  case mods & pc.ALT != 0
+    k := 1
+    if shift
+      k = 8
+    end
+    resizeBy(d.x * k, d.y * k)
+  else
+    if shift and not marking
+      marking = true
+      markFrom = markAt()
+    end
+    if not shift
+      marking = false
+    end
+    if isThings(L)
+      moveSpot(d, stepOf())
+    else
+      moveIn(d)
+    end
+    markTo = markAt()
+  end
+end
+# the tool, at the cursor (Space, A): the brush put (a stroke as it's held and moved), the cell emptied (a
+# thing taken out), the area filled, the tile (the thing) picked up, or a selection started there
+startMark :: proc()
+  marking = true
+  markFrom = markAt()
+  markTo = markFrom
+  stale = max(stale, 1)
+end
+useTool :: proc()
+  if isThings(L)
+    switch tool
+    case ERASE
+      if thingUnder() >= 0
+        newGroup()
+        takeThing(thingUnder())
+      end
+    case PICK
+      pickUpThing(thingUnder())
+    case SELECT
+      startMark()
+    else
+      placeThing(brushThing(picked[L]))
+    end
+    return
+  end
+  switch tool
+  case ERASE
+    newGroup()
+    set(cur, EMPTY)
+    keyStroke = cur
+  case FILL
+    fill(cur, picked[L])
+  case PICK
+    pickUp(tileAt(L, cur))
+  case SELECT
+    startMark()
+  else
+    put(cur)
+    keyStroke = cur
+  end
+end
+# the list's row under a point on the screen (-1: none)
+listRow :: proc(p: [2]Int) -> Int # (its rows, 10 pixels each, under its heading)
+  r := fdiv(p.y - layersBox.pos.y - 12, 10)
+  if not layersBox.has(p) or r < 0 or r >= m.count
+    return -1
+  end
+  return r
+end
+# the layers' list (Ctrl+L), over the map and the kit: each layer's number, name, kind and sheet, and
+# whether it's shown; one picked in it (listAt), to work on, name, move, show or take out
+openList :: proc()
+  goArea(IN_LAYERS)
+  listAt = L
+  naming = false
+end
+closeList :: proc()
+  goArea(IN_MAP)
+  naming = false
+end
+hasTiles :: proc(i: Int) -> Bool # (or things)
+  if isThings(i)
+    return m.things(i) > 0
+  end
+  for y in 0..<sizeOf(i).y
+    for x in 0..<sizeOf(i).x
+      if tileAt(i, {x, y}) != EMPTY
+        return true
+      end
+    end
+  end
+  return false
+end
+# layer L taken out: at once if it's empty, else after asking (the same key again, as confirm says)
+askTakeOut :: proc(again: Int, warning: String)
+  if m.count > 1 and confirm != again and hasTiles(L)
+    say(warning, errorColor)
+    confirm = again
+    return
+  end
+  confirm = 0
+  removeLayer()
+end
+# the layer picked in the list moved d places (drawn over or under the next), the one worked on with it
+moveLayerBy :: proc(d: Int)
+  to := listAt + d
+  if to < 0 or to >= m.count
+    return
+  end
+  newGroup()
+  logIt(ORDER, {listAt, to, 0, 0, 0, 0, 0}, 2)
+  swapLayers(listAt, to)
+  listAt = to
+end
+# a key while its name's typed: Enter names it (if no other layer has that name), Esc doesn't
+nameKey :: proc(c: Int)
+  switch c
+  case pc.ENTER
+    other := m.layerNamed(nameText.asString())
+    if other >= 0 and other != listAt
+      say("Another layer has that name", errorColor)
+    case ma.nameOk(nameText.asString()) and m.layers[listAt].name.asString() != nameText.asString()
+      newGroup()
+      stepStarts()
+      stepBytes.clear()
+      push2(listAt)
+      pushName(m.layers[listAt].name.asString())
+      pushName(nameText.asString())
+      logRaw(NAME)
+      fine = m.nameLayer(listAt, nameText.asString())
+      naming = false
+      changed = true
+      stale = max(stale, 1)
+    case ma.nameOk(nameText.asString())
+      naming = false
+    else
+      say("A name: 1 to 15 letters, digits, _, - and .", errorColor)
+    end
+  case pc.ESC
+    naming = false
+  case pc.BACKSPACE
+    if nameFresh do nameText.clear()
+    if nameText.len() > 0
+      _ = nameText.pop()
+    end
+    nameFresh = false
+  else
+    if nameChar(c) and nameFresh do nameText.clear()
+    if nameChar(c) and nameText.len() < ma.NAME_MOST
+      fine = nameText.push(c)
+      nameFresh = false
+    end
+  end
+end
+# a key in the list: true if it's the list's (all but Ctrl's others: those work as in the map)
+listKey :: proc(c: Int) -> Bool
+  base := pc.keyBase(c)
+  if naming
+    nameKey(c)
+    return true
+  end
+  if base == pc.UP or base == pc.DOWN
+    d := arrow(base).y
+    if c & pc.ALT != 0 # (Alt: the layer moved)
+      moveLayerBy(d)
+    case pc.btn(pc.keyButton(base)) == 0 # (typed, not held: held, update steps it)
+      listAt = max(0, min(listAt + d, m.count - 1))
+      stale = max(stale, 1)
+    end
+    return true
+  end
+  if base != pc.DELETE
+    confirm = 0
+  end
+  switch base
+  case pc.ENTER, ' '
+    pickLayer(listAt)
+    closeList()
+  case pc.ESC, 'l' | pc.CTRL
+    closeList()
+  case 'n' | pc.CTRL # (a new tiles layer after it; with Shift, a things layer)
+    pickLayer(listAt)
+    area = IN_LAYERS
+    if c & pc.SHIFT != 0
+      addLayer(ma.THINGS)
+    else
+      addLayer(ma.TILES)
+    end
+    listAt = L
+  case F2
+    naming = true
+    nameText.clear()
+    fine = nameText.pushAll(m.layers[listAt].name.asString())
+    nameFresh = true
+  case pc.DELETE
+    pickLayer(listAt)
+    area = IN_LAYERS
+    askTakeOut(pc.DELETE, "It isn't empty: Delete again takes it out")
+    listAt = L
+  case 'v'
+    shown[listAt] = not shown[listAt]
+    stale = max(stale, 1)
+  else
+    return base >= ' ' and base & pc.CTRL == 0 # (Ctrl's keys: the map's)
+  end
+  return true
+end
+# a key in the sheet: true if it's the sheet's (the arrows, Shift and the arrows, Enter, Space, Tab, Esc,
+# and any other but Ctrl's: those work as in the map)
+kitKey :: proc(c: Int) -> Bool
+  base := pc.keyBase(c)
+  if base == pc.ENTER or base == ' '
+    fromKit(kitPick)
+    goArea(IN_MAP)
+    return true
+  end
+  if base == pc.ESC
+    goArea(IN_MAP)
+    return true
+  end
+  return false
+end
+toolKey :: proc(c: Int) -> Bool
+  base := pc.keyBase(c)
+  if base == pc.ENTER or base == ' ' or base == pc.ESC
+    goArea(IN_MAP)
+    return true
+  end
+  return false
+end
+sheetKey :: proc(c: Int) -> Bool
+  base := pc.keyBase(c)
+  if base >= pc.LEFT and base <= pc.DOWN
+    if c < pc.ALT and pc.btn(pc.keyButton(base)) == 0 # (typed, not held: held, update steps it)
+      pickMove(arrow(base), c & pc.SHIFT != 0)
+    end
+    return true
+  end
+  switch base
+  case pc.ENTER, ' '
+    takePick()
+  case pc.ESC
+    goArea(IN_MAP)
+    if expanded == IN_SHEET do expanded = -1
+  case '1', '2', '3', '4', '5', '6', '7', '8', '9'
+    goArea(IN_MAP)
+    return false
+  else
+    return base >= ' ' and base & pc.CTRL == 0 # (Ctrl's keys: the map's)
+  end
+  return true
+end
+# a command of Maps' own, from the command list (one only the layers' list has keys for)
+command :: proc(c: Int)
+  switch c
+  case NEW_TILES
+    addLayer(ma.TILES)
+  case NEW_THINGS
+    addLayer(ma.THINGS)
+  case NAME_LAYER
+    openList()
+    naming = true
+    nameText.clear()
+    fine = nameText.pushAll(m.layers[L].name.asString())
+    nameFresh = true
+  case LAYER_DOWN, LAYER_UP
+    listAt = L
+    moveLayerBy((c - LAYER_DOWN) * 2 - 1)
+  case COPY_CODE
+    copyCode()
+  case HIDE_LAYER # (the list, to pick which; in it, the one picked)
+    if area == IN_LAYERS
+      shown[listAt] = not shown[listAt]
+      stale = max(stale, 1)
+    else
+      openList()
+    end
+  end
+end
+# ---------------------------------------------------------------- the files it had lately
+
+recentConfirm := 0 # (Ctrl+Tab or Ctrl+W with changes not saved: the same key again drops them)
+dropping :: proc(k: Int) -> Bool
+  if changed and recentConfirm != k
+    say("Not saved: the same key again drops the changes", errorColor)
+    recentConfirm = k
+    return false
+  end
+  recentConfirm = 0
+  return true
+end
+# a file of the list opened (one that isn't there any more: out of it)
+openRecent :: proc(p: String)
+  if not open(p)
+    _ = files.drop(p)
+  end
+end
+# Ctrl+Tab: the file it had before this one (Shift: the one longest ago; with Ctrl held, the list shows
+# and letting go opens the pick); Ctrl+W: this file closed, out of the list, the one before it opened (none
+# left: a new one). True: the key's taken
+recentKey :: proc(c: Int) -> Bool
+  base := pc.keyBase(c)
+  if files.stop(c) # (another key: the list closed; Esc did just that)
+    return true
+  end
+  if base == pc.TAB and c & pc.CTRL != 0
+    if files.walking or dropping(pc.TAB)
+      k := files.step(c & pc.SHIFT != 0, path.asString())
+      if k < 0
+        say("No other file lately", errorColor)
+      case k > 0
+        openRecent(files.pickPath())
+      end
+    end
+    return true
+  end
+  if base == 'w' | pc.CTRL and c & pc.ALT == 0
+    if dropping('w' | pc.CTRL)
+      next := files.drop(path.asString())
+      path.clear() # (closed: not noted again as the next opens)
+      if next.len() > 0
+        openRecent(next)
+      else
+        newMap()
+        stale = max(stale, 1) # (kept, as Ctrl+N's is)
+        say("Closed: no other file lately", errorColor)
+      end
+    end
+    return true
+  end
+  recentConfirm = 0
+  return false
+end
+
+# the focused area's arrows: the cursor (or the view, the layer, a selection), the list's pick, the sheet's,
+# the kit's, the tool
+arrows :: proc(d: [3]Int)
+  if d.x == 0 and d.y == 0 do return
+  v := {d.x, d.y}
+  switch area
+  case IN_LAYERS
+    if naming do return
+    if d.z & pc.ALT != 0 # (Alt: the layer moved)
+      moveLayerBy(v.y)
+    else
+      listAt = max(0, min(listAt + v.y, m.count - 1))
+      stale = max(stale, 1)
+    end
+  case IN_SHEET
+    if hasSheet(L) do pickMove(v, d.z & pc.SHIFT != 0)
+  case IN_KIT
+    kitPick = max(0, min(kitPick + v.x + v.y * 3, KIT - 1))
+  case IN_TOOLS
+    tool = max(0, min(tool + v.x + v.y, TOOLS - 1))
+  else
+    if not (isThings(L) and thingNaming) do mapArrow(v, d.z)
+  end
+end
+key :: proc(c: Int)
+  if recentKey(c)
+    return
+  end
+  base := pc.keyBase(c)
+  shift := c & pc.SHIFT != 0
+  if c >= NEW_TILES
+    command(c)
+    return
+  end
+  if c & ~pc.SHIFT == pc.ENTER | pc.CTRL # (Ctrl+Enter: the map full screen, or the sheet big; again, back. On the key as it is: keyBase keeps Ctrl with letters alone)
+    if expanded >= 0
+      expanded = -1
+    case area == IN_SHEET and hasSheet(L)
+      expanded = IN_SHEET
+    else
+      expanded = IN_MAP
+      goArea(IN_MAP)
+    end
+    layout()
+    follow()
+    showPicked()
+    return
+  end
+  if area == IN_LAYERS and listKey(c)
+    return
+  end
+  if base != 'l' | pc.CTRL
+    confirm = 0
+  end
+  if area == IN_SHEET and sheetKey(c)
+    return
+  end
+  if area == IN_KIT and kitKey(c)
+    return
+  end
+  if area == IN_TOOLS and toolKey(c)
+    return
+  end
+  if area == IN_MAP and isThings(L) and thingKey(c)
+    return
+  end
+  if base >= pc.LEFT and base <= pc.DOWN # (typed; held, update steps it, but not Alt's)
+    if c & pc.ALT != 0 or pc.btn(pc.keyButton(base)) == 0
+      mapArrow(arrow(base), c & (pc.SHIFT | pc.CTRL | pc.ALT))
+    end
+    return
+  end
+  switch base
+  case ' '
+    if not spaceBefore # (held on, repeating: the stroke goes on, below; Space let go, a press of its own again)
+      useTool()
+      spaceBefore = true
+    end
+  case '-', '-' | pc.CTRL # (zoomed out: the map 2, then 4 times smaller; Ctrl's too, as every app zooms)
+    zoomOut = min(zoomOut + 1, 2)
+    follow()
+    stale = max(stale, 1)
+  case '=', '+', '=' | pc.CTRL, '+' | pc.CTRL
+    zoomOut = max(zoomOut - 1, 0)
+    follow()
+    stale = max(stale, 1)
+  case '0' | pc.CTRL # (its whole size again)
+    zoomOut = 0
+    follow()
+    stale = max(stale, 1)
+  case 'e' | pc.CTRL # (the layer's sheet, in Paint: back here as it's left, the sheet read again)
+    if m.sheetPath(L).len() == 0
+      say("No sheet: ^T picks one (Paint's)", errorColor)
+    else
+      callArgs.clear()
+      fine = callArgs.print("open ", m.sheetPath(L))
+      call(PAINTING, "paint", callArgs.asString())
+    end
+  case 'a' | pc.CTRL
+    selectAll()
+  case 'c' | pc.CTRL
+    fine = copyMark()
+  case 'x' | pc.CTRL
+    if copyMark()
+      eraseMark()
+    end
+  case 'v' | pc.CTRL
+    paste()
+  case pc.ESC
+    marking = false
+    expanded = -1
+
+  case 'k' | pc.CTRL
+    keepInKit()
+  case pc.DELETE
+    if marking
+      eraseMark()
+    else
+      newGroup()
+      set(cur, EMPTY)
+      keyStroke = cur
+    end
+  case 'f' # (Shift+F: fit)
+    if pc.shifted(c)
+      fit()
+    case marking
+      fillMark()
+    else
+      fill(cur, picked[L])
+    end
+  case 'x'
+    pickUp(tileAt(L, cur))
+  case '['
+    pickStep(-1)
+  case ']'
+    pickStep(1)
+  case 'g'
+    grid = not grid
+    stale = max(stale, 1)
+  case 'v'
+    others = not others
+    stale = max(stale, 1)
+    if others
+      say("The other layers: shown", softColor)
+    end
+  case '1', '2', '3', '4', '5', '6', '7', '8', '9'
+    fromKit(base - '1')
+  case pc.PAGE_UP
+    pickLayer(L - 1)
+  case pc.PAGE_DOWN
+    pickLayer(L + 1)
+  case pc.HOME # Home, End: the layer's corners
+    cur = {0, 0}
+    follow()
+  case pc.END
+    cur = sizeOf(L) - 1
+    follow()
+  case 'z' | pc.CTRL # (with Shift: redo, as Ctrl+Y)
+    if shift
+      redo()
+    else
+      undo()
+    end
+  case 'y' | pc.CTRL
+    redo()
+  case 's' | pc.CTRL # (saving as: with Shift, or the first time)
+    if shift or path.len() == 0
+      saveAs()
+    else
+      fine = save()
+    end
+  case 'o' | pc.CTRL
+    openElsewhere()
+  case 't' | pc.CTRL
+    pickSheet()
+  case 'l' | pc.CTRL # (with Shift: this one taken out, after a warning if it has tiles)
+    if not shift
+      openList()
+    else
+      askTakeOut('l' | pc.CTRL, "It isn't empty: Ctrl+Shift+L again takes it out")
+    end
+  case 'n' | pc.CTRL # (a new map: unsaved, asked first)
+    if changed
+      askingNew = true
+    else
+      newFile()
+    end
+  case 'p' | pc.CTRL # (with Shift: every command, the system's list)
+    if shift
+      pc.showCommands()
+    end
+  end
+end
+
+# a point on the screen, in the view: its cell in layer L, wherever it is (x -1000: not in the view)
+cellUnder :: proc(p: [2]Int) -> [2]Int
+  if not mapBox.has(p)
+    return {-1000, -1000}
+  end
+  return fdiv2((p - mapBox.pos) * zoom() + view - offOf(L), tileOf(L))
+end
+# the kit's brush under a point on the screen (-1: none)
+kitAt :: proc(p: [2]Int) -> Int
+  q := fdiv2(p - kitBox.pos - {3, 11}, {KIT_STEP, KIT_STEP})
+  if not kitBox.has(p) or q.x < 0 or q.y < 0 or q.x > 2 or q.y > 2
+    return -1
+  end
+  return q.y * 3 + q.x
+end
+
+pc.pointer(pc.Pointer.ui)
+update* :: proc()
+  if files.released(path.asString()) # (Ctrl let go after Ctrl+Tab: its pick opened)
+    openRecent(files.pickPath())
+  end
+  if calling != NONE or askingNew # (another app takes over; or Ctrl+N's question's up)
+    return
+  end
+  # (the keys and the arrows: the ui's, as each area's met: draw)
+  # Space (or Delete) held as the cursor moves, in a tiles layer: a stroke, the brush put (the cells emptied)
+  # in each cell it comes to, in the group the key started
+  spaceHeld := pc.keyHeld(' ') == 1
+  deleteHeld := pc.keyHeld(pc.DELETE) == 1
+  if area == IN_MAP and not isThings(L) and (spaceHeld or deleteHeld) and keyStroke.x > -1000 and cur != keyStroke
+    keyStroke = cur
+    if spaceHeld and tool == ERASE
+      set(cur, EMPTY)
+    case spaceHeld
+      putBrush(cur)
+    else
+      set(cur, EMPTY)
+    end
+  case not spaceHeld and not deleteHeld
+    keyStroke = {-1000, -1000}
+  end
+  # a controller, with the pointer hidden: A puts the brush (held: a stroke as the cursor moves), or in the
+  # sheet takes the pick (held on after it: no stroke yet); X picks up the tile there
+  ps := pc.pointerState()
+  shown2 := ps.shown.toInt()
+  pad := pc.btn(.a) * (1 - shown2)
+  padPick := pc.btn(.x) * (1 - shown2)
+  if pad == 1 and padDown == 0 and area == IN_LAYERS and not naming # (in the list: A works on the one picked)
+    pickLayer(listAt)
+    closeList()
+    padTook = true
+  case pad == 1 and padDown == 0 and area == IN_SHEET
+    takePick()
+    padTook = true
+  case pad == 0
+    padTook = false
+  end
+  if pad == 1 and not padTook and area == IN_MAP and (isThings(L) or tool != PUT) # (a thing, or the tool, a press)
+    if padDown == 0
+      useTool()
+    end
+  case pad == 1 and not padTook and area == IN_MAP and (padDown == 0 or cur != stroke)
+    if padDown == 0
+      newGroup()
+      strokeStarts(cur)
+    end
+    stroke = cur
+    putBrush(cur)
+  end
+  padDown = pad
+  if padPick == 1 and padOther == 0 and area == IN_MAP and isThings(L)
+    pickUpThing(thingUnder())
+  case padPick == 1 and padOther == 0 and area == IN_MAP
+    pickUp(tileAt(L, cur))
+  end
+  padOther = padPick
+  # the mouse: in the map, its main button puts the brush (a stroke, as it's dragged; past the layer's
+  # edge, making it bigger; in a things layer, a thing a click), its other one picks a tile (a thing) up; a click on the kit picks a brush; in the sheet,
+  # a click picks a sprite, a drag a rectangle, taken as it's let go. The wheel moves the view, or the sheet
+  p := ps.at
+  press := ps.primary.toInt()
+  other := ps.secondary.toInt()
+  inPanel := expanded < 0
+  if inPanel and toolsBox.has(p) # (a click picks a tool)
+    if press == 1 and down == 0
+      tool = max(0, min((p.y - toolsBox.pos.y) / TOOL_H, TOOLS - 1))
+      downIn = -1
+    end
+  case inPanel and kitBox.has(p) # (a brush of the kit, a click)
+    if press == 1 and down == 0 and kitAt(p) >= 0
+      kitPick = kitAt(p)
+      fromKit(kitPick)
+      downIn = -1
+    end
+  case inPanel and layersBox.has(p) # (a layer, a click: worked on)
+    row := listRow(p)
+    if press == 1 and down == 0 and row >= 0 and not naming
+      listAt = row
+      pickLayer(row)
+      downIn = -1
+    end
+  case expanded == IN_SHEET or (inPanel and sheetBox.has(p))
+    at := pickAt(p)
+    if press == 1 and down == 0 and at.x >= 0
+      selA = at
+      selB = at
+      downIn = IN_SHEET
+    case press == 1 and downIn == IN_SHEET and at.x >= 0
+      selB = max(selA - 15, min(at, selA + 15))
+    case press == 0 and down == 1 and downIn == IN_SHEET
+      takePick()
+    end
+    s := ps.scrolled.y
+    if s != 0 and hasSheet(L)
+      sheetTop = max(0, min(sheetTop - s * tileOf(L).y, sheets[L].size.y - tileOf(L).y))
+    end
+  else
+    cell := cellUnder(p)
+    if press == 1 and down == 0
+      downIn = -1
+      if cell.x > -1000 and isThings(L) # (a things layer: the tool a click, where it's clicked)
+        cursorTo((p - mapBox.pos) * zoom() + view)
+        useTool()
+      case cell.x > -1000 and tool == SELECT # (a selection, as it's dragged)
+        downIn = SELECT_DRAG
+        cur = anywhere(cell)
+        startMark()
+      case cell.x > -1000 and tool != PUT and tool != ERASE # (fill, pick: a click)
+        cur = anywhere(cell)
+        useTool()
+      case cell.x > -1000
+        downIn = IN_MAP
+        newGroup()
+        strokeStarts(cell)
+      end
+      if cell.x > -1000 and area != IN_MAP do goArea(IN_MAP)
+    end
+    if press == 1 and downIn == SELECT_DRAG and cell.x > -1000 and cell != cur
+      cur = anywhere(cell)
+      markTo = markAt()
+    end
+    if press == 1 and downIn == IN_MAP and cell.x > -1000 and (down == 0 or cell != stroke)
+      cur = cell
+      stroke = cell
+      if tool == ERASE
+        set(cell, EMPTY)
+      else
+        putBrush(cell) # (cur and stroke moved with the cells, if the layer grew left or up)
+      end
+      cur = anywhere(cur)
+    end
+    if other == 1 and downOther == 0 and cell.x > -1000 and isThings(L)
+      pickUpThing(m.thingOver(L, (p - mapBox.pos) * zoom() + view))
+    case other == 1 and downOther == 0 and cell.x > -1000
+      pickUp(tileAt(L, cell))
+    end
+    s := ps.scrolled.y
+    if s != 0
+      view.y -= s * tileOf(L).y
+    end
+  end
+  down = press
+  downOther = other
+  # undo's steps onto the card a moment after the last (not as a stroke goes on: writing's slow on a board)
+  if logWaits > 0
+    logWaits += 1
+    if logWaits > 20
+      flush()
+    end
+  end
+  # where it is, kept three seconds after the last change
+  if stale > 0
+    stale += 1
+    if stale > 180
+      remember()
+      stale = 0
+    end
+  end
+end

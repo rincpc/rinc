@@ -1,0 +1,392 @@
+# Maps: its file, and its state kept while another app runs (part of maps.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- a map's file
+
+# a map's file, as rinc's library reads and writes it, a piece at a time (maps: "rinc map 4", its
+# sheets, then each layer; rinc/docs/spec/maps.md)
+endsWith :: proc(t: String, suffix: String) -> Bool
+  return t.len() >= suffix.len() and t[t.len() - suffix.len()..<t.len()] == suffix
+end
+lastFile: Blob[..96]      # the map last opened or saved (kept after Ctrl+N): Files starts in its folder
+# where it is in this file (its place, a few numbers), kept in the files it had lately (rinc's recent library)
+# as it leaves the file, and taken up again as the file opens again
+placeText: Blob[..80]
+placeKept: Blob[..80]
+# the place kept for file p (before anything's noted over it), into placeKept
+keepPlace :: proc(p: String)
+  placeKept.clear()
+  fine = placeKept.pushAll(files.placeOf(p))
+end
+placeNow :: proc() -> String # (its layer, the cursor, the view)
+  placeText.clear()
+  fine = placeText.print(L, " ", cur.x, " ", cur.y, " ", view.x, " ", view.y)
+  return placeText.asString()
+end
+applyPlace :: proc()
+  s := placeKept.asString()
+  if s.len() == 0
+    return
+  end
+  L = max(0, min(recent.num(s, 0, 0), m.count - 1))
+  cur = {recent.num(s, 1, 0), recent.num(s, 2, 0)}
+  view = {recent.num(s, 3, view.x), recent.num(s, 4, view.y)}
+end
+# this file left (another opens): where it was, noted
+leaveFile :: proc()
+  if path.len() > 0
+    files.note(path.asString(), placeNow())
+  end
+end
+lastIs :: proc(p: String)
+  files.note(p, placeNow()) # (first in the files it had lately, where it is)
+  lastFile.clear()
+  fine = lastFile.pushAll(p)
+  stale = max(stale, 1)
+end
+# the state's next number (in logBuf, from statePos on), a minus before it or not: 0 if there's none
+statePos := 0
+nextNum :: proc() -> Int
+  for statePos < logBuf.len() and (logBuf[statePos] < '0' or logBuf[statePos] > '9') and logBuf[statePos] != '-'
+    statePos += 1
+  end
+  minus := statePos < logBuf.len() and logBuf[statePos] == '-'
+  if minus
+    statePos += 1
+  end
+  v := 0
+  for statePos < logBuf.len() and logBuf[statePos] >= '0' and logBuf[statePos] <= '9'
+    v = v * 10 + logBuf[statePos] - '0'
+    statePos += 1
+  end
+  if minus
+    return -v
+  end
+  return v
+end
+# how many numbers the state has (in logBuf)
+countNums :: proc() -> Int
+  n := 0
+  for i in 0..<logBuf.len()
+    if logBuf[i] >= '0' and logBuf[i] <= '9' and (i == 0 or logBuf[i - 1] < '0' or logBuf[i - 1] > '9')
+      n += 1
+    end
+  end
+  return n
+end
+# a map read, from its file at p, or (stashed) as it was kept when Maps last ran: false if it isn't one
+# (or it doesn't fit: the log says why), and the map as it was
+read :: proc(stashed: Bool, p: String) -> Bool
+  flush() # (undo's steps onto the card: logBuf is maps's work, which reading uses)
+  if (stashed and not m.loadStash("map")) or (not stashed and not m.load(p))
+    return false
+  end
+  L = min(L, m.count - 1)
+  if not loadSheets()
+    say("A sheet of it isn't there: Ctrl+T picks one", errorColor)
+  end
+  cur = anywhere(cur)
+  return true
+end
+save :: proc() -> Bool
+  flush() # (as read does)
+  if not m.save(path.asString())
+    say("Couldn't save it", errorColor)
+    return false
+  end
+  changed = false
+  lastIs(path.asString())
+  message.clear() # (and what a game needs, to read it: room for its cells)
+  _ = message.print("Saved: ", m.cellCount(), " cells, a game's Blob[", m.needs().bytes, "] for them")
+  messageColor = okColor
+  return true
+end
+open :: proc(p: String) -> Bool
+  keepPlace(p)
+  leaveFile()
+  if not read(false, p)
+    say("Not a map of Maps' (or too big)", errorColor)
+    return false
+  end
+  path.clear()
+  fine = path.pushAll(p)
+  lastIs(p)
+  forget() # (a log of its own: its path at its head)
+  L = 0
+  view = mapCorner() - {MARGIN, MARGIN} * zoom()
+  cur = {0, 0}
+  applyPlace() # (where it was, the last time it was open)
+  files.note(p, placeNow())
+  changed = false
+  say("", 0)
+  return true
+end
+
+# ---------------------------------------------------------------- the state, kept while another app runs
+
+# as text, numbers with a space between: the cursor, the view, the layer, where the arrows work, the
+# grid, the others shown, changed, the app called, the first 4 layers' brushes' sprites, then where undo
+# is in its log and where the log ends (the log itself, "undo", on the card already: flush); then (as Maps
+# has kept it since it had a kit) STATE, the other layers' sprites, the pick in the sheet (its corners)
+# and how far the sheet's scrolled, each layer's brush's span, and each layer's kit (each brush its
+# sprite, its span and whether it's kept), whether each layer's shown, the one picked in the layers'
+# list, and in a things layer, the cursor's spot, snap and names shown. A state of before (16 numbers)
+# leaves those as new. It's written and read in logBuf (maps's work), empty then: undo's steps are
+# on the card, and the map's read or written before it, or after it's all read
+STATE :: 5 # (5: tiles as {column, row}, packed; a state of before, its brushes dropped)
+STATE_NUMS :: 17 + (MOST_LAYERS - 4) + 5 + MOST_LAYERS * 2 + MOST_LAYERS * KIT * 4 + MOST_LAYERS + 5
+calling := NONE
+remember :: proc()
+  flush()
+  fine = m.saveStash("map")
+  logBuf.clear()
+  _ = logBuf.print(cur.x, " ", cur.y, " ", view.x, " ", view.y, " ", L, " ", area, " ", grid.toInt(), " ", others.toInt(), " ", changed.toInt(), " ", calling)
+  for i in 0..<4
+    _ = logBuf.print(" ", picked[i])
+  end
+  _ = logBuf.print(" ", logAt, " ", logEnd, " ", STATE)
+  for i in 4..<MOST_LAYERS
+    _ = logBuf.print(" ", picked[i])
+  end
+  _ = logBuf.print(" ", selA.x, " ", selA.y, " ", selB.x, " ", selB.y, " ", sheetTop)
+  for i in 0..<MOST_LAYERS
+    _ = logBuf.print(" ", span[i].x, " ", span[i].y)
+  end
+  for k in 0..<MOST_LAYERS * KIT
+    _ = logBuf.print(" ", kitSprite[k], " ", kitSpan[k].x, " ", kitSpan[k].y, " ", kitKept[k].toInt())
+  end
+  for i in 0..<MOST_LAYERS
+    _ = logBuf.print(" ", shown[i].toInt())
+  end
+  _ = logBuf.print(" ", listAt, " ", spot.x, " ", spot.y, " ", snap.toInt(), " ", showNames.toInt())
+  ok := pc.fileWrite("stash:state", logBuf.asString())
+  logBuf.clear()
+  ok = pc.fileWrite("stash:path", path.asString())
+  ok = pc.fileWrite("stash:last", lastFile.asString())
+end
+# (logBuf holds the new map's log's head, not on the card: dropped, the state read there; a log of its own
+# again, unless the state's is taken on)
+restore :: proc()
+  logBuf.clear()
+  if pc.fileRead("stash:state", logBuf) > 0
+    n := countNums()
+    statePos = 0
+    first: [17]Int # (the first 16, and STATE: the rest go where they're kept as they're read)
+    for i in 0..<17
+      first[i] = nextNum()
+    end
+    full := n == STATE_NUMS and first[16] == STATE
+    keptList := 0
+    if full
+      for i in 4..<MOST_LAYERS
+        picked[i] = max(0, min(nextNum(), EMPTY))
+      end
+      selA = {nextNum(), nextNum()}
+      selB = {nextNum(), nextNum()}
+      sheetTop = max(0, nextNum())
+      for i in 0..<MOST_LAYERS
+        span[i] = max({1, 1}, min({nextNum(), nextNum()}, {16, 16}))
+      end
+      for k in 0..<MOST_LAYERS * KIT
+        kitSprite[k] = max(-1, min(nextNum(), EMPTY))
+        kitSpan[k] = max({1, 1}, min({nextNum(), nextNum()}, {16, 16}))
+        kitKept[k] = nextNum() != 0
+      end
+      for i in 0..<MOST_LAYERS
+        shown[i] = nextNum() != 0
+      end
+      keptList = nextNum()
+      spot = {nextNum(), nextNum()}
+      snap = nextNum() != 0
+      showNames = nextNum() != 0
+    end
+    logBuf.clear() # (all of it read: reading the map uses it)
+    L = max(0, min(first[4], MOST_LAYERS - 1))
+    cur = {first[0], first[1]}
+    if n >= 16 and read(true, "")
+      view = {first[2], first[3]}
+      area = max(IN_MAP, min(first[5], IN_LAYERS))
+      grid = first[6] != 0
+      others = first[7] != 0
+      changed = first[8] != 0
+      calling = first[9]
+      for i in 0..<4
+        picked[i] = max(0, min(first[10 + i], EMPTY))
+      end
+      listAt = max(0, min(keptList, m.count - 1))
+      if area == IN_SHEET and not hasSheet(L)
+        area = IN_MAP
+      end
+      at := first[14]
+      to := first[15]
+      head: Blob[..5] # (its HEAD's kind, its length, its version: this Maps' own)
+      if to > 0 and at <= to and pc.fileReadAt("stash:undo", 0, head) >= to and head.len() == 5 and head[0] == HEAD and head[4] == LOG_VERSION
+        logBuf.clear() # (its log, as it was: undo goes on back through what was done before)
+        logAt = at
+        logEnd = to
+        logWaits = 0
+      else
+        forget()
+      end
+    else
+      L = 0
+      cur = {0, 0}
+      for i in 0..<MOST_LAYERS # (none of it kept: a map that isn't there's)
+        clearBrushes(i)
+      end
+      forget() # (the new map's log: its head, gone with what logBuf held)
+    end
+  else
+    forget()
+  end
+  path.clear()
+  _ = pc.fileRead("stash:path", path)
+  lastFile.clear()
+  _ = pc.fileRead("stash:last", lastFile)
+end
+# leaving for another app (the system key's Tab, say): what's changed since it was last kept, kept now,
+# so coming back finds it as it was
+leaving* :: proc()
+  if stale > 0
+    remember()
+    stale = 0
+  end
+end
+call :: proc(what: Int, app: String, args: String)
+  calling = what
+  remember()
+  pc.call(app, args)
+end
+# Files, called to pick (how: "pick", or "save" for where to save), starting in the folder file p's in (with
+# none, in otherwise: made, the first time)
+callFiles :: proc(what: Int, how: String, p: String, otherwise: String)
+  callArgs.clear()
+  fine = callArgs.pushAll(how)
+  fine = callArgs.push(' ')
+  e := p.len()
+  for e > 0 and p[e - 1] != '/'
+    e -= 1
+  end
+  if e > 1
+    fine = callArgs.pushAll(p[0..<e - 1])
+  else
+    made := pc.dirMake(otherwise)
+    fine = callArgs.pushAll(otherwise)
+  end
+  call(what, "files", callArgs.asString())
+end
+saveAs :: proc() # (where maps go, unless picked elsewhere: the last one opened or saved's folder)
+  callFiles(SAVING, "save", lastFile.asString(), "/save/maps")
+end
+openElsewhere :: proc()
+  callFiles(OPENING, "pick", lastFile.asString(), "/save/maps")
+end
+pickSheet :: proc() # (the layer's sheet's folder, or Paint's)
+  callFiles(SHEET, "pick", m.sheetPath(L), "/save/paint")
+end
+# the code a game needs to load the map (as saved): studio's Snippet shows it, to copy, then comes back here
+copyCode :: proc()
+  if path.len() == 0 or changed
+    say("Save it first: the code's for the map as saved", errorColor)
+    return
+  end
+  callArgs.clear()
+  fine = callArgs.pushAll("for ") and callArgs.pushAll(path.asString())
+  pc.call("snippet", callArgs.asString())
+end
+
+# Maps: its commands, for the system's list (Sys+P, or Ctrl+Shift+P here): each the key it is, as typed, or
+
+# (those only the layers' list has keys for) a command of its own, from pc.COMMAND (part of maps.rio, included
+# there, in order: the names it uses are declared before it)
+
+NEW_TILES :: pc.COMMAND # a new tiles layer after the one worked on
+NEW_THINGS :: pc.COMMAND + 1    # a new things layer after it
+NAME_LAYER :: pc.COMMAND + 2    # the one worked on named (in the list)
+LAYER_DOWN :: pc.COMMAND + 3    # it moved under the one before
+LAYER_UP :: pc.COMMAND + 4      # it moved over the one after
+HIDE_LAYER :: pc.COMMAND + 5    # the one picked in the list hidden, or shown (the list, opened)
+COPY_CODE :: pc.COMMAND + 6     # the code a game needs to load the map: studio's Snippet shows it, to copy
+COMMANDS :: 78
+commands := [COMMANDS]pc.Command{
+  {label = "The file before this one", keys = "^Tab", key = pc.TAB | pc.CTRL},
+  {label = "The file longest ago (round them all)", keys = "^Shift+Tab", key = pc.TAB | pc.CTRL | pc.SHIFT},
+  {label = "Close this file (out of the recent list)", keys = "^W", key = 'w' | pc.CTRL},
+  {label = "Put the brush (a thing, in things)", keys = "Space", key = ' '},
+  {label = "Place a thing with nothing to see", keys = "^Space", key = CTRL_SPACE},
+  {label = "Empty the cell, the selection, a thing", keys = "Delete", key = pc.DELETE},
+  {label = "Name the thing under the cursor", keys = "Enter", key = pc.ENTER},
+  {label = "Fill a tile's area, or the selection", keys = "F", key = 'f'},
+  {label = "Fit the layer to its tiles", keys = "Shift+F", key = 'F'},
+  {label = "Pick up the tile (or thing) there", keys = "X", key = 'x'},
+  {label = "The sprite before", keys = "[", key = '['},
+  {label = "The sprite after", keys = "]", key = ']'},
+  {label = "The sheet: pick a brush in it", keys = "Tab", key = pc.TAB},
+  {label = "The map full screen, or back", keys = "^Enter", key = pc.ENTER | pc.CTRL},
+  {label = "Zoom out (the map smaller)", keys = "- ^-", key = '-'},
+  {label = "Zoom in", keys = "+ ^+", key = '='},
+  {label = "The map its whole size", keys = "^0", key = '0' | pc.CTRL},
+  {label = "The layer's sheet, in Paint", keys = "^E", key = 'e' | pc.CTRL},
+  {label = "The kit's brush 1", keys = "1", key = '1'},
+  {label = "The kit's brush 2", keys = "2", key = '2'},
+  {label = "The kit's brush 3", keys = "3", key = '3'},
+  {label = "The kit's brush 4", keys = "4", key = '4'},
+  {label = "The kit's brush 5", keys = "5", key = '5'},
+  {label = "The kit's brush 6", keys = "6", key = '6'},
+  {label = "The kit's brush 7", keys = "7", key = '7'},
+  {label = "The kit's brush 8", keys = "8", key = '8'},
+  {label = "The kit's brush 9", keys = "9", key = '9'},
+  {label = "Keep the brush in the kit, or let go", keys = "^K", key = 'k' | pc.CTRL},
+  {label = "Things snapped to the grid, or not", keys = "S", key = 's'},
+  {label = "Things' names shown, or not", keys = "N", key = 'n'},
+  {label = "Move the thing left", keys = "Alt+Left", key = pc.LEFT | pc.ALT},
+  {label = "Move the thing right", keys = "Alt+Right", key = pc.RIGHT | pc.ALT},
+  {label = "Move the thing up", keys = "Alt+Up", key = pc.UP | pc.ALT},
+  {label = "Move the thing down", keys = "Alt+Down", key = pc.DOWN | pc.ALT},
+  {label = "Select all of the layer", keys = "^A", key = 'a' | pc.CTRL},
+  {label = "Copy the selection", keys = "^C", key = 'c' | pc.CTRL},
+  {label = "Cut the selection", keys = "^X", key = 'x' | pc.CTRL},
+  {label = "Paste, at the cursor", keys = "^V", key = 'v' | pc.CTRL},
+  {label = "Select a cell more left", keys = "Shift+Left", key = pc.LEFT | pc.SHIFT},
+  {label = "Select a cell more right", keys = "Shift+Right", key = pc.RIGHT | pc.SHIFT},
+  {label = "Select a cell more up", keys = "Shift+Up", key = pc.UP | pc.SHIFT},
+  {label = "Select a cell more down", keys = "Shift+Down", key = pc.DOWN | pc.SHIFT},
+  {label = "Select nothing", keys = "Esc", key = pc.ESC},
+  {label = "Scroll the view left", keys = "^Left", key = pc.LEFT | pc.CTRL},
+  {label = "Scroll the view right", keys = "^Right", key = pc.RIGHT | pc.CTRL},
+  {label = "Scroll the view up", keys = "^Up", key = pc.UP | pc.CTRL},
+  {label = "Scroll the view down", keys = "^Down", key = pc.DOWN | pc.CTRL},
+  {label = "The layer before", keys = "PgUp", key = pc.PAGE_UP},
+  {label = "The layer after", keys = "PgDn", key = pc.PAGE_DOWN},
+  {label = "The layers, listed", keys = "^L", key = 'l' | pc.CTRL},
+  {label = "A new tiles layer, after this one", keys = "^L ^N", key = NEW_TILES},
+  {label = "A new things layer, after this one", keys = "^L ^Shift+N", key = NEW_THINGS},
+  {label = "Name this layer", keys = "^L F2", key = NAME_LAYER},
+  {label = "Move this layer under the one before", keys = "^L Alt+Up", key = LAYER_DOWN},
+  {label = "Move this layer over the one after", keys = "^L Alt+Down", key = LAYER_UP},
+  {label = "Hide or show a layer (in the list)", keys = "^L V", key = HIDE_LAYER},
+  {label = "Take this layer out", keys = "^Shift+L", key = 'l' | pc.CTRL | pc.SHIFT},
+  {label = "The other layers, shown or not", keys = "V", key = 'v'},
+  {label = "Move the layer a pixel left", keys = "^Shift+Left", key = pc.LEFT | pc.CTRL | pc.SHIFT},
+  {label = "Move the layer a pixel right", keys = "^Shift+Right", key = pc.RIGHT | pc.CTRL | pc.SHIFT},
+  {label = "Move the layer a pixel up", keys = "^Shift+Up", key = pc.UP | pc.CTRL | pc.SHIFT},
+  {label = "Move the layer a pixel down", keys = "^Shift+Down", key = pc.DOWN | pc.CTRL | pc.SHIFT},
+  {label = "The layer a cell wider", keys = "Alt+Right", key = pc.RIGHT | pc.ALT},
+  {label = "The layer a cell narrower", keys = "Alt+Left", key = pc.LEFT | pc.ALT},
+  {label = "The layer a cell taller", keys = "Alt+Down", key = pc.DOWN | pc.ALT},
+  {label = "The layer a cell shorter", keys = "Alt+Up", key = pc.UP | pc.ALT},
+  {label = "Grid, shown or not", keys = "G", key = 'g'},
+  {label = "The layer's first cell", keys = "Home", key = pc.HOME},
+  {label = "The layer's last cell", keys = "End", key = pc.END},
+  {label = "Undo", keys = "^Z", key = 'z' | pc.CTRL},
+  {label = "Redo", keys = "^Y, ^Shift+Z", key = 'y' | pc.CTRL},
+  {label = "Save", keys = "^S", key = 's' | pc.CTRL},
+  {label = "Save as", keys = "^Shift+S", key = 's' | pc.CTRL | pc.SHIFT},
+  {label = "Open a map", keys = "^O", key = 'o' | pc.CTRL},
+  {label = "New map", keys = "^N", key = 'n' | pc.CTRL},
+  {label = "The layer's sheet: pick one, in Files", keys = "^T", key = 't' | pc.CTRL},
+  {label = "Open a code snippet to load it", keys = "", key = COPY_CODE},
+  {label = "Every command", keys = "^Shift+P", key = 'p' | pc.CTRL | pc.SHIFT},
+}
+commandList* :: proc() -> []pc.Command
+  return commands[0..<COMMANDS - 1] # (not the last: the list is up)
+end

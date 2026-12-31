@@ -1,0 +1,395 @@
+# Paint: saving, opening, and its state kept while another app runs (part of paint.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- files
+
+
+endsWith :: proc(t: String, suffix: String) -> Bool
+  return t.len() >= suffix.len() and t[t.len() - suffix.len()..<t.len()] == suffix
+end
+# the sheet as it's saved, what's drawn out to whole sprites, gathered tight in place (with its size before
+# it: a picture's); its size in bytes. spread(saved()) puts it back as it was, after
+crop :: proc() -> Int
+  if not measured
+    measure()
+  end
+  s := saved()
+  gather(s.x, s.y)
+  return 4 + s.x * s.y
+end
+uncrop :: proc()
+  s := saved()
+  spread(s.x, s.y)
+end
+# a PNG's width and height, from its header (0s: not one): before it's read into the sheet, so one that
+# can't be leaves the sheet as it was
+head: Blob[..24]
+pngSize :: proc(p: String) -> [2]Int
+  head.clear()
+  if pc.fileReadAt(p, 0, head) < 24 or head.len() < 24 or head[1] != 'P' or head[2] != 'N' or head[3] != 'G'
+    return {0, 0}
+  end
+  return {head[18] * 256 + head[19], head[22] * 256 + head[23]}
+end
+lastFile: Blob[..96]      # the picture last opened or saved (kept after Ctrl+N): Files starts in its folder
+# where it is in this file (its place, a few numbers), kept in the files it had lately (rinc's recent library)
+# as it leaves the file, and taken up again as the file opens again
+placeText: Blob[..80]
+placeKept: Blob[..80]
+# the place kept for file p (before anything's noted over it), into placeKept
+keepPlace :: proc(p: String)
+  placeKept.clear()
+  fine = placeKept.pushAll(files.placeOf(p))
+end
+placeNow :: proc() -> String # (the sprite picked, the cursor in it, the sprites' size)
+  placeText.clear()
+  fine = placeText.print(sprite, " ", cur.x, " ", cur.y, " ", cell.x, " ", cell.y)
+  return placeText.asString()
+end
+applyPlace :: proc()
+  s := placeKept.asString()
+  if s.len() == 0
+    return
+  end
+  size := {recent.num(s, 3, 0), recent.num(s, 4, 0)} # (the sprites' size as it was left: set, saved or not; a place from before sizes were kept has none)
+  if size.x >= 1 and size.y >= 1 and size.x <= SPRITE_MOST and size.y <= SPRITE_MOST do cell = size
+  across := max(1, w / max(1, cell.x))
+  down := max(1, h / max(1, cell.y))
+  pickSprite(max(0, min(recent.num(s, 0, 0), across * down - 1)))
+  cur = {max(0, min(recent.num(s, 1, 0), cell.x - 1)), max(0, min(recent.num(s, 2, 0), cell.y - 1))}
+end
+# this file left (another opens): where it was, noted
+leaveFile :: proc()
+  if path.len() > 0
+    files.note(path[].asString(), placeNow())
+  end
+end
+lastIs :: proc(p: String)
+  files.note(p, placeNow()) # (first in the files it had lately, where it is)
+  lastFile.clear()
+  fine = lastFile.pushAll(p)
+  stale = max(stale, 1)
+end
+save :: proc() -> Bool
+  n := crop() # (gathered tight in the sheet itself: its pixels from 4)
+  sw := sheet[0] + sheet[1] * 256
+  sh := sheet[2] + sheet[3] * 256
+  shape := cell
+  flagged.shape({sw, sh}, shape)
+  wrote := flagged.write(path[].asString(), sheet[4..<n])
+  uncrop()
+  if not wrote
+    say("Couldn't save it", errorColor)
+    return false
+  end
+  changed = false
+  stale = 1
+  lastIs(path[].asString())
+  say("Saved", okColor)
+  return true
+end
+# a PNG file (any, each color Rinc's nearest; its sprites' size from Paint's notes, if it has them), or one
+# of Paint's first, P8 then its width, height and pixels
+open :: proc(p: String) -> Bool
+  keepPlace(p)
+  leaveFile()
+  ww := 0
+  hh := 0
+  odd := {0, 0}
+  if endsWith(p, ".png") # (a sheet, with its notes and flags, or any PNG: read into the sheet, once it's known to fit)
+    size := pngSize(p)
+    if size.x < 1 or size.y < 1
+      say("Not a picture Paint can read", errorColor)
+      return false
+    case size.x > WIDEST or size.y > TALLEST
+      say("Too big: 320 across and 256 down at most", errorColor)
+      return false
+    end
+    if flagged.load(p)
+      ww = flagged.size.x
+      hh = flagged.size.y
+      odd = flagged.sprite
+    end
+  else # (one of Paint's first: P8, its width and height, its pixels: checked, then read into the sheet)
+    head.clear()
+    if pc.fileReadAt(p, 0, head) >= 4 and head.len() >= 4 and head[0] == 'P' and head[1] == '8'
+      got: Blob[..] = sheet
+      got.clear()
+      n := pc.fileRead(p, got)
+      if n >= 4 + sheet[2] * sheet[3]
+        ww = sheet[2]
+        hh = sheet[3]
+        sheet.pack(0, sheet[4..<4 + ww * hh]) # (its pixels from 4, as a picture's)
+        sheet.pack(4, sheet[0..<ww * hh])
+      end
+    end
+  end
+  if ww < 1 or hh < 1
+    say("Not a picture Paint can read (or too big)", errorColor)
+    newSheet() # (half read, it may be: none, rather than that)
+    return false
+  end
+  place(ww, hh)
+  if odd.x >= 1 and odd.y >= 1 and odd.x <= SPRITE_MOST and odd.y <= SPRITE_MOST # (its sprites' size: any, to 32 each way)
+    cell = odd
+  else
+    cell = {8, 8}
+  end
+  pickSprite(0)
+  u.start("undo", "sheet") # (another picture: a log of its own)
+  path.clear()
+  fine = path.pushAll(p)
+  applyPlace() # (where it was, the last time it was open)
+  lastIs(p)
+  say("", 0)
+  return true
+end
+
+# ---------------------------------------------------------------- the state, kept while another app runs
+
+# the flags, kept in the stash with the sheet (they may not be saved yet): "flagnames", a line each (its
+# number and name); "flagmarks", the records, 12 bytes each, as the sheet's file has them
+flagText: Blob[..384]   # (the flags' names, or their records, a piece at a time: 32 of 12 bytes)
+spillFlags :: proc(first: Bool) -> Bool
+  ok := true
+  if first
+    ok = pc.fileWrite("stash:flagmarks", flagText.asString()) == 0
+  else
+    ok = pc.fileWriteAt("stash:flagmarks", -1, flagText.asString()) >= 0
+  end
+  flagText.clear()
+  return ok
+end
+rememberFlags :: proc()
+  flagText.clear()
+  for k in 0..<FLAGS
+    if flagged.flagName(k).len() > 0
+      fine = flagText.print(k, " ", flagged.flagName(k), "\n")
+    end
+  end
+  ok := pc.fileWrite("stash:flagnames", flagText.asString()) == 0 and pc.fileWrite("stash:othernotes", otherNotes.asString()) == 0
+  flagText.clear()
+  first := true
+  for i in 0..<flagged.marked
+    if flagText.len() + 12 > flagText.cap()
+      ok = spillFlags(first)
+      first = false
+    end
+    for k in 0..<3
+      v := markRoom[i * 3 + k]
+      fine = flagText.push(v & 255) and flagText.push((v >> 8) & 255) and flagText.push((v >> 16) & 255) and flagText.push((v >> 24) & 255)
+    end
+  end
+  ok = spillFlags(first)
+end
+# the flags as the stash kept them: false if it has none (an older stash: then from the sheet's file)
+restoreFlags :: proc() -> Bool
+  flagText.clear()
+  if pc.fileRead("stash:flagnames", flagText) < 0
+    return false
+  end
+  flagged.clearFlags()
+  _ = pc.fileRead("stash:othernotes", otherNotes) # (a font's notes, say)
+  t := flagText.asString()
+  at := 0
+  for i in 0..<t.len()
+    if t[i] == '\n'
+      l := t[at..<i]
+      k := 0
+      j := 0
+      for j < l.len() and l[j] >= '0' and l[j] <= '9'
+        k = k * 10 + l[j] - '0'
+        j += 1
+      end
+      flagged.nameFlag(k, l[min(j + 1, l.len())..<l.len()])
+      at = i + 1
+    end
+  end
+  r := 0
+  for r >= 0
+    flagText.clear()
+    total := pc.fileReadAt("stash:flagmarks", r * 12, flagText)
+    n := min(flagText.len() / 12, MARKS - flagged.marked)
+    for q in 0..<n
+      for k in 0..<3
+        o := q * 12 + k * 4
+        markRoom[flagged.marked * 3 + k] = flagText[o] | flagText[o + 1] << 8 | flagText[o + 2] << 16 | flagText[o + 3] << 24
+      end
+      flagged.marked += 1
+    end
+    r += n
+    if n == 0 or (r + 1) * 12 > total
+      r = -1
+    end
+  end
+  return true
+end
+
+calling := NONE
+remember :: proc()
+  u.flush() # (undo's steps onto the card: its log, as the sheet is)
+  ok := pc.fileWrite("stash:sheet", sheet[0..<crop()].asString()) # (what's drawn: as it's saved)
+  uncrop()
+  state: Blob[..40]
+  fine = state.push(color)
+  fine = state.push(tool)
+  fine = state.push(cur.x)
+  fine = state.push(cur.y)
+  fine = state.push(calling)
+  fine = state.push(grid.toInt())
+  fine = state.push(changed.toInt())
+  fine = state.push(cell.x)
+  fine = state.push(sprite % 256)
+  fine = state.push(sprite / 256)
+  fine = state.push(recentCount)
+  for i in 0..<recentCount
+    fine = state.push(recentColors[i])
+  end
+  ok = pc.fileWrite("stash:state", state[0..<state.len()].asString())
+  ramped: Blob[..120] # (the ramp file's path, after the ramp picked, the gradient's from it, the rows' place)
+  fine = ramped.push(rampPick)
+  fine = ramped.push(gradRamp.toInt())
+  fine = ramped.push(colorAt.x)
+  fine = ramped.push(colorAt.y)
+  fine = ramped.pushAll(rampPath[].asString())
+  ok = pc.fileWrite("stash:ramp", ramped.asString())
+  tall: Blob[..1] # (its sprites' height: the state's byte is their width)
+  fine = tall.push(cell.y)
+  ok = pc.fileWrite("stash:cellTall", tall.asString())
+  zoomed: Blob[..1] # (M's zoom of the sheet's view)
+  fine = zoomed.push(sheetZoomBy)
+  ok = pc.fileWrite("stash:sheetZoom", zoomed.asString())
+  ok = pc.fileWrite("stash:path", path[].asString())
+  rememberFlags()
+  ok = pc.fileWrite("stash:last", lastFile.asString())
+end
+restore :: proc()
+  kept: Blob[..] = sheet
+  kept.clear()
+  n := pc.fileRead("stash:sheet", kept) # (what's drawn, a picture: read into the sheet, then spread)
+  ww := sheet[0] + sheet[1] * 256
+  hh := sheet[2] + sheet[3] * 256
+  if n >= 4 and ww >= 1 and hh >= 1 and ww <= WIDEST and hh <= TALLEST and n >= 4 + ww * hh
+    place(ww, hh)
+  else
+    newSheet()
+  end
+  state: Blob[..40]
+  k := pc.fileRead("stash:state", state)
+  if k >= 11
+    color = state[0]
+    tool = min(state[1], TOOLS - 1)
+    calling = state[4]
+    grid = state[5] != 0
+    changed = state[6] != 0
+    cell = {state[7], state[7]}
+    if state[7] < 1 or state[7] > SPRITE_MOST
+      cell = {8, 8}
+    end
+    tall: Blob[..4] # (its sprites' height, kept on its own: a stash from before has none, its sprites square)
+    if pc.fileRead("stash:cellTall", tall) == 1 and tall[0] >= 1 and tall[0] <= SPRITE_MOST
+      cell.y = tall[0]
+    end
+    zoomed: Blob[..4]
+    if pc.fileRead("stash:sheetZoom", zoomed) == 1 and (zoomed[0] == 2 or zoomed[0] == 4)
+      sheetZoomBy = zoomed[0]
+    end
+    pickSprite(state[8] + state[9] * 256)
+    cur = min({state[2], state[3]}, cell - 1)
+    recentCount = min(state[10], min(RECENTS, k - 11))
+    for i in 0..<recentCount
+      recentColors[i] = state[11 + i]
+    end
+  end
+  ramped: Blob[..120]
+  m := pc.fileRead("stash:ramp", ramped)
+  if m > 4
+    rampPick = ramped[0]
+    if readRamps(ramped[4..<m].asString())
+      gradRamp = ramped[1] != 0
+      colorAt = {ramped[2], min(ramped[3], 3)}
+    end
+  end
+  path.clear()
+  _ = pc.fileRead("stash:path", path)
+  if endsWith(path[].asString(), ".png") # (its sprites' size; its flags as saved: not its pixels, the sheet the stash's)
+    flagged.noted(path[].asString())
+  else
+    flagged.clearFlags()
+  end
+  lastFile.clear()
+  _ = pc.fileRead("stash:last", lastFile)
+  _ = u.resume("undo", "sheet") # (undo's log, as it was: back as far as it went before)
+end
+# leaving for another app (the system key's Tab, say): what's changed since it was last kept, kept now,
+# so coming back finds it as it was
+leaving* :: proc()
+  if stale > 0
+    remember()
+    stale = 0
+  end
+end
+call :: proc(what: Int, app: String, args: String)
+  calling = what
+  remember()
+  pc.call(app, args)
+end
+pickColorElsewhere :: proc()
+  args: Blob[..16]
+  fine = args.print("pick ", color)
+  call(COLORS, "colors", args[0..<args.len()].asString())
+end
+# Files, called to pick (how: "pick", or "save" for where to save), starting in the folder file p's in (with
+# none, in otherwise: made, the first time)
+filesArgs: Blob[..112]
+callFiles :: proc(what: Int, how: String, p: String, otherwise: String)
+  filesArgs.clear()
+  fine = filesArgs.pushAll(how)
+  fine = filesArgs.push(' ')
+  e := p.len()
+  for e > 0 and p[e - 1] != '/'
+    e -= 1
+  end
+  if e > 1
+    fine = filesArgs.pushAll(p[0..<e - 1])
+  else
+    made := pc.dirMake(otherwise)
+    fine = filesArgs.pushAll(otherwise)
+  end
+  call(what, "files", filesArgs.asString())
+end
+saveAs :: proc() # (where pictures go, unless picked elsewhere: the last one opened or saved's folder)
+  callFiles(SAVING, "save", lastFile.asString(), "/save/paint")
+end
+openElsewhere :: proc()
+  callFiles(OPENING, "pick", lastFile.asString(), "/save/paint")
+end
+openRamps :: proc() # (the ramps' folder; with none yet, the picture's own; else /save/ramp, Ramps')
+  if rampPath.len() > 0
+    callFiles(RAMPING, "pick", rampPath[].asString(), "/save/ramp")
+  else
+    callFiles(RAMPING, "pick", lastFile.asString(), "/save/ramp")
+  end
+end
+# the ramps, in Ramps, at the one picked: Esc there comes back, the file saved, and Paint (starting
+# again, as from any app) reads it again
+rampArgs: Blob[..130]
+editRamps :: proc()
+  if rampCount == 0
+    say("No ramps yet: ^Shift+O opens a .rramp file", errorColor)
+    return
+  end
+  rampArgs.clear()
+  fine = rampArgs.print("open ", rampPath[].asString(), "\n", rampPick)
+  call(RAMP_EDITING, "ramps", rampArgs.asString())
+end
+# the code a game needs to load the sheet (as saved): studio's Snippet shows it, to copy, then comes back here
+codeArgs: Blob[..104]
+copyCode :: proc()
+  if path.len() == 0 or changed
+    say("Save it first: the code's for the sheet as saved", errorColor)
+    return
+  end
+  codeArgs.clear()
+  fine = codeArgs.pushAll("for ") and codeArgs.pushAll(path.asString())
+  call(NONE, "snippet", codeArgs.asString())
+end

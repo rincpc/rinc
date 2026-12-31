@@ -1,0 +1,119 @@
+# Sound: playing sounds, on Rinc's synth (part of sound.rio, included there, in order: the names it uses are declared before it)
+
+# The synth (pc.synth) plays notes as Sound keeps them, 4 bytes each: pitch, wave, volume, effect. A
+# sound's notes are copied into synNotes to play, and again each frame while it plays, so changes are
+# heard at once. How it's made, the quality: samples a second, and whether the waves that jump (saw,
+# square, pulse) are smoothed where they do
+qualityNames := [4]String{"16k", "16k smooth", "24k smooth", "48k smooth"}
+qualityRates := [4]Float{16000.0, 16000.0, 24000.0, 48000.0}
+quality := 0
+synNotes: Blob[NOTES * 4]
+aloneNotes: Blob[NOTES * 4]
+
+# sound s's notes, into to (as the synth reads them)
+copyNotes :: proc(s: Int, to: Blob)
+  for n in 0..<NOTES
+    i := s * NOTES + n
+    to[n * 4] = pitches[i]
+    to[n * 4 + 1] = waves[i]
+    to[n * 4 + 2] = volumes[i]
+    to[n * 4 + 3] = effects[i]
+  end
+end
+# the quality picked, for voice v (-1: what a WAV file's made with) playing sound s: smoothed if the quality
+# is, or the sound is (its own Smooth, as a game plays it)
+qualityFor :: proc(v: Int, s: Int)
+  pc.soundSet(v, .synthRate, qualityRates[quality])
+  pc.soundSet(v, .smooth, max(min(quality, 1), smooths[s]).toFloat())
+end
+
+madeSound := 0        # the sound playing (or last played)
+started := false      # playing
+playAt := 0.0         # when it started (pc.appTime)
+aloneUntil := 0.0     # a note played alone that's held (an arpeggio's): when it stops
+
+# how many notes a sound plays: to its loop's end, or its last note heard
+notesOf :: proc(s: Int) -> Int
+  if loopBs[s] > 0
+    return loopBs[s]
+  end
+  last := 0
+  for n in 0..<NOTES
+    if volumes[s * NOTES + n] > 0
+      last = n + 1
+    end
+  end
+  return last
+end
+stop :: proc()
+  pc.soundStop(0)
+  started = false
+end
+# the sound picked, played, from its start
+play :: proc()
+  stop()
+  count := notesOf(snd)
+  if count == 0
+    say("Nothing to play: every note's volume is 0", dimColor)
+    return
+  end
+  madeSound = snd
+  copyNotes(snd, synNotes[])
+  qualityFor(0, snd)
+  pc.synth(0, synNotes[0..<count * 4], speeds[snd])
+  if loopBs[snd] > 0
+    pc.soundLoop(0, loopAs[snd], loopBs[snd])
+  end
+  started = true
+  playAt = pc.appTime()
+end
+# each frame: what's playing, its notes as they are now
+going :: proc()
+  if started
+    copyNotes(madeSound, synNotes[])
+    if pc.soundPlaying(0) == 0
+      started = false
+    end
+  end
+  if aloneUntil > 0.0 and pc.appTime() >= aloneUntil
+    pc.soundStop(1)
+    aloneUntil = 0.0
+  end
+end
+# the note playing now, or -1
+playingNote :: proc() -> Int
+  if not started
+    return -1
+  end
+  n := ((pc.appTime() - playAt) * 120.0).toInt() / speeds[madeSound]
+  a := loopAs[madeSound]
+  b := loopBs[madeSound]
+  if b > 0 and n >= b
+    n = a + (n - a) % (b - a)
+  end
+  if n >= notesOf(madeSound)
+    return -1
+  end
+  return n
+end
+
+# note n of the sound picked, alone (a quarter of a second, at least), on a voice of its own: with the
+# note before it (for a slide) and the rest of its group of 4 (for an arpeggio), but on from it, and
+# stopping after it (an arpeggio's held, so it's stopped then)
+playNote :: proc(n: Int)
+  speed := max(speeds[snd], 30)
+  copyNotes(snd, aloneNotes[])
+  arp := effects[at(n)] >= 6
+  last := n + 1
+  if arp
+    last = n - n % 4 + 4
+  end
+  qualityFor(1, snd)
+  pc.synth(1, aloneNotes[0..<last * 4], speed)
+  pc.soundSeek(1, n)
+  aloneUntil = 0.0
+  if arp
+    pc.soundLoop(1, n, n + 1)
+    aloneUntil = pc.appTime() + speed.toFloat() / 120.0
+  end
+end

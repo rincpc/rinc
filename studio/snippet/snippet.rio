@@ -1,0 +1,346 @@
+# Snippet: (helper) the code a game needs to load a file of studio's, so it's never typed: a map (Maps': its room,
+# its sheets' pixels, its layers as an enum and its sheets' flags), a picture (Paint's: a sheet and its
+# flags, or a font), a song (Songs') or sounds (Sound's, their names as an enum), each sized as the file needs now. Written to a
+# file in Snippet's stash (/stash/snippet/level-rmap.rio, for level.rmap) and opened in Edit, where it's
+# copied with Edit's own selection (or kept, or changed); Sys+Q in Edit comes back to Snippet, which goes
+# straight back where it was called from (its mark, "edited"). Studio's apps call it ("Open a code snippet to load it": pc.call("snippet", "for
+# /.../level.rmap")), and Files opens a file with it; with neither, Files picks one.
+
+import maps as ma
+import songs as sg
+
+work: Blob[110000]        # (one file a run: its room, whichever kind it is)
+code: Blob[..4000]        # the code
+said: Blob[..120]         # what's wrong, if it can't be done
+
+# ---------------------------------------------------------------- names
+
+# t's name as Rio names it: letters, digits and _ (a - or . as _), upper case for a constant
+nameOut :: proc(out: Blob[..], t: String, upper: Bool) -> Bool
+  ok := true
+  if t.len() == 0 or (t[0] >= '0' and t[0] <= '9') # (one that starts with a digit: L3, l3)
+    if upper
+      ok = out.push('L')
+    else
+      ok = out.push('l')
+    end
+  end
+  for c in t
+    d := c
+    if d == '-' or d == '.' or d == ' ' do d = '_'
+    if upper and d >= 'a' and d <= 'z' do d -= 32
+    if not upper and d >= 'A' and d <= 'Z' do d += 32
+    ok = ok and out.push(d)
+  end
+  return ok
+end
+# a path's file name: what a game loads (beside it: apps are islands, their files in their folders)
+baseName :: proc(p: String) -> String
+  k := p.len()
+  for k > 0 and p[k - 1] != '/' do k -= 1
+  return p[k..<p.len()]
+end
+# the name without its extension (tune.rsong: tune)
+stem :: proc(p: String) -> String
+  n := baseName(p)
+  k := n.len()
+  for k > 0 and n[k - 1] != '.' do k -= 1
+  if k == 0 do return n
+  return n[0..<k - 1]
+end
+endsWith :: proc(t: String, e: String) -> Bool do return t.len() >= e.len() and t[t.len() - e.len()..<t.len()] == e
+
+# ---------------------------------------------------------------- flags (Paint's: "flag 0 solid" in a sheet's notes)
+
+notes: Blob[..512]
+flagNames: Blob[..256]    # (written already: a name and a newline each, so each goes once)
+flagsOut :: proc(out: Blob[..], sheet: String, how: String) -> Bool
+  notes.clear()
+  _ = pc.imageNotes(sheet, notes)
+  t := notes.asString()
+  ok := true
+  at := 0
+  for at < t.len()
+    stop := at
+    for stop < t.len() and t[stop] != '\n' do stop += 1
+    l := t[at..<stop]
+    if l.len() > 7 and l[0..<5] == "flag " and l[5] >= '0' and l[5] <= '7' and l[6] == ' '
+      flag := l[7..<l.len()]
+      known := false
+      f := flagNames.asString()
+      k := 0
+      for k < f.len()
+        e := k
+        for e < f.len() and f[e] != '\n' do e += 1
+        if f[k..<e] == flag do known = true
+        k = e + 1
+      end
+      if not known
+        if flagNames.len() == 0 do ok = ok and out.pushAll(how) and out.push('\n') # (above the first)
+        ok = ok and flagNames.pushAll(flag) and flagNames.push('\n')
+        ok = ok and nameOut(out, flag, true) and out.print(" :: ", 1 << (l[5] - '0')) and out.push('\n')
+      end
+    end
+    at = stop + 1
+  end
+  return ok
+end
+
+# ---------------------------------------------------------------- a map
+
+mapRoom := work[0..<40000]
+mapPixels: Blob[..] = work[40000..<110000]
+sheetRoom: [8]ma.Sheet
+layerRoom: [8]ma.Layer
+m := ma.Map{sheets = sheetRoom[], layers = layerRoom[], room = mapRoom[], pixels = mapPixels}
+mapCode :: proc(out: Blob[..], p: String) -> Bool
+  name := baseName(p)
+  pixels := 0
+  at := 0
+  for s in 0..<m.sheetCount # (each sheet's rows as it's read, a byte past each; then its flags: 8 bytes a sprite with any, as read)
+    size := m.sheets[s].size
+    flags := m.sheets[s].flagBytes()
+    pixels = max(pixels, at + max((size.x + 1) * size.y, size.x * size.y + flags))
+    at += size.x * size.y + flags
+  end
+  out.clear()
+  ok := out.print("import maps as m\n# ", name, ": its room, its sheets' pixels\n")
+  ok = ok and out.print("mapRoom: Blob[", m.needs().bytes, "]\nmapPixels: Blob[..", pixels, "]\n")
+  if m.sheetCount > 4 or m.count > 8 # (more than the library's own arrays have room for)
+    ok = ok and out.print("mapSheets: [", m.sheetCount, "]m.Sheet\nmapLayers: [", m.count, "]m.Layer\n")
+    ok = ok and out.print("level := m.Map{sheets = mapSheets[], layers = mapLayers[], room = mapRoom[], pixels = mapPixels}\n")
+  else
+    ok = ok and out.print("level := m.Map{room = mapRoom[], pixels = mapPixels}\n")
+  end
+  ok = ok and out.print("_ = level.load(\"", name, "\")\n")
+  ok = ok and out.print("# its layers: level.at(Layer.") # (the first's name, in the example)
+  if m.count > 0 do ok = ok and nameOut(out, m.layers[0].name.asString(), false)
+  ok = ok and out.print(", cell)\nLayer :: enum\n")
+  for i in 0..<m.count
+    ok = ok and out.print("  ") and nameOut(out, m.layers[i].name.asString(), false) and out.push('\n')
+  end
+  ok = ok and out.print("end\n")
+  flagNames.clear()
+  for s in 0..<m.sheetCount
+    ok = ok and flagsOut(out, m.sheets[s].path.asString(), "# its flags: level.flagsAt(layer, cell) & one")
+  end
+  return ok
+end
+
+# ---------------------------------------------------------------- a picture: a sheet, or a font
+
+pixels: Blob[..] = work[0..<110000]
+pictureCode :: proc(out: Blob[..], p: String) -> Bool
+  pixels.clear()
+  image := pc.imageRead(p, pixels)
+  if image.size.x == 0
+    return false
+  end
+  notes.clear()
+  _ = pc.imageNotes(p, notes)
+  n := pc.fontNotes(notes.asString())
+  name := baseName(p)
+  out.clear()
+  ok := true
+  if n.isFont # (a font: its picture's rows as it's read, then two bytes a glyph, proportional)
+    room := (image.size.x + 1) * image.size.y # (its rows as they're read, a byte past each; then two bytes a glyph)
+    if n.proportional do room = max(room, image.size.x * image.size.y + 2 * (n.last - n.first + 1))
+    ok = out.print("# ", name, ", a font: pc.print(s, at, c, {font = ") and nameOut(out, stem(p), false) and out.print("})\n")
+    ok = ok and nameOut(out, stem(p), false) and out.print("Room: Blob[..", room, "]\n")
+    ok = ok and nameOut(out, stem(p), false) and out.print(" := pc.fontRead(\"", name, "\", ") and nameOut(out, stem(p), false) and out.print("Room)\n")
+    return ok
+  end
+  ok = out.print("# ", name, ": pc.blit(") and nameOut(out, stem(p), false) and out.print(", at)\n")
+  ok = ok and nameOut(out, stem(p), false) and out.print("Pixels: Blob[..", (image.size.x + 1) * image.size.y, "]\n")
+  ok = ok and nameOut(out, stem(p), false) and out.print(" := pc.imageRead(\"", name, "\", ") and nameOut(out, stem(p), false) and out.print("Pixels)\n")
+  flagNames.clear()
+  read := pixels.len() # (its flags read as a game reads them, after its pixels: the room they take, exactly)
+  flagBytes := 0
+  if n.cell.x > 0 and n.cell.y > 0 and pc.imageSpriteFlags(p, n.cell.x, n.cell.y, pixels) > 0 do flagBytes = pixels.len() - read
+  at := out.len()
+  ok = ok and flagsOut(out, p, "# its flags: an index, a byte a sprite (k: the k-th value; 0, none), then the values, 4 bytes each")
+  if out.len() > at and flagBytes > 0 # (flags: the index, then the values its sprites have)
+    ok = ok and nameOut(out, stem(p), false) and out.print("Flags: Blob[..", flagBytes, "]\n_ = pc.imageSpriteFlags(\"", name, "\", ", n.cell.x, ", ", n.cell.y, ", ") and nameOut(out, stem(p), false) and out.print("Flags)\n")
+  end
+  return ok
+end
+
+# ---------------------------------------------------------------- a song, or sounds
+
+# its sounds' names (Sound's), as an enum, in order, each its number as sound(voice, n) takes it
+# (Sounds.kick), to the last named: one without a name, or with one Rio can't take (one of its words, or
+# another's again), is sound and its number (sound3; with _ after it, if a sound's named that), so each
+# after it keeps its own
+rioWords := [22]String{"and", "break", "case", "continue", "do", "else", "end", "enum", "for", "if", "import", "in", "include", "is", "nil", "not", "or", "proc", "return", "struct", "switch", "union"}
+enumNames: Blob[..800]    # (the enum's so far, a newline after each)
+oneName: Blob[..24]
+hasName :: proc(n: String) -> Bool
+  f := enumNames.asString()
+  k := 0
+  for k < f.len()
+    e := k
+    for e < f.len() and f[e] != '\n' do e += 1
+    if f[k..<e] == n do return true
+    k = e + 1
+  end
+  return false
+end
+enumOut :: proc(out: Blob[..], song: &sg.Song, p: String) -> Bool
+  last := -1
+  for k in 0..<song.sounds
+    if song.soundName(k).len() > 0 do last = k
+  end
+  if last < 0 do return true
+  enumNames.clear()
+  ok := true
+  for k in 0..<last + 1
+    oneName.clear()
+    n := song.soundName(k)
+    fine := n.len() > 0 and n[0] >= 'a' and n[0] <= 'z' and not hasName(n)
+    for w in rioWords
+      if n == w do fine = false
+    end
+    if fine
+      ok = ok and oneName.pushAll(n)
+    else
+      ok = ok and oneName.print("sound", k)
+      for hasName(oneName.asString()) or song.soundNamed(oneName.asString()) >= 0 do ok = ok and oneName.push('_') # (not a name a sound has)
+    end
+    ok = ok and enumNames.pushAll(oneName.asString()) and enumNames.push('\n')
+  end
+  ok = ok and out.print("# its sounds by name: ") and nameOut(out, stem(p), false) and out.print(".sound(-1, Sounds.")
+  first := 0 # (the example: the first named)
+  for first < last and song.soundName(first).len() == 0 do first += 1
+  f := enumNames.asString()
+  k := 0
+  for j in 0..<first # (the first named's line)
+    for f[k] != '\n' do k += 1
+    k += 1
+  end
+  e := k
+  for f[e] != '\n' do e += 1
+  ok = ok and out.pushAll(f[k..<e]) and out.print(")\nSounds :: enum\n")
+  k = 0
+  for k < f.len()
+    e = k
+    for f[e] != '\n' do e += 1
+    ok = ok and out.print("  ", f[k..<e], "\n")
+    k = e + 1
+  end
+  return ok and out.print("end\n")
+end
+
+tune := sg.Song{buffer = work[0..<60000]}
+sounds := sg.Song{notes = work[0..<sg.ALL_SOUNDS]}
+songCode :: proc(out: Blob[..], p: String) -> Bool
+  if not tune.load(p)
+    return false
+  end
+  name := baseName(p)
+  out.clear()
+  ok := out.print("import songs as s\n# ", name, ", round and round, on voices 1 on\n")
+  ok = ok and nameOut(out, stem(p), false) and out.print("Buffer: Blob[", tune.notes.len() + tune.roomNeeds(), "]\n")
+  ok = ok and nameOut(out, stem(p), false) and out.print(" := s.Song{buffer = ") and nameOut(out, stem(p), false) and out.print("Buffer[], voice = 1}\n")
+  ok = ok and out.print("_ = ") and nameOut(out, stem(p), false) and out.print(".loop(\"", name, "\")\n")
+  return ok and enumOut(out, &tune, p)
+end
+soundsCode :: proc(out: Blob[..], p: String) -> Bool
+  if not sounds.loadSounds(p)
+    return false
+  end
+  last := 0
+  for s in 0..<sounds.sounds
+    if sounds.notesOf(s) > 0 do last = s + 1
+  end
+  name := baseName(p)
+  out.clear()
+  ok := out.print("import songs as s\n# ", name, ", sounds 0 to ", max(last - 1, 0), ": ") and nameOut(out, stem(p), false) and out.print(".sound(voice, n)\n")
+  ok = ok and nameOut(out, stem(p), false) and out.print("Notes: Blob[", last * sg.SOUND_BYTES, "]\n")
+  ok = ok and nameOut(out, stem(p), false) and out.print(" := s.Song{notes = ") and nameOut(out, stem(p), false) and out.print("Notes[]}\n")
+  ok = ok and out.print("_ = ") and nameOut(out, stem(p), false) and out.print(".loadSounds(\"", name, "\")\n")
+  return ok and enumOut(out, &sounds, p)
+end
+
+# ---------------------------------------------------------------- the file's code, opened in Edit
+
+shown: Blob[..120]
+key: Blob[..80]           # (its stash file's name: level-rmap.rio, for level.rmap)
+stashed: Blob[..88]       # (and its path: stash:level-rmap.rio)
+head: Blob[..4200]       # (the file: a line above the code)
+opening: Blob[..112]
+show :: proc(p: String) -> Bool
+  shown.clear()
+  fine := shown.pushAll(baseName(p))
+  said.clear()
+  ok := false
+  if endsWith(p, ".rmap")
+    ok = m.load(p) and mapCode(code, p)
+  case endsWith(p, ".png")
+    ok = pictureCode(code, p)
+  case endsWith(p, ".rsong")
+    ok = songCode(code, p)
+  case endsWith(p, ".rsound")
+    ok = soundsCode(code, p)
+  else
+    fine = said.print(shown.asString(), ": no code for it (a map, a picture, a song or sounds of studio's)")
+    return false
+  end
+  if not ok
+    fine = said.print(shown.asString(), ": couldn't be read (the log says why)")
+    return false
+  end
+  key.clear()
+  n := baseName(p)
+  e := stem(p).len()
+  fine = nameOut(key, stem(p), false) and key.push('-') and key.pushAll(n[min(e + 1, n.len())..<n.len()]) and key.pushAll(".rio")
+  head.clear()
+  fine = fine and head.print("# the code to load ", shown.asString(), ", from Snippet: copy it into a game beside the file\n") and head.pushAll(code.asString())
+  stashed.clear()
+  fine = fine and stashed.print("stash:", key.asString())
+  if not fine or pc.fileWrite(stashed.asString(), head.asString()) < 0
+    fine = said.print(shown.asString(), ": its code couldn't be written (the log says why)")
+    return false
+  end
+  _ = pc.fileWrite("stash:edited", "1") # (back from Edit: straight back where Snippet was called from)
+  opening.clear()
+  fine = opening.print("open /stash/snippet/", key.asString())
+  pc.call("edit", opening.asString())
+  return true
+end
+
+edited: Blob[..8]
+back := pc.fileRead("stash:edited", edited) >= 0
+if back do _ = pc.fileDelete("stash:edited")
+picked: Blob[..128]
+k := pc.result(picked) # (back from Files: its pick, or none)
+called: Blob[..128]
+n := pc.args(called)
+if back and k < 0 and n == 0 # (Sys+Q in Edit: back to the app that called Snippet)
+  pc.done("")
+case k > 0
+  _ = show(picked.asString())
+case k == 0
+  pc.done("")
+case n > 4 and (called[0..<4].asString() == "for " or (n > 5 and called[0..<5].asString() == "open "))
+  at := 4
+  if called[0] == 'o' do at = 5
+  _ = show(called[at..<n].asString())
+else
+  pc.call("files", "pick")
+end
+
+update* :: proc()
+  c := pc.key()
+  for c >= 0
+    if c & ~pc.MODS == pc.ESC or c & ~pc.MODS == pc.ENTER do pc.done("") # (what's wrong, read)
+    c = pc.key()
+  end
+end
+
+draw* :: proc()
+  pc.cls(pc.theme(pc.Role.bg))
+  if said.len() > 0
+    pc.print(said.asString(), {8, 8}, pc.theme(pc.Role.error), {width = 304})
+    pc.print("Esc: back", {8, 40}, pc.theme(pc.Role.faint))
+  end
+end

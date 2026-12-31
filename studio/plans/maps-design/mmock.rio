@@ -1,0 +1,148 @@
+# Maps design mocks (not the app): MODE 0, A (Paint's layout: tools, the map, a side panel of layers,
+# sheet and kit); 1, B (layer tabs over the map, the sheet and kit in a tray below); 2, full screen
+import maps as m
+
+MODE :: 0
+
+mapRoom: Blob[5000]
+mapPixels: Blob[..10920]
+level := m.Map{room = mapRoom[], pixels = mapPixels}
+_ = level.load("cloudlamp.map")
+sheetPixels: Blob[..10920]
+sheet := pc.imageRead("cloudlamp.png", sheetPixels)
+
+back := pc.theme(pc.Role.bg)
+bar := pc.theme(pc.Role.bar)
+text := pc.theme(pc.Role.text)
+dim := pc.theme(pc.Role.dim)
+faint := pc.theme(pc.Role.faint)
+accent := pc.theme(pc.Role.accent)
+pick := pc.theme(pc.Role.pick)
+
+icons := [48]String{
+  "......##", ".....#.#", "....#.#.", "...#.#..", "..#.#...", ".##.....", ".#......", "#.......",
+  "........", "...###..", "..#####.", ".#####.#", "#####.#.", "#.#.#.#.", ".#.#.#..", "..###...",
+  "...#....", "..###...", ".#####..", "#######.", ".#####.#", "..###..#", "...#...#", "........",
+  ".....###", "....####", "...####.", "..#.##..", ".#.#....", "#.#.....", "##......", "#.......",
+  "##.##.##", "#......#", "........", "#......#", "#......#", "........", "#......#", "##.##.##",
+  "..####..", ".######.", ".##..##.", ".######.", "..####..", "...##...", "...##...", "...#...."}
+names := [6]String{"Put", "Erase", "Fill", "Pick", "Select", "Thing"}
+
+tools :: proc(at: [2]Int, picked: Int)
+  for t in 0..<6
+    p := at + {0, t * 18}
+    if t == picked do pc.rect(p, {18, 16}, pick)
+    for y in 0..<8
+      row := icons[t * 8 + y]
+      for x in 0..<8
+        if row[x] == '#' do pc.pset(p + {5 + x, 4 + y}, text)
+      end
+    end
+  end
+end
+
+drawMap :: proc(at: [2]Int, size: [2]Int, shrink: Int)
+  pc.rect(at, size, bar)
+  for l in 0..<2
+    level.draw(l, {0, 0}, {sheet = sheet, at = at, size = size, shrink = shrink})
+  end
+  pc.rect(at + {24 / shrink, 32 / shrink}, {8 / shrink + 1, 8 / shrink + 1}, accent, {outline = true}) # (the cursor)
+end
+
+sprite :: proc(i: Int, at: [2]Int)
+  pc.blit(sheet, at, {from = {i * 8, 0}, size = {8, 8}})
+end
+
+titleBar :: proc(zoom: String)
+  pc.rect({0, 0}, {320, 12}, bar)
+  pc.print("Maps", {3, 2}, accent)
+  pc.print("cloudlamp.map", {33, 2}, text)
+  pc.print(zoom, {119, 2}, dim)
+  pc.print("1247 B", {281, 2}, faint)
+end
+
+hints :: proc(s: String)
+  pc.rect({0, 228}, {320, 12}, bar)
+  pc.print(s, {3, 230}, faint)
+end
+
+kit :: proc(at: [2]Int, across: Int)
+  for k in 0..<9
+    p := at + {(k % across) * 11, (k / across) * 11}
+    pc.rect(p, {10, 10}, dim, {outline = true})
+    if k < 4 do sprite([4]Int{0, 3, 1, 6}[k], p + {1, 1})
+  end
+  pc.rect(at - {1, 1}, {12, 12}, accent, {outline = true})
+end
+
+sheetGrid :: proc(at: [2]Int, across: Int, rows: Int)
+  for i in 0..<across * rows
+    p := at + {(i % across) * 9, (i / across) * 9}
+    if i < 8
+      sprite(i, p)
+    else
+      pc.rect(p, {8, 8}, faint, {outline = true})
+    end
+  end
+  pc.rect(at - {1, 1}, {10, 10}, accent, {outline = true})
+end
+
+eye :: proc(at: [2]Int, c: Int)
+  pc.rect(at + {0, 2}, {7, 3}, c, {outline = true})
+  pc.pset(at + {3, 3}, c)
+end
+
+draw* :: proc()
+  pc.cls(back)
+  if MODE == 0 # A: Paint's layout
+    titleBar("ground  40x15  1/2")
+    tools({2, 16}, 0)
+    drawMap({22, 14}, {212, 196}, 2)
+    pc.print("Layers", {238, 15}, accent)
+    for l in 0..<2
+      y := 26 + l * 11
+      if l == 0 do pc.rect({236, y - 1}, {82, 10}, pick)
+      eye({239, y}, text)
+      pc.print([2]String{"ground", "folk"}[l], {249, y}, text)
+      end
+    pc.print("+ new", {249, 48}, faint)
+    pc.print("Sheet", {238, 63}, accent)
+    sheetGrid({239, 74}, 8, 4)
+    pc.print("Kit", {238, 115}, accent)
+    kit({239, 126}, 7)
+    pc.print("Sprite 0", {238, 154}, dim)
+    pc.print("8x8", {238, 164}, dim)
+    pc.rect({0, 214}, {320, 12}, back)
+    pc.print("tile 0  at 3,4", {22, 215}, dim)
+    hints("Space put  F fill  Tab sheet  -/+ zoom  ^Enter full")
+  case MODE == 1 # B: layer tabs, a tray below
+    titleBar("40x15  1/2")
+    pc.rect({0, 12}, {320, 12}, back)
+    x := 22
+    for l in 0..<2
+      w := [2]Int{58, 46}[l]
+      c := bar
+      if l == 0 do c = pick
+      pc.rect({x, 13}, {w, 11}, c)
+      eye({x + 3, 15}, text)
+      pc.print([2]String{"ground", "folk"}[l], {x + 13, 15}, text)
+      x += w + 2
+    end
+    pc.print("+", {x + 3, 15}, faint)
+    tools({2, 26}, 0)
+    drawMap({22, 25}, {296, 150}, 2)
+    pc.rect({0, 177}, {320, 50}, bar)
+    pc.print("Sheet", {4, 180}, accent)
+    sheetGrid({4, 191}, 16, 2)
+    pc.print("Kit", {160, 180}, accent)
+    kit({160, 191}, 9)
+    pc.print("tile 0  at 3,4  8x8", {160, 207}, dim)
+    hints("Space put  F fill  Tab sheet  -/+ zoom  ^Enter full")
+  else # full screen: the map alone, a small card for where you are
+    drawMap({0, 0}, {320, 240}, 1)
+    pc.rect({222, 220}, {96, 18}, bar)
+    sprite(0, {226, 225})
+    pc.print("ground", {238, 222}, text)
+    pc.print("^Enter back", {238, 230}, faint)
+  end
+end

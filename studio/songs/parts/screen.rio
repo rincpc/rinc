@@ -1,0 +1,421 @@
+# Songs: the screen, on the ui library: the song's tracks and the use's settings, or a pattern's roll and its settings (part of songs.rio, included there, in order: the names it uses are declared before it)
+
+names := [12]String{"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}
+noteName: Blob[..8]
+nameOfPitch :: proc(p: Int) -> String
+  noteName.clear()
+  _ = noteName.print(names[p % 12], p / 12 + 1) # (as music names it: 0 C1, 36 C4, middle C, 45 A4, 440 Hz)
+  return noteName.asString()
+end
+sharp :: proc(p: Int) -> Bool
+  k := p % 12
+  return k == 1 or k == 3 or k == 6 or k == 8 or k == 10
+end
+chanColor :: proc(c: Int) -> Int do return 8 + c % 8 # (the palette's bright 8 to 15: red to peach)
+info: Blob[..72]
+# a rectangle cut to a box's edges (scrolled: a block or a sound's bar may start or end past them)
+cutRect :: proc(box: pc.Rect, x: Int, y: Int, w: Int, h: Int, c: Int)
+  x0 := max(x, box.pos.x)
+  x1 := min(x + w, box.pos.x + box.size.x)
+  if x1 > x0 do pc.rect({x0, y}, {x1 - x0, h}, c)
+end
+# a pattern drawn small in a box: its sounds as lines, their pitches spread over its height
+preview :: proc(p: Int, box: pc.Rect)
+  at := box.pos
+  size := box.size
+  pc.rect(at, size, barColor)
+  if pPlaced[p] == 0
+    ui.ink("(nothing placed: Enter opens its roll)", at + {4, 2}, faintColor)
+    return
+  end
+  lo := 107
+  hi := 0
+  for i in 0..<pPlaced[p]
+    lo = min(lo, pitchOf(p, i))
+    hi = max(hi, pitchOf(p, i))
+  end
+  span := max(hi - lo, 1)
+  for i in 0..<pPlaced[p]
+    x0 := at.x + 2 + partOf(p, i) * (size.x - 4) / (pSteps[p] * PARTS)
+    x1 := at.x + 2 + endOf(p, i) * (size.x - 4) / (pSteps[p] * PARTS)
+    y := at.y + size.y - 5 - (pitchOf(p, i) - lo) * (size.y - 10) / span
+    pc.rect({x0, y}, {max(x1 - x0 - 1, 1), 3}, chanColor(plAt(p, i, 1)))
+  end
+end
+
+# ---------------------------------------------------------------- the song
+
+# its tracks, a row each, time across: each use a block as long as it plays, its pattern's number and name
+# on it, its pattern's color under it, its marks (b e s) at its right; the playhead down them all
+drawTracks :: proc(box: pc.Rect)
+  songX = box.pos.x + 12
+  songY = box.pos.y
+  songW = box.size.x - 14
+  pc.rect(box.pos, box.size, barColor)
+  part := playedPart()
+  for t in 0..<trackCount()
+    info.clear()
+    _ = info.print(t + 1)
+    color := faintColor
+    if t == trackOf(cur) do color = accentColor
+    ui.ink(info.asString(), {box.pos.x + 3, rowY(t)}, color)
+  end
+  was := pc.clip(box) # (the blocks, and their words, cut at the song's box as it scrolls)
+  for k in 0..<uCount
+    w := blockW(k)
+    x := blockX(k)
+    y := rowY(trackOf(k))
+    if x >= songX + songW or x + w < songX do continue
+    p := useAt(k, 0)
+    back := backColor
+    if k == cur do back = pickColor
+    pc.rect({x, y}, {w, BLOCK_H}, back)
+    pc.rect({x, y + BLOCK_H - 2}, {w, 2}, chanColor(p)) # (its pattern's color: the same pattern, the same color)
+    info.clear()
+    _ = info.print(p)
+    if pNameLen[p] > 0 do _ = info.print(" ", nameOf(p))
+    if x + 2 >= songX do pc.print(ui.fitted(info.asString(), w - 4), {x + 2, y + 2}, textColor)
+    if selA >= 0 and k >= selLo() and k <= selHi() do pc.rect({x, y + BLOCK_H - 4}, {w, 2}, accentColor)
+    if shortOf(k) do pc.rect({x, y}, {w, 1}, errorColor) # (notes past the song's voices: dropped as it plays)
+    f := marksOf(k)
+    marks: Blob[..4]
+    if f & LOOP_BEGINS != 0 do fine = marks.push('b')
+    if f & LOOP_ENDS != 0 do fine = marks.push('e')
+    if f & STOPS != 0 do fine = marks.push('s')
+    if marks.len() > 0 and x + w - marks.len() * 6 - 2 >= songX do pc.print(marks.asString(), {x + w - marks.len() * 6 - 2, y + 2}, headingColor)
+    if part >= 0.0 and k == tune.playUse # (the playhead: across all its times round, down all the tracks)
+      px := x + ((part + tune.playRep.toFloat()) / useTimes(k).toFloat() * w.toFloat()).toInt()
+      if px >= songX and px < songX + songW do pc.rect({px, box.pos.y}, {1, box.size.y}, accentColor)
+    end
+  end
+  _ = pc.clip(was)
+end
+# the use's settings: its pattern (and the pattern's name), shift, volume, speed, times played, pan (each
+# from and to: a ramp); the whole song's levers
+drawUseSettings :: proc()
+  v := 0
+  ui.row(2) # (its pattern, and the pattern's name, as wide as the rest of the line)
+  v = useValue(0)
+  if ui.number("&Pattern", &v, 0, pCount - 1) do setUse(0, v)
+  ui.next({flex = 1})
+  nameField(useAt(cur, 0))
+  ui.row(4)
+  v = useValue(1)
+  if ui.number("S&hift", &v, -SHIFTS, SHIFTS) do setUse(1, v)
+  v = useValue(2)
+  if ui.number("&to", &v, -SHIFTS, SHIFTS) do setUse(2, v)
+  v = useValue(3)
+  if ui.number("&Volume", &v, 0, 8) do setUse(3, v)
+  v = useValue(4)
+  if ui.number("t&o", &v, 0, 8) do setUse(4, v)
+  ui.row(4)
+  v = useValue(5)
+  if ui.number("Sp&eed %", &v, 10, 400, "", 10) do setUse(5, v)
+  v = useValue(6)
+  if ui.number("T&imes", &v, 1, TIMES) do setUse(6, v)
+  v = useValue(7)
+  if ui.number("Pa&n", &v, -PANS, PANS) do setUse(7, v)
+  v = useValue(8)
+  if ui.number("to", &v, -PANS, PANS) do setUse(8, v)
+  ui.row(3) # (the whole song's)
+  v = leverValue(0)
+  if ui.number("Song shi&ft", &v, -SHIFTS, SHIFTS) do setLever(0, v)
+  v = leverValue(1)
+  if ui.number("vo&lume", &v, 0, 8) do setLever(1, v)
+  v = leverValue(2)
+  if ui.number("spee&d %", &v, 10, 400, "", 10) do setLever(2, v)
+end
+areaFocused := false # (the song's or the roll's area focused, this frame: its hints)
+drawSong :: proc()
+  ui.next({flex = 1}) # (the tracks: as many rows as the page has room for)
+  box := ui.area("&Song", 4 * TRACK_H + 4, true)
+  areaFocused = ui.hasFocus()
+  if areaFocused
+    songMove(ui.areaMove())
+    for
+      c := ui.areaKey()
+      if c < 0 do break
+      songKey(c)
+    end
+  end
+  drawTracks(box)
+  mouseIn(box)
+  p := useAt(cur, 0)
+  info.clear()
+  _ = info.print("use ", cur + 1, " of ", uCount, ", track ", trackOf(cur) + 1, ":  ", pSteps[p], " steps, ", pPlaced[p], " sounds")
+  if pBank[p] > 0 do _ = info.print(" of ", fileName(bankFile(pBank[p]))) # (its own file of sounds)
+  ui.text(info.asString())
+  drawUseSettings()
+  preview(p, ui.space(32))
+end
+
+# ---------------------------------------------------------------- the roll
+
+stepX :: proc(s: Int) -> Int do return rollX + s * cellW() - rollScroll # (where step s starts on the screen)
+drawRollIn :: proc(box: pc.Rect)
+  rollX = box.pos.x + 24
+  rollY = box.pos.y + 1
+  rollW = box.size.x - 26
+  h := rowH() # (zoomed out, shorter: the C's names alone, and the cursor's, where they fit; none on the bars)
+  rowsShown = clampTo((box.size.y - 2) / h, 4, 97)
+  if not tune.playing or holdView do reveal() # (the pattern's length may have changed under it; while it plays, the playhead leads)
+  pc.rect(box.pos, box.size, backColor)
+  cells := pc.Rect.of({rollX, rollY}, {rollW, rowsShown * h})
+  # the rows (a semitone each: the sharps darker, a C's name at the left) and the steps (a line each beat, a
+  # stronger one each bar; zoomed out, the bars' alone)
+  for r in 0..<rowsShown
+    q := rollTop - r
+    y := rollY + r * h
+    if sharp(q) do pc.rect({rollX, y}, {rollW, h}, barColor)
+    named := q == cp or (q % 12 == 0 and (h == ROW_H or abs(q - cp) * h >= ROW_H)) # (a C's, but where the cursor's would cover it)
+    if named and y + ROW_H <= rollY + rowsShown * h + 1
+      color := faintColor
+      if q == cp do color = softColor
+      pc.print(nameOfPitch(q), {box.pos.x + 1, y}, color)
+    end
+  end
+  first := rollScroll / cellW()
+  beat := pBeat[pat]
+  for step in first..<first + rollW / cellW() + 2
+    x := stepX(step)
+    bar := step % (beat * pBar[pat]) == 0
+    if step % beat == 0 and (bar or beat * cellW() >= 4) and step <= pSteps[pat] and x >= rollX and x <= rollX + rollW
+      color := faintColor
+      if bar do color = softColor
+      pc.rect({x, rollY}, {1, rowsShown * h}, color)
+    end
+  end
+  end0 := stepX(pSteps[pat]) # (past the pattern's end: shaded)
+  cutRect(cells, end0, rollY, rollX + rollW - end0, rowsShown * h, barColor)
+  # its sounds: a bar each as long as it's heard (from its step, or past it), its channel's color, its sound's
+  # number and its channel's on it; held longer than it's heard, a line on to where its hold ends
+  for i in 0..<pPlaced[pat]
+    r := rollTop - pitchOf(pat, i)
+    x := stepX(0) + partOf(pat, i) * cellW() / PARTS
+    w := (endOf(pat, i) - partOf(pat, i)) * cellW() / PARTS
+    if r >= 0 and r < rowsShown
+      cutRect(cells, x + 1, rollY + r * h + 1, max(w - 1, 1), h - 1, chanColor(plAt(pat, i, 1)))
+      if plAt(pat, i, 6) > 0 do cutRect(cells, x + w, rollY + r * h + 1 + (h - 1 - max(h / 4, 1)) / 2, (reachOf(pat, i) - partOf(pat, i)) * cellW() / PARTS - w, max(h / 4, 1), chanColor(plAt(pat, i, 1)))
+      # its sound and channel: by its name where both fit whole ("kick/1"), else its number, the channel
+      # cut where it doesn't fit ("2/1", "2"), so a short bar keeps both, as before names: not by color alone
+      named := soundName(pat, plAt(pat, i, 2))
+      info.clear()
+      if named.len() > 0 and (named.len() + 2) * 6 + 3 <= w
+        _ = info.print(named)
+      else
+        _ = info.print(plAt(pat, i, 2))
+      end
+      k := info.len()
+      _ = info.print("/", plAt(pat, i, 1) + 1)
+      for info.len() * 6 + 3 > w and info.len() > k do _ = info.pop()
+      if h == ROW_H and info.len() * 6 + 3 <= w and x + 2 >= rollX and x + 2 + info.len() * 6 <= rollX + rollW do pc.print(info.asString(), {x + 2, rollY + r * h}, backColor)
+    end
+  end
+  # the selection: a box round its cells, its sounds underlined
+  if rollSel
+    r0 := max(rollTop - pitchHi(), 0)
+    r1 := min(rollTop - pitchLo() + 1, rowsShown)
+    x0 := stepX(rollLo())
+    x1 := stepX(rollHi() + 1)
+    if r1 > r0
+      y0 := rollY + r0 * h
+      y1 := rollY + r1 * h
+      cutRect(cells, x0, y0, x1 - x0 + 1, 1, accentColor)
+      cutRect(cells, x0, y1, x1 - x0 + 1, 1, accentColor)
+      if x0 >= rollX do pc.rect({x0, y0}, {1, y1 - y0 + 1}, accentColor)
+      if x1 <= rollX + rollW do pc.rect({x1, y0}, {1, y1 - y0 + 1}, accentColor)
+    end
+    for i in 0..<pPlaced[pat]
+      r := rollTop - pitchOf(pat, i)
+      if selected(i) and r >= 0 and r < rowsShown and h == ROW_H do cutRect(cells, stepX(plAt(pat, i, 0)) + 1, rollY + r * h + h - 2, cellW() - 1, 2, textColor)
+    end
+  end
+  # the cursor; the playhead, while its use plays (smoothly: where it is in the step)
+  x := stepX(cs)
+  if x >= rollX and x + cellW() <= rollX + rollW and rollTop - cp >= 0 and rollTop - cp < rowsShown do pc.rect({x, rollY + (rollTop - cp) * h}, {cellW() + 1, h + 1}, textColor, {outline = true})
+  part := playedPart()
+  if part >= 0.0 and useAt(tune.playUse, 0) == pat
+    px := stepX(0) + (part * (pSteps[pat] * cellW()).toFloat()).toInt()
+    if px >= rollX and px <= rollX + rollW do pc.rect({px, rollY}, {1, rowsShown * h}, accentColor)
+  end
+end
+# the sound at the cursor's settings (or, on none, what Enter places), and the pattern's
+soundWords: Blob[..640]
+drawRollSettings :: proc()
+  v := 0
+  ui.row(3) # (its sound, with its name: as wide as the rest leave it)
+  v = rollValue(0)
+  soundWords.clear() # (each sound's number and name, to the one after it: shown for the sound as it changes)
+  for k in 0..<min(v + 2, SOUNDS)
+    if k > 0 do fine = soundWords.push('|')
+    fine = soundWords.print(k)
+    if soundName(pat, k).len() > 0 do fine = soundWords.print(" ", ui.fitted(soundName(pat, k), 60)) # (a long one cut: the cell's room)
+  end
+  ui.next({flex = 1})
+  if ui.number("&Sound", &v, 0, SOUNDS - 1, soundWords.asString()) do setRoll(0, v)
+  v = rollValue(1)
+  if ui.number("&Channel", &v, 1, CHANNELS) do setRoll(1, v)
+  v = rollValue(2)
+  if ui.number("&Volume", &v, 0, 8) do setRoll(2, v)
+  ui.row(3)
+  v = rollValue(3)
+  if ui.number("Sp&eed", &v, 0, 255, "own") do setRoll(3, v)
+  v = rollValue(4)
+  if ui.number("&Hold", &v, 0, STEPS, "all") do setRoll(4, v)
+  v = rollValue(5)
+  if ui.number("Pa&n", &v, -PANS, PANS) do setRoll(5, v)
+  ui.row(3)
+  v = rollValue(6)
+  if ui.number("Ste&ps", &v, 1, STEPS, "", pBeat[pat]) do setRoll(6, v) # (a beat a step: its digits typed, any)
+  v = rollValue(7)
+  if ui.number("Step &length", &v, 1, 255) do setRoll(7, v)
+  v = rollValue(8)
+  if ui.number("Steps a &beat", &v, 1, sg.METER) do setRoll(8, v)
+  ui.row(2) # (its meter's beats a bar; the pattern's name, as wide as the rest leave it)
+  v = rollValue(9)
+  if ui.number("Beats a b&ar", &v, 1, sg.METER) do setRoll(9, v)
+  ui.next({flex = 1})
+  nameField(pat)
+end
+# the piano, small, on the roll's label line at its right: its two octaves (Z to M, Q to U), the note at the
+# cursor lit, and which they are, as Sound's piano
+pianoKey :: proc(k: Int, base: Int, x: Int, y: Int, w: Int, h: Int, c: Int)
+  if base + k == cp do c = accentColor
+  pc.rect({x, y}, {w, h}, c)
+end
+drawPiano :: proc(box: pc.Rect)
+  base := pianoBase
+  if base < 0 do base = cp / 12 * 12
+  x0 := box.pos.x + box.size.x - 70
+  y := box.pos.y - 11
+  x := x0
+  for k in 0..<24 # (the white keys, then the black ones over them)
+    if not sharp(k)
+      pianoKey(k, base, x, y, 4, 9, textColor)
+      x += 5
+    end
+  end
+  x = x0
+  for k in 0..<24
+    if sharp(k) do pianoKey(k, base, x - 2, y, 3, 5, backColor)
+    if not sharp(k) do x += 5
+  end
+  info.clear()
+  _ = info.print(nameOfPitch(base), " to ", nameOfPitch(base + 23))
+  w := ui.measure(info.asString())
+  ui.ink(info.asString(), {x0 - w - 4, y}, dimColor)
+  ui.ink("< >", {x0 - w - 26, y}, faintColor)
+end
+drawRoll :: proc()
+  drawRollSettings()
+  ui.next({flex = 1})
+  box := ui.area("&Roll", 8 * ROW_H, true)
+  areaFocused = ui.hasFocus()
+  if areaFocused
+    rollMove(ui.areaMove())
+    for
+      c := ui.areaKey()
+      if c < 0 do break
+      rollKey(c)
+    end
+  end
+  drawRollIn(box)
+  drawPiano(box)
+  mouseIn(box)
+  # under it: the sound at the cursor (or what Enter places), its note
+  i := placedAt(pat, cs, cp)
+  s := brushSound
+  if i >= 0 do s = plAt(pat, i, 2)
+  info.clear()
+  if not tune.hasSounds
+    _ = info.print("No sounds: ^T picks a file of Sound's")
+  case i >= 0 # (its start past its step, in 120ths of one; its hold as a note value)
+    _ = info.print("sound ", s)
+    if soundName(pat, s).len() > 0 do _ = info.print(" ", soundName(pat, s))
+    _ = info.print(" at ", nameOfPitch(cp), " (own ", nameOfPitch(mainIn(pat, s)), "), step ", plAt(pat, i, 0))
+    if plAt(pat, i, 8) > 0 do _ = info.print("+", plAt(pat, i, 8), "/120")
+    if noteOf(plAt(pat, i, 6)).len() > 0 do _ = info.print(", held ", noteOf(plAt(pat, i, 6)))
+  else # (a step as a note value, at its meter; the tempo, in beats a minute)
+    _ = info.print("step ", cs, " (a step: ")
+    if noteOf(1).len() > 0
+      _ = info.print(noteOf(1))
+    else
+      _ = info.print("1/", pBeat[pat], " beat")
+    end
+    _ = info.print(", ", 7200 / max(pSpeed[pat] * pBeat[pat], 1), " bpm)")
+  end
+  ui.text(info.asString())
+end
+
+# ---------------------------------------------------------------- it all
+
+songHints := "Left Right use   Up Down track   Enter its pattern   Space play"
+rollHints := "Arrows move   Enter place   Z-M Q-U piano   ^E edit sound   Esc song"
+draw* :: proc()
+  pc.cls(backColor)
+  if view == SONG do fine = sync()
+  if askingNew # (Ctrl+N: saved, a new song at once; else its question's answer, from the keys before the ui has them)
+    a := 1
+    if changed do a = recent.newFileAnswer()
+    if a == 1 # (a new song, the one open left: noted where it was, so Ctrl+Tab gets back to it)
+      tune.stop()
+      leaveFile()
+      newSong()
+      stale = max(stale, 1)
+    end
+    if a >= 0 do askingNew = false
+  end
+  ui.begin()
+  # the top: Songs, its file (or the pattern open), whether it's changed; at the right, the Blob a game gives it (Song's buffer)
+  ui.title("Songs")
+  t := ui.last()
+  info.clear()
+  if view == SONG
+    if path.len() > 0
+      _ = info.print(fileName(path.asString()))
+    else
+      _ = info.print("(new)")
+    end
+  else
+    _ = info.print("pattern ", pat)
+    if pNameLen[pat] > 0 do _ = info.print(" ", nameOf(pat))
+    _ = info.print("  (use ", patUse + 1, ")")
+    if pBank[pat] > 0 do _ = info.print(" ", fileName(bankFile(pBank[pat]))) # (its own file of sounds: ^T in the roll picks it)
+  end
+  if changed do _ = info.print("*")
+  ui.ink(info.asString(), t.pos + {ui.measure("Songs") + 7, 1}, softColor)
+  if view == SONG
+    info.clear()
+    _ = info.print("Blob[", soundsNeed() + tune.roomFor(soundsNeed()), "]") # (a game's Song buffer: its sounds' notes, then the song's room: its tables, a sound's speed and loop each)
+    ui.ink(info.asString(), {t.pos.x + t.size.x - ui.measure(info.asString()), t.pos.y + 1}, faintColor)
+    drawSong()
+  else
+    drawRoll()
+  end
+  ui.done()
+  if ui.back() # (Esc: a selection let go of; else the roll, left; else, stopped)
+    if rollSel or selA >= 0
+      rollSel = false
+      selA = -1
+    case view == ROLL
+      closeRoll()
+    else
+      tune.stop()
+    end
+  end
+  for
+    c := ui.key()
+    if c < 0 do break
+    key(c)
+    if calling != NONE do break # (another app takes over: what's typed next is its)
+  end
+  if message.len() > 0 # (what's said: a toast, in the hints' line)
+    ui.toast(message)
+    message = ""
+  end
+  if areaFocused and view == ROLL do ui.hint(rollHints)
+  if areaFocused and view == SONG do ui.hint(songHints)
+  ui.hints()
+  files.draw() # (Ctrl+Tab's list, while Ctrl's held)
+  if askingNew do recent.drawNewFile(path.asString()) # (Ctrl+N, unsaved: its question)
+end

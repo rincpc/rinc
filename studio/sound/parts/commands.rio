@@ -1,0 +1,39 @@
+# Sound: its commands, for the system's list (Sys+P, or Ctrl+Shift+P here): each the key it is, as typed (part of sound.rio, included there, in order: the names it uses are declared before it)
+
+COPY_CODE :: pc.COMMAND     # (the code a game needs to play it: studio's Snippet shows it)
+COMMANDS :: 30
+commands := [COMMANDS]pc.Command{
+  {label = "The file before this one", keys = "^Tab", key = pc.TAB | pc.CTRL},
+  {label = "The file longest ago (round them all)", keys = "^Shift+Tab", key = pc.TAB | pc.CTRL | pc.SHIFT},
+  {label = "Close this file (out of the recent list)", keys = "^W", key = 'w' | pc.CTRL},
+  {label = "Play the sound, or stop it", keys = "Space", key = ' '},
+  {label = "Play the note at the cursor", keys = "Enter", key = pc.ENTER},
+  {label = "Stop", keys = "Esc", key = pc.ESC},
+  {label = "The sound before", keys = "-", key = '-'},
+  {label = "The sound after", keys = "=", key = '='},
+  {label = "The piano an octave down", keys = "<", key = '<'},
+  {label = "The piano an octave up", keys = ">", key = '>'},
+  {label = "Select notes, to the left", keys = "Shift+Left", key = pc.LEFT | pc.SHIFT},
+  {label = "Select notes, to the right", keys = "Shift+Right", key = pc.RIGHT | pc.SHIFT},
+  {label = "Silence the note", keys = "Delete", key = pc.DELETE},
+  {label = "Clear the sound", keys = "Shift+Del", key = pc.DELETE | pc.SHIFT},
+  {label = "The sound up a semitone", keys = "Alt+Up", key = pc.UP | pc.ALT},
+  {label = "The sound down a semitone", keys = "Alt+Down", key = pc.DOWN | pc.ALT},
+  {label = "The sound up an octave", keys = "Alt+Shift+Up", key = pc.UP | pc.ALT | pc.SHIFT},
+  {label = "The sound down an octave", keys = "Alt+Shift+Dn", key = pc.DOWN | pc.ALT | pc.SHIFT},
+  {label = "The next lane, or setting", keys = "Tab", key = pc.TAB},
+  {label = "Copy the sound, or the notes selected", keys = "^C", key = 'c' | pc.CTRL},
+  {label = "Paste: a sound, or notes at the cursor", keys = "^V", key = 'v' | pc.CTRL},
+  {label = "Undo", keys = "^Z", key = 'z' | pc.CTRL},
+  {label = "Redo", keys = "^Y, ^Shift+Z", key = 'y' | pc.CTRL},
+  {label = "Save", keys = "^S", key = 's' | pc.CTRL},
+  {label = "Save as", keys = "^Shift+S", key = 's' | pc.CTRL | pc.SHIFT},
+  {label = "Open", keys = "^O", key = 'o' | pc.CTRL},
+  {label = "Start anew", keys = "^N", key = 'n' | pc.CTRL},
+  {label = "The sound as a WAV file", keys = "^E", key = 'e' | pc.CTRL},
+  {label = "The quality: 16k to 48k", keys = "^R", key = 'r' | pc.CTRL},
+  {label = "Open a code snippet to play them", keys = "", key = COPY_CODE},
+}
+commandList* :: proc() -> []pc.Command
+  return commands[0..<COMMANDS]
+end

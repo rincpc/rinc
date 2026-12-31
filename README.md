@@ -54,6 +54,6 @@ Questions, help, and games to share: [the Rinc Discord](https://discord.gg/nzR48
 
 ## License
 
-CC0 1.0: dedicated to the public domain (see LICENSE). Code from others keeps its own license: see
-THIRD_PARTY.md. Rinc, Rinc PC and Rinc Studio are trademarks: TRADEMARKS.md says how to use the names
-(freely, mostly).
+Everything here is CC0 (public domain; see LICENSE), Rinc Studio included. Code from others keeps its own
+license: see THIRD_PARTY.md. Rinc, Rinc PC and Rinc Studio are trademarks of Context Free LLC: TRADEMARKS.md
+says how to use the names (freely, mostly).

@@ -1,0 +1,311 @@
+# Songs: changes to the song (part of songs.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- changes
+
+# a pattern made at the end: as many steps as pattern like has, as long, in its meter, nothing placed (its
+# number, or -1 with 64 already)
+newPattern :: proc(like: Int) -> Int
+  if pCount == PATTERNS
+    say("64 patterns at most", errorColor)
+    return -1
+  end
+  p := pCount
+  pCount += 1
+  pSteps[p] = pSteps[like]
+  pSpeed[p] = pSpeed[like]
+  pBeat[p] = pBeat[like]
+  pBar[p] = pBar[like]
+  pPlaced[p] = 0
+  pNameLen[p] = 0
+  pBank[p] = pBank[like] # (its sounds too: a new track or pattern goes on with the file it was in)
+  return p
+end
+# a new pattern, the cursor's use's pattern's step and meter, two bars long (or -1)
+freshPattern :: proc() -> Int
+  p := newPattern(useAt(cur, 0))
+  if p >= 0 do pSteps[p] = min(STEPS, 2 * pBeat[p] * pBar[p])
+  return p
+end
+# a use of pattern p put in after use k (its fields as use from's, its marks off)
+useAfter :: proc(k: Int, p: Int, from: Int) -> Bool
+  if uCount == USES
+    say("128 uses at most", errorColor)
+    return false
+  end
+  for q in 0..<uCount - k - 1 # (those after k, along one: from the last)
+    j := uCount - 1 - q
+    for b in 0..<UB
+      useSet(j + 1, b, useAt(j, b))
+    end
+  end
+  for b in 0..<UB
+    useSet(k + 1, b, useAt(from, b))
+  end
+  useSet(k + 1, 0, p)
+  useSet(k + 1, 7, useAt(k, 7) / 16 * 16) # (k's track; its marks off)
+  uCount += 1
+  return true
+end
+plainUse :: proc(k: Int, p: Int) # (its track kept)
+  useSet(k, 0, p)
+  useSet(k, 1, 64)
+  useSet(k, 2, 64)
+  useSet(k, 3, 8)
+  useSet(k, 4, 8)
+  setUseSpeed(k, 100)
+  useSet(k, 7, useAt(k, 7) / 16 * 16)
+  useSet(k, 8, 1)
+  useSet(k, 9, PANS)
+  useSet(k, 10, PANS)
+end
+# N: a new pattern, used after this use
+addNew :: proc()
+  keep()
+  p := freshPattern()
+  if p >= 0 and useAfter(cur, p, cur)
+    plainUse(cur + 1, p)
+    cur += 1
+  end
+end
+# T: a new track, after the others: its first use a new pattern's, from the start of the song
+addTrack :: proc()
+  t := trackCount()
+  if t >= TRACKS
+    say("4 tracks at most", errorColor)
+    return
+  end
+  keep()
+  p := freshPattern()
+  if p >= 0 and useAfter(uCount - 1, p, cur)
+    plainUse(uCount - 1, p)
+    setTrack(uCount - 1, t)
+    cur = uCount - 1
+    selA = -1
+    say("A new track: its patterns play alongside the others'", okColor)
+  end
+end
+# a use's start in its track, in 120ths of a second (its track's uses before it, played straight on)
+startOf :: proc(u: Int) -> Int
+  s := 0
+  for j in 0..<u
+    if trackOf(j) == trackOf(u)
+      s += ticksOf(j)
+    end
+  end
+  return s
+end
+# the voices a pattern takes in track t, as the player gives them: the first track's, its highest channel
+# plus one; a later one's, just the channels it uses
+channelsOf :: proc(p: Int, t: Int) -> Int
+  used := 0
+  n := 0
+  for i in 0..<pPlaced[p]
+    c := plAt(p, i, 1)
+    if used & (1 << c) == 0
+      used = used | (1 << c)
+      n += 1
+    end
+    if t == 0
+      n = max(n, 0)
+    end
+  end
+  if t == 0
+    n = 0
+    for i in 0..<pPlaced[p]
+      n = max(n, plAt(p, i, 1) + 1)
+    end
+  end
+  return n
+end
+# the channels the tracks before track t take at time at (their uses playing then, straight on)
+channelsBefore :: proc(t: Int, at: Int) -> Int
+  n := 0
+  for j in 0..<uCount
+    if trackOf(j) < t
+      s := startOf(j)
+      if s <= at and at < s + ticksOf(j)
+        n += channelsOf(useAt(j, 0), trackOf(j))
+      end
+    end
+  end
+  return n
+end
+# whether use u's notes would be dropped somewhere along it: its track's channels past the song's voices,
+# after the tracks' before it (at its start, or as one of theirs starts during it)
+shortOf :: proc(u: Int) -> Bool
+  t := trackOf(u)
+  if t == 0
+    return channelsOf(useAt(u, 0), 0) > VOICES
+  end
+  s := startOf(u)
+  e := s + ticksOf(u)
+  need := channelsOf(useAt(u, 0), t)
+  short := channelsBefore(t, s) + need > VOICES
+  for j in 0..<uCount
+    if not short and trackOf(j) < t
+      a := startOf(j)
+      short = a > s and a < e and channelsBefore(t, a) + need > VOICES
+    end
+  end
+  return short
+end
+# Ctrl+Up and Ctrl+Down: the track above or below, the use there playing when the cursor's starts
+moveTrack :: proc(d: Int)
+  t := trackOf(cur) + d
+  if t < 0 or t >= trackCount()
+    return
+  end
+  at := startOf(cur)
+  best := -1
+  for u in 0..<uCount
+    if trackOf(u) == t and (best < 0 or startOf(u) <= at)
+      best = u
+    end
+  end
+  if best >= 0
+    cur = best
+    selA = -1
+  end
+end
+# Shift+Delete: this use taken out (its pattern stays, for the others, or another use)
+removeUse :: proc()
+  if uCount == 1
+    say("A song plays one use at least", errorColor)
+    return
+  end
+  keep()
+  for k in cur..<uCount - 1
+    for b in 0..<UB
+      useSet(k, b, useAt(k + 1, b))
+    end
+  end
+  uCount -= 1
+  cur = min(cur, uCount - 1)
+  tidyTracks()
+end
+toggleFlag :: proc(f: Int)
+  keep()
+  useSet(cur, 7, useAt(cur, 7) ^ f)
+end
+# the roll's pattern made long enough to reach step x (past its end: to the next beat after it)
+grow :: proc(x: Int)
+  if x >= pSteps[pat]
+    pSteps[pat] = min(STEPS, (x / pBeat[pat] + 1) * pBeat[pat])
+  end
+end
+# placement i of the roll's pattern: another starting with it on its channel, on the next channel free
+settle :: proc(i: Int)
+  c := plAt(pat, i, 1)
+  clash := false
+  for j in 0..<pPlaced[pat]
+    clash = clash or (j != i and plAt(pat, j, 1) == c and partOf(pat, j) == partOf(pat, i))
+  end
+  if not clash do return
+  for k in 1..<CHANNELS
+    if not busy(pat, (c + k) % CHANNELS, plAt(pat, i, 0))
+      plSet(pat, i, 1, (c + k) % CHANNELS)
+      return
+    end
+  end
+end
+# a sound placed in the roll's pattern (its PL values: step, channel, ...; the pattern long enough for it),
+# after those starting at or before it; one starting with it on its channel already, it's a chord: on the
+# next channel free there instead (as Rinc plays a channel's sounds one at a time, so one of the two would
+# be silent)
+putPlace :: proc(vals: [PL]Int)
+  grow(vals[0])
+  at := pPlaced[pat]
+  for at > 0 and plAt(pat, at - 1, 0) > vals[0]
+    for k in 0..<PL do plSet(pat, at, k, plAt(pat, at - 1, k))
+    at -= 1
+  end
+  for k in 0..<PL do plSet(pat, at, k, vals[k])
+  pPlaced[pat] += 1
+  settle(at)
+end
+# the sound picked (the brush) placed in the roll's pattern at step x, off PARTS past it, on channel c, shift
+# semitones from its own note
+putBrush :: proc(x: Int, off: Int, c: Int, shift: Int)
+  putPlace([PL]Int{x, c, brushSound, shift + 64, brushVolume, brushSpeed, brushHold, brushPan + PANS, off})
+end
+# the brush's shift to the cursor's row (else said why not, and -99)
+brushShift :: proc() -> Int
+  shift := cp - mainIn(pat, brushSound)
+  if shift < -SHIFTS or shift > SHIFTS
+    say("Too far from its sound's own note", errorColor)
+    return -99
+  end
+  return shift
+end
+# Enter in the roll: the brush placed at the cursor, on its channel (ending what plays there; another
+# free one, if a sound starts on it at that step: a chord); where a sound starts, that sound picked as
+# the brush
+place :: proc()
+  i := placedAt(pat, cs, cp)
+  if i >= 0 and plAt(pat, i, 0) == cs # (where a sound starts: picked; on its tail, a new one, ending it)
+    brushSound = plAt(pat, i, 2)
+    brushChan = plAt(pat, i, 1)
+    brushVolume = plAt(pat, i, 4)
+    brushSpeed = plAt(pat, i, 5)
+    brushHold = plAt(pat, i, 6)
+    brushPan = plPan(pat, i)
+    say("Picked: Enter places it", okColor)
+    return
+  end
+  if pPlaced[pat] == PER
+    say("64 sounds a pattern at most", errorColor)
+    return
+  end
+  shift := brushShift()
+  if shift == -99 do return
+  keep()
+  putBrush(cs, 0, brushChan, shift) # (a sound playing on its channel ends here, as it plays: a melody stays on its channel; one starting here, a chord: putPlace's next channel free)
+end
+unplace :: proc()
+  i := placedAt(pat, cs, cp)
+  if i < 0
+    return
+  end
+  keep()
+  for j in i..<pPlaced[pat] - 1
+    for k in 0..<PL
+      plSet(pat, j, k, plAt(pat, j + 1, k))
+    end
+  end
+  pPlaced[pat] -= 1
+end
+newSong :: proc()
+  pCount = 1
+  bankCount = 1
+  pBank[0] = 0
+  pSteps[0] = 32
+  pSpeed[0] = 8
+  pBeat[0] = 4
+  pBar[0] = 4
+  pPlaced[0] = 0
+  pNameLen[0] = 0
+  uCount = 1
+  plainUse(0, 0)
+  leverShift = 0
+  leverVolume = 8
+  leverSpeed = 100
+  tune.soundsPath.clear() # (no sounds till some are picked: not the last song's, from another folder)
+  tune.hasSounds = false
+  tune.sounds = 0
+  view = SONG
+  cur = 0
+  pat = 0
+  patUse = 0
+  cs = 0
+  cp = 60
+  rollTop = 71
+  rollScroll = 0
+  songScroll = 0
+  selA = -1
+  rollSel = false
+  changed = false
+  dirty = true
+  mains()
+  u.start("undo", "song")
+  path.clear()
+end

@@ -1,0 +1,327 @@
+# Sound: keys, buttons and the mouse (part of sound.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- input
+
+mode := NONE
+lane := F_PITCH       # the lane focused (F_PITCH to F_EFFECT), or -1: a setting
+LANE_LEFT :: 14       # (in a lane's box: the octaves' names at its left, then the notes, NOTE_W pixels each)
+NOTE_W :: 7
+padHeld := 0          # a controller's A, B and X, held (with the pointer hidden)
+drawing := false      # drawing in a lane with the mouse, since a press there
+
+# a new file, the one open left (noted where it was: Ctrl+Tab gets back to it)
+newFile :: proc()
+  stop()
+  leaveFile()
+  newSounds()
+  stale = max(stale, 1)
+end
+# a note entered at n, with pitch p: its wave and volume the note's before it (or the last entered's)
+enterAt :: proc(n: Int, p: Int)
+  for k in 0..<n
+    m := n - 1 - k
+    if volumes[at(m)] > 0
+      wave = waves[at(m)]
+      volume = volumes[at(m)]
+      break
+    end
+  end
+  enter(n, p) # (the piano stays where it is: typing Q, then M, is C5 then B4, not B5)
+end
+# the focused lane's value at the cursor, a step up (or down): a pitch a semitone (a silent note: one entered
+# where the last one was), a volume, a wave or an effect one more
+nudge :: proc(f: Int, d: Int)
+  if f == F_PITCH and volumes[at(row)] == 0
+    p := octave * 12
+    for k in 0..<row
+      if volumes[at(row - 1 - k)] > 0
+        p = pitches[at(row - 1 - k)]
+        break
+      end
+    end
+    enterAt(row, p)
+    octave = clip(p / 12, TOP_OCTAVE) # (entered where the last note was: the piano goes there, as moving to it does)
+  case f == F_WAVE
+    setField(row, f, (fieldOf(row, f) + d + 8) % 8) # (round the waves)
+  else
+    setField(row, f, fieldOf(row, f) + d)
+    if f == F_PITCH do octave = clip(pitches[at(row)] / 12, TOP_OCTAVE)
+  end
+  playNote(row)
+  stale = max(stale, 1)
+end
+toggle :: proc() # (Space: play, or stop)
+  if started
+    stop()
+  else
+    play()
+  end
+end
+lowered :: proc(c: Int) -> Int
+  if c >= 'A' and c <= 'Z' do return c + 32
+  return c
+end
+# the piano: key c's semitone from the octave picked, or -1
+semitone :: proc(c: Int) -> Int
+  for k in 0..<24
+    if pianoKeys[k] == c do return k
+  end
+  return -1
+end
+
+# ---------------------------------------------------------------- the files it had lately
+
+recentConfirm := 0 # (Ctrl+Tab or Ctrl+W with changes not saved: the same key again drops them)
+dropping :: proc(k: Int) -> Bool
+  if changed and recentConfirm != k
+    say("Not saved: the same key again drops the changes", errorColor)
+    recentConfirm = k
+    return false
+  end
+  recentConfirm = 0
+  return true
+end
+# a file of the list opened (one that isn't there any more: out of it)
+openRecent :: proc(p: String)
+  if not open(p)
+    _ = files.drop(p)
+  end
+end
+# Ctrl+Tab: the file it had before this one (Shift: the one longest ago; with Ctrl held, the list shows
+# and letting go opens the pick); Ctrl+W: this file closed, out of the list, the one before it opened (none
+# left: a new one). True: the key's taken
+recentKey :: proc(c: Int) -> Bool
+  base := pc.keyBase(c)
+  if files.stop(c) # (another key: the list closed; Esc did just that)
+    return true
+  end
+  if base == pc.TAB and c & pc.CTRL != 0
+    if files.walking or dropping(pc.TAB)
+      k := files.step(c & pc.SHIFT != 0, path.asString())
+      if k < 0
+        say("No other file lately", errorColor)
+      case k > 0
+        openRecent(files.pickPath())
+      end
+    end
+    return true
+  end
+  if base == 'w' | pc.CTRL and c & pc.ALT == 0
+    if dropping('w' | pc.CTRL)
+      next := files.drop(path.asString())
+      path.clear() # (closed: not noted again as the next opens)
+      if next.len() > 0
+        openRecent(next)
+      else
+        newSounds()
+        stale = max(stale, 1) # (kept, as Ctrl+N's is)
+        say("Closed: no other file lately", errorColor)
+      end
+    end
+    return true
+  end
+  recentConfirm = 0
+  return false
+end
+
+# ---------------------------------------------------------------- keys anywhere (the ui's left: ui.key)
+
+key :: proc(c: Int)
+  if mode == NEW do return # (Ctrl+N's question's: its keys read before the ui's)
+  if recentKey(c) do return
+  base := pc.keyBase(c)
+  shift := c & pc.SHIFT != 0
+  if c == COPY_CODE
+    copyCode()
+    return
+  end
+  if c & pc.ALT != 0 and (base == pc.UP or base == pc.DOWN) # (Alt and up or down, from anywhere: the sound moved a semitone, with Shift an octave)
+    by := 1
+    if shift do by = 12
+    if base == pc.DOWN do by = -by
+    transpose(by)
+    stale = max(stale, 1)
+    return
+  end
+  switch base
+  case ' '
+    toggle()
+    return # (played or stopped: nothing to stash; a stash save, 50 to 60 ms on the board, was a stall every 3 s while Space was held)
+  case '-' # the sound before, and after
+    pickSound(snd - 1)
+  case '=', '+'
+    pickSound(snd + 1)
+  case ',', '<' # the octave the piano plays in
+    octave = clip(octave - 1, TOP_OCTAVE)
+    showPitch(octave * 12)
+  case '.', '>'
+    octave = clip(octave + 1, TOP_OCTAVE)
+    showPitch(min(octave * 12 + 23, PITCHES - 1))
+  case 'z' | pc.CTRL # (with Shift: redo, as Ctrl+Y)
+    if shift
+      redo()
+    else
+      undo()
+    end
+  case 'y' | pc.CTRL
+    redo()
+  case 'c' | pc.CTRL
+    copy()
+  case 'v' | pc.CTRL
+    paste()
+  case 's' | pc.CTRL
+    if path.len() == 0 or shift
+      saveAs()
+    else
+      fine = save()
+    end
+  case 'o' | pc.CTRL
+    openElsewhere()
+  case 'n' | pc.CTRL # (a new file: unsaved, asked first)
+    if changed
+      mode = NEW
+    else
+      newFile()
+    end
+  case 'e' | pc.CTRL
+    exportWav()
+  case 'p' | pc.CTRL # (with Shift: every command, the system's list)
+    if shift do pc.showCommands()
+  case 'r' | pc.CTRL # (the quality: heard at once, if it's playing)
+    quality = (quality + 1) % 4
+    if started do qualityFor(0, madeSound)
+    message.clear()
+    fine = message.print("Quality: ", qualityNames[quality])
+    messageColor = dimColor
+  case pc.DELETE # (Shift+Delete, from anywhere: the whole sound)
+    if shift do clearAll()
+  end
+  stale = max(stale, 1)
+end
+
+# ---------------------------------------------------------------- a lane's keys (its own, while focused)
+
+# the arrows in lane f: Left and Right the note (with Shift, a run of them selected, from where the cursor
+# was); Up and Down its value (Shift: a pitch an octave), or the notes selected's (stepSelected); Alt and Up
+# or Down, the whole sound a semitone (with Shift, an octave)
+laneMove :: proc(f: Int, m: [3]Int)
+  if m.x != 0
+    if m.z & pc.SHIFT == 0
+      anchor = -1
+    case anchor < 0
+      anchor = row
+    end
+    row = clip(row + m.x, NOTES - 1)
+    if volumes[at(row)] > 0 do octave = clip(pitches[at(row)] / 12, TOP_OCTAVE)
+    stale = max(stale, 1)
+  end
+  if m.y == 0 do return
+  if m.z & pc.ALT != 0
+    by := -m.y
+    if m.z & pc.SHIFT != 0 do by *= 12
+    transpose(by)
+    stale = max(stale, 1)
+    return
+  end
+  if hasSelection()
+    stepSelected(f, -m.y, m.z & pc.SHIFT != 0)
+    playNote(row)
+    stale = max(stale, 1)
+    return
+  end
+  by := -m.y
+  if f == F_PITCH and m.z & pc.SHIFT != 0 and volumes[at(row)] > 0 do by *= 12
+  nudge(f, by)
+end
+# a key in lane f: in the pitch lane, the piano; elsewhere 0 to 7 sets the value; Delete silences the note,
+# Enter plays it
+laneKey :: proc(f: Int, c: Int)
+  base := pc.keyBase(c)
+  switch
+  case base == pc.DELETE and c & pc.SHIFT != 0
+    clearAll()
+  case base == pc.DELETE or base == pc.BACKSPACE
+    clearNote(row)
+  case base == pc.ENTER
+    playNote(row)
+  case c & (pc.CTRL | pc.ALT) != 0
+    key(c) # (a command: as anywhere)
+    return
+  case f == F_PITCH and semitone(lowered(base)) >= 0
+    enterAt(row, octave * 12 + semitone(lowered(base)))
+    playNote(row)
+    row = min(row + 1, NOTES - 1)
+  case (f == F_WAVE or f == F_EFFECT) and base >= '0' and base <= '7' and hasSelection() # (every note selected: the cursor stays)
+    setSelected(f, base - '0', true)
+    playNote(row)
+  case f != F_PITCH and base >= '0' and base <= '7'
+    setField(row, f, base - '0')
+    playNote(row)
+    row = min(row + 1, NOTES - 1)
+  else
+    key(c) # (the rest: as anywhere)
+    return
+  end
+  stale = max(stale, 1)
+end
+
+# ---------------------------------------------------------------- the mouse, in a lane
+
+# pressing and dragging in the pitch or volume lane draws them (the other button silences the notes)
+laneMouse :: proc(f: Int, box: pc.Rect)
+  ps := pc.pointerState()
+  if not ps.shown or not (ps.primary or ps.secondary)
+    drawing = false
+    return
+  end
+  inside := ps.at.x >= box.pos.x and ps.at.y >= box.pos.y and ps.at.x < box.pos.x + box.size.x and ps.at.y < box.pos.y + box.size.y
+  if not inside do return
+  n := (ps.at.x - box.pos.x - LANE_LEFT) / NOTE_W
+  if n < 0 or n >= NOTES do return
+  if not drawing
+    keep()
+    drawing = true
+    anchor = -1
+  end
+  i := at(n)
+  if ps.secondary
+    volumes[i] = 0
+  case f == F_PITCH
+    pitches[i] = clip(laneBase + clip(box.pos.y + box.size.y - 3 - ps.at.y, VIEW - 1), PITCHES - 1) # (in the rows shown)
+    if volumes[i] == 0
+      volumes[i] = volume
+      waves[i] = wave
+    end
+  case f == F_VOLUME
+    volumes[i] = clip((box.pos.y + box.size.y - ps.at.y) / 3, 7)
+  end
+  row = n
+  stale = max(stale, 1)
+end
+
+update* :: proc()
+  if files.released(path.asString()) # (Ctrl let go after Ctrl+Tab: its pick opened)
+    openRecent(files.pickPath())
+  end
+  # a controller, with the pointer hidden: A and B change what's at the cursor, up and down; X plays
+  ps := pc.pointerState()
+  shown := ps.shown.toInt()
+  pad := (pc.btn(.a) + pc.btn(.b) * 2 + pc.btn(.x) * 4) * (1 - shown)
+  pressed := pad & (7 - padHeld)
+  padHeld = pad
+  if mode == NONE and lane >= 0
+    if pressed & 1 != 0 do nudge(lane, 1)
+    if pressed & 2 != 0 do nudge(lane, -1)
+  end
+  if mode == NONE and pressed & 4 != 0 do toggle()
+  going()
+  # what's changed, stashed for next time, 3 seconds after the last change
+  u.tick() # (undo's steps onto the card, a moment after the last)
+  if stale > 0
+    stale += 1
+    if stale > 180
+      remember()
+      stale = 0
+    end
+  end
+end

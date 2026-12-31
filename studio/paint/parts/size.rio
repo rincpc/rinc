@@ -1,0 +1,120 @@
+# Paint: the sprites' size (part of paint.rio, included there, in order: the names it uses are declared
+# before it). Any size, to SPRITE_MOST each way: Z steps through 8, 16 and 32 square, and the command
+# list's "Set the sprites' size" takes one typed (6x9; or 12, square), for a font's cells, say
+
+# the sprites made c big; the sprite picked stays where its corner is
+setCell :: proc(c: [2]Int)
+  corner := spritePos()
+  cell = c
+  pickSprite(spriteAt(corner))
+  stale = max(stale, 1)
+end
+
+# a size typed: WxH, or W (square); Enter keeps it, Esc doesn't
+sizing := false
+sizeText: Blob[..9]
+sizeField := pc.Field{text = sizeText}
+startSizing :: proc()
+  said: Blob[..9]
+  fine = said.print(cell.x, "x", cell.y)
+  sizeField.set(said.asString())
+  sizing = true
+end
+picturing := false # (the size typed is the picture's: exact, or auto)
+startPicturing :: proc()
+  said: Blob[..9]
+  p := pictureSize()
+  if p.x > 0
+    fine = said.print(p.x, "x", p.y)
+  else
+    fine = said.print("auto")
+  end
+  sizeField.set(said.asString())
+  sizing = true
+  picturing = true
+end
+sizeKey :: proc(c: Int)
+  switch c & ~pc.MODS
+  case pc.ENTER
+    t := sizeText.asString()
+    a := noteNumber(t, 0)
+    b := a
+    if a[1] < t.len() and (t[a[1]] == 'x' or t[a[1]] == 'X') do b = noteNumber(t, a[1] + 1)
+    if picturing # (the picture's: auto, or a size the sheet holds)
+      if a[0] < 1
+        setPicture({0, 0})
+      case b[0] < 1 or a[0] > WIDEST or b[0] > TALLEST
+        say("A size to 320x256, or auto", errorColor)
+      else
+        setPicture({a[0], b[0]})
+      end
+      wcur = min(wcur, wholeArea() - 1)
+      changed = true
+      stale = max(stale, 1)
+    case a[0] < 1 or b[0] < 1 or a[0] > SPRITE_MOST or b[0] > SPRITE_MOST
+      say("A size from 1x1 to 32x32: 6x9, say", errorColor)
+    else
+      setCell({a[0], b[0]})
+    end
+    sizing = false
+    picturing = false
+  case pc.ESC
+    sizing = false
+    picturing = false
+  else
+    _ = sizeField.key(c)
+  end
+end
+# the size being typed, where the sprite's number and size show
+drawSizing :: proc(at: [2]Int)
+  if picturing
+    pc.print("picture's size:", at, dimColor)
+    sizeField.draw(at + {96, 0}, 9, textColor, pc.theme(pc.Role.select), accentColor)
+    pc.print("(320x240, auto)", at + {156, 0}, faintColor)
+    return
+  end
+  pc.print("sprites' size:", at, dimColor)
+  sizeField.draw(at + {90, 0}, 9, textColor, pc.theme(pc.Role.select), accentColor)
+  pc.print("(6x9, or 12: Enter)", at + {150, 0}, faintColor)
+end
+
+# a font's characters, typed: its first and its last ("32 126", or "32-126"); Enter keeps them, Esc doesn't
+ranging := false
+rangeText: Blob[..9]
+rangeField := pc.Field{text = rangeText}
+startRanging :: proc()
+  n := fontNotesNow()
+  if not n.isFont
+    say("Not a font yet: Make it a font first", errorColor)
+    return
+  end
+  said: Blob[..9]
+  fine = said.print(n.first, " ", n.last)
+  rangeField.set(said.asString())
+  ranging = true
+end
+rangeKey :: proc(c: Int)
+  switch c & ~pc.MODS
+  case pc.ENTER
+    t := rangeText.asString()
+    a := noteNumber(t, 0)
+    k := a[1]
+    for k < t.len() and (t[k] < '0' or t[k] > '9') do k += 1
+    b := noteNumber(t, k)
+    if a[1] == 0 or k == t.len() or a[0] > b[0] or b[0] > 255
+      say("Its first character and its last, 0 to 255: 32 126, say", errorColor)
+    else
+      setFontRange(a[0], b[0])
+    end
+    ranging = false
+  case pc.ESC
+    ranging = false
+  else
+    _ = rangeField.key(c)
+  end
+end
+drawRanging :: proc(at: [2]Int)
+  pc.print("characters:", at, dimColor)
+  rangeField.draw(at + {72, 0}, 9, textColor, pc.theme(pc.Role.select), accentColor)
+  pc.print("(32 126: Enter)", at + {132, 0}, faintColor)
+end

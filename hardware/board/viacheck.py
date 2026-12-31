@@ -6,15 +6,19 @@ filling). Run with KiCad's Python (as fab.py):
 For every via (the board's vias, and the small plated holes, under 0.5 mm, that footprints carry as vias) and every
 pad of another item on F.Cu or B.Cu: the via's copper ring (its pad on that layer) must not overlap or touch the
 pad's copper shape, and must stay MASK_GAP or more from the pad's solder-mask opening (the copper grown by the
-pad's mask margin, footprint or board), so the mask over a tented via keeps a web to the opening. Exempt: the big exposed centre pads (over 2 mm^2) of U1, U4 and U12, whose open thermal vias are
-normal practice. Prints one line a fault; exits 1 if any."""
+pad's mask margin, footprint or board), so the mask over a tented via still covers its ring wherever the mask
+lands. Exempt: the big exposed centre pads (over 2 mm^2) of U1, U4 and U12, whose open thermal vias are normal
+practice. Prints one line a fault; exits 1 if any."""
 import os, sys
 import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BIG = ('U1', 'U4', 'U12')  # parts whose exposed centre pads may hold vias
 VIA_HOLE = 0.5  # mm: plated holes under this in a footprint are vias (as fab.py)
-MASK_GAP = 0.1  # mm: least mask web from a via's ring to a pad's mask opening (JLC: soldermask bridge 0.10 mm, green, 1 oz)
+# mm: least distance from a tented via's ring to a pad's mask opening: the mask's alignment tolerance, so a shifted
+# mask still covers the ring. Not JLC's 0.10 mm soldermask bridge (green, 1 oz): that's the least web between two
+# openings, and a tented via has no opening of its own, so the mask there is one sheet up to the pad's opening.
+MASK_GAP = 0.05
 
 
 def faults(board):

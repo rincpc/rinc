@@ -1,0 +1,457 @@
+# Sound: saving, opening, WAV files, and its state kept while another app runs (part of sound.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- the file: text, a line a sound
+
+# "rinc sound 1", then a line for each sound: its speed and loop's start and end, two hex digits each,
+# then its 32 notes, five each: the pitch (two), wave, volume and effect; then, smoothed, 01 (not: nothing,
+# as before smoothing was kept, so a file without it is as it was); then, named, a space and its name
+TEXT :: 6000          # the file, at most: its first line, then 32 lines of 185 (and \r\n breaks, written elsewhere)
+text: Blob[..TEXT]
+HEX :: "0123456789abcdef"
+hex :: proc(v: Int, digits: Int)
+  if digits == 2
+    fine = text.push(HEX[v / 16 % 16])
+  end
+  fine = text.push(HEX[v % 16])
+end
+write :: proc()
+  text.clear()
+  fine = text.pushAll("rinc sound 1\n")
+  for s in 0..<SOUNDS
+    hex(speeds[s], 2)
+    hex(loopAs[s], 2)
+    hex(loopBs[s], 2)
+    for n in 0..<NOTES
+      i := s * NOTES + n
+      hex(pitches[i], 2)
+      hex(waves[i], 1)
+      hex(volumes[i], 1)
+      hex(effects[i], 1)
+    end
+    if smooths[s] != 0 do hex(1, 2)
+    if nameOf(s).len() > 0 do fine = text.push(' ') and text.pushAll(nameOf(s))
+    fine = text.push('\n')
+  end
+end
+endsWith :: proc(t: String, suffix: String) -> Bool
+  return t.len() >= suffix.len() and t[t.len() - suffix.len()..<t.len()] == suffix
+end
+digit :: proc(c: Int) -> Int # (a hex digit's value, or -1)
+  if c >= '0' and c <= '9'
+    return c - '0'
+  case c >= 'a' and c <= 'f'
+    return c - 'a' + 10
+  case c >= 'A' and c <= 'F'
+    return c - 'A' + 10
+  end
+  return -1
+end
+# the sounds from text as write makes it, n bytes of it in file: whether it was one
+file: Blob[TEXT]
+LINE :: 166           # a sound's line: 6 digits, then 5 a note (then perhaps 2: its smoothing; then perhaps a space and its name)
+# where the digits from k end, of n
+digitsEnd :: proc(k: Int, n: Int) -> Int
+  e := k
+  for e < n and digit(file[e]) >= 0 do e += 1
+  return e
+end
+# the line from k, of n: where it ends (its break), or -1 if it isn't a sound's (its digits, perhaps its
+# name, a break after)
+lineEnd :: proc(k: Int, n: Int) -> Int
+  e := digitsEnd(k, n)
+  if e - k != LINE and e - k != LINE + 2 do return -1
+  if e < n and file[e] == ' '
+    e += 1
+    for e < n and nameChar(file[e]) do e += 1
+  end
+  if e >= n or (file[e] != '\n' and file[e] != '\r') do return -1
+  return e
+end
+nextLine :: proc(e: Int, n: Int) -> Int # (past the break at e: \n, \r or both)
+  return if e + 1 < n and file[e] == '\r' and file[e + 1] == '\n'
+    e + 2
+  else
+    e + 1
+  end
+end
+read :: proc(n: Int) -> Bool
+  head := "rinc sound 1\n"
+  if n < head.len() or file[0..<head.len()].asString() != head
+    return false
+  end
+  k := head.len()
+  for s in 0..<SOUNDS # (all of it checked, before any's read)
+    e := lineEnd(k, n)
+    if e < 0 do return false
+    k = nextLine(e, n)
+  end
+  k = head.len()
+  for s in 0..<SOUNDS
+    speeds[s] = max(1, digit(file[k]) * 16 + digit(file[k + 1]))
+    loopAs[s] = min(NOTES - 1, digit(file[k + 2]) * 16 + digit(file[k + 3]))
+    loopBs[s] = min(NOTES, digit(file[k + 4]) * 16 + digit(file[k + 5]))
+    for note in 0..<NOTES
+      i := s * NOTES + note
+      j := k + 6 + note * 5
+      pitches[i] = min(PITCHES - 1, digit(file[j]) * 16 + digit(file[j + 1]))
+      waves[i] = digit(file[j + 2]) % 8
+      volumes[i] = digit(file[j + 3]) % 8
+      effects[i] = digit(file[j + 4]) % 8
+    end
+    e := lineEnd(k, n)
+    h := digitsEnd(k, n)
+    smooths[s] = 0
+    if h - k > LINE do smooths[s] = digit(file[k + LINE + 1]) & 1
+    putName(s, file[min(h + 1, e)..<e].asString())
+    k = nextLine(e, n)
+  end
+  return true
+end
+
+lastFile: Blob[..96]      # the file last opened or saved (kept after Ctrl+N): Files starts in its folder
+# where it is in this file (its place, a few numbers), kept in the files it had lately (rinc's recent library)
+# as it leaves the file, and taken up again as the file opens again
+placeText: Blob[..80]
+placeKept: Blob[..80]
+# the place kept for file p (before anything's noted over it), into placeKept
+keepPlace :: proc(p: String)
+  placeKept.clear()
+  fine = placeKept.pushAll(files.placeOf(p))
+end
+placeNow :: proc() -> String # (the sound picked, the note at the cursor)
+  placeText.clear()
+  fine = placeText.print(snd, " ", row)
+  return placeText.asString()
+end
+applyPlace :: proc()
+  s := placeKept.asString()
+  if s.len() == 0
+    return
+  end
+  snd = max(0, min(recent.num(s, 0, 0), 31))
+  row = max(0, min(recent.num(s, 1, 0), 31))
+end
+# this file left (another opens): where it was, noted
+leaveFile :: proc()
+  if path.len() > 0
+    files.note(path[].asString(), placeNow())
+  end
+end
+lastIs :: proc(p: String)
+  files.note(p, placeNow()) # (first in the files it had lately, where it is)
+  lastFile.clear()
+  fine = lastFile.pushAll(p)
+  stale = max(stale, 1)
+end
+save :: proc() -> Bool
+  write()
+  if pc.fileWrite(path[].asString(), text[].asString()) != 0
+    say("Couldn't save it", errorColor)
+    return false
+  end
+  changed = false
+  stale = 1
+  lastIs(path[].asString())
+  say("Saved", okColor)
+  return true
+end
+open :: proc(p: String) -> Bool
+  keepPlace(p)
+  leaveFile()
+  got: Blob[..] = file
+  n := pc.fileRead(p, got)
+  if n > file.len() or not read(n)
+    say("Not a file of Sound's", errorColor)
+    return false
+  end
+  stop()
+  snd = 0
+  row = 0
+  u.start("undo", "sounds") # (another file: a log of its own)
+  changed = false
+  stale = 1 # (what's open, stashed for next time)
+  path.clear()
+  fine = path.pushAll(p)
+  applyPlace() # (where it was, the last time it was open)
+  lastIs(p)
+  say("", 0)
+  return true
+end
+
+# ---------------------------------------------------------------- a WAV file: the sound picked, for pc.soundWav
+
+# IMA ADPCM (as Rinc plays it: 4 bits a sample, a quarter the size of 16-bit), in blocks of 256 bytes:
+# each a sample as it is, then 504 more as 4-bit steps from it. The synth makes a block's samples at a
+# time (pc.synthMake), each block encoded after the one before, at the quality picked
+BLOCK :: 256
+PER_BLOCK :: 505      # samples a block
+WAV_HEAD :: 60
+audio: Blob[WAV_HEAD + BUF]
+part: Blob[PER_BLOCK * 2] # a block's samples, 16-bit
+steps := [89]Int{
+  7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66,
+  73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796,
+  876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894,
+  6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767,
+}
+moves := [8]Int{-1, -1, -1, -1, 2, 4, 6, 8}
+le :: proc(k: Int, v: Int, bytes: Int)
+  x := v
+  for b in 0..<bytes # (low byte first)
+    audio[k + b] = x % 256
+    x = x / 256
+  end
+end
+tag :: proc(k: Int, s: String)
+  for b in 0..<4
+    audio[k + b] = s[b]
+  end
+end
+# sample k of the block made
+made16 :: proc(k: Int) -> Int
+  return part.getInt(k * 2, -16)
+end
+encPred := 0          # the encoder: its value, and its step's index
+encIndex := 0
+encode :: proc(x: Int) -> Int # (a sample's 4-bit step, the encoder moved on as the decoder will)
+  step := steps[encIndex]
+  diff := x - encPred
+  code := 0
+  if diff < 0
+    code = 8
+    diff = -diff
+  end
+  moved := step >> 3
+  if diff >= step
+    code |= 4
+    diff -= step
+    moved += step
+  end
+  if diff >= step >> 1
+    code |= 2
+    diff -= step >> 1
+    moved += step >> 1
+  end
+  if diff >= step >> 2
+    code |= 1
+    moved += step >> 2
+  end
+  if code & 8 != 0
+    encPred = max(-32768, encPred - moved)
+  else
+    encPred = min(32767, encPred + moved)
+  end
+  encIndex = clip(encIndex + moves[code & 7], 88)
+  return code
+end
+# the block made (n samples), encoded at out: where the next goes
+encodeBlock :: proc(n: Int, at: Int) -> Int
+  out := at
+  encPred = made16(0)
+  audio[out] = encPred & 255
+  audio[out + 1] = encPred >> 8 & 255
+  audio[out + 2] = encIndex
+  audio[out + 3] = 0
+  out += 4
+  k := 1
+  for k < n
+    low := encode(made16(k))
+    high := 0
+    if k + 1 < n
+      high = encode(made16(k + 1))
+    end
+    audio[out] = low | high << 4
+    out += 1
+    k += 2
+  end
+  return out
+end
+wavHead :: proc(n: Int, bytes: Int, rate: Int)
+  tag(0, "RIFF")
+  le(4, WAV_HEAD - 8 + bytes, 4)
+  tag(8, "WAVE")
+  tag(12, "fmt ")
+  le(16, 20, 4)
+  le(20, 17, 2)                          # IMA ADPCM
+  le(22, 1, 2)                           # mono
+  le(24, rate, 4)                        # samples a second
+  le(28, rate * BLOCK / PER_BLOCK, 4)    # bytes a second
+  le(32, BLOCK, 2)
+  le(34, 4, 2)                           # bits a sample
+  le(36, 2, 2)                           # (then how many a block)
+  le(38, PER_BLOCK, 2)
+  tag(40, "fact")
+  le(44, 4, 4)
+  le(48, n, 4)                           # samples
+  tag(52, "data")
+  le(56, bytes, 4)
+end
+# beside the file (its name and the sound's number), or in Sound's own folder
+wavPath: Blob[..112]
+exportWav :: proc()
+  count := notesOf(snd)
+  if count == 0
+    say("Nothing to write: every note's volume is 0", dimColor)
+    return
+  end
+  copyNotes(snd, synNotes[])
+  qualityFor(-1, snd)
+  out := WAV_HEAD
+  n := 0
+  cut := false
+  encIndex = 0
+  partIn: Blob[..] = part
+  k := pc.synthMake(partIn, synNotes[0..<count * 4], speeds[snd])
+  for k > 0
+    if out + BLOCK > WAV_HEAD + BUF
+      cut = true
+      break
+    end
+    out = encodeBlock(k, out)
+    n += k
+    if k < PER_BLOCK
+      break
+    end
+    partIn2: Blob[..] = part
+    k = pc.synthMake(partIn2, synNotes[0..<count * 4], 0)
+  end
+  bytes := out - WAV_HEAD
+  rate := qualityRates[quality].toInt()
+  wavHead(n, bytes, rate)
+  wavPath.clear()
+  if path.len() > 4
+    fine = wavPath.pushAll(path[0..<path.len() - 4].asString())
+  else
+    made := pc.dirMake("/save/sound")
+    fine = wavPath.pushAll("/save/sound/sound")
+  end
+  fine = wavPath.print("-", snd / 10, snd % 10, ".wav")
+  if pc.fileWrite(wavPath[].asString(), audio[0..<WAV_HEAD + bytes].asString()) != 0
+    say("Couldn't write the WAV file", errorColor)
+    return
+  end
+  message.clear()
+  fine = message.pushAll("Wrote ")
+  w := wavPath[].asString()
+  slash := 0
+  for c in 0..<w.len()
+    if w[c] == '/'
+      slash = c + 1
+    end
+  end
+  fine = message.pushAll(w[slash..<min(w.len(), slash + 40)])
+  if cut
+    fine = message.print(", cut at ", BUF / BLOCK * PER_BLOCK / rate, " s")
+  end
+  messageColor = okColor
+end
+
+# ---------------------------------------------------------------- the state, kept while another app runs
+
+calling := NONE
+area := IN_NOTES      # where the arrows work
+setting := SET_SOUND  # the setting picked, there
+remember :: proc()
+  u.flush() # (undo's steps onto the card: its log, as the sounds are)
+  write()
+  ok := pc.fileWrite("stash:sounds", text[].asString())
+  state: Blob[..16]
+  fine = state.push(snd)
+  fine = state.push(row)
+  fine = state.push(field)
+  fine = state.push(area)
+  fine = state.push(setting)
+  fine = state.push(octave)
+  fine = state.push(wave)
+  fine = state.push(volume)
+  fine = state.push(calling)
+  fine = state.push(changed.toInt())
+  fine = state.push(quality)
+  f := ui.focusId() # (the widget focused, to start at: its id, 3 bytes)
+  fine = state.push(f & 255)
+  fine = state.push(f >> 8 & 255)
+  fine = state.push(f >> 16 & 255)
+  ok = pc.fileWrite("stash:state", state[0..<state.len()].asString())
+  ok = pc.fileWrite("stash:path", path[].asString())
+  ok = pc.fileWrite("stash:last", lastFile.asString())
+end
+restore :: proc()
+  sounds: Blob[..] = file
+  n := pc.fileRead("stash:sounds", sounds)
+  if n > 0 and n <= file.len()
+    fine = read(n)
+  end
+  state: Blob[..16]
+  k := pc.fileRead("stash:state", state)
+  if k >= 10
+    snd = state[0] % SOUNDS
+    row = state[1] % NOTES
+    field = state[2] % 4
+    area = state[3] % 2
+    setting = state[4] % SETTINGS
+    octave = min(state[5], TOP_OCTAVE)
+    wave = state[6] % 8
+    volume = state[7] % 8
+    calling = state[8]
+    changed = state[9] != 0
+  end
+  if k >= 11
+    quality = state[10] % 4
+  end
+  if k >= 14 do ui.focusAt(state[11] | state[12] << 8 | state[13] << 16) # (the widget focused, as it was left)
+  path.clear()
+  _ = pc.fileRead("stash:path", path)
+  lastFile.clear()
+  _ = pc.fileRead("stash:last", lastFile)
+  _ = u.resume("undo", "sounds") # (undo's log, as it was: back as far as it went before)
+end
+# leaving for another app (the system key's Tab, say): what's changed since it was last kept, kept now,
+# so coming back finds it as it was
+leaving* :: proc()
+  if stale > 0
+    remember()
+    stale = 0
+  end
+end
+call :: proc(what: Int, app: String, args: String)
+  stop()
+  calling = what
+  remember()
+  pc.call(app, args)
+end
+# Files, called to pick (how: "pick", or "save" for where to save), starting in the folder file p's in (with
+# none, in otherwise: made, the first time)
+filesArgs: Blob[..112]
+callFiles :: proc(what: Int, how: String, p: String, otherwise: String)
+  filesArgs.clear()
+  fine = filesArgs.pushAll(how)
+  fine = filesArgs.push(' ')
+  e := p.len()
+  for e > 0 and p[e - 1] != '/'
+    e -= 1
+  end
+  if e > 1
+    fine = filesArgs.pushAll(p[0..<e - 1])
+  else
+    made := pc.dirMake(otherwise)
+    fine = filesArgs.pushAll(otherwise)
+  end
+  call(what, "files", filesArgs.asString())
+end
+saveAs :: proc() # (where sounds go, unless picked elsewhere: the last one opened or saved's folder)
+  callFiles(SAVING, "save", lastFile.asString(), "/save/sound")
+end
+openElsewhere :: proc()
+  callFiles(OPENING, "pick", lastFile.asString(), "/save/sound")
+end
+# the code a game needs to load the sounds (as saved): studio's Snippet shows it, to copy, then comes back here
+codeArgs: Blob[..104]
+copyCode :: proc()
+  if path.len() == 0 or changed
+    say("Save it first: the code's for the sounds as saved", errorColor)
+    return
+  end
+  codeArgs.clear()
+  fine = codeArgs.pushAll("for ") and codeArgs.pushAll(path.asString())
+  call(NONE, "snippet", codeArgs.asString())
+end

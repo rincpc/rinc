@@ -1,0 +1,65 @@
+# A mock-up (not an app): Songs' song as an arrangement: its tracks as rows, time across, each use of a
+# pattern a block (its name, its color the pattern's), the use at the cursor framed. Up and Down move
+# between the tracks, Left and Right along them (a use at a time); Enter opens its pattern; Tab to the
+# use's settings below, where Left and Right change them, as the ui's values do. Under them, a glance at
+# the pattern's notes
+include "mock.rio"
+Use :: struct
+  track: Int
+  at: Int     # (in bars of the song: 8 across the screen)
+  len: Int
+  pat: Int
+end
+uses := [9]Use{{track = 0, at = 0, len = 2, pat = 0}, {track = 0, at = 2, len = 4, pat = 1}, {track = 0, at = 6, len = 2, pat = 2}, {track = 1, at = 2, len = 4, pat = 3}, {track = 1, at = 6, len = 2, pat = 3}, {track = 2, at = 0, len = 2, pat = 4}, {track = 2, at = 2, len = 2, pat = 4}, {track = 2, at = 4, len = 2, pat = 4}, {track = 2, at = 6, len = 2, pat = 4}}
+patNames := [5]String{"intro", "theme", "bridge", "bass", "drums"}
+patColors := [5]Int{9, 12, 13, 14, 10}
+cur := 1
+melody := [24]Int{0, 2, 4, 7, 9, 12, 9, 7, 4, 2, 0, 0, -5, -3, -1, 0, 4, 7, 11, 12, 16, 19, 16, 12}
+draw* :: proc()
+  pc.cls(pc.theme(.bg))
+  text := pc.theme(.text)
+  dim := pc.theme(.dim)
+  faint := pc.theme(.faint)
+  accent := pc.theme(.accent)
+  bar := pc.theme(.bar)
+  titleLine("Songs", "cloudlamp.mus")
+  setting("Song", "shift 0   volume 8   speed 100%", {6, 18})
+  # the tracks: rows; bars across (8 on the screen), a line every bar
+  x0 := 50
+  bw := 33
+  y0 := 34
+  for t in 0..<4
+    y := y0 + t * 18
+    c := dim
+    if t == uses[cur].track do c = accent
+    label: Blob[..8]
+    _ = label.print("trk ", t + 1)
+    ui.ink(label.asString(), {4, y + 3}, c)
+    pc.rect({x0, y}, {8 * bw, 16}, bar)
+  end
+  for b in 0..<9 do pc.line({x0 + b * bw, y0 - 2}, {x0 + b * bw, y0 + 4 * 18 - 2}, faint)
+  for i in 0..<9
+    u := uses[i]
+    x := x0 + u.at * bw + 1
+    y := y0 + u.track * 18 + 1
+    pc.rect({x, y}, {u.len * bw - 2, 14}, patColors[u.pat])
+    ui.ink(patNames[u.pat], {x + 3, y + 1}, 0)
+    if i == cur do pc.rect({x - 2, y - 2}, {u.len * bw + 2, 18}, accent, {outline = true})
+  end
+  pc.rect({x0 + 3 * bw + 9, y0 - 4}, {1, 4 * 18 + 2}, text) # (where it's playing)
+  # the use at the cursor: its settings, as the ui's values (Tab to them)
+  y := y0 + 4 * 18 + 6
+  ui.ink("theme, track 1, bars 3 to 6", {6, y}, accent)
+  setting("Shift", "0", {6, y + 13})
+  setting("Volume", "8", {76, y + 13})
+  setting("Speed", "100%", {156, y + 13})
+  setting("Times", "x1", {6, y + 26})
+  setting("Pan", "0", {76, y + 26})
+  setting("Sounds", "cloudlamp.snd", {156, y + 26})
+  # a glance at its notes
+  py := y + 42
+  ui.ink("theme's notes (Enter: edit them)", {6, py}, faint)
+  pc.rect({6, py + 13}, {308, 30}, bar)
+  for k in 0..<24 do pc.rect({10 + k * 12, py + 13 + 24 - (melody[k] + 6)}, {10, 2}, patColors[1])
+  hintLine("Left Right along   Up Down track   Enter its pattern   N new use   Tab settings   Space play")
+end

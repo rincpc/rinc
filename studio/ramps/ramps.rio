@@ -1,0 +1,701 @@
+# Ramps: rows of colors, each named: gradients for Paint's gradient tool, and colors at hand to draw
+# with. A file holds up to 16 ramps of up to 16 colors each, kept as text: "rinc ramp 1", then a
+# line each, its name, a colon, and its colors (palette numbers): "sunset: 1 2 8 9 10".
+#
+# The ramps are a list down the page, all 16 at once, each its name and its colors. Up and Down pick
+# a ramp and Left and Right a color in it; C opens Colors to pick it from all 256 (as Paint's C does),
+# and [ and ] step it through them; Space adds a color after it (the same: then change it), Delete takes
+# it out (Shift+Delete, the whole ramp); A adds a ramp; F fills it between its ends with the
+# palette's colors nearest to the ones between (as Paint's gradient does); Enter renames it; Alt and the
+# arrows move the color, or the ramp, along. Ctrl+Z undoes, Ctrl+Y redoes, Ctrl+S
+# saves (Files picks where, the first time), Ctrl+Shift+S saves as, Ctrl+O opens, Ctrl+N starts anew,
+# Ctrl+Tab the file before. Ctrl+Shift+P (or the system key with P) lists every command.
+
+import ui           # (rinc's library: the areas, the hints, as every app's)
+import undolog      # (rinc's library: undo and redo kept on the card)
+import recent       # (and the files it had lately: Ctrl+Tab)
+
+RAMPS :: 16        # ramps in a file, at most
+COLORS :: 16          # colors in a ramp, at most
+NAME :: 16            # a name's bytes, at most
+ROWS :: 16            # ramps shown: all of them
+ROW_H :: 12
+CELL_W :: 13          # a color in the list
+NONE :: 0             # what it's waiting on: nothing, a yes to start anew, or an app it called
+NEW :: 1
+OPENING :: 2
+SAVING :: 3
+COLORING :: 4         # (Colors, picking the color at the cursor)
+
+backColor := pc.theme(pc.Role.bg)
+barColor := pc.theme(pc.Role.bar)
+textColor := pc.theme(pc.Role.text)
+dimColor := pc.theme(pc.Role.dim)
+faintColor := pc.theme(pc.Role.faint)
+accentColor := pc.theme(pc.Role.accent)
+pickColor := pc.theme(pc.Role.pick)
+errorColor := pc.theme(pc.Role.error)
+okColor := pc.theme(pc.Role.ok)
+fine := true
+
+# ---------------------------------------------------------------- the ramps
+
+count := 0                      # ramps there are
+colors: [RAMPS * COLORS]Int  # ramp s's color k: colors[s * COLORS + k]
+lens: [RAMPS]Int             # its colors
+names: Blob[RAMPS * NAME]    # its name's bytes
+nameLens: [RAMPS]Int
+pick := 0                       # the ramp picked, and the color in it
+at := 0
+top := 0                        # the first ramp shown
+path: Blob[..96]                # the file (empty: not saved yet)
+changed := false
+returning := false    # (opened by an app at a ramp, Paint's: Esc goes back to it, saved)
+stale := 0                      # frames since a change not yet stashed (0: none)
+mode := NONE
+message: Blob[..64]
+messageColor := 0
+say :: proc(s: String, c: Int)
+  message.clear()
+  fine = message.pushAll(s)
+  messageColor = c
+end
+nameOf :: proc(s: Int) -> String
+  return names[s * NAME..<s * NAME + nameLens[s]].asString()
+end
+setName :: proc(s: Int, t: String)
+  n := min(t.len(), NAME)
+  for k in 0..<n do names[s * NAME + k] = t[k]
+  nameLens[s] = n
+end
+# a ramp made at s (those after it moved along), two colors
+addRamp :: proc(s: Int)
+  if count >= RAMPS do return
+  k := count
+  for k > s
+    for c in 0..<COLORS do colors[k * COLORS + c] = colors[(k - 1) * COLORS + c]
+    lens[k] = lens[k - 1]
+    setName(k, nameOf(k - 1))
+    k -= 1
+  end
+  colors[s * COLORS] = 1
+  colors[s * COLORS + 1] = 7
+  lens[s] = 2
+  word: Blob[..8]
+  fine = word.print("ramp", s + 1)
+  setName(s, word.asString())
+  count += 1
+end
+removeRamp :: proc(s: Int)
+  for k in s..<count - 1
+    for c in 0..<COLORS do colors[k * COLORS + c] = colors[(k + 1) * COLORS + c]
+    lens[k] = lens[k + 1]
+    setName(k, nameOf(k + 1))
+  end
+  count -= 1
+  if count == 0 do addRamp(0)
+  pick = min(pick, count - 1)
+  at = min(at, lens[pick] - 1)
+end
+swapRamps :: proc(a: Int, b: Int)
+  t: Blob[NAME]
+  for c in 0..<COLORS
+    v := colors[a * COLORS + c]
+    colors[a * COLORS + c] = colors[b * COLORS + c]
+    colors[b * COLORS + c] = v
+  end
+  n := lens[a]
+  lens[a] = lens[b]
+  lens[b] = n
+  tn := nameLens[a]
+  for k in 0..<NAME do t[k] = names[a * NAME + k]
+  setName(a, nameOf(b))
+  for k in 0..<tn do names[b * NAME + k] = t[k]
+  nameLens[b] = tn
+end
+newRamps :: proc()
+  count = 0
+  addRamp(0)
+  pick = 0
+  at = 0
+  top = 0
+  path.clear()
+  changed = false
+end
+
+# the palette's nearest to r, g, b (native: 256 tries)
+reds: [256]Int
+greens: [256]Int
+blues: [256]Int
+for k in 0..<256
+  v := pc.rgb(k)
+  reds[k] = v >> 16
+  greens[k] = v >> 8 & 255
+  blues[k] = v & 255
+end
+nearest :: native proc(r: Int, g: Int, b: Int) -> Int
+  best := 0
+  far := 1 << 30
+  for k in 1..<256
+    dr := reds[k] - r
+    dg := greens[k] - g
+    db := blues[k] - b
+    d := dr * dr * 3 + dg * dg * 4 + db * db * 2
+    if d < far
+      far = d
+      best = k
+    end
+  end
+  return best
+end
+# ramp s filled between its ends: the palette's nearest to the colors between them, up to 6, each once
+fillBetween :: proc(s: Int)
+  a := colors[s * COLORS]
+  b := colors[s * COLORS + lens[s] - 1]
+  n := 0
+  for k in 0..<6
+    t := k.toFloat() / 5.0
+    v := nearest((reds[a].toFloat() * (1.0 - t) + reds[b].toFloat() * t).toInt(), (greens[a].toFloat() * (1.0 - t) + greens[b].toFloat() * t).toInt(), (blues[a].toFloat() * (1.0 - t) + blues[b].toFloat() * t).toInt())
+    if k == 0 do v = a
+    if k == 5 do v = b
+    if n == 0 or colors[s * COLORS + n - 1] != v
+      colors[s * COLORS + n] = v
+      n += 1
+    end
+  end
+  lens[s] = n
+  at = min(at, n - 1)
+end
+
+# ---------------------------------------------------------------- undo: a step is all of them, as they were
+
+SNAP :: 3 + RAMPS * (1 + COLORS + 1 + NAME)
+undoRoom: Blob[..SNAP + 64]
+u := undolog.Log{room = undoRoom, version = 1}
+snap: Blob[SNAP]
+stepCopy: Blob[SNAP]
+snapInto :: proc(out: Blob)
+  out[0] = count
+  out[1] = pick
+  out[2] = at
+  for s in 0..<RAMPS
+    k := 3 + s * (2 + COLORS + NAME)
+    out[k] = lens[s]
+    out[k + 1] = nameLens[s]
+    for c in 0..<COLORS do out[k + 2 + c] = colors[s * COLORS + c]
+    for c in 0..<NAME do out[k + 2 + COLORS + c] = names[s * NAME + c]
+  end
+end
+snapFrom :: proc(from: Blob)
+  count = from[0]
+  pick = from[1]
+  at = from[2]
+  for s in 0..<RAMPS
+    k := 3 + s * (2 + COLORS + NAME)
+    lens[s] = from[k]
+    nameLens[s] = from[k + 1]
+    for c in 0..<COLORS do colors[s * COLORS + c] = from[k + 2 + c]
+    for c in 0..<NAME do names[s * NAME + c] = from[k + 2 + COLORS + c]
+  end
+end
+keep :: proc() # (before a change: all of them as they are, one undo)
+  snapInto(snap)
+  u.group()
+  fine = u.step(snap.asString())
+  changed = true
+  stale = max(stale, 1)
+end
+swapStep :: callback proc(step: String, back: Bool) -> Bool
+  if step.len() != SNAP or step[0] < 1 or step[0] > RAMPS
+    return false
+  end
+  stepCopy.pack(0, step)
+  snapInto(snap)
+  snapFrom(stepCopy)
+  u.rewrite(snap.asString())
+  changed = true
+  stale = max(stale, 1)
+  return true
+end
+
+# ---------------------------------------------------------------- the file: "rinc ramp 1", a line a ramp
+
+text: Blob[..2048]
+write :: proc()
+  text.clear()
+  fine = text.pushAll("rinc ramp 1\n")
+  for s in 0..<count
+    fine = text.pushAll(nameOf(s)) and text.push(':')
+    for c in 0..<lens[s] do fine = text.print(" ", colors[s * COLORS + c])
+    fine = text.push('\n')
+  end
+end
+file: Blob[2048]
+# the ramps from the file's n bytes: whether it was one (a line too long, or more of them, left out)
+read :: proc(n: Int) -> Bool
+  head := "rinc ramp 1"
+  if n < head.len() or file[0..<head.len()].asString() != head do return false
+  k := head.len()
+  got := 0
+  for k < n and got < RAMPS
+    for k < n and (file[k] == '\n' or file[k] == '\r') do k += 1 # (the line's start)
+    if k >= n do break
+    colon := k
+    for colon < n and file[colon] != ':' and file[colon] != '\n' do colon += 1
+    if colon >= n or file[colon] != ':' do return false
+    setName(got, file[k..<colon].asString())
+    k = colon + 1
+    lens[got] = 0
+    for k < n and file[k] != '\n' and file[k] != '\r'
+      if file[k] >= '0' and file[k] <= '9'
+        v := 0
+        for k < n and file[k] >= '0' and file[k] <= '9'
+          v = v * 10 + file[k] - '0'
+          k += 1
+        end
+        if lens[got] < COLORS
+          colors[got * COLORS + lens[got]] = v % 256
+          lens[got] += 1
+        end
+      case file[k] == ' '
+        k += 1
+      else
+        return false
+      end
+    end
+    if lens[got] == 0 do return false
+    got += 1
+  end
+  if got == 0 do return false
+  count = got
+  return true
+end
+lastFile: Blob[..96]    # the file last opened or saved: Files starts in its folder
+files := recent.Recent{} # the files it had lately (rinc's recent library): Ctrl+Tab walks them
+placeText: Blob[..16]
+placeNow :: proc() -> String # (the ramp picked, and its color)
+  placeText.clear()
+  fine = placeText.print(pick, " ", at)
+  return placeText.asString()
+end
+lastIs :: proc(p: String)
+  files.note(p, placeNow())
+  lastFile.clear()
+  fine = lastFile.pushAll(p)
+  stale = max(stale, 1)
+end
+# a new file, the one open left (noted where it was: Ctrl+Tab gets back to it)
+newFile :: proc()
+  if path.len() > 0 do files.note(path.asString(), placeNow())
+  newRamps()
+  u.start("undo", "ramps")
+  stale = max(stale, 1)
+end
+save :: proc() -> Bool
+  write()
+  if pc.fileWrite(path.asString(), text.asString()) != 0
+    say("Couldn't save it", errorColor)
+    return false
+  end
+  changed = false
+  lastIs(path.asString())
+  say("Saved", okColor)
+  return true
+end
+open :: proc(p: String) -> Bool
+  place := files.placeOf(p)
+  got: Blob[..] = file
+  n := pc.fileRead(p, got)
+  if n < 0 or n > file.len() or not read(n)
+    say("Not a file of Ramps'", errorColor)
+    return false
+  end
+  pick = max(0, min(recent.num(place, 0, 0), count - 1))
+  at = max(0, min(recent.num(place, 1, 0), lens[pick] - 1))
+  top = max(0, pick - ROWS + 1)
+  u.start("undo", "ramps")
+  changed = false
+  path.clear()
+  fine = path.pushAll(p)
+  lastIs(p)
+  return true
+end
+
+# ---------------------------------------------------------------- kept while another app runs (Files)
+
+calling := NONE
+remember :: proc()
+  u.flush()
+  write()
+  ok := pc.fileWrite("stash:ramps", text.asString())
+  state: Blob[..8]
+  fine = state.push(pick)
+  fine = state.push(at)
+  fine = state.push(top)
+  fine = state.push(returning.toInt())
+  fine = state.push(calling)
+  fine = state.push(changed.toInt())
+  ok = pc.fileWrite("stash:state", state[0..<state.len()].asString())
+  ok = pc.fileWrite("stash:path", path.asString())
+  ok = pc.fileWrite("stash:last", lastFile.asString())
+end
+restore :: proc()
+  got: Blob[..] = file
+  n := pc.fileRead("stash:ramps", got)
+  if n > 0 and n <= file.len() do fine = read(n)
+  state: Blob[..8]
+  if pc.fileRead("stash:state", state) >= 6
+    pick = min(state[0], count - 1)
+    at = min(state[1], lens[pick] - 1)
+    top = min(state[2], pick)
+    returning = state[3] != 0
+    calling = state[4]
+    changed = state[5] != 0
+  end
+  path.clear()
+  _ = pc.fileRead("stash:path", path)
+  lastFile.clear()
+  _ = pc.fileRead("stash:last", lastFile)
+  _ = u.resume("undo", "ramps")
+end
+leaving* :: proc() # (another app next: what's changed, kept)
+  if stale > 0
+    remember()
+    stale = 0
+  end
+end
+call :: proc(what: Int, app: String, args: String)
+  calling = what
+  remember()
+  pc.call(app, args)
+end
+filesArgs: Blob[..112]
+callFiles :: proc(what: Int, how: String) # (Files, to pick or save: in the last file's folder, or Ramps' own)
+  filesArgs.clear()
+  fine = filesArgs.pushAll(how) and filesArgs.push(' ')
+  p := lastFile.asString()
+  e := p.len()
+  for e > 0 and p[e - 1] != '/' do e -= 1
+  if e > 1
+    fine = filesArgs.pushAll(p[0..<e - 1])
+  else
+    _ = pc.dirMake("/save/ramp")
+    fine = filesArgs.pushAll("/save/ramp")
+  end
+  call(what, "files", filesArgs.asString())
+end
+
+# starting: as it was (coming back from Files, with what it picked), else anew; or a file to open
+newRamps()
+u.start("undo", "ramps")
+ui.focusOn("&Ramps") # (the list, to start: else where it was left)
+restore()
+stale = 0
+answer: Blob[100]
+answerIn: Blob[..] = answer
+answerLen := pc.result(answerIn)
+if answerLen > 0 and answerLen <= 100
+  a := answer[0..<answerLen].asString()
+  if calling == OPENING
+    fine = open(a)
+  case calling == COLORING # (a color's number, for the color at the cursor)
+    v := 0
+    for k in 0..<a.len()
+      if a[k] >= '0' and a[k] <= '9' do v = v * 10 + a[k] - '0'
+    end
+    if v < 256 and colors[pick * COLORS + at] != v
+      snapInto(snap) # (keep: declared after this, so its steps here)
+      u.group()
+      fine = u.step(snap.asString())
+      changed = true
+      stale = max(stale, 1)
+      colors[pick * COLORS + at] = v
+    end
+  case calling == SAVING # (.rramp added to a name without it)
+    path.clear()
+    fine = path.pushAll(a)
+    if a.len() < 8 or a[a.len() - 8..<a.len()] != ".rramp" do fine = path.pushAll(".rramp")
+    fine = save()
+  end
+end
+if calling == NONE # (called to open one: "open /a/path", as Files does)
+  opening: Blob[..112]
+  _ = pc.args(opening)
+  if opening.len() > 5 and opening[0..<5].asString() == "open "
+    a := opening[5..<opening.len()].asString()
+    k := a.len() # (a line, then a ramp's number: opened at it, and Esc goes back, its file saved: Paint's)
+    for k > 0 and a[k - 1] != '\n' do k -= 1
+    if k > 0
+      n := 0
+      for d in k..<a.len() do n = n * 10 + a[d] - '0'
+      if open(a[0..<k - 1])
+        pick = max(0, min(n, count - 1)) # (all 16 shown: no scrolling to it)
+        at = 0
+        returning = true
+      end
+    else
+      fine = open(a)
+    end
+  end
+end
+calling = NONE
+pc.pointer(pc.Pointer.ui)
+
+# ---------------------------------------------------------------- the commands, for the system's list
+
+COMMANDS :: 20
+commands := [COMMANDS]pc.Command{
+  {label = "The file before this one", keys = "^Tab", key = pc.TAB | pc.CTRL},
+  {label = "Add a color after this one", keys = "Space", key = ' '},
+  {label = "Take the color out", keys = "Delete", key = pc.DELETE},
+  {label = "Take the ramp out", keys = "Shift+Del", key = pc.DELETE | pc.SHIFT},
+  {label = "Add a ramp", keys = "A", key = 'a'},
+  {label = "Fill between its ends, from the palette", keys = "F", key = 'f'},
+  {label = "Rename the ramp", keys = "Enter", key = pc.ENTER},
+  {label = "Pick the color from all 256 (Colors)", keys = "C", key = 'c'},
+  {label = "The color: the palette's one before", keys = "[", key = '['},
+  {label = "The color: the palette's one after", keys = "]", key = ']'},
+  {label = "Move the color left", keys = "Alt+Left", key = pc.LEFT | pc.ALT},
+  {label = "Move the color right", keys = "Alt+Right", key = pc.RIGHT | pc.ALT},
+  {label = "Move the ramp up", keys = "Alt+Up", key = pc.UP | pc.ALT},
+  {label = "Move the ramp down", keys = "Alt+Down", key = pc.DOWN | pc.ALT},
+  {label = "Undo", keys = "^Z", key = 'z' | pc.CTRL},
+  {label = "Redo", keys = "^Y", key = 'y' | pc.CTRL},
+  {label = "Save", keys = "^S", key = 's' | pc.CTRL},
+  {label = "Save as", keys = "^Shift+S", key = 's' | pc.CTRL | pc.SHIFT},
+  {label = "Open", keys = "^O", key = 'o' | pc.CTRL},
+  {label = "Start anew", keys = "^N", key = 'n' | pc.CTRL},
+}
+commandList* :: proc() -> []pc.Command
+  return commands[0..<COMMANDS]
+end
+
+# ---------------------------------------------------------------- keys
+
+naming := false
+nameText: Blob[..NAME]
+nameField := pc.Field{text = nameText}
+pickRamp :: proc(s: Int)
+  pick = max(0, min(s, count - 1))
+  at = min(at, lens[pick] - 1)
+  if pick < top do top = pick
+  if pick >= top + ROWS do top = pick - ROWS + 1
+end
+setColor :: proc(c: Int)
+  if colors[pick * COLORS + at] == c do return
+  keep()
+  colors[pick * COLORS + at] = c
+end
+# Esc, opened by an app at a ramp: back to it, the file saved (as it is: what it reads again)
+goBack :: proc()
+  if not returning or naming do return
+  if changed do fine = save()
+  pc.done("")
+end
+# the keys the areas didn't take: the file's, undo's
+key :: proc(c: Int)
+  if mode == NEW do return # (Ctrl+N's question's: its keys read before the ui's)
+  switch c
+  case 'z' | pc.CTRL
+    if not u.undo(swapStep) and u.broke do say("Undo's log didn't fit: it starts again", errorColor)
+  case 'y' | pc.CTRL
+    if not u.redo(swapStep) and u.broke do say("Undo's log didn't fit: it starts again", errorColor)
+  case 's' | pc.CTRL
+    if path.len() == 0
+      callFiles(SAVING, "save")
+    else
+      fine = save()
+    end
+  case 's' | pc.CTRL | pc.SHIFT
+    callFiles(SAVING, "save")
+  case 'o' | pc.CTRL
+    callFiles(OPENING, "pick")
+  case 'n' | pc.CTRL # (a new file: unsaved, asked first)
+    if changed
+      mode = NEW
+    else
+      newFile()
+    end
+  end
+end
+
+# the list's keys (the arrows: move; with Alt, the color or the ramp along)
+listMove :: proc(m: [3]Int)
+  if m[2] & pc.ALT != 0
+    if m[0] != 0 and at + m[0] >= 0 and at + m[0] < lens[pick]
+      keep()
+      v := colors[pick * COLORS + at]
+      colors[pick * COLORS + at] = colors[pick * COLORS + at + m[0]]
+      colors[pick * COLORS + at + m[0]] = v
+      at += m[0]
+    end
+    if m[1] != 0 and pick + m[1] >= 0 and pick + m[1] < count
+      keep()
+      swapRamps(pick, pick + m[1])
+      pickRamp(pick + m[1])
+    end
+    return
+  end
+  if m[1] != 0 do pickRamp(pick + m[1])
+  if m[0] != 0 do at = max(0, min(at + m[0], lens[pick] - 1))
+end
+listKey :: proc(k: Int)
+  switch pc.keyBase(k) # (letters either case)
+  case ' '
+    if lens[pick] < COLORS
+      keep()
+      n := lens[pick]
+      for c in at + 1..<n + 1 do colors[pick * COLORS + n + at + 1 - c] = colors[pick * COLORS + n + at - c]
+      lens[pick] += 1
+      at += 1
+    end
+  case pc.DELETE # (Shift+Delete: the whole ramp)
+    if k & pc.SHIFT != 0
+      keep()
+      removeRamp(pick)
+    case lens[pick] > 1
+      keep()
+      for c in at..<lens[pick] - 1 do colors[pick * COLORS + c] = colors[pick * COLORS + c + 1]
+      lens[pick] -= 1
+      at = min(at, lens[pick] - 1)
+    end
+  case 'a'
+    if count < RAMPS
+      keep()
+      addRamp(pick + 1)
+      pickRamp(pick + 1)
+      at = 0
+    end
+  case 'f'
+    keep()
+    fillBetween(pick)
+  case pc.ENTER
+    nameField.set(nameOf(pick))
+    naming = true
+  case 'c'
+    args: Blob[..16]
+    fine = args.print("pick ", colors[pick * COLORS + at])
+    call(COLORING, "colors", args.asString())
+  case '['
+    setColor((colors[pick * COLORS + at] + 255) % 256)
+  case ']'
+    setColor((colors[pick * COLORS + at] + 1) % 256)
+  else
+    key(k) # (the file's, undo's: as any widget leaves them)
+  end
+end
+nameKey :: proc(k: Int)
+  switch k & ~pc.MODS
+  case pc.ENTER
+    if nameText.len() > 0 and nameText.asString() != nameOf(pick)
+      keep()
+      for i in 0..<nameText.len() # (a colon ends a name, in the file)
+        if nameText[i] == ':' do nameText[i] = '-'
+      end
+      setName(pick, nameText.asString())
+    end
+    naming = false
+  case pc.ESC
+    naming = false
+  else
+    _ = nameField.key(k)
+  end
+end
+# ---------------------------------------------------------------- the screen
+
+info: Blob[..48]
+draw* :: proc()
+  pc.cls(backColor)
+  if mode == NEW # (Ctrl+N's question: its answer, from the keys before the ui has them)
+    a := recent.newFileAnswer()
+    if a == 1 do newFile()
+    if a >= 0 do mode = NONE
+  end
+  ui.begin()
+  name := "untitled"
+  if path.len() > 0
+    p := path.asString()
+    slash := 0
+    for k in 0..<p.len()
+      if p[k] == '/' do slash = k + 1
+    end
+    name = p[slash..<p.len()]
+  end
+  ui.title("Ramps")
+  t := ui.last()
+  ui.ink(name[0..<min(name.len(), 24)], t.pos + {ui.measure("Ramps") + 7, 1}, textColor)
+  if changed do ui.ink("*", t.pos + {ui.measure("Ramps") + 7 + ui.measure(name[0..<min(name.len(), 24)]) + 1, 1}, accentColor)
+  # the list: each ramp its name and its colors
+  box := ui.areaAt("&Ramps", pc.Rect.of({4, 18}, {312, ROWS * ROW_H + 4}), true) # (typing: its letters, A, F and C, its own)
+  if ui.hasFocus()
+    if naming
+      for
+        k := ui.areaKey()
+        if k < 0 do break
+        nameKey(k)
+      end
+    else
+      listMove(ui.areaMove())
+      for
+        k := ui.areaKey()
+        if k < 0 do break
+        listKey(k)
+      end
+    end
+  end
+  pc.rect(box.pos, box.size, barColor)
+  for r in 0..<ROWS
+    s := top + r
+    if s >= count do break
+    y := box.pos.y + 2 + r * ROW_H
+    if s == pick do pc.rect({box.pos.x + 1, y - 1}, {box.size.x - 2, ROW_H}, pc.theme(pc.Role.select))
+    if s == pick and naming
+      nameField.draw({box.pos.x + 4, y + 1}, NAME, textColor, pc.theme(pc.Role.select), accentColor)
+    else
+      ui.ink(nameOf(s), {box.pos.x + 4, y}, textColor)
+    end
+    for c in 0..<lens[s]
+      at2 := {box.pos.x + 100 + c * CELL_W, y}
+      pc.rect(at2, {CELL_W - 2, ROW_H - 2}, colors[s * COLORS + c])
+      if s == pick and c == at do pc.rect(at2 - 1, {CELL_W, ROW_H}, accentColor, {outline = true})
+    end
+  end
+  if count > ROWS # (more than it shows: where it's scrolled)
+    h := ROWS * ROW_H
+    pc.rect({box.pos.x + box.size.x - 3, box.pos.y + 2 + h * top / count}, {2, max(h * ROWS / count, 4)}, dimColor)
+  end
+  info.clear()
+  fine = info.print("ramp ", pick + 1, " of ", count, "   color ", colors[pick * COLORS + at])
+  ui.ink(info.asString(), {4, 216}, dimColor)
+  ui.done()
+  if ui.back() do goBack()
+  for
+    c := ui.key()
+    if c < 0 do break
+    key(c)
+    if calling != NONE do break
+  end
+  if message.len() > 0
+    ui.toast(message.asString())
+    message.clear()
+  case naming
+    ui.hint("Enter names it, Esc doesn't")
+  else
+    ui.hint("C color  [ ]  Space add  Del out  A new  F fill") # (Enter names it: the command list has the rest)
+  end
+  ui.hints()
+  files.draw()
+  if mode == NEW do recent.drawNewFile(path.asString()) # (Ctrl+N, unsaved: its question)
+end
+
+update* :: proc()
+  if files.released(path.asString()) and files.pickPath().len() > 0 do fine = open(files.pickPath())
+  u.tick()
+  if stale > 0
+    stale += 1
+    if stale > 180
+      remember()
+      stale = 0
+    end
+  end
+end

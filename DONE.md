@@ -155,6 +155,10 @@ roadmap.
   was taken before its end had come, so "saved 1234 bytes", read in two, failed a good file. Lines are
   taken whole now (src/desktop/boardlines.h); tests/boardlines.c (ctest board_lines). On the board:
   135 files over USB and the firmware from runners/boards/, from a download's layout.
+- **2026-12-31:** (the user) Rinc Studio moved here (studio/: its apps, tests, export and itch text) and is
+  CC0 like the rest; Rinc, Rinc PC and Rinc Studio stay trademarks of Context Free LLC. ci.yml's studio
+  job makes its downloads for each system and the release job publishes them with Rinc's (and pushes to
+  itch with BUTLER_API_KEY and ITCH_GAME set); tools/studio-fetch.py readies a release's for itch by hand.
 - **2026-12-22:** (the user) the site and the tutorials moved here from Rinc Studio's repo (CC0, the
   user: fine): site/ (the front page), tutorials/, tools/site.py, and .github/workflows/pages.yml makes
   the whole site (the front page, the demos, the tutorials, Rinc's docs, Rio's). tests/site.py,

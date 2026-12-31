@@ -14,6 +14,8 @@ rest refuse scripts and were confirmed by search. (US) = a US company.
    Eurocircuits): step by step, with the files and options for each, in
    [hardware/board/ORDERING.md](../hardware/board/ORDERING.md).
 4. **Quote the key board and plate** the same way: ORDERING.md, "The key board and plate".
+   - TODO (deferred until more credits): Keyboard board: 17 vias still in pads (12 in U2/U3 fan-out on COL
+     lines, plus KD50/SW50, R102, LED101, LED102, U1.14); re-route before ordering it.
 5. **Order samples, the charger and the headers.**
    - Switches: a [Gateron tester](https://www.keychron.com/products/gateron-switch-tester)* and a 110-pack of
      [G Pro 3.0](https://www.keychron.com/products/gateron-g-pro-3-0-switch)*.

@@ -1,0 +1,50 @@
+# A mock-up (not an app): Paint as most paint programs are laid out. A toolbox down the left (icons, the
+# picked one lit, each's key in the hint: P pencil, E eraser...; more tools: the column grows, shapes
+# grouped under one), the sprite in the middle, the sheet beside it, the colors down the right. Each part
+# captioned, its Alt letter underlined (Alt+S sprite, Alt+H sheet, Alt+C colors, Alt+T tools); under the
+# sprite, its settings as the ui's values (Alt+Z size, Alt+G grid, Alt+L flags)
+include "pmock.rio"
+digits := [8]String{"1", "2", "3", "4", "5", "6", "7", "8"}
+draw* :: proc()
+  pc.cls(pc.theme(.bg))
+  titleLine("Paint", "sprites.png*")
+  # the toolbox: icons 16 high, the picked one on the pick's color
+  _ = caption("&Tools", {4, 14}, false)
+  for t in 0..<TOOLS
+    at := {6, 26 + t * 17}
+    if t == 0 do pc.rect(at - 2, {20, 17}, pc.theme(.select))
+    icon(t, at + {2, 2}, 1, pc.theme(.text))
+    if t == 3 do pc.rect(at + {13, 11}, {2, 2}, pc.theme(.dim)) # (a group: line, rectangle... a press holds it open)
+  end
+  # the sprite: 16x16 at 8, the cursor's pixel framed; focused
+  _ = caption("&Sprite  16x16", {40, 14}, true)
+  sprite({32, 26}, 8)
+  frame(pc.Rect.of({32, 26}, {128, 128}), pc.theme(.accent))
+  pc.rect({32 + 5 * 8, 26 + 4 * 8}, {8, 8}, pc.theme(.text), {outline = true})
+  # the sheet
+  _ = caption("S&heet", {166, 14}, false)
+  sheet(pc.Rect.of({166, 26}, {120, 128}), 24)
+  # the colors: two across, the picked one big under them
+  _ = caption("&Colors", {292, 14}, false)
+  colors({292, 26}, 2, 12, 8, 16)
+  pc.rect({292, 26 + 8 * 12 + 4}, {23, 14}, 8) # (the color: big)
+  pc.rect({292, 26 + 8 * 12 + 22}, {23, 12}, pc.theme(.bar)) # (More: all 256, in Colors)
+  ui.ink("...", {297, 26 + 8 * 12 + 22}, pc.theme(.text))
+  # settings, as the ui's values
+  x := setting("Si&ze", "16x16", {32, 160}, false)
+  x = setting("&Grid", "on", {x, 160}, false)
+  x = setting("&Zoom", "x8", {x, 160}, false)
+  _ = caption("F&lags", {32, 176}, false)
+  for k in 0..<8
+    at := {72 + k * 14, 176}
+    if k == 0
+      pc.rect(at, {12, 10}, pc.theme(.ok))
+    else
+      pc.rect(at, {12, 10}, pc.theme(.dim), {outline = true})
+    end
+    ui.ink(digits[k], at + {3, 0}, pc.theme(.text))
+  end
+  ui.ink("1 solid", {72 + 8 * 14 + 4, 176}, pc.theme(.text))
+  ui.ink("sprite 0,0   saves as 80x32", {32, 194}, pc.theme(.dim))
+  hintLine("Sprite: Space draw   P E F L R B tool   X pick color")
+end

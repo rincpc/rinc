@@ -2,9 +2,9 @@
 
 Rinc™, Rinc PC™ and Rinc Studio™ are trademarks of Context Free LLC.
 
-Rinc's code is in the public domain (CC0: see LICENSE), and you can do anything with it. CC0 doesn't cover
-names, though: these names say where something comes from, so people know what they're getting. Here's
-how you can use them.
+Everything in Rinc's repository, Rinc Studio included, is in the public domain (CC0: see LICENSE), and you
+can do anything with it. CC0 doesn't cover names, though: these names say where something comes from, so
+people know what they're getting. Here's how you can use them.
 
 ## Go ahead
 
@@ -22,6 +22,6 @@ how you can use them.
 - Suggest your work is official, or made or approved by Rinc's maker, when it isn't.
 - Call a fork that goes its own way Rinc: give it a name of its own (and say it's based on Rinc, if you
   like).
-- Sell something under these names. Rinc Studio is its maker's own product; it isn't open source.
+- Sell something under these names.
 
 When in doubt, ask. Rio, Rinc's language, isn't claimed as a trademark: use its name freely.

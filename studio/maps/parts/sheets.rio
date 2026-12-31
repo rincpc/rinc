@@ -1,0 +1,232 @@
+# Maps: brushes, and the kit (part of maps.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- brushes, and the kit
+
+# layer i's brush and kit, as new: sprite 0, none kept (and it shown)
+clearBrushes :: proc(i: Int)
+  picked[i] = 0
+  shown[i] = true
+  span[i] = {1, 1}
+  for k in i * KIT..<i * KIT + KIT
+    kitSprite[k] = -1
+    kitSpan[k] = {1, 1}
+    kitKept[k] = false
+  end
+end
+# layer j's brush and kit, made layer i's (as layers are added or taken out, they move with them)
+copyBrushes :: proc(i: Int, j: Int)
+  picked[i] = picked[j]
+  shown[i] = shown[j]
+  span[i] = span[j]
+  for k in 0..<KIT
+    kitSprite[i * KIT + k] = kitSprite[j * KIT + k]
+    kitSpan[i * KIT + k] = kitSpan[j * KIT + k]
+    kitKept[i * KIT + k] = kitKept[j * KIT + k]
+  end
+end
+# layers i and j's brushes, kits and whether they're shown, swapped (as the layers are)
+swapBrushes :: proc(i: Int, j: Int)
+  t := picked[i]
+  picked[i] = picked[j]
+  picked[j] = t
+  s := span[i]
+  span[i] = span[j]
+  span[j] = s
+  v := shown[i]
+  shown[i] = shown[j]
+  shown[j] = v
+  for k in 0..<KIT
+    a := i * KIT + k
+    b := j * KIT + k
+    t = kitSprite[a]
+    kitSprite[a] = kitSprite[b]
+    kitSprite[b] = t
+    s = kitSpan[a]
+    kitSpan[a] = kitSpan[b]
+    kitSpan[b] = s
+    v = kitKept[a]
+    kitKept[a] = kitKept[b]
+    kitKept[b] = v
+  end
+end
+# where the brush is in layer L's kit (-1: not there)
+inKit :: proc() -> Int
+  for k in 0..<KIT
+    if kitSprite[L * KIT + k] == picked[L] and kitSpan[L * KIT + k] == span[L]
+      return k
+    end
+  end
+  return -1
+end
+# the brush, at the front of layer L's kit (as 1), out of where it was: those kept stay where they are,
+# the others move along to make room (the last of them, out)
+toKit :: proc()
+  b := L * KIT
+  if inKit() >= 0 and kitKept[b + inKit()]
+    return
+  end
+  order: [KIT]Int
+  orderSpan: [KIT][2]Int
+  n := 1
+  order[0] = picked[L]
+  orderSpan[0] = span[L]
+  for k in 0..<KIT
+    if not kitKept[b + k] and kitSprite[b + k] >= 0 and k != inKit()
+      order[n] = kitSprite[b + k]
+      orderSpan[n] = kitSpan[b + k]
+      n += 1
+    end
+    if n == KIT
+      break
+    end
+  end
+  j := 0
+  for k in 0..<KIT
+    if not kitKept[b + k]
+      kitSprite[b + k] = -1
+      if j < n
+        kitSprite[b + k] = order[j]
+        kitSpan[b + k] = orderSpan[j]
+        j += 1
+      end
+    end
+  end
+  stale = max(stale, 1)
+end
+# the brush kept in the kit (newer ones go around it), or let go
+keepInKit :: proc()
+  if inKit() < 0
+    toKit()
+  end
+  k := inKit()
+  if k < 0
+    return
+  end
+  kitKept[L * KIT + k] = not kitKept[L * KIT + k]
+  if kitKept[L * KIT + k]
+    say("Kept in the kit", softColor)
+  else
+    say("Let go: newer brushes move it along", softColor)
+  end
+  stale = max(stale, 1)
+end
+# brush k of layer L's kit (from 0), picked
+fromKit :: proc(k: Int)
+  if kitSprite[L * KIT + k] >= 0
+    picked[L] = kitSprite[L * KIT + k]
+    span[L] = kitSpan[L * KIT + k]
+    stale = max(stale, 1)
+  end
+end
+
+# Maps: the layers' sheets (part of maps.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- the layers' sheets
+
+sheetRoom: Blob[..82176]    # (320 + 1) * 256: as big a sheet as Paint makes; the layers' sheets, in it together
+sheets: [MOST_LAYERS]pc.Image
+# each layer's sheet, read into sheetRoom (once, for layers with the same one): false if one couldn't be
+loadSheets :: proc() -> Bool
+  sheetRoom.clear()
+  all := true
+  for i in 0..<m.count
+    sheets[i] = pc.Image{}
+    p := m.sheetPath(i)
+    for j in 0..<i
+      if sheets[i].size.x == 0 and p.len() > 0 and m.sheetPath(j) == p
+        sheets[i] = sheets[j]
+      end
+    end
+    if sheets[i].size.x == 0 and p.len() > 0
+      sheets[i] = pc.imageRead(p, sheetRoom, {bytes = true}) # (its pixels after those there, in sheetRoom: the app's own; a byte each)
+      if sheets[i].size.x == 0
+        all = false
+      end
+    end
+  end
+  return all
+end
+hasSheet :: proc(i: Int) -> Bool do return sheets[i].size.x >= tileOf(i).x and sheets[i].size.y >= tileOf(i).y
+# whether tile t is one of layer i's sheet's sprites (not past its right or bottom)
+inSheet :: proc(i: Int, t: Int) -> Bool
+  u := ma.unpacked(t)
+  return hasSheet(i) and u.x >= 0 and u.x < sheets[i].size.x / tileOf(i).x and u.y < sheets[i].size.y / tileOf(i).y
+end
+spriteAt :: proc(i: Int, t: Int) -> [2]Int do return m.spriteAt(i, ma.unpacked(t)) # (sprite t's corner in layer i's sheet)
+# tile t of layer i, its corner at p, shown s across and down (a tile past the sheet, or with none: a gray box)
+drawTile :: proc(i: Int, t: Int, p: [2]Int, s: [2]Int)
+  if t == EMPTY
+    return
+  end
+  ts := tileOf(i)
+  if inSheet(i, t)
+    sheet := sheets[i]
+    if s.x >= ts.x and s.y >= ts.y
+      pc.blit(sheet, p, {from = spriteAt(i, t), size = ts, scale = {s.x / ts.x, s.y / ts.y}})
+    else # (smaller: a pixel of every few)
+      corner := spriteAt(i, t)
+      for y in 0..<s.y
+        for x in 0..<s.x
+          c := sheet.pixels[(corner.y + y * ts.y / s.y) * sheet.size.x + corner.x + x * ts.x / s.x]
+          if c != 0
+            pc.pset(p + {x, y}, c)
+          end
+        end
+      end
+    end
+  else
+    pc.rect(p, max(s - 1, {1, 1}), dimColor)
+  end
+end
+
+# the map shown at 1 pixel to 1, or a half (a quarter) for layer L's big tiles, to show more
+zoom :: proc() -> Int
+  k := 1
+  for tileOf(L).x / k > 16 or tileOf(L).y / k > 16
+    k *= 2
+  end
+  return k << zoomOut # (and smaller, - and +)
+end
+# where the cursor is on the map, in pixels: its cell's corner, or in a things layer its spot
+cursorAt :: proc() -> [2]Int
+  if isThings(L)
+    return offOf(L) + spot
+  end
+  return offOf(L) + cur * tileOf(L)
+end
+# a things layer's step: a tile with snap on, else a pixel
+stepOf :: proc() -> [2]Int
+  if snap
+    return tileOf(L)
+  end
+  return {1, 1}
+end
+# the cursor put at the map's pixel at: the cell it's in (as near as there's one), or the spot (on the grid,
+# with snap on)
+cursorTo :: proc(at: [2]Int)
+  if isThings(L)
+    spot = at - offOf(L)
+    if snap
+      spot = fdiv2(spot, tileOf(L)) * tileOf(L)
+    end
+  else
+    cur = anywhere(fdiv2(at - offOf(L), tileOf(L)))
+  end
+end
+# the view moved so the cursor's cell is in it
+follow :: proc()
+  k := zoom()
+  r := cursorAt()
+  view = min(view, r)
+  view = max(view, r + tileOf(L) - mapBox.size * k)
+end
+# the map's top left: its tiles layers' corners', the furthest left and up (where a map opened is shown from)
+mapCorner :: proc() -> [2]Int
+  c := offOf(0)
+  for i in 0..<m.count
+    if m.layers[i].kind == ma.TILES
+      c = min(c, offOf(i))
+    end
+  end
+  return c
+end

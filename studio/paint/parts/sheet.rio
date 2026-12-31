@@ -1,0 +1,508 @@
+# Paint: the sheet, its sprites, undo and flags (drawing into them: drawing.rio) (part of paint.rio, included there, in order: the names it uses are declared before it)
+
+# a message at the bottom, in its color
+message: Blob[..64]
+messageColor := 0
+say :: proc(s: String, c: Int)
+  message.clear()
+  fine = message.pushAll(s)
+  messageColor = c
+end
+
+# ---------------------------------------------------------------- the sheet
+
+# the sheet as a picture, as pc.blit takes one: its width and height (2 bytes each), then its pixels.
+# It's always as big as a sheet gets; what's saved is what's drawn: from the corner to the furthest
+# sprite with anything in it (see saved)
+# (sheet and sheetPixels: in paint.rio, before the flags that read into it)
+w := WIDEST
+h := TALLEST
+cell := {8, 8}        # its sprites' size: any, to SPRITE_MOST each way (Z: 8, 16, 32 square)
+sprite := 0           # the sprite picked, numbered across then down (of the whole sheet)
+cur := {0, 0}         # the cursor, in the sprite
+marking := false      # a selection (Shift and the arrows; Ctrl+A, all of it): from markFrom to markTo, its
+markFrom := {0, 0}    # pixels at its corners
+markTo := {0, 0}
+onlyOver := -1        # a stroke that erases one color (the pencil, started on its own color): that color
+color := 8
+tool := PENCIL
+grid := true
+changed := false
+stale := 0            # frames since a change not yet stashed (0: none)
+path: Blob[..96]      # where it's saved ("": not yet)
+# undo: each change a step in a log on the card (rinc's undolog: the stash's "undo"), as far back as
+# the sheet was started or opened, and there again after another app's run. A step is the sprite as it
+# was before the change: its number (2 bytes), its width and height (a byte each), its pixels; undo and
+# redo swap it with the sprite as it is (each in the other's place). (Version 2: version 1's steps had a
+# square sprite's side, a byte: a log of those isn't read)
+undoRoom: Blob[..SPRITE_MOST * SPRITE_MOST + 64] # (the most a step can be: a sprite's; a big change's area goes to a file of its own)
+u := undolog.Log{room = undoRoom, version = 2}
+snap: Blob[..SPRITE_MOST * SPRITE_MOST + 4]
+drawn := {0, 0}       # what's drawn: to the furthest pixel that isn't 0, across and down (at least;
+                      # measure makes it exact)
+measured := true
+
+across :: proc() -> Int # sprites a row
+  return w / cell.x
+end
+count :: proc() -> Int
+  return across() * (h / cell.y)
+end
+spritePos :: proc() -> [2]Int # the sprite's corner, in the sheet
+  return {sprite % across(), sprite / across()} * cell
+end
+spriteAt :: proc(p: [2]Int) -> Int # the sprite a point in the sheet is in
+  return p.y / cell.y * across() + p.x / cell.x
+end
+header :: proc()
+  sheet[0] = w % 256
+  sheet[1] = w / 256
+  sheet[2] = h % 256
+  sheet[3] = h / 256
+end
+# the whole picture (the sheet expanded): while a tool's at work there (whole), at, set and plot are in the
+# sheet's pixels, not the sprite's; and each sprite set in is kept first (a step each, one undo for all)
+whole := false
+wz := 1                # (the sheet's view, as drawn: its zoom, and its top left in the sheet's pixels)
+wcorner := {0, 0}
+wcur := {0, 0}         # (the whole picture's cursor, in the sheet's pixels)
+keptBits: Blob[2048]   # (the sprites kept in this change, a bit each)
+rgnPos :: proc() -> [2]Int
+  if whole do return {0, 0}
+  return spritePos()
+end
+# the whole picture's size, from the sheet's top left: the picture's, exact; else (auto) the screen's, 240 high,
+# unless something's drawn below that (then the whole sheet)
+wholeArea :: proc() -> [2]Int
+  p := pictureSize()
+  if p.x > 0 do return min(p, {w, h})
+  if drawn.y > 240 do return {w, h}
+  return {w, min(h, 240)}
+end
+rgnSize :: proc() -> [2]Int
+  if whole do return wholeArea()
+  return cell
+end
+viewOf :: proc(p: [2]Int) -> [2]Int do return sheetPos + (p - wcorner) * wz
+at :: proc(p: [2]Int) -> Int # a pixel of the sprite, or (whole) the sheet (-1 outside it)
+  if not pc.Rect.of({0, 0}, rgnSize()).has(p)
+    return -1
+  end
+  q := rgnPos() + p
+  return sheet[4 + q.y * w + q.x]
+end
+# a font's line (font.rio) redone only when the sheet may have changed: a pixel set, or a key (not an arrow):
+# on the board, 224 cells read and measured each frame was too slow (an arrow held: 48 ms a frame)
+fontLineStale := true
+glyphTouched := false # (a pixel of the sprite picked set: just its glyph looked at again, not all 224)
+drawingNow := false   # (a stroke going on: the mouse, Space, A or Delete held; the font's line waits for its end)
+# sprite s, its top left o in the sheet, as a step: its number, its size, its pixels (native: a whole
+# sheet's 1,280 of them, kept for one change)
+snapped: Blob[SPRITE_MOST * SPRITE_MOST + 4]
+snapSpriteOf :: native proc(s: Int, o: [2]Int)
+  snapped[0] = s % 256
+  snapped[1] = s / 256
+  snapped[2] = cell.x
+  snapped[3] = cell.y
+  for y in 0..<cell.y
+    for x in 0..<cell.x do snapped[4 + y * cell.x + x] = sheet[4 + (o.y + y) * w + o.x + x]
+  end
+end
+# the sprite sheet pixel q is in, kept (once a change: whole, its sprites as they are, a step each)
+keepSpriteAt :: proc(q: [2]Int)
+  a := max(1, w / cell.x)
+  s := q.y / cell.y * a + q.x / cell.x
+  if s >= 16384 or keptBits[s / 8] >> (s % 8) & 1 == 1 do return
+  keptBits[s / 8] = keptBits[s / 8] | 1 << (s % 8)
+  snapSpriteOf(s, {s % a, s / a} * cell)
+  if not u.step(snapped[0..<4 + cell.x * cell.y].asString()) do say("(too big to undo)", errorColor)
+end
+# a big change's area (more than 16 sprites: a whole picture's bucket, say), kept as a file of its own, its
+# rows as they were: a write a chunk of 4 KB (80 KB in 20, not 1,280 sprites' steps), the
+# step just which file and where. Undone or redone, its rows and the sheet's trade places, chunk by chunk,
+# so the file then has the other's. At most AREA_FILES files, each reused in turn: each starts with its
+# change's serial number, so a step whose file's been reused since isn't undone (said so)
+AREA_FILES :: 25          # (a whole picture's change, about 77 KB: 25 of them, about 1.9 MB of the card at most)
+areaBuf: Blob[4096]
+areaSerial := -1
+areaName: Blob[..24]
+areaPath :: proc(serial: Int) -> String
+  areaName.clear()
+  fine := areaName.print("stash:area", serial % AREA_FILES)
+  return areaName.asString()
+end
+# rows y0 to y0 + n of the area (its top left o, wd wide) between the sheet and areaBuf: copied into it, or
+# (swap) traded
+areaCopy :: native proc(o: [2]Int, wd: Int, y0: Int, n: Int, swap: Bool)
+  for r in 0..<n
+    row := 4 + (o.y + y0 + r) * w + o.x
+    b := r * wd
+    for x in 0..<wd
+      if swap
+        t := sheet[row + x]
+        sheet[row + x] = areaBuf[b + x]
+        areaBuf[b + x] = t
+      else
+        areaBuf[b + x] = sheet[row + x]
+      end
+    end
+  end
+end
+# the area's rows and its file's: the sheet's written to it, or (swap) traded with it; false if the file
+# can't be written or read
+areaRows :: proc(serial: Int, o: [2]Int, size: [2]Int, swap: Bool) -> Bool
+  path := areaPath(serial)
+  rows := max(1, 4096 / size.x)
+  y := 0
+  for y < size.y
+    n := min(rows, size.y - y)
+    bytes := n * size.x
+    at := 4 + y * size.x
+    if swap
+      got: Blob[..] = areaBuf[0..<bytes]
+      if pc.fileReadAt(path, at, got) < 0 or got.len() != bytes do return false
+    end
+    areaCopy(o, size.x, y, n, swap)
+    if pc.fileWriteAt(path, at, areaBuf[0..<bytes].asString()) < 0 do return false
+    y += n
+  end
+  return true
+end
+areaStep: Blob[16]
+keepArea :: proc(o: [2]Int, size: [2]Int) -> Bool
+  if areaSerial < 0 # (where the serials are: kept in the stash, as undo is)
+    got: Blob[..12]
+    _ = pc.fileRead("stash:areaSerial", got)
+    areaSerial = noteNumber(got.asString(), 0)[0]
+  end
+  areaSerial += 1
+  one: Blob[..12]
+  fine := one.print(areaSerial)
+  _ = pc.fileWrite("stash:areaSerial", one.asString())
+  areaStep.setInt(4, 32, areaSerial)
+  if pc.fileWrite(areaPath(areaSerial), areaStep[4..<8].asString()) != 0 or not areaRows(areaSerial, o, size, false) do return false
+  areaStep[0] = 'A'
+  areaStep[1] = 'R'
+  areaStep[2] = 0 # (0 by 0: no sprite's step)
+  areaStep[3] = 0
+  areaStep.setInt(8, 16, o.x)
+  areaStep.setInt(10, 16, o.y)
+  areaStep.setInt(12, 16, size.x)
+  areaStep.setInt(14, 16, size.y)
+  return u.step(areaStep.asString())
+end
+# an area's step undone or redone: its rows and the sheet's traded (false: not one, or its file reused)
+swapArea :: proc(step: String) -> Bool
+  if step.len() != 16 or step[0] != 'A' or step[1] != 'R' or step[2] != 0 or step[3] != 0 do return false
+  head: Blob[4]
+  got: Blob[..] = head[0..<4]
+  serial := step.getInt(4, 32)
+  if pc.fileReadAt(areaPath(serial), 0, got) != 4 + step.getInt(12, 16) * step.getInt(14, 16) or head.getInt(0, 32) != serial
+    say("That change was too long ago to undo", errorColor)
+    return false
+  end
+  o := {step.getInt(8, 16), step.getInt(10, 16)}
+  size := {step.getInt(12, 16), step.getInt(14, 16)}
+  if not areaRows(serial, o, size, true) do return false
+  drawn = max(drawn, o + size)
+  measured = false
+  changed = true
+  stale = 1
+  return true
+end
+# the sprites a rectangle of the sheet's pixels is in, kept: more than 16, as an area's file
+keepRect :: proc(lo: [2]Int, hi: [2]Int)
+  a := max(lo, {0, 0}) / cell * cell
+  b := min(hi, {w - 1, h - 1})
+  if ((b.x - a.x) / cell.x + 1) * ((b.y - a.y) / cell.y + 1) > 16 and keepArea(a, b - a + 1)
+    y := a.y # (its sprites marked kept: a set into one after isn't kept again)
+    for y <= b.y
+      x := a.x
+      for x <= b.x
+        s := y / cell.y * max(1, w / cell.x) + x / cell.x
+        if s < 16384 do keptBits[s / 8] = keptBits[s / 8] | 1 << (s % 8)
+        x += cell.x
+      end
+      y += cell.y
+    end
+    return
+  end
+  y := a.y
+  for y <= b.y
+    x := a.x
+    for x <= b.x
+      keepSpriteAt({x, y})
+      x += cell.x
+    end
+    y += cell.y
+  end
+end
+set :: proc(p: [2]Int, c: Int)
+  glyphTouched = true
+  if at(p) >= 0
+    q := rgnPos() + p
+    if whole do keepSpriteAt(q)
+    sheet[4 + q.y * w + q.x] = c
+    if c != 0
+      drawn = max(drawn, q + 1)
+    end
+    measured = false
+  end
+end
+pickSprite :: proc(s: Int)
+  sprite = max(0, min(count() - 1, s))
+  cur = min(cur, cell - 1)
+  marking = false
+  stale = max(stale, 1)
+end
+
+# what's drawn, exactly: after erasing, it may be less than set kept
+measure :: proc()
+  drawn = {0, 0}
+  for y in 0..<h
+    row := 4 + y * w
+    for x in 0..<w
+      if sheet[row + x] != 0
+        drawn = {max(drawn.x, x + 1), y + 1}
+      end
+    end
+  end
+  measured = true
+end
+# the size it's saved at: what's drawn, out to whole sprites (one, at least: a sheet's own size of them,
+# if it has one Paint doesn't draw in), no bigger than the sheet
+saved :: proc() -> [2]Int
+  if pictureSize().x > 0 do return min(pictureSize(), {w, h}) # (an exact size: that, whatever's drawn)
+  unit := cell
+  size := max(1, (drawn + unit - 1) / unit) * unit
+  n := pc.fontNotes(otherNotes.asString()) # (a font: its across's cells wide and its characters' rows high, at least, so they stay in their cells)
+  if n.isFont and n.across > 0
+    size = max(size, {n.across, (n.last - n.first + n.across) / n.across} * unit)
+  end
+  return min(size, {w, h})
+end
+
+# a sheet anew, its pixels as they are (read just now): the sprite, undo, what's drawn, its path
+anew :: proc()
+  sprite = 0
+  u.start("undo", "sheet")
+  drawn = {0, 0}
+  measured = true
+  path.clear()
+  changed = false
+end
+newSheet :: proc()
+  header()
+  for i in 0..<w * h
+    sheet[4 + i] = 0
+  end
+  anew()
+end
+# a picture (its width and height, 2 bytes each, then its pixels) into the sheet, at its corner
+# a picture's rows, read tight (pw across, from the sheet's pixels' start), spread to the sheet's width
+# (from the last: each goes no earlier than it was), the rest of the sheet emptied; its size, the sheet's
+gap: Blob[WIDEST]       # (zeros: a row's empty end, put in at once)
+spread :: proc(pw: Int, ph: Int)
+  y := ph
+  for y > 0
+    y -= 1
+    sheet.pack(4 + y * w, sheet[4 + y * pw..<4 + y * pw + pw])
+    if pw < w
+      sheet.pack(4 + y * w + pw, gap[0..<w - pw])
+    end
+  end
+  for r in ph..<h
+    sheet.pack(4 + r * w, gap[0..<w])
+  end
+  header()
+end
+# the sheet's first pw across and ph down gathered tight (from the first: each goes no later than it was),
+# their size before them, as a picture: what a file and the stash take; spread puts it back
+gather :: proc(pw: Int, ph: Int)
+  for y in 0..<ph
+    sheet.pack(4 + y * pw, sheet[4 + y * w..<4 + y * w + pw])
+  end
+  sheet[0] = pw % 256
+  sheet[1] = pw / 256
+  sheet[2] = ph % 256
+  sheet[3] = ph / 256
+end
+place :: proc(pw: Int, ph: Int) # (a picture read tight into the sheet: spread, the sheet anew)
+  spread(min(pw, w), min(ph, h))
+  anew()
+  measure()
+end
+
+# ---------------------------------------------------------------- undo: the sprite as it was, before each change
+
+# the sprite picked, as it is: into snap (its number, its width and height, its pixels)
+snapSprite :: proc()
+  snap.clear()
+  fine := snap.push(sprite % 256) and snap.push(sprite / 256) and snap.push(cell.x) and snap.push(cell.y)
+  for y in 0..<cell.y
+    for x in 0..<cell.x
+      fine = snap.push(max(at({x, y}), 0))
+    end
+  end
+end
+# ---------------------------------------------------------------- flags
+
+# the sheet's flags, as flagged keeps them: a record (x, y, flags) for each sprite with any, in markRoom
+flagPick := 0         # the flag the boxes have picked (0 to FLAGS - 1)
+markOf :: proc(x: Int, y: Int) -> Int # (its record, or -1)
+  for i in 0..<flagged.marked
+    if markRoom[i * 3] == x and markRoom[i * 3 + 1] == y
+      return i
+    end
+  end
+  return -1
+end
+maskAt :: proc(x: Int, y: Int) -> Int
+  i := markOf(x, y)
+  if i < 0
+    return 0
+  end
+  return markRoom[i * 3 + 2]
+end
+# the flags at x, y made m (none: its record taken out): false if there's no room for another record
+setMask :: proc(x: Int, y: Int, m: Int) -> Bool
+  i := markOf(x, y)
+  if i >= 0 and m != 0
+    markRoom[i * 3 + 2] = m
+  case i >= 0
+    for j in i..<flagged.marked - 1
+      for k in 0..<3
+        markRoom[j * 3 + k] = markRoom[(j + 1) * 3 + k]
+      end
+    end
+    flagged.marked -= 1
+  case m != 0
+    if (flagged.marked + 1) * 3 > markRoom.len()
+      return false
+    end
+    markRoom[flagged.marked * 3] = x
+    markRoom[flagged.marked * 3 + 1] = y
+    markRoom[flagged.marked * 3 + 2] = m
+    flagged.marked += 1
+  end
+  return true
+end
+# a flag step for undo: F, then x and y (2 bytes each), then the flags there (4); a name's: N, its flag,
+# the name's length, and the name (16 bytes, the rest 0s). (A sprite's steps are longer: 67 bytes at least)
+flagStep: Blob[..24]
+markStep :: proc(x: Int, y: Int)
+  flagStep.clear()
+  m := maskAt(x, y)
+  fine = flagStep.push('F') and flagStep.push(x & 255) and flagStep.push(x >> 8) and flagStep.push(y & 255) and flagStep.push(y >> 8)
+  fine = fine and flagStep.push(m & 255) and flagStep.push((m >> 8) & 255) and flagStep.push((m >> 16) & 255) and flagStep.push((m >> 24) & 255)
+end
+nameStep :: proc(k: Int)
+  flagStep.clear()
+  n := flagged.flagName(k)
+  fine = flagStep.push('N') and flagStep.push(k) and flagStep.push(n.len())
+  for j in 0..<NAME
+    v := 0
+    if j < n.len()
+      v = n[j]
+    end
+    fine = fine and flagStep.push(v)
+  end
+end
+# before a change to the flags at x, y: as they are, a step (in a group of its own, or the one going)
+keepFlag :: proc(x: Int, y: Int, group: Bool)
+  markStep(x, y)
+  if group
+    u.group()
+  end
+  fine = u.step(flagStep.asString())
+  changed = true
+  stale = max(stale, 1)
+end
+keepName :: proc(k: Int)
+  nameStep(k)
+  u.group()
+  fine = u.step(flagStep.asString())
+  changed = true
+  stale = max(stale, 1)
+end
+
+# before a change: the sprite as it is, a step of its own (a group: one undo); whole, the group alone,
+# each sprite kept as it's set in
+keep :: proc()
+  if whole
+    u.group()
+    for i in 0..<2048 do keptBits[i] = 0
+    changed = true
+    stale = 1
+    return
+  end
+  snapSprite()
+  u.group()
+  if not u.step(snap.asString())
+    say("(too big to undo)", errorColor)
+  end
+  changed = true
+  stale = 1
+end
+# a step undone or redone: the sprite it was trades places with the sprite as it is (false: it isn't one
+# of this sheet's)
+swapStep :: callback proc(step: String, back: Bool) -> Bool
+  if step.len() == 16 and step[0] == 'A' and step[2] == 0 do return swapArea(step) # (a big change's area, in its file)
+  if step.len() == 9 and step[0] == 'F' # (a sprite's flags: they trade places with those there now)
+    x := step[1] | step[2] << 8
+    y := step[3] | step[4] << 8
+    markStep(x, y)
+    if not setMask(x, y, step[5] | step[6] << 8 | step[7] << 16 | step[8] << 24)
+      return false
+    end
+    u.rewrite(flagStep.asString())
+    if x % cell.x == 0 and y % cell.y == 0 and x < w and y < h # (its sprite picked: where it changed)
+      pickSprite(spriteAt({x, y}))
+    end
+    changed = true
+    stale = 1
+    return true
+  end
+  if step.len() == 3 + NAME and step[0] == 'N' # (a flag's name)
+    k := step[1]
+    nameStep(k)
+    flagged.nameFlag(k, step[3..<3 + min(step[2], NAME)])
+    u.rewrite(flagStep.asString())
+    changed = true
+    stale = 1
+    return true
+  end
+  if step.len() < 4
+    return false
+  end
+  z := {step[2], step[3]}
+  if z.x < 1 or z.y < 1 or z.x > SPRITE_MOST or z.y > SPRITE_MOST or step.len() != 4 + z.x * z.y
+    return false
+  end
+  cell = z
+  if step[0] + step[1] * 256 >= count()
+    return false
+  end
+  pickSprite(step[0] + step[1] * 256)
+  snapSprite()
+  for y in 0..<cell.y
+    for x in 0..<cell.x
+      set({x, y}, step[4 + y * cell.x + x])
+    end
+  end
+  u.rewrite(snap.asString())
+  changed = true
+  stale = 1
+  return true
+end
+undo :: proc()
+  if not u.undo(swapStep) and u.broke
+    say("Undo's log didn't fit the sheet: it starts again", errorColor)
+  end
+end
+redo :: proc()
+  if not u.redo(swapStep) and u.broke
+    say("Undo's log didn't fit the sheet: it starts again", errorColor)
+  end
+end
+

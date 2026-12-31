@@ -1,0 +1,132 @@
+# Paint: its sprites' flags (part of paint.rio, included there, in order: the names it uses are declared before it)
+
+# A sprite's flags are a record of the sheet's: its top left, and a number whose bits are its flags (up
+# to 32, each named, or not), as rinc's sheet library reads them in a game. The boxes under the sprite
+# show the picked sprite's, 8 at a time; a record whose place starts no sprite (the sprites' size changed)
+# is stranded: kept, counted, and found, snapped or taken out by commands.
+
+# a sprite's flags can be set (any size of sprites, now)
+flagsOk :: proc() -> Bool
+  return true
+end
+# flag k of the sprite at p, on or off (picked, too)
+toggleFlag :: proc(k: Int, p: [2]Int)
+  flagPick = k
+  if not flagsOk()
+    return
+  end
+  keepFlag(p.x, p.y, true)
+  if not setMask(p.x, p.y, maskAt(p.x, p.y) ^ (1 << k))
+    say("No room for more flags: 1400 sprites' at most", errorColor)
+  end
+end
+
+# a flag's name, typed (Enter keeps it, Esc doesn't)
+naming := false
+nameText: Blob[..NAME]
+nameField := pc.Field{text = nameText}
+startNaming :: proc()
+  nameField.set(flagged.flagName(flagPick))
+  naming = true
+end
+nameKey :: proc(c: Int)
+  switch c & ~pc.MODS
+  case pc.ENTER
+    if nameText.asString() != flagged.flagName(flagPick)
+      keepName(flagPick)
+      flagged.nameFlag(flagPick, nameText.asString())
+    end
+    naming = false
+  case pc.ESC
+    naming = false
+  else
+    _ = nameField.key(c)
+  end
+end
+
+# the stranded: records whose place starts none of its sprites (of Paint's size, or the sheet's own)
+unit :: proc() -> [2]Int do return cell
+stranded :: proc(i: Int) -> Bool
+  x := markRoom[i * 3]
+  y := markRoom[i * 3 + 1]
+  u := unit()
+  return x % u.x != 0 or y % u.y != 0 or x >= w or y >= h or x < 0 or y < 0
+end
+strandedCount :: proc() -> Int
+  n := 0
+  for i in 0..<flagged.marked
+    n += stranded(i).toInt()
+  end
+  return n
+end
+strandedAt := -1
+# the next stranded one: its sprite picked (the one it's in), and where it is said
+nextStranded :: proc()
+  for k in 0..<flagged.marked
+    i := (strandedAt + 1 + k) % flagged.marked
+    if stranded(i)
+      strandedAt = i
+      x := markRoom[i * 3]
+      y := markRoom[i * 3 + 1]
+      if x >= 0 and y >= 0 and x < w and y < h
+        pickSprite(spriteAt({x, y}))
+      end
+      message.clear()
+      fine = message.print("Stranded flags at ", x, ",", y, " (", strandedCount(), " in all)")
+      messageColor = okColor
+      return
+    end
+  end
+  say("No stranded flags", okColor)
+end
+# each stranded one's flags moved to the sprite it's in (joined with any there), one undo
+snapStranded :: proc()
+  first := true
+  done := 0
+  for _ in 0..<flagged.marked + 1
+    i := -1
+    for j in 0..<flagged.marked
+      if i < 0 and stranded(j) and markRoom[j * 3] >= 0 and markRoom[j * 3 + 1] >= 0 and markRoom[j * 3] < w and markRoom[j * 3 + 1] < h
+        i = j
+      end
+    end
+    if i < 0
+      break
+    end
+    x := markRoom[i * 3]
+    y := markRoom[i * 3 + 1]
+    m := markRoom[i * 3 + 2]
+    t := {x, y} / unit() * unit()
+    keepFlag(t.x, t.y, first)
+    keepFlag(x, y, false)
+    first = false
+    fine = setMask(x, y, 0) and setMask(t.x, t.y, maskAt(t.x, t.y) | m)
+    done += 1
+  end
+  message.clear()
+  fine = message.print("Snapped: ", done, " (", strandedCount(), " left, past the sheet)")
+  messageColor = okColor
+end
+# the stranded ones taken out, one undo
+dropStranded :: proc()
+  first := true
+  done := 0
+  for _ in 0..<flagged.marked + 1
+    i := -1
+    for j in 0..<flagged.marked
+      if i < 0 and stranded(j)
+        i = j
+      end
+    end
+    if i < 0
+      break
+    end
+    keepFlag(markRoom[i * 3], markRoom[i * 3 + 1], first)
+    first = false
+    fine = setMask(markRoom[i * 3], markRoom[i * 3 + 1], 0)
+    done += 1
+  end
+  message.clear()
+  fine = message.print("Taken out: ", done)
+  messageColor = okColor
+end

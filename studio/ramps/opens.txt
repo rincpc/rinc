@@ -1,0 +1,1 @@
+rramp rows of colors, each named: gradients, and colors to draw with

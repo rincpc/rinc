@@ -1,0 +1,591 @@
+# Songs: songs of patterns, each a piano roll of a Sound file's sounds (studio/plans/music-patterns.md)
+#
+# Two views. The song: its uses of patterns, a block each in a row, played in turn (in tracks, a row each,
+# played side by side: Ctrl+Up and Ctrl+Down move between them, T adds one); each use has its own
+# shift, volume and speed (shift and volume ramped across it), and marks: a loop begins (B), ends (E:
+# back to where it began), the song stops (S). The levers move the whole song. The roll (Enter on a use):
+# its pattern, time across, pitch up and down; each sound placed in it a bar, from its step for as long
+# as it plays, on a channel (its color, 8 of them), at its main note plus its shift, its sound's name (Sound's)
+# or number on it.
+#
+# Song: the arrows move among the uses, Enter opens the roll, N adds a new pattern after this use, D
+# uses this one's pattern again, C copies its pattern to a new one for this use, T adds a track (Up and
+# Down move among them), Shift+Delete takes the use out, B E S its marks (D and C: each use selected). Roll: the arrows move the cursor
+# (Up and Down a semitone, with Ctrl an octave), the piano's keys (Z to M, Q to U, as Sound's) place the
+# sound picked at that note and move on (< and > move them an octave; a small piano shows which, and the
+# note at the cursor), Enter places it at the cursor (on a sound: picks it), Delete
+# takes one out, Shift+Enter places a triplet (the beat in three), [ and ] the hold a note value shorter or
+# longer, - and + zoom out and in (Ctrl+minus, Ctrl+plus too, Ctrl+0 as it fits: its rows shorter as it zooms
+# out), Esc goes back to the song; a pattern's meter (steps a beat, beats a bar)
+# draws its beat and bar lines. Both: Shift with the arrows selects (uses; sounds in a
+# rectangle), Ctrl+C, X and V copy, cut and paste (kept in the stash), Alt with the arrows moves what's
+# selected or at the cursor; Alt and a setting's letter goes to it (Tab too), Left and Right change it, as
+# its digits typed do (Alt+M names the pattern); Space plays (the song from the use at the cursor; in the roll, its use from the cursor's step), Shift+Space plays
+# it alone, F follows what plays. Ctrl+T picks the sound file (in Files), Ctrl+Z undoes, Ctrl+Y redoes (each
+# in the view its change was made in, switched to first),
+# Ctrl+S saves, Ctrl+Shift+S saves as, Ctrl+O opens, Ctrl+N starts anew, Ctrl+Shift+P lists every
+# command. A song's file is text: help/README says how.
+
+import ui             # (rinc's library: the settings, the areas, the hints, as every app's)
+import songs as sg    # (rinc's library: songs read, and played, as games play them)
+import clip           # (rinc's library: the clipboard every app shares)
+import undolog        # (rinc's library: undo and redo kept on the card)
+import recent         # (and the files it had lately: Ctrl+Tab, Ctrl+W)
+PATTERNS :: sg.PATTERNS # a song's, at most
+USES :: sg.USES     # its uses, at most
+PER :: 64             # sounds placed in a pattern, at most (Songs')
+CHANNELS :: sg.CHANNELS
+STEPS :: sg.STEPS
+NAME :: 12            # a pattern's name, at most
+PL :: 9               # a placement's bytes: step, channel, sound, shift + 64, volume, speed, hold, pan + 8, its start past its step
+PARTS :: sg.PARTS     # (in a step's parts: a triplet's, a third of a beat)
+PANS :: sg.PANS     # a pan's reach: eighths of the way left (-) or right (+)
+UB :: 11              # a use's: pattern, shift + 64, shift at end + 64, volume, volume at end, speed (2), flags, times, pan + 8, pan at end + 8
+TIMES :: sg.TIMES   # a use played over, at most
+CLIP :: 16000         # what's copied, as text, at most (TEXT's: undo's step copy uses its room too)
+LOOP_BEGINS :: sg.LOOP_BEGINS
+LOOP_ENDS :: sg.LOOP_ENDS
+STOPS :: sg.STOPS
+SOUNDS :: sg.SOUNDS # a sound file's, each of 32 notes (Sound's)
+NOTES :: sg.NOTES
+SHIFTS :: sg.SHIFTS
+TEXT :: 16000         # a song's text, at most (the file; each undo step is one)
+SONG :: 0             # the views
+ROLL :: 1
+NONE :: 0             # an app called, waited on: none, Files to open, to save, to pick the sound file
+OPENING :: 1
+SAVING :: 2
+SOUNDS_FILE :: 3
+PATTERN_SOUNDS :: 4   # (a pattern's own file of sounds, picked in its roll)
+EDITING :: 5          # (Sound, a sound of the roll's edited there: coming back, the song read again has it)
+BANKS :: sg.BANKS   # a song's files of sounds: its own, and a pattern's own (3 more at most)
+
+backColor := pc.theme(pc.Role.bg)
+barColor := pc.theme(pc.Role.bar)
+textColor := pc.theme(pc.Role.text)
+softColor := pc.theme(pc.Role.soft)
+dimColor := pc.theme(pc.Role.dim)
+faintColor := pc.theme(pc.Role.faint)
+accentColor := pc.theme(pc.Role.accent)
+headingColor := pc.theme(pc.Role.heading)
+pickColor := pc.theme(pc.Role.pick)
+errorColor := pc.theme(pc.Role.error)
+okColor := pc.theme(pc.Role.ok)
+fine := true
+
+# ---------------------------------------------------------------- the song
+
+# its patterns (steps, speed, name, the sounds placed), its uses, its levers: Songs' own tables, written
+# as a song's text for the library to play and for its file
+pCount := 1
+pSteps: Blob[PATTERNS]
+pSpeed: Blob[PATTERNS]
+pBeat: Blob[PATTERNS]         # each's meter: steps a beat (a beat a quarter note), beats a bar (only how it's shown)
+pBar: Blob[PATTERNS]
+pPlaced: Blob[PATTERNS]       # sounds placed in each
+pNames: Blob[PATTERNS * NAME]
+pNameLen: Blob[PATTERNS]
+pl: Blob[PATTERNS * PER * PL] # each pattern's placements, PER of room each
+uCount := 1
+uses: Blob[USES * UB]
+leverShift := 0
+leverVolume := 8
+leverSpeed := 100
+notes: Blob[sg.EVERY * sg.SOUND_BYTES] # (every file's sounds, whole: 32 each, to pick from)
+songRoom: Blob[12500]        # (the most a song of Songs' needs: read from its text, TEXT at most, a placement's line 14 characters
+                             # at least for its 9 bytes, 10,286; 64 patterns, 128 uses, every sound's speed and loop, 2,176)
+tune := sg.Song{notes = notes[], room = songRoom[], whole = true} # (the library's copy: given the song's text to play)
+mainOf: Blob[sg.EVERY]      # each sound's main note (its height in the roll), in the row of every file's
+pBank: Blob[PATTERNS]         # each pattern's file of sounds: 0 the song's own, else one of bankFiles
+bankFiles: Blob[BANKS * 200]  # (the others' paths, whole: 1 on)
+bankLens: [BANKS]Int
+bankCount := 1
+bankFile :: proc(b: Int) -> String do return bankFiles[b * 200..<b * 200 + bankLens[b]].asString()
+# a pattern's sound s, in the row of every file's sounds (as the library reads them whole: 32 a file)
+soundAt :: proc(p: Int, s: Int) -> Int do return pBank[p] * SOUNDS + s
+mainIn :: proc(p: Int, s: Int) -> Int do return mainOf[soundAt(p, s)]
+soundNames: Blob[sg.EVERY * 16] # each sound's name, in the row of every file's, its length in its 16th byte: read from
+                              # the files with their sounds (mains), as the roll shows them (the library keeps none)
+soundName :: proc(p: Int, s: Int) -> String # (its name, as Sound gave it: "" none)
+  k := soundAt(p, s) * 16
+  return soundNames[k..<k + soundNames[k + 15]].asString()
+end
+# the file of sounds at path a: 0 the song's own, one of the others, or one more (-1: no room for another)
+bankFor :: proc(a: String) -> Int
+  if a == tune.soundsPath.asString()
+    return 0
+  end
+  for b in 1..<bankCount
+    if bankFile(b) == a
+      return b
+    end
+  end
+  if bankCount == BANKS or a.len() > 200
+    return -1
+  end
+  b := bankCount
+  for k in 0..<a.len()
+    bankFiles[b * 200 + k] = a[k]
+  end
+  bankLens[b] = a.len()
+  bankCount += 1
+  return b
+end
+# the files of sounds numbered in the order the patterns first use them, none unused (as the library
+# numbers them, reading the song's text)
+tidyBanks :: proc()
+  order: [BANKS]Int
+  for b in 0..<BANKS
+    order[b] = -1
+  end
+  order[0] = 0
+  n := 1
+  for p in 0..<pCount
+    b := pBank[p]
+    if b > 0 and b < bankCount and order[b] < 0
+      order[b] = n
+      n += 1
+    end
+  end
+  if n == bankCount
+    same := true
+    for b in 0..<bankCount
+      same = same and order[b] == b
+    end
+    if same
+      return
+    end
+  end
+  files: Blob[BANKS * 200]
+  lens: [BANKS]Int
+  for b in 1..<bankCount
+    if order[b] > 0
+      for k in 0..<bankLens[b]
+        files[order[b] * 200 + k] = bankFiles[b * 200 + k]
+      end
+      lens[order[b]] = bankLens[b]
+    end
+  end
+  for b in 0..<BANKS
+    bankLens[b] = lens[b]
+  end
+  for k in 0..<BANKS * 200
+    bankFiles[k] = files[k]
+  end
+  for p in 0..<pCount
+    pBank[p] = max(0, order[min(pBank[p], BANKS - 1)])
+  end
+  bankCount = n
+end
+# a file's name, from its path (what's after its last /)
+fileName :: proc(a: String) -> String
+  k := a.len()
+  for k > 0 and a[k - 1] != '/'
+    k -= 1
+  end
+  return a[k..<a.len()]
+end
+
+clampTo :: proc(v, lo, hi: Int) -> Int do return max(lo, min(v, hi))
+plAt :: proc(p: Int, i: Int, k: Int) -> Int do return pl[(p * PER + i) * PL + k]
+plSet :: proc(p: Int, i: Int, k: Int, v: Int) do pl[(p * PER + i) * PL + k] = v
+plShift :: proc(p: Int, i: Int) -> Int do return plAt(p, i, 3) - 64
+useAt :: proc(u: Int, k: Int) -> Int do return uses[u * UB + k]
+useSet :: proc(u: Int, k: Int, v: Int) do uses[u * UB + k] = v
+useShift :: proc(u: Int, atEnd: Bool) -> Int do return useAt(u, 1 + atEnd.toInt()) - 64
+useSpeed :: proc(u: Int) -> Int do return useAt(u, 5) + useAt(u, 6) * 256
+useTimes :: proc(u: Int) -> Int do return max(1, useAt(u, 8))
+usePan :: proc(u: Int, atEnd: Bool) -> Int do return useAt(u, 9 + atEnd.toInt()) - PANS
+plPan :: proc(p: Int, i: Int) -> Int do return plAt(p, i, 7) - PANS
+# whether the song pans anything (its file then has its pans: one without stays as it was)
+anyPans :: proc() -> Bool
+  pans := false
+  for u in 0..<uCount
+    pans = pans or usePan(u, false) != 0 or usePan(u, true) != 0
+  end
+  for p in 0..<pCount
+    for i in 0..<pPlaced[p]
+      pans = pans or plPan(p, i) != 0
+    end
+  end
+  return pans
+end
+# a use's track (its marks byte's bits 4 to 6, as the songs library keeps it), and its marks alone
+TRACKS :: 4           # a song's tracks, at most (Songs': the library plays 8)
+VOICES :: 8           # the song's voices (its library's, by default): a track's channels after the earlier tracks'
+trackOf :: proc(u: Int) -> Int do return useAt(u, 7) / 16
+marksOf :: proc(u: Int) -> Int do return useAt(u, 7) % 16
+setTrack :: proc(u: Int, t: Int) do useSet(u, 7, t * 16 + marksOf(u))
+trackCount :: proc() -> Int
+  n := 1
+  for u in 0..<uCount
+    n = max(n, trackOf(u) + 1)
+  end
+  return n
+end
+# the tracks numbered from 0, none empty (one whose uses have all gone: those after it, one up)
+tidyTracks :: proc()
+  t := 0
+  most := trackCount()
+  for t < most
+    any := false
+    for u in 0..<uCount
+      any = any or trackOf(u) == t
+    end
+    if any
+      t += 1
+      continue
+    end
+    for u in 0..<uCount
+      if trackOf(u) > t
+        setTrack(u, trackOf(u) - 1)
+      end
+    end
+    most -= 1
+  end
+end
+setUseSpeed :: proc(u: Int, v: Int)
+  useSet(u, 5, v % 256)
+  useSet(u, 6, v / 256)
+end
+nameOf :: proc(p: Int) -> String do return pNames[p * NAME..<p * NAME + pNameLen[p]].asString()
+setName :: proc(p: Int, s: String)
+  n := 0
+  for k in 0..<s.len()
+    if n < NAME and s[k] >= ' ' and s[k] < 127
+      pNames[p * NAME + n] = s[k]
+      n += 1
+    end
+  end
+  pNameLen[p] = n
+end
+
+view := SONG
+cur := 0              # the use at the song's cursor
+pat := 0              # the roll's pattern, its use (the one it was opened from), its cursor and scroll
+patUse := 0
+cs := 0               # (the step, the pitch at the cursor)
+cp := 48
+rollTop := 62         # (the pitch at the roll's top row, the step at its left)
+rollScroll := 0       # (the roll scrolled across, in pixels)
+zoom := 0             # (the roll zoomed out, - and +, Ctrl+minus, Ctrl+plus: 0 as it fits; 1, 2, 3: 4, 2, 1 pixels a step, rows 4, 3, 2 high)
+holdView := false     # (the view moved by hand while playing: it stops following the playhead, till it plays again)
+songScroll := 0       # how far the song's row is scrolled, in pixels
+selA := -1            # the song's selection: the uses from here to the cursor (-1: none)
+rollSel := false      # the roll's: a rectangle, from here to the cursor
+selStep := 0
+selPitch := 0
+copied: Blob[..CLIP]  # what Ctrl+C copied: uses (with their patterns), or sounds placed (kept in rinc's clip)
+follow := false       # (the view follows what plays)
+brushSound := 0       # what Enter places in the roll
+brushChan := 0
+brushVolume := 8
+brushSpeed := 0
+brushHold := 0
+brushPan := 0          # (eighths, -8 left to 8 right)
+changed := false
+stale := 0            # frames since a change not yet kept in the stash (0: none)
+dirty := true         # (the library's copy out of date: written again before it plays or measures)
+path: Blob[..96]      # the song's file, once saved or opened
+message := ""          # said at the bottom, till the next key: always a literal, so kept as it is
+messageColor := 0
+say :: proc(s: static String, c: Int)
+  message = s
+  messageColor = c
+end
+
+# each sound's main note: its notes weighed by how loud they play (each plays as long as the others),
+# the first of the loudest as a tie-break; C6 (60) for one with none heard. And its name, from its file
+mains :: proc()
+  weights: [97]Int
+  for s in 0..<sg.EVERY
+    for k in 0..<97
+      weights[k] = 0
+    end
+    best := -1
+    for n in 0..<tune.notesOf(s)
+      q := s * sg.SOUND_BYTES + n * 4
+      if notes[q + 2] > 0
+        k := min(notes[q], 96)
+        weights[k] += notes[q + 2]
+        if best < 0 or weights[k] > weights[best]
+          best = k
+        end
+      end
+    end
+    mainOf[s] = 60
+    if best >= 0
+      mainOf[s] = best
+    end
+    name := tune.soundName(s) # (on from the last, a line at a time: 15 characters at most)
+    soundNames.pack(s * 16, name)
+    soundNames[s * 16 + 15] = name.len()
+  end
+end
+# a placement's speed: its own, or its sound's
+speedOf :: proc(p: Int, i: Int) -> Int
+  if plAt(p, i, 5) > 0
+    return plAt(p, i, 5)
+  end
+  return max(1, tune.soundSpeed(plAt(p, i, 2)))
+end
+# where placement i of pattern p starts, in PARTS of a step from the pattern's start: its step, and past it
+partOf :: proc(p: Int, i: Int) -> Int do return plAt(p, i, 0) * PARTS + plAt(p, i, 8)
+# where its channel's next sound starts, or the pattern ends (in PARTS, from the pattern's start): it's cut
+cutOf :: proc(p: Int, i: Int) -> Int
+  from := partOf(p, i)
+  e := pSteps[p] * PARTS
+  for j in 0..<pPlaced[p]
+    if plAt(p, j, 1) == plAt(p, i, 1) and partOf(p, j) > from do e = min(e, partOf(p, j))
+  end
+  return e
+end
+# as long as it's written (in PARTS, from the pattern's start): to its hold, the next on its channel, the
+# pattern's end
+reachOf :: proc(p: Int, i: Int) -> Int
+  from := partOf(p, i)
+  e := cutOf(p, i)
+  if plAt(p, i, 6) > 0 do e = min(e, from + plAt(p, i, 6) * PARTS)
+  return max(e, from + 1)
+end
+# the notes sound s plays, let go: to its last note heard (past its loop's end: its tail)
+heardTo :: proc(s: Int) -> Int
+  n := tune.notesOf(s)
+  for k in n..<NOTES
+    if n > 0 and notes[s * sg.SOUND_BYTES + k * 4 + 2] > 0 do n = k + 1
+  end
+  return n
+end
+# and where it's heard to, inside its reach: its sound's end too; one that loops, round its loop while
+# another time round and its tail fit, then on to its loop's end and its tail (let go), as Rinc plays it
+endOf :: proc(p: Int, i: Int) -> Int
+  s := plAt(p, i, 2)
+  from := partOf(p, i)
+  e := reachOf(p, i)
+  n := tune.notesOf(s)
+  loop := tune.soundLoop(s) # (empty: none)
+  b := 0 # (the note it loops back from: 0, none)
+  if loop.len() > 0 do b = loop.last + 1
+  note := speedOf(p, i) * PARTS # (a note, in PARTS times a step's ticks, as is gone below)
+  if n > 0 and b == 0 do e = min(e, from + (n * note + pSpeed[p] - 1) / pSpeed[p])
+  if n > 0 and b > 0
+    round := (b - loop.first) * note
+    tail := (heardTo(s) - b) * note
+    letGo := max((e - from) * pSpeed[p] - round - tail, 0) # (as another time round and the tail no longer fit)
+    out := b * note # (the loop's end it goes past: the first after it's let go)
+    if letGo >= out do out += ((letGo - out) / round + 1) * round
+    e = min(e, from + (out + tail + pSpeed[p] - 1) / pSpeed[p])
+  end
+  return max(e, from + 1)
+end
+pitchOf :: proc(p: Int, i: Int) -> Int do return mainIn(p, plAt(p, i, 2)) + plShift(p, i) # (its row in the roll)
+# is placement i of pattern p heard at step x (from its step to its end)?
+during :: proc(p: Int, i: Int, x: Int) -> Bool do return plAt(p, i, 0) <= x and x * PARTS < endOf(p, i)
+# the placement at step x, pitch y of pattern p (one starting there, else the last placed, if two are), or -1
+placedAt :: proc(p: Int, x: Int, y: Int) -> Int
+  found := -1
+  for i in 0..<pPlaced[p]
+    if pitchOf(p, i) == y and during(p, i, x) and (found < 0 or plAt(p, found, 0) != x or plAt(p, i, 0) == x) do found = i
+  end
+  return found
+end
+# is channel c playing at step x of pattern p?
+busy :: proc(p: Int, c: Int, x: Int) -> Bool
+  for i in 0..<pPlaced[p]
+    if plAt(p, i, 1) == c and during(p, i, x)
+      return true
+    end
+  end
+  return false
+end
+# a use's length in 120ths of a second, all its times round (its speed's percent, the song's lever's)
+ticksOf :: proc(u: Int) -> Int
+  p := useAt(u, 0)
+  return pSteps[p] * pSpeed[p] * 100 / max(useSpeed(u) * leverSpeed / 100, 1) * useTimes(u)
+end
+# the room its sounds need: SOUND_BYTES for each, to the last one it places
+# (a game's: each file's, to the highest its patterns place)
+soundsNeed :: proc() -> Int
+  all := 0
+  for b in 0..<bankCount
+    most := 0
+    for p in 0..<pCount
+      if pBank[p] == b
+        for i in 0..<pPlaced[p]
+          most = max(most, plAt(p, i, 2) + 1)
+        end
+      end
+    end
+    all += most
+  end
+  return all * sg.SOUND_BYTES
+end
+
+# undo: each change a step in a log on the card (rinc's undolog: the stash's "undo"), as far back as the
+# song was started or opened, and there again after another app's run. A step is the song's text as it
+# was before the change; undo and redo swap it with the song as it is
+undoRoom: Blob[..TEXT + 64]
+u := undolog.Log{room = undoRoom, version = 2}
+# (undo's scratch: the song's text, written into text (rewritten from the song whenever it's needed), and a
+# step's, copied into copied (refilled from the clipboard every app shares at each paste): no room of their own)
+files := recent.Recent{} # the files it had lately (rinc's recent library): Ctrl+Tab walks them, Ctrl+W closes this one
+include "parts/files.rio"
+
+# a step's room: its text, then zeros to a size the song after the change will fit too (undolog keeps a
+# step's length: redo writes the song after it in the same place), a kilobyte at a time, half of one spare
+padTo :: proc(b: Blob[..], n: Int)
+  for b.len() < n
+    if not b.push(0)
+      break
+    end
+  end
+end
+# each step's last bytes, past its text: the view its change was made in, so undo and redo show it first
+# (255; the view, its pattern and that's use, the song's cursor, the roll's step and pitch)
+TAG :: 7
+tag: Blob[TAG]
+# the view tag says written at the end of text, a step's room (n: its text's length; none if it doesn't fit)
+putTag :: proc(n: Int)
+  if n + TAG < text.len() do text.pack(text.len() - TAG, tag.asString())
+end
+keep :: proc() # (before a change: the song as it is, a step of its own, a group: one undo)
+  fine = writeSong(text)
+  n := text.len()
+  padTo(text, min(TEXT, (text.len() + 512) / 1024 * 1024 + 1024))
+  vals := [TAG]Int{255, view, pat, patUse, cur, cs, cp}
+  for k in 0..<TAG do tag[k] = vals[k]
+  putTag(n)
+  u.group()
+  fine = u.step(text.asString())
+  changed = true
+  dirty = true
+  stale = max(stale, 1)
+end
+# a step undone or redone: the song it was trades places with the song as it is; in the view its change
+# was made in (switched to first, the cursor where it was: nothing changes off screen)
+swapStep :: callback proc(step: String, back: Bool) -> Bool
+  n := 0 # (its text: to its first zero)
+  for n < step.len() and step[n] != 0
+    n += 1
+  end
+  m := step.len() - TAG
+  tagged := m > n and step[m] == 255
+  copied.clear()
+  if not copied.pushAll(step[0..<n]) or not writeSong(text) or text.len() > step.len()
+    return false
+  end
+  was := view
+  if tagged
+    for k in 0..<TAG do tag[k] = step[m + k]
+    view = tag[1]
+    pat = tag[2]
+    patUse = tag[3]
+    cur = tag[4]
+    cs = tag[5]
+    cp = tag[6]
+    selA = -1
+    rollSel = false
+  end
+  n = text.len()
+  padTo(text, step.len())
+  if tagged do putTag(n) # (the step's view kept, for undoing or redoing it again)
+  if not read(copied.asString(), songFolder())
+    return false
+  end
+  if view == ROLL and useAt(patUse, 0) != pat do view = SONG # (its pattern gone)
+  if view != was and view == ROLL do ui.focusOn("&Roll")
+  if view != was and view == SONG do ui.focusOn("&Song")
+  u.rewrite(text.asString())
+  changed = true
+  stale = max(stale, 1)
+  return true
+end
+undo :: proc()
+  if not u.undo(swapStep) and u.broke
+    say("Undo's log didn't fit the song: it starts again", errorColor)
+  end
+end
+redo :: proc()
+  if not u.redo(swapStep) and u.broke
+    say("Undo's log didn't fit the song: it starts again", errorColor)
+  end
+end
+
+include "parts/changes.rio"
+include "parts/selecting.rio"
+
+# ---------------------------------------------------------------- playing (song's: on voices 0 to 7, of Rinc's 16)
+
+play :: proc(from: Int, alone: Bool, step?: Int) # (from use from, its step step on)
+  if not sync()
+    say("Too long a song to play", errorColor)
+    return
+  end
+  if not tune.play(from, alone, step)
+    say("No sounds: Ctrl+T picks a file of Sound's", errorColor)
+  end
+  holdView = false
+end
+
+include "parts/fields.rio"
+include "parts/commands.rio"
+include "parts/input.rio"
+include "parts/screen.rio"
+
+# ---------------------------------------------------------------- starting
+
+newSong()
+restore()
+stale = 0
+answer: Blob[100]
+answerIn: Blob[..] = answer
+answerLen := pc.result(answerIn)
+if answerLen > 0 and answerLen <= 100
+  a := answer[0..<answerLen].asString()
+  switch calling
+  case OPENING
+    fine = open(a)
+  case SAVING # (.rsong added to a name without it)
+    path.clear()
+    fine = path.pushAll(a)
+    if not endsWith(a, ".rsong")
+      fine = path.pushAll(".rsong")
+    end
+    fine = save()
+  case PATTERN_SOUNDS # (this pattern's own file of sounds; the song's own: back to it)
+    b := bankFor(a)
+    if b < 0
+      say("4 files of sounds at most", errorColor)
+    else
+      keep()
+      pBank[pat] = b
+      dirty = true
+      if sync()
+        mains()
+      end
+      if b == 0
+        say("Its sounds: the song's own", okColor)
+      else
+        say("Its sounds: its own file's (^T in the song: the song's)", okColor)
+      end
+    end
+  case SOUNDS_FILE
+    if tune.loadSounds(a)
+      mains()
+      changed = true
+      dirty = true
+      say("Its sounds: picked", okColor)
+    else
+      say("Not a file of Sound's", errorColor)
+    end
+  end
+end
+if calling == NONE # (called to open a file, "open /a/path": Files, for a song)
+  opening: Blob[..112]
+  _ = pc.args(opening)
+  if opening.len() > 5 and opening[0..<5].asString() == "open "
+    fine = open(opening[5..<opening.len()].asString())
+  end
+end
+calling = NONE
+pc.pointer(pc.Pointer.ui)

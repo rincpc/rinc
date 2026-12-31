@@ -1,0 +1,496 @@
+# Songs: selecting, copying, pasting (part of songs.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- selecting, copying, pasting
+
+# the song's selection: its first and last use (none: the cursor's alone)
+selLo :: proc() -> Int
+  if selA < 0
+    return cur
+  end
+  return min(selA, cur)
+end
+selHi :: proc() -> Int
+  if selA < 0
+    return cur
+  end
+  return max(selA, cur)
+end
+# what's copied, onto the clipboard every app shares (rinc's clip: so it's there after Files opens
+# another song, after a restart, and for another Songs)
+keepClip :: proc()
+  _ = clip.copy("songs", copied.asString())
+end
+# the newest of Songs' on the clipboard, into copied (another run's too): false if the newest isn't one
+fetchClip :: proc() -> Bool
+  copied.clear()
+  return clip.paste("songs", copied) > 0
+end
+# Ctrl+C in the song: the uses selected (or the cursor's), and their patterns: "music uses", then each
+# pattern used (as the file has it), then "uses" and a line each (its pattern's place in the copy, then
+# as the file has a use)
+copiedPatterns: [PATTERNS]Int # (the copy's patterns: their numbers in the song)
+copyUses :: proc() -> Bool
+  copied.clear()
+  ok := copied.pushAll("music uses\n")
+  n := 0
+  for k in selLo()..<selHi() + 1
+    p := useAt(k, 0)
+    known := false
+    for j in 0..<n
+      known = known or copiedPatterns[j] == p
+    end
+    if not known
+      copiedPatterns[n] = p
+      n += 1
+      ok = ok and copied.print("was ", p, "\n") and patternText(copied, p, true, "") # (its number here: pasted here, that one; its own file of sounds, whole: found from another song too)
+    end
+  end
+  ok = ok and copied.pushAll("uses\n")
+  for k in selLo()..<selHi() + 1
+    j := 0
+    for copiedPatterns[j] != useAt(k, 0)
+      j += 1
+    end
+    ok = ok and copied.print(j, " ", useShift(k, false), " ", useShift(k, true), " ", useAt(k, 3), " ", useAt(k, 4), " ", useSpeed(k), " ", useTimes(k), " ", useAt(k, 7), " ", usePan(k, false), " ", usePan(k, true), "\n")
+  end
+  if not ok
+    say("Too much to copy", errorColor)
+    copied.clear()
+    return false
+  end
+  keepClip()
+  return true
+end
+# D: the uses selected (or the cursor's) used again, after them (the same patterns: changing one changes
+# both), those selected then
+useAgain :: proc()
+  lo := selLo()
+  hi := selHi()
+  keep()
+  for k in lo..<hi + 1
+    if not useAfter(hi + k - lo, useAt(k, 0), k) do return
+  end
+  cur = hi + hi - lo + 1
+  if selA >= 0 do selA = hi + 1
+end
+# C: the patterns of the uses selected (or the cursor's) copied to new ones, which those uses play now (so
+# they can be changed alone; a pattern used twice among them, one copy both play)
+copyPattern :: proc()
+  keep()
+  first := pCount
+  for k in selLo()..<selHi() + 1
+    from := useAt(k, 0)
+    j := 0 # (copied already, for a use before: that copy)
+    for j < pCount - first and copiedPatterns[j] != from
+      j += 1
+    end
+    if j == pCount - first
+      p := newPattern(from)
+      if p < 0 do return
+      copiedPatterns[j] = from
+      pPlaced[p] = pPlaced[from]
+      pBank[p] = pBank[from]
+      for i in 0..<pPlaced[from]
+        for b in 0..<PL do plSet(p, i, b, plAt(from, i, b))
+      end
+      copyName: Blob[..NAME + 8]
+      fine = copyName.pushAll(nameOf(from)) and copyName.pushAll("'")
+      setName(p, copyName.asString())
+    end
+    useSet(k, 0, first + j)
+  end
+  say("A copy: its use plays it now", okColor)
+end
+# the uses from lo to hi taken out (a song keeps one at least: a plain one of pattern 0, if it's all of them)
+dropUses :: proc(lo: Int, hi: Int)
+  n := hi - lo + 1
+  for k in lo..<uCount - n
+    for b in 0..<UB
+      useSet(k, b, useAt(k + n, b))
+    end
+  end
+  uCount -= n
+  if uCount == 0
+    uCount = 1
+    plainUse(0, 0)
+  end
+  cur = min(lo, uCount - 1)
+  selA = -1
+  tidyTracks()
+end
+cutUses :: proc()
+  if copyUses()
+    keep()
+    dropUses(selLo(), selHi())
+    say("Cut: Ctrl+V pastes it", okColor)
+  end
+end
+deleteUses :: proc()
+  keep()
+  dropUses(selLo(), selHi())
+end
+# are patterns a and b the same (steps, speed, name, sounds)?
+samePattern :: proc(a: Int, b: Int) -> Bool
+  if pSteps[a] != pSteps[b] or pSpeed[a] != pSpeed[b] or pBeat[a] != pBeat[b] or pBar[a] != pBar[b] or pPlaced[a] != pPlaced[b] or nameOf(a) != nameOf(b)
+    return false
+  end
+  for i in 0..<pPlaced[a]
+    for k in 0..<PL
+      if plAt(a, i, k) != plAt(b, i, k)
+        return false
+      end
+    end
+  end
+  return true
+end
+# a line's numbers, from the copy
+clipNums: [12]Int
+clipCount := 0
+clipPan :: proc(k: Int) -> Int do return clampTo(clipNums[k], -PANS, PANS) * (clipCount > k).toInt() + PANS # (its pan, k-th, as kept: none, the center)
+clipPart :: proc(k: Int) -> Int do return clampTo(clipNums[k], 0, PARTS - 1) * (clipCount > k).toInt()     # (its start past its step: none, 0)
+numbersOf :: proc(l: String)
+  clipCount = 0
+  k := 0
+  for k < l.len() and clipCount < 12
+    for k < l.len() and l[k] == ' '
+      k += 1
+    end
+    neg := k < l.len() and l[k] == '-'
+    if neg
+      k += 1
+    end
+    if k >= l.len() or l[k] < '0' or l[k] > '9'
+      return
+    end
+    v := 0
+    for k < l.len() and l[k] >= '0' and l[k] <= '9'
+      v = v * 10 + l[k] - '0'
+      k += 1
+    end
+    clipNums[clipCount] = v
+    if neg
+      clipNums[clipCount] = -v
+    end
+    clipCount += 1
+  end
+end
+# Ctrl+V in the song: the copied uses, after the cursor's; each copied pattern the song has already (the
+# same in every way) used as it is, others added (as from another song)
+pasteUses :: proc()
+  fine = fetchClip()
+  t := copied.asString()
+  if not startsWith(t, "music uses")
+    say("Nothing copied here: Ctrl+C copies uses", errorColor)
+    return
+  end
+  keep()
+  n := 0           # (the copy's patterns: their numbers here)
+  was := -1        # (the number the last one had where it was copied)
+  nextWas := -1
+  inUses := false
+  at := cur
+  at0 := 0
+  for i in 0..<t.len() + 1
+    if i == t.len() or t[i] == '\n'
+      l := t[at0..<i]
+      at0 = i + 1
+      if startsWith(l, "was ")
+        numbersOf(l[4..<l.len()])
+        nextWas = clipNums[0]
+      case startsWith(l, "pattern ") or l == "uses"
+        if n > 0 and copiedPatterns[n - 1] == pCount - 1 # (the pattern before, whole now: the same as one there already?
+          # That one, the new one taken back: the one it was copied from first, if it's still the same)
+          e := was
+          if e < 0 or e >= pCount - 1 or not samePattern(e, pCount - 1)
+            e = -1
+            for k in 0..<pCount - 1
+              if e < 0 and samePattern(k, pCount - 1)
+                e = k
+              end
+            end
+          end
+          if e >= 0
+            pCount -= 1
+            copiedPatterns[n - 1] = e
+          end
+        end
+        inUses = l == "uses"
+        if not inUses
+          numbersOf(l[8..<l.len()])
+          q := newPattern(0)
+          if q < 0
+            return
+          end
+          pSteps[q] = clipNums[0]
+          pSpeed[q] = clipNums[1]
+          pBeat[q] = 4 # (4 and 4, unless a meter line follows)
+          pBar[q] = 4
+          setName(q, nameOnLine(l))
+          copiedPatterns[n] = q
+          n += 1
+          was = nextWas
+          nextWas = -1
+        end
+      case startsWith(l, "meter ") and not inUses and n > 0 # (the pattern's meter)
+        numbersOf(l[6..<l.len()])
+        pBeat[copiedPatterns[n - 1]] = clampTo(clipNums[0], 1, sg.METER)
+        pBar[copiedPatterns[n - 1]] = clampTo(clipNums[1], 1, sg.METER)
+      case startsWith(l, "sounds ") and not inUses and n > 0 # (the pattern's own file of sounds)
+        b := bankFor(l[7..<l.len()])
+        pBank[copiedPatterns[n - 1]] = max(b, 0)
+      case inUses and l.len() > 0
+        numbersOf(l)
+        if clipCount >= 8 and useAfter(at, copiedPatterns[min(clipNums[0], n - 1)], at)
+          at += 1
+          useSet(at, 1, clampTo(clipNums[1], -SHIFTS, SHIFTS) + 64)
+          useSet(at, 2, clampTo(clipNums[2], -SHIFTS, SHIFTS) + 64)
+          useSet(at, 3, clampTo(clipNums[3], 0, 8))
+          useSet(at, 4, clampTo(clipNums[4], 0, 8))
+          setUseSpeed(at, clampTo(clipNums[5], 10, 400))
+          useSet(at, 8, clampTo(clipNums[6], 1, TIMES))
+          useSet(at, 7, trackOf(cur) * 16 + clipNums[7] % 16) # (the cursor's track: pasted into it)
+          useSet(at, 9, PANS) # (its pans: a copy's of before, centered)
+          useSet(at, 10, PANS)
+          if clipCount >= 10
+            useSet(at, 9, clampTo(clipNums[8], -PANS, PANS) + PANS)
+            useSet(at, 10, clampTo(clipNums[9], -PANS, PANS) + PANS)
+          end
+        end
+      case not inUses and n > 0 and l.len() > 0 and pPlaced[copiedPatterns[n - 1]] < PER # (a pattern's sound)
+        numbersOf(l)
+        q := copiedPatterns[n - 1]
+        if clipCount >= 7
+          i2 := pPlaced[q]
+          vals := [PL]Int{clampTo(clipNums[0], 0, STEPS - 1), clampTo(clipNums[1], 0, CHANNELS - 1), clampTo(clipNums[2], 0, SOUNDS - 1), clampTo(clipNums[3], -SHIFTS, SHIFTS) + 64, clampTo(clipNums[4], 0, 8), clampTo(clipNums[5], 0, 255), clampTo(clipNums[6], 0, STEPS), clipPan(7), clipPart(8)}
+          for k in 0..<PL
+            plSet(q, i2, k, vals[k])
+          end
+          pPlaced[q] += 1
+        end
+      end
+    end
+  end
+  selA = cur + 1 # (what was pasted, selected)
+  cur = at
+end
+# Alt and left or right in the song: the uses selected (or the cursor's) moved one along
+moveUses :: proc(d: Int)
+  lo := selLo()
+  hi := selHi()
+  if lo + d < 0 or hi + d >= uCount
+    return
+  end
+  other := hi + 1 # (the use it passes: to the other side; one of its track's only)
+  if d < 0
+    other = lo - 1
+  end
+  if trackOf(other) != trackOf(lo)
+    return
+  end
+  keep()
+  held: [UB]Int
+  for b in 0..<UB
+    held[b] = useAt(other, b)
+  end
+  if d > 0
+    for k in 0..<hi - lo + 1
+      for b in 0..<UB
+        useSet(hi + 1 - k, b, useAt(hi - k, b))
+      end
+    end
+    for b in 0..<UB
+      useSet(lo, b, held[b])
+    end
+  else
+    for k in lo..<hi + 1
+      for b in 0..<UB
+        useSet(k - 1, b, useAt(k, b))
+      end
+    end
+    for b in 0..<UB
+      useSet(hi, b, held[b])
+    end
+  end
+  cur += d
+  if selA >= 0
+    selA += d
+  end
+end
+
+# the roll's selection: its steps and pitches (none: the cursor's cell)
+rollLo :: proc() -> Int
+  if rollSel
+    return min(selStep, cs)
+  end
+  return cs
+end
+rollHi :: proc() -> Int
+  if rollSel
+    return max(selStep, cs)
+  end
+  return cs
+end
+pitchLo :: proc() -> Int
+  if rollSel
+    return min(selPitch, cp)
+  end
+  return cp
+end
+pitchHi :: proc() -> Int
+  if rollSel
+    return max(selPitch, cp)
+  end
+  return cp
+end
+# is placement i of the roll's pattern in the selection (its step and row)? With none, the one at the cursor
+selected :: proc(i: Int) -> Bool
+  if not rollSel
+    return i == placedAt(pat, cs, cp)
+  end
+  y := pitchOf(pat, i)
+  return plAt(pat, i, 0) >= rollLo() and plAt(pat, i, 0) <= rollHi() and y >= pitchLo() and y <= pitchHi()
+end
+# Ctrl+C in the roll: the sounds selected (or at the cursor), "music sounds", then a line each: its step
+# and pitch from the selection's top left, its channel, sound, volume, speed, hold, pan, start past its step
+copySounds :: proc() -> Bool
+  copied.clear()
+  ok := copied.pushAll("music sounds\n")
+  n := 0
+  for i in 0..<pPlaced[pat]
+    if selected(i)
+      ok = ok and copied.print(plAt(pat, i, 0) - rollLo(), " ", pitchOf(pat, i) - pitchHi(), " ", plAt(pat, i, 1), " ", plAt(pat, i, 2), " ", plAt(pat, i, 4), " ", plAt(pat, i, 5), " ", plAt(pat, i, 6), " ", plPan(pat, i), " ", plAt(pat, i, 8), "\n")
+      n += 1
+    end
+  end
+  if n == 0 or not ok
+    copied.clear()
+    say("Nothing there to copy", errorColor)
+    return false
+  end
+  keepClip()
+  return true
+end
+# the selected sounds taken out
+dropSounds :: proc()
+  j := 0
+  for i in 0..<pPlaced[pat]
+    if not selected(i)
+      for k in 0..<PL
+        plSet(pat, j, k, plAt(pat, i, k))
+      end
+      j += 1
+    end
+  end
+  pPlaced[pat] = j
+end
+cutSounds :: proc()
+  if copySounds()
+    keep()
+    dropSounds()
+    rollSel = false
+    say("Cut: Ctrl+V pastes it", okColor)
+  end
+end
+deleteSounds :: proc()
+  keep()
+  dropSounds()
+  rollSel = false
+end
+# Ctrl+3 in the roll: the cursor's beat split in three, the sound picked placed at each third at the cursor's
+# pitch, on its channel (those starting in that beat there taken out first): a triplet; the cursor on to the
+# next beat
+triplet :: proc()
+  b := pBeat[pat]
+  from := cs - cs % b
+  shift := brushShift()
+  if shift == -99 do return
+  keep()
+  rollSel = true # (that beat at that pitch, selected and emptied)
+  selStep = from
+  selPitch = cp
+  cs = from + b - 1
+  dropSounds()
+  rollSel = false
+  for k in 0..<3
+    if pPlaced[pat] == PER
+      say("64 sounds a pattern at most", errorColor)
+      return
+    end
+    at := from * PARTS + k * b * PARTS / 3
+    putBrush(at / PARTS, at % PARTS, brushChan, shift)
+  end
+  cs = min(from + b, STEPS - 1)
+end
+# Ctrl+V in the roll: the copied sounds, the copy's top left at the cursor (past the pattern's end, it
+# grows; each keeps its channel, unless one starts there with it, its pitch made a shift of its sound's own
+# note)
+pasteSounds :: proc()
+  fine = fetchClip()
+  t := copied.asString()
+  if not startsWith(t, "music sounds")
+    say("Nothing copied here: Ctrl+C copies sounds", errorColor)
+    return
+  end
+  keep()
+  at0 := 0
+  left := 0
+  for i in 0..<t.len() + 1
+    if i == t.len() or t[i] == '\n'
+      l := t[at0..<i]
+      at0 = i + 1
+      numbersOf(l)
+      if clipCount >= 7
+        x := cs + clipNums[0]
+        s := clampTo(clipNums[3], 0, SOUNDS - 1)
+        shift := cp + clipNums[1] - mainIn(pat, s)
+        if x >= STEPS or shift < -SHIFTS or shift > SHIFTS or pPlaced[pat] == PER
+          left += 1
+        else
+          putPlace([PL]Int{x, clampTo(clipNums[2], 0, CHANNELS - 1), s, shift + 64, clampTo(clipNums[4], 0, 8), clampTo(clipNums[5], 0, 255), clampTo(clipNums[6], 0, STEPS), clipPan(7), clipPart(8)}) # (its channel's, unless one starts there with it: a chord)
+        end
+      end
+    end
+  end
+  if left > 0
+    say("Some didn't fit: past the roll's reach", errorColor)
+  end
+end
+# Alt and an arrow in the roll: the sounds selected (or at the cursor) moved a step or a semitone, the
+# selection and cursor with them (all, or none if one can't)
+moveSounds :: proc(dx: Int, dy: Int)
+  any := false
+  for i in 0..<pPlaced[pat]
+    if selected(i)
+      any = true
+      x := plAt(pat, i, 0) + dx
+      shift := plShift(pat, i) + dy
+      if x < 0 or x >= STEPS or shift < -SHIFTS or shift > SHIFTS
+        return
+      end
+    end
+  end
+  if not any
+    return
+  end
+  keep()
+  moving: [PER]Bool
+  for i in 0..<pPlaced[pat]
+    moving[i] = selected(i)
+  end
+  for i in 0..<pPlaced[pat]
+    if moving[i]
+      plSet(pat, i, 0, plAt(pat, i, 0) + dx)
+      plSet(pat, i, 3, plAt(pat, i, 3) + dy)
+      grow(plAt(pat, i, 0))
+    end
+  end
+  for i in 0..<pPlaced[pat] # (one moved onto another's start, on its channel: a chord, as placing one)
+    if moving[i] do settle(i)
+  end
+  cs += dx
+  cp += dy
+  if rollSel
+    selStep += dx
+    selPitch += dy
+  end
+end

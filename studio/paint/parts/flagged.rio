@@ -1,0 +1,137 @@
+# the sheet as a PNG keeps it (rinc's docs/spec/apps.md#sprite-flags): its pixels; its notes (text), its
+# sprites' size and its flags' names ("sprite 8x8", "flag 0 solid", a line each); and its flags, a record
+# (x, y, flags) for each sprite with any, by its top left pixel, in a chunk of their own
+FLAGS :: 32  # a sprite's flags (an Int's bits: pages of PAGE, 8, in Paint)
+NAME :: 16   # a flag's name, at most
+Flagged :: struct
+  pixels: Blob[..]   # (file's, after its width and height)
+  marks: []Int       # 3 for each record
+  marked: Int        # how many records
+  size: [2]Int       # the sheet's
+  sprite: [2]Int     # its sprites'
+  names: Blob[FLAGS * NAME]
+  nameLen: [FLAGS]Int
+end
+Flagged.flagName :: proc(k: Int) -> String
+  if k < 0 or k >= FLAGS do return ""
+  return self.names[k * NAME..<k * NAME + self.nameLen[k]].asString()
+end
+Flagged.nameFlag :: proc(k: Int, name: String)
+  if k < 0 or k >= FLAGS do return
+  n := 0
+  for i in 0..<min(name.len(), NAME)
+    c := name[i]
+    if c > ' ' and c < 127 # (a name is a word: no spaces, as the notes' lines need)
+      self.names[k * NAME + n] = c
+      n += 1
+    end
+  end
+  self.nameLen[k] = n
+end
+otherNotes: Blob[..256] # the notes' lines Paint doesn't read itself (a font's, say): kept as they were
+Flagged.clearFlags :: proc()
+  self.marked = 0
+  for k in 0..<FLAGS do self.nameLen[k] = 0
+  otherNotes.clear()
+end
+Flagged.shape :: proc(size: [2]Int, sprite: [2]Int)
+  self.size = size
+  self.sprite = sprite
+end
+flagNotes: Blob[..512]
+# a number in t from at on, and where it ends
+noteNumber :: proc(t: String, at: Int) -> [2]Int
+  v := 0
+  i := at
+  for i < t.len() and t[i] >= '0' and t[i] <= '9'
+    v = v * 10 + t[i] - '0'
+    i += 1
+  end
+  return {v, i}
+end
+# the picture's size, exact (a notes' line, "picture 320x240": saved that size, the whole picture that
+# size), or {0, 0}: auto (saved as drawn, out to whole sprites)
+pictureSize :: proc() -> [2]Int
+  t := otherNotes.asString()
+  k := 0
+  for k + 8 <= t.len()
+    if t[k..<k + 8] == "picture "
+      a := noteNumber(t, k + 8)
+      b := noteNumber(t, a[1] + 1)
+      return {a[0], b[0]}
+    end
+    for k < t.len() and t[k] != '\n' do k += 1
+    k += 1
+  end
+  return {0, 0}
+end
+# the picture's size set (s.x 0: auto): its line in the notes, another's taken out
+setPicture :: proc(s: [2]Int)
+  kept: Blob[..256]
+  t := otherNotes.asString()
+  k := 0
+  for k < t.len()
+    e := k
+    for e < t.len() and t[e] != '\n' do e += 1
+    if not (e - k >= 8 and t[k..<k + 8] == "picture ") do fine := kept.pushAll(t[k..<min(e + 1, t.len())])
+    k = e + 1
+  end
+  if s.x > 0 do fine := kept.print("picture ", s.x, "x", s.y, "\n")
+  otherNotes.clear()
+  fine := otherNotes.pushAll(kept.asString())
+end
+# a PNG: its pixels (into pixels, from its start), its sprites' size and flags' names from its notes (a
+# PNG with none: 8 by 8), its flags' records (as many as marks holds)
+# just its notes (its sprites' size, its flags' names, others') and its flags, not its pixels: the sheet
+# as it is (Paint's, as the stash kept it)
+Flagged.noted :: proc(p: String)
+  self.clearFlags()
+  self.sprite = {8, 8}
+  flagNotes.clear()
+  _ = pc.imageNotes(p, flagNotes)
+  t := flagNotes.asString()
+  at := 0
+  for at < t.len()
+    stop := at
+    for stop < t.len() and t[stop] != '\n' do stop += 1
+    l := t[at..<stop]
+    if l.len() > 7 and l[0..<7] == "sprite " # (sprite 9x9; or, from before, sprite 8)
+      w := noteNumber(l, 7)
+      h := w
+      if w[1] < l.len() and l[w[1]] == 'x' do h = noteNumber(l, w[1] + 1)
+      if w[0] > 0 and h[0] > 0 do self.sprite = {w[0], h[0]}
+    case l.len() > 5 and l[0..<5] == "flag "
+      k := noteNumber(l, 5)
+      if k[1] < l.len() and l[k[1]] == ' ' do self.nameFlag(k[0], l[k[1] + 1..<l.len()])
+    case l.len() > 0 and otherNotes.len() + l.len() + 1 <= otherNotes.cap() # (another program's, or a font's)
+      fine := otherNotes.pushAll(l) and otherNotes.push('\n')
+    end
+    at = stop + 1
+  end
+  n := pc.imageFlags(p, self.marks)
+  self.marked = min(max(n, 0), self.marks.len() / 3)
+end
+# a sheet's PNG read: its pixels (into pixels: Paint's sheet), then its notes and flags (noted)
+Flagged.load :: proc(p: String) -> Bool
+  self.pixels.clear()
+  image := pc.imageRead(p, self.pixels, {bytes = true}) # (a byte a pixel, to edit)
+  self.size = image.size
+  if image.size.x == 0
+    self.clearFlags()
+    self.sprite = {8, 8}
+    return false
+  end
+  self.noted(p)
+  return true
+end
+# written as a PNG: its pixels (size.x by size.y, from pixels' start), its notes, its flags
+Flagged.write :: proc(p: String, pixels: Blob) -> Bool
+  flagNotes.clear()
+  fine := flagNotes.print("sprite ", self.sprite.x, "x", self.sprite.y, "\n")
+  for k in 0..<FLAGS
+    if self.nameLen[k] > 0 do fine = fine and flagNotes.print("flag ", k, " ", self.flagName(k), "\n")
+  end
+  fine = fine and flagNotes.pushAll(otherNotes.asString())
+  image := pc.Image{pixels = pixels[0..<self.size.x * self.size.y], size = self.size}
+  return pc.imageWrite(p, image, {notes = flagNotes.asString(), flags = self.marks[0..<self.marked * 3], sheet = true}) == 0 # (as few bits as its colors need, its rows uncompressed)
+end

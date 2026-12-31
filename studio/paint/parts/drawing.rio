@@ -1,0 +1,668 @@
+# Paint: drawing into the sprite (or the whole picture), the shapes, the bucket and the gradient, brushes, colors (part of paint.rio, included there after sheet.rio, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- drawing into the sprite
+
+# a pixel set; or, previewing, the big sprite's cell showing what it would be
+preview := false
+zoom :: proc() -> Int
+  return editView / max(cell.x, cell.y)
+end
+plot :: proc(p: [2]Int, c: Int)
+  if at(p) < 0
+    return
+  end
+  if preview and whole
+    pc.rect(viewOf(p), {wz, wz}, c)
+  case preview
+    pc.rect(editPos + p * zoom(), {zoom(), zoom()}, c)
+  case onlyOver < 0 or at(p) == onlyOver # (an erasing stroke: just its color)
+    set(p, c)
+  end
+end
+# (the tools' state: the color picked before, a gradient's other end; the variants picked)
+colorBefore := 1
+ovalFilled := false
+rectFilled := false
+gradRadial := false
+gradDither := 0       # (the gradient's colors mixed: 0 by the pattern, 1 by noise, 2 not at all, bands)
+# (the fill's and the gradient's: the pixels to look around, and which way; a sprite drawn into, out of sight)
+stack: Blob[SPRITE_MOST * SPRITE_MOST * 2] # (2 bytes each: a sprite's whole, at most)
+steps := [4][2]Int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} # (left, right, up, down)
+scratch: Blob[SPRITE_MOST * SPRITE_MOST]
+# (a gradient's colors, made by rampFor; the words tool's, typed: wordKey)
+ramp: [RAMP_MOST]Int
+rampN := 0
+rampEnds := {-1, -1}
+# the ramps, read from a .rramp file (Ramps makes them: "rinc ramp 1", then a line each, "name: 1 2
+# 8"): the one picked a row of colors to draw with, and (gradRamp) the gradient's colors
+rampColors: [RAMP_MOST * RAMP_MOST]Int
+rampLens: [RAMP_MOST]Int
+rampNames: Blob[RAMP_MOST * 16]
+rampNameLens: [RAMP_MOST]Int
+rampCount := 0
+rampPick := 0
+rampPath: Blob[..112]
+gradRamp := false   # (the gradient: the ramp's colors, from end to end; else from the color before)
+rampName :: proc(i: Int) -> String do return rampNames[i * 16..<i * 16 + rampNameLens[i]].asString()
+rampLen :: proc() -> Int
+  if rampCount == 0 do return 0
+  return rampLens[rampPick]
+end
+# a .rramp file's ramps, read: false (and none read) if it isn't one
+rampText: Blob[..1600]
+readRamps :: proc(p: String) -> Bool
+  rampText.clear()
+  n := pc.fileRead(p, rampText)
+  head := "rinc ramp 1"
+  if n < head.len() or rampText[0..<head.len()].asString() != head do return false
+  count := 0
+  k := head.len()
+  for k < n and count < RAMP_MOST
+    for k < n and (rampText[k] == '\n' or rampText[k] == '\r') do k += 1
+    if k >= n do break
+    colon := k
+    for colon < n and rampText[colon] != ':' and rampText[colon] != '\n' do colon += 1
+    if colon >= n or rampText[colon] != ':' do return false
+    rampNameLens[count] = min(colon - k, 16)
+    for i in 0..<rampNameLens[count] do rampNames[count * 16 + i] = rampText[k + i]
+    k = colon + 1
+    len := 0
+    for k < n and rampText[k] != '\n'
+      if rampText[k] >= '0' and rampText[k] <= '9'
+        v := 0
+        for k < n and rampText[k] >= '0' and rampText[k] <= '9'
+          v = v * 10 + rampText[k] - '0'
+          k += 1
+        end
+        if len < RAMP_MOST and v < 256
+          rampColors[count * RAMP_MOST + len] = v
+          len += 1
+        end
+      else
+        k += 1
+      end
+    end
+    if len > 0
+      rampLens[count] = len
+      count += 1
+    end
+  end
+  if count == 0 do return false
+  rampCount = count
+  rampPath.clear()
+  fine = rampPath.pushAll(p)
+  rampPick = min(rampPick, count - 1)
+  return true
+end
+reds: [256]Int
+greens: [256]Int
+blues: [256]Int
+for k in 0..<256
+  v := pc.rgb(k)
+  reds[k] = v >> 16
+  greens[k] = v >> 8 & 255
+  blues[k] = v & 255
+end
+wording := false
+wordAt := {0, 0}
+wordText: Blob[..32]
+wordField := pc.Field{text = wordText}
+# a gradient's colors, from a to b: the palette's nearest to colors between them (RGB), up to 6, each one
+# once; made again only when a or b changes
+nearestColor :: native proc(r: Int, g: Int, b: Int) -> Int # (256 tries: native)
+  best := 0
+  far := 1 << 30
+  for k in 1..<256
+    dr := reds[k] - r
+    dg := greens[k] - g
+    db := blues[k] - b
+    d := dr * dr * 3 + dg * dg * 4 + db * db * 2
+    if d < far
+      far = d
+      best = k
+    end
+  end
+  return best
+end
+rampFor :: proc(a: Int, b: Int)
+  if rampEnds == {a, b} do return
+  rampEnds = {a, b}
+  rampN = 0
+  for k in 0..<6
+    t := k.toFloat() / 5.0
+    v := nearestColor((reds[a].toFloat() * (1.0 - t) + reds[b].toFloat() * t).toInt(), (greens[a].toFloat() * (1.0 - t) + greens[b].toFloat() * t).toInt(), (blues[a].toFloat() * (1.0 - t) + blues[b].toFloat() * t).toInt())
+    if k == 0 do v = a
+    if k == 5 do v = b
+    if rampN == 0 or ramp[rampN - 1] != v
+      ramp[rampN] = v
+      rampN += 1
+    end
+  end
+end
+# from a to b (Bresenham's: an error term steps it across or down)
+line :: proc(a, b: [2]Int, c: Int)
+  d := abs(b - a) * {1, -1}
+  s := {1, 1}
+  if a.x > b.x
+    s.x = -1
+  end
+  if a.y > b.y
+    s.y = -1
+  end
+  e := d.x + d.y
+  p := a
+  for true
+    plot(p, c)
+    if p == b
+      break
+    end
+    e2 := 2 * e
+    if e2 >= d.y
+      e += d.y
+      p.x += s.x
+    end
+    if e2 <= d.x
+      e += d.x
+      p.y += s.y
+    end
+  end
+end
+# the gradient from a to b (from the color picked before to c, through the palette's colors between; or the
+# ramp's), filling the area of one color the first point's in, as the bucket does: the area marked (a bit
+# a pixel), then the gradient drawn a row at a time into scratch, each row's marked pixels set from it
+mask: Blob[WIDEST * TALLEST / 8]
+inMask :: proc(q: [2]Int) -> Bool
+  i := q.y * rgnSize().x + q.x
+  return mask[i / 8] >> (i % 8) & 1 == 1
+end
+markAt :: proc(q: [2]Int)
+  i := q.y * rgnSize().x + q.x
+  mask[i / 8] = mask[i / 8] | 1 << (i % 8)
+end
+areaLo := {0, 0}
+areaHi := {0, 0}
+SPANS :: 512           # (spans waiting: each its first pixel, y * 1024 + x)
+spans: [SPANS]Int
+# the area of color old that start's in, in the region (the sprite's, or the whole sheet's: its corner o, its
+# size sz), marked a bit a pixel in mask, by scan lines a span at a time, the sheet read straight: its corners
+# in areaLo, areaHi. Native: a whole sheet's 82,000 pixels
+markSpans :: native proc(o: [2]Int, sz: [2]Int, start: [2]Int, old: Int)
+  for i in 0..<(sz.x * sz.y + 7) / 8 do mask[i] = 0
+  areaLo.x = start.x
+  areaLo.y = start.y
+  areaHi.x = start.x
+  areaHi.y = start.y
+  spans[0] = start.y * 1024 + start.x
+  n := 1
+  for n > 0
+    n -= 1
+    px := spans[n] % 1024
+    py := spans[n] / 1024
+    row := 4 + (o.y + py) * w + o.x # (the sheet's pixel at the region's x 0 in row py)
+    mr := py * sz.x                 # (and the mask's)
+    if sheet[row + px] != old or mask[(mr + px) / 8] >> ((mr + px) % 8) & 1 == 1 do continue
+    x1 := px
+    for x1 > 0 and sheet[row + x1 - 1] == old and mask[(mr + x1 - 1) / 8] >> ((mr + x1 - 1) % 8) & 1 == 0 do x1 -= 1
+    x2 := px
+    for x2 + 1 < sz.x and sheet[row + x2 + 1] == old and mask[(mr + x2 + 1) / 8] >> ((mr + x2 + 1) % 8) & 1 == 0 do x2 += 1
+    for x in x1..=x2 do mask[(mr + x) / 8] = mask[(mr + x) / 8] | 1 << ((mr + x) % 8)
+    areaLo.x = min(areaLo.x, x1)
+    areaLo.y = min(areaLo.y, py)
+    areaHi.x = max(areaHi.x, x2)
+    areaHi.y = max(areaHi.y, py)
+    for k in 0..<2
+      y := py - 1 + k * 2
+      if y < 0 or y >= sz.y do continue
+      r2 := 4 + (o.y + y) * w + o.x
+      m2 := y * sz.x
+      for x in x1..=x2
+        if n < SPANS and sheet[r2 + x] == old and mask[(m2 + x) / 8] >> ((m2 + x) % 8) & 1 == 0 and (x == x1 or sheet[r2 + x - 1] != old)
+          spans[n] = y * 1024 + x
+          n += 1
+        end
+      end
+    end
+  end
+end
+markArea :: proc(start: [2]Int, old: Int) do markSpans(rgnPos(), rgnSize(), start, old)
+# the area marked, in row y, set from scratch (fromRow: a gradient's row, a color each) or to c, the sheet
+# written straight (whole: its sprites kept first)
+setSpans :: native proc(o: [2]Int, sz: [2]Int, y: Int, fromRow: Bool, c: Int)
+  at0 := 4 + (o.y + y) * w + o.x
+  m := y * sz.x
+  for x in areaLo.x..=areaHi.x
+    if mask[(m + x) / 8] >> ((m + x) % 8) & 1 == 1
+      if fromRow
+        sheet[at0 + x] = scratch[x]
+      else
+        sheet[at0 + x] = c
+      end
+    end
+  end
+end
+areaSet :: proc()
+  drawn = max(drawn, rgnPos() + areaHi + 1)
+  glyphTouched = true
+  measured = false
+end
+gradientTool :: proc(a, b: [2]Int, c: Int)
+  old := at(a)
+  if old < 0 do return
+  if preview and whole # (the whole picture: just where it goes, a line)
+    line(a, b, c)
+    return
+  end
+  if gradRamp and rampLen() > 0 # (the ramp's colors, end to end)
+    rampN = rampLen()
+    for i in 0..<rampN do ramp[i] = rampColors[rampPick * RAMP_MOST + i]
+    rampEnds = {-1, -1}
+  else
+    rampFor(colorBefore, c)
+  end
+  seed := 0
+  if gradDither == 1 do seed = 2027
+  markArea(a, old)
+  if whole and not preview do keepRect(areaLo, areaHi)
+  rw := rgnSize().x
+  for y in areaLo.y..=areaHi.y
+    pc.target({pixels = scratch[0..<rw], size = {rw, 1}})
+    row := {0.5, 0.5 - y.toFloat()}
+    pc.gradient({colors = ramp[0..<rampN], from = a.toFloat() + row, to = b.toFloat() + row, radial = gradRadial, banded = gradDither == 2, noise = seed})
+    pc.rect({0, 0}, {rw, 1}, c)
+    pc.gradient()
+    pc.target()
+    if preview # (the sprite's, shown in the big sprite)
+      for x in areaLo.x..=areaHi.x
+        if inMask({x, y}) do plot({x, y}, scratch[x])
+      end
+    else
+      setSpans(rgnPos(), rgnSize(), y, true, 0)
+    end
+  end
+  if not preview do areaSet()
+end
+# a shape from a to b, drawn by pc into the sprite (pc.target, the sprite's rect its clip): a line, the
+# rectangle (its edge, or a box filled) or ellipse (its outline, or filled) in the box from one to the
+# other, or the sprite a gradient from one to the other (from the color picked before to c, through the
+# palette's colors between: dithered by the pattern or by noise; radial: from a out to b, all round); or
+# the words typed, their top left at a. Previewing: into scratch, shown over the big sprite as it would be
+shapeTool :: proc(a, b: [2]Int, c: Int)
+  if tool == GRADIENT
+    gradientTool(a, b, c)
+    return
+  end
+  r := pc.Rect.between(a, b)
+  if whole and preview # (the whole picture: shown at the view's zoom, over the sheet)
+    switch tool
+    case LINE
+      line(a, b, c)
+    case RECT
+      pc.rect(viewOf(r.pos), r.size * wz, c, {outline = not rectFilled})
+    case OVAL
+      pc.ellipse(viewOf(r.pos), r.size * wz, c, {outline = not ovalFilled})
+    end
+    return
+  end
+  off := rgnPos()
+  if whole # (its sprites kept first: the shape's box, or the words')
+    hi := r.pos + r.size
+    if tool == TEXT do hi = a + pc.textSize(wordText.asString())
+    keepRect(r.pos, hi)
+    drawn = max(drawn, min(hi, {w, h}))
+  end
+  n := cell.x * cell.y
+  if preview
+    off = {0, 0}
+    pc.target({pixels = scratch[0..<n], size = cell})
+    pc.cls(0)
+  else
+    pc.target({pixels = sheet[4..<4 + w * h], size = {w, h}})
+    _ = pc.clip(pc.Rect.of(off, rgnSize()))
+  end
+  switch tool
+  case LINE
+    pc.line(a + off, b + off, c)
+  case RECT
+    pc.rect(r.pos + off, r.size, c, {outline = not rectFilled})
+  case OVAL
+    pc.ellipse(r.pos + off, r.size, c, {outline = not ovalFilled})
+  case TEXT
+    pc.print(wordText.asString(), a + off, c)
+  end
+  _ = pc.clip()
+  pc.target()
+  if preview
+    pc.blit({pixels = scratch[0..<n], size = cell}, editPos, {scale = {zoom(), zoom()}})
+  else
+    glyphTouched = true
+    measured = false
+    if not whole do drawn = max(drawn, off + cell)
+  end
+end
+fill :: proc(start: [2]Int, c: Int) # (the area of one color, in the sprite or the whole sheet: its spans set)
+  old := at(start)
+  if old < 0 or old == c do return
+  markArea(start, old)
+  if whole do keepRect(areaLo, areaHi)
+  for y in areaLo.y..=areaHi.y do setSpans(rgnPos(), rgnSize(), y, false, c)
+  areaSet()
+end
+
+brushing := false     # (a brush held: Ctrl+C, Ctrl+V, K)
+grip := {0, 0}        # (the brush's pixel at the cursor: copied, the one the cursor was on, so it stays where it was)
+# the sprite flipped, turned, cleared, copied and pasted (through a sprite's worth kept here)
+spare: Blob[SPRITE_MOST * SPRITE_MOST]
+copied := 0           # the side of the sprite copied (0: none)
+hold :: proc() # the sprite into spare
+  for y in 0..<cell.y
+    for x in 0..<cell.x
+      spare[y * cell.x + x] = max(at({x, y}), 0)
+    end
+  end
+end
+flip :: proc(across: Bool)
+  keep()
+  hold()
+  for y in 0..<cell.y
+    for x in 0..<cell.x
+      if across
+        set({x, y}, spare[y * cell.x + cell.x - 1 - x])
+      else
+        set({x, y}, spare[(cell.y - 1 - y) * cell.x + x])
+      end
+    end
+  end
+end
+turn :: proc() # a quarter, clockwise (a square sprite: another would change its shape; a brush, any)
+  if cell.x != cell.y
+    say("Only square sprites turn", errorColor)
+    return
+  end
+  keep()
+  hold()
+  for y in 0..<cell.y
+    for x in 0..<cell.x
+      set({x, y}, spare[(cell.x - 1 - x) * cell.x + y])
+    end
+  end
+end
+shiftSprite :: proc(d: [2]Int) # its pixels moved a step that way, round: off one edge, onto the other
+  keep()
+  hold()
+  for y in 0..<cell.y
+    for x in 0..<cell.x
+      set({(x + d.x + cell.x) % cell.x, (y + d.y + cell.y) % cell.y}, spare[y * cell.x + x])
+    end
+  end
+end
+clear :: proc()
+  keep()
+  for y in 0..<cell.y
+    for x in 0..<cell.x
+      set({x, y}, 0)
+    end
+  end
+end
+# the selection (or with none, the sprite) copied, onto the clipboard every app shares (rinc's clip, kind
+# "paint": its width, its height, whether it's a selection, then its pixels, row by row: there after
+# another app's run, and a restart); pasted at the cursor (a whole sprite, at its corner, as it was),
+# what's past the sprite's edges left out
+clipboard: Blob[..3 + SPRITE_MOST * SPRITE_MOST]
+copiedTall := 0
+pasteAtCursor := false
+markLo :: proc() -> [2]Int do return min(markFrom, markTo)
+markHi :: proc() -> [2]Int do return max(markFrom, markTo)
+copy :: proc()
+  lo := {0, 0}
+  hi := cell - 1
+  if marking
+    lo = markLo()
+    hi = markHi()
+  end
+  copied = hi.x - lo.x + 1
+  copiedTall = hi.y - lo.y + 1
+  clipboard.clear()
+  fine = clipboard.push(copied) and clipboard.push(copiedTall) and clipboard.push(marking.toInt())
+  for y in 0..<copiedTall
+    for x in 0..<copied
+      fine = fine and clipboard.push(max(at(lo + {x, y}), 0))
+    end
+  end
+  pasteAtCursor = marking
+  if not clip.copy("paint", clipboard.asString())
+    say("Couldn't copy (no storage?)", errorColor)
+  end
+end
+# the newest on the clipboard, if it's Paint's (another run's too), into clipboard: false if there's none
+readClip :: proc() -> Bool
+  clipboard.clear()
+  if clip.paste("paint", clipboard) < 3 or clipboard.len() < 3 + clipboard[0] * clipboard[1] or clipboard[0] < 1 or clipboard[1] < 1
+    say("Nothing of Paint's copied: Ctrl+C copies the selection, or the sprite", errorColor)
+    return false
+  end
+  copied = clipboard[0]
+  copiedTall = clipboard[1]
+  pasteAtCursor = clipboard[2] != 0
+  return true
+end
+# in the sheet view (Ctrl+V there): the copy written whole into the sprite picked, at its corner, its 0s too
+paste :: proc()
+  if not readClip()
+    return
+  end
+  keep()
+  for y in 0..<copiedTall
+    for x in 0..<copied
+      set({x, y}, clipboard[3 + y * copied + x])
+    end
+  end
+end
+
+# the brush: what's copied (Ctrl+C, Ctrl+X; Ctrl+V or K picks one up again), held at the cursor, stamped
+# where Space, A or a click is (held as it moves: at each pixel it comes to), its 0s see-through; Esc or
+# a tool puts it down. H, V and T flip and turn it while it's held, any shape (turned: its width and
+# height swap)
+stamp :: proc(p: [2]Int)
+  for y in 0..<copiedTall
+    for x in 0..<copied
+      v := clipboard[3 + y * copied + x]
+      if v != 0 do set(p - grip + {x, y}, v)
+    end
+  end
+end
+brushFlip :: proc(across: Bool) # (its grip too: the cursor on the same pixel of it)
+  if across
+    grip.x = copied - 1 - grip.x
+  else
+    grip.y = copiedTall - 1 - grip.y
+  end
+  n := copied * copiedTall
+  for i in 0..<n do spare[i] = clipboard[3 + i]
+  for y in 0..<copiedTall
+    for x in 0..<copied
+      if across
+        clipboard[3 + y * copied + x] = spare[y * copied + copied - 1 - x]
+      else
+        clipboard[3 + y * copied + x] = spare[(copiedTall - 1 - y) * copied + x]
+      end
+    end
+  end
+end
+brushTurn :: proc() # (a quarter, clockwise: w by h becomes h by w)
+  n := copied * copiedTall
+  for i in 0..<n do spare[i] = clipboard[3 + i]
+  wide := copiedTall
+  tall := copied
+  for y in 0..<tall
+    for x in 0..<wide
+      clipboard[3 + y * wide + x] = spare[(copiedTall - 1 - x) * copied + y]
+    end
+  end
+  grip = {copiedTall - 1 - grip.y, grip.x}
+  copied = wide
+  copiedTall = tall
+  clipboard[0] = wide
+  clipboard[1] = tall
+end
+
+# the kit (K): the brushes copied lately, the clipboard's kept ones that are Paint's (each its own pixels on
+# the card: a sheet gone since costs nothing; one missing or not Paint's, left out), the newest first
+KIT :: 8
+THUMB :: 258            # (a brush shown: its width and height, then at most 16x16 of its pixels, every other one of a big one)
+kitRoom: Blob[KIT * THUMB]
+kitBack: [KIT]Int       # (each one's place on the clipboard: back from the newest, as clip.paste takes it)
+kitOne: Blob[..3 + SPRITE_MOST * SPRITE_MOST]
+kitCount := 0
+kitPick := 0
+kitOpen := false
+openKit :: proc()
+  kitCount = 0
+  for back in 0..<clip.KEEP
+    kitOne.clear()
+    if kitCount < KIT and clip.paste("paint", kitOne, back) >= 3 and kitOne[0] >= 1 and kitOne[1] >= 1 and kitOne.len() >= 3 + kitOne[0] * kitOne[1]
+      by := (max(kitOne[0], kitOne[1]) + 15) / 16
+      at := kitCount * THUMB
+      kitRoom[at] = (kitOne[0] + by - 1) / by
+      kitRoom[at + 1] = (kitOne[1] + by - 1) / by
+      for y in 0..<kitRoom[at + 1]
+        for x in 0..<kitRoom[at]
+          kitRoom[at + 2 + y * kitRoom[at] + x] = kitOne[3 + y * by * kitOne[0] + x * by]
+        end
+      end
+      kitBack[kitCount] = back
+      kitCount += 1
+    end
+  end
+  if kitCount == 0
+    say("No brushes yet: Ctrl+C copies one", errorColor)
+    return
+  end
+  kitOpen = true
+  kitPick = 0
+end
+kitMove :: proc(d: [2]Int)
+  kitPick = clamp(kitPick + d.x + d.y * 4, 0, kitCount - 1)
+end
+# the selection cleared (see-through)
+clearMark :: proc()
+  keep()
+  for y in markLo().y..=markHi().y
+    for x in markLo().x..=markHi().x
+      set({x, y}, 0)
+    end
+  end
+end
+
+# the tool's color: the eraser's is 0, see-through
+ink :: proc() -> Int
+  if tool == ERASER
+    return 0
+  end
+  return color
+end
+
+# ---------------------------------------------------------------- the colors at the right
+
+# PICO-8's 32, 16 a row: 0 to 15, then their partners, 16 to 31: the color at a place (numbered across then
+# down), and a color's place
+panelColor :: proc(p: Int) -> Int do return p
+panelSpot :: proc(c: Int) -> Int do return c
+# the color before or after (d: -1 or 1): PICO-8's in their places at the right, then the rest by number
+stepColor :: proc(d: Int)
+  if color < 32 and panelSpot(color) + d >= 0 and panelSpot(color) + d < 32
+    color = panelColor(panelSpot(color) + d)
+  else
+    color = (color + d + 256) % 256
+  end
+  stale = max(stale, 1)
+end
+
+# ---------------------------------------------------------------- colors picked lately
+
+recentColors: [RECENTS]Int # (the colors picked lately)
+recentCount := 0
+# the colors' rows under the sheet (row 0, 1: PICO-8's; 2: the ones picked lately; 3: the ramp's): how
+# many in a row, and the color at a place (x, row), or -1
+colorAt := {0, 0}       # (the arrows' place in them)
+rowLen :: proc(r: Int) -> Int
+  if r < 2 do return 16
+  if r == 2 do return recentCount
+  return rampLen()
+end
+rowColor :: proc(p: [2]Int) -> Int
+  if p.y < 0 or p.y > 3 or p.x < 0 or p.x >= rowLen(p.y) do return -1
+  if p.y < 2 do return panelColor(p.y * 16 + p.x)
+  if p.y == 2 do return recentColors[p.x]
+  return rampColors[rampPick * RAMP_MOST + p.x]
+end
+# the color at place p of the rows taken (by the arrows, a click): the one before kept as a gradient's other
+# end; from the ramp's row, the gradient's the ramp's, from the others, between the two again
+takeColor :: proc(p: [2]Int)
+  c := rowColor(p)
+  if c < 0 do return
+  colorAt = p
+  if c != color do colorBefore = color
+  color = c
+  gradRamp = p.y == 3
+  stale = max(stale, 1)
+end
+# the ramp before or after (d), the colors at the cursor's place in it
+stepRamp :: proc(d: Int)
+  if rampCount == 0
+    say("No ramps yet: ^Shift+O opens a .rramp file (Ramps makes them)", errorColor)
+    return
+  end
+  rampPick = (rampPick + d + rampCount) % rampCount
+  if colorAt.y == 3 do takeColor({min(colorAt.x, rampLen() - 1), 3})
+  stale = max(stale, 1)
+end
+pickAColor :: proc(c: Int)
+  if c != color do colorBefore = color # (a gradient's other end)
+  color = c
+  gradRamp = false
+  stale = max(stale, 1)
+  if c < 32 # (PICO-8's are always there)
+    return
+  end
+  k := 0
+  for k < recentCount and recentColors[k] != c
+    k += 1
+  end
+  if k == recentCount and recentCount < RECENTS
+    recentCount += 1
+  end
+  for i in 0..<min(k, RECENTS - 1) # (it goes first, the others along)
+    recentColors[min(k, RECENTS - 1) - i] = recentColors[min(k, RECENTS - 1) - i - 1]
+  end
+  recentColors[0] = c
+end
+# words typed for the words tool, their top left in the sprite; Enter draws them, Esc doesn't
+startWording :: proc(p: [2]Int)
+  wordAt = p
+  wordField.set("")
+  wording = true
+end
+wordKey :: proc(k: Int)
+  switch k & ~pc.MODS
+  case pc.ENTER
+    wording = false
+    if wordText.len() > 0
+      whole = expanded == IN_SHEET # (the whole picture's: in the sheet's pixels)
+      keep()
+      shapeTool(wordAt, wordAt, ink())
+      whole = false
+    end
+  case pc.ESC
+    wording = false
+  else
+    _ = wordField.key(k)
+  end
+end
+# the words being typed, under the flags; in the sprite, as they'd be drawn
+drawWording :: proc(at: [2]Int)
+  pc.print("words:", at, dimColor)
+  wordField.draw(at + {42, 0}, 20, textColor, pc.theme(pc.Role.select), accentColor)
+  preview = true
+  shapeTool(wordAt, wordAt, ink())
+  preview = false
+end

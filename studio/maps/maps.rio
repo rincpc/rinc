@@ -1,0 +1,218 @@
+# Maps: tile maps in layers, each cell a sprite of a sheet of Paint's
+#
+# A map is up to 8 layers, drawn one over another, each its own size (16384 cells in all, the layers
+# together, and 1024 a side at most), its own sheet (a PNG of Paint's, its sprites 8 pixels square, or as
+# its notes say: "sprite 16", or "sprite 8x16" for 8 across and 16 down) and its own offset: where its
+# first cell is, in pixels. A cell is a tile, a sprite of its layer's sheet by number (from 0), or empty.
+# A things layer (Ctrl+Shift+N in the list) holds things instead, placed anywhere: each a sprite or a
+# rectangle of them, or nothing to see, named or not. Its cursor is a spot in pixels (S: snapped to the
+# sprites' grid, or not); Space places the brush, Ctrl+Space a thing with nothing to see, Delete takes the
+# one under the cursor out, Enter names it, Alt and an arrow moves it, X picks its brush up, N shows names.
+# Shift and the arrows select (Ctrl+A, all of the layer): Ctrl+C copies, Ctrl+X cuts, Ctrl+V pastes at the
+# cursor, Delete empties it, F fills it with the brush, Esc lets it go; Ctrl and an arrow scrolls the view.
+# The map is at the left; at the right, the kit: the brushes picked lately, a sprite or a rectangle of
+# them each. Tab shows the layer's sheet, as it's laid out: the arrows (or the pointer) pick a sprite in
+# it, Shift and the arrows (or a drag) a rectangle, and Enter, Space (or a click) make it the brush, kept
+# in the kit too; 1 to 9 pick one from the kit, Ctrl+K keeps it there. In the map, the arrows (or the
+# d-pad) move the cursor, anywhere past the layer's edges too: a brush put there makes the layer bigger,
+# as drawing past it with the mouse does (two marks show the map's origin, just outside it). Space (or A) puts the brush, each of a rectangle's sprites in a
+# cell of its own; Delete empties the cell, F fills the area of one tile the cursor's in, Shift+F fits the
+# layer to its tiles, X (or the controller's X) picks up the tile there, [ and ] step through the sprites.
+# The mouse draws (its other button picks a tile up). Page Up and Page Down pick a layer; Ctrl+L lists
+# them, to work on one, add one (Ctrl+N), name it (F2), move it (Alt+Up, Alt+Down), take it out (Delete)
+# or hide it (V). Ctrl+Shift+L takes the layer out, V shows the others or not, Ctrl, Shift and an
+# arrow moves the layer a pixel. Alt and an arrow makes it a cell wider, narrower, taller or shorter. G shows the grid. Ctrl+Z
+# undoes, Ctrl+Y redoes, Ctrl+S saves (Files picks where, the first time), Ctrl+Shift+S saves as, Ctrl+O
+# opens, Ctrl+N starts a new map, Ctrl+T picks the layer's sheet (in Files). Ctrl+Shift+P (or the system
+# key with P) lists every command. A map's file is text, a line of hex digits a row: help/README says how,
+# and how a game draws one.
+
+import maps as ma     # (rinc's library: a map's layers and cells, its text, and drawing)
+import clip         # (and the clipboard every app shares)
+import recent         # (and the files it had lately: Ctrl+Tab, Ctrl+W)
+import ui             # (and the ui's areas, focus, key tips and hints, as Paint's)
+MOST_LAYERS :: 8       # (the map's layers, at most)
+CELLS :: 16384        # cells in all the layers, together
+MOST_SIDE :: ma.MOST_SIDE
+EMPTY :: ma.NO_TILE # (a cell with no tile. Tiles here are packed, as maps's cells keep them: column + row * 256)
+ACROSS :: 256         # (so a tile's neighbour right is t + 1, below it t + ACROSS)
+TOP :: 12             # the title's bar; the rest below it
+KIT :: 9              # the kit: brushes kept, each layer's (1 to 9), in the panel at the right, 3 a row
+KIT_STEP :: 18        # (a brush of the kit: 16 pixels square)
+TOOL_H :: 18          # a tool's icon, down the left
+THINGS :: 768         # things in all the layers, together
+ROOM :: CELLS * 2 + THINGS * 10 + THINGS * 4 # (the map's room: its cells, things, and names, 4 bytes each on the whole)
+CTRL_SPACE :: ' ' | pc.CTRL # (Space with Ctrl's bit)
+NONE :: 0             # an app called, waited on: none, Files to open, to save, to pick the sheet
+OPENING :: 1
+SAVING :: 2
+SHEET :: 3
+PAINTING :: 4         # (Paint, on the layer's sheet: Ctrl+E)
+SELECT_DRAG :: 9      # (the mouse's press: a selection being dragged)
+callArgs: Blob[..112]  # (what another app's called with: Files, Paint, Snippet)
+IN_MAP :: 0           # where the arrows work: the map, or the sheet (Tab: picking a brush)
+IN_SHEET :: 1
+IN_LAYERS :: 2        # (Ctrl+L: the layers, listed)
+IN_KIT :: 3
+IN_TOOLS :: 4
+AREAS :: 5
+areaLabels := [AREAS]String{"&Map", "&Sheet", "&Layers", "&Kit", "&Tools"} # (Alt and its letter goes to each; Tab round them, in this order)
+PUT :: 0              # the tools: what Space (a click, A) does in the map
+ERASE :: 1
+FILL :: 2
+PICK :: 3
+SELECT :: 4
+TOOLS :: 5
+toolNames := [TOOLS]String{"Put", "Erase", "Fill", "Pick", "Select"}
+toolIcons := [40]Int{ # (each tool's 8 rows, a bit a pixel, the left one high)
+  0x03, 0x05, 0x0A, 0x14, 0x28, 0x60, 0x40, 0x80,
+  0x00, 0x1C, 0x3E, 0x7D, 0xFA, 0xAA, 0x54, 0x38,
+  0x10, 0x38, 0x7C, 0xFE, 0x7D, 0x39, 0x11, 0x00,
+  0x07, 0x0F, 0x1E, 0x2C, 0x50, 0xA0, 0xC0, 0x80,
+  0xDB, 0x81, 0x00, 0x81, 0x81, 0x00, 0x81, 0xDB}
+tool := PUT
+expanded := -1        # Ctrl+Enter: the map full screen (IN_MAP), or the sheet big (IN_SHEET); -1 neither
+zoomOut := 0          # - and +: the map shown 2 or 4 times smaller (0: as its tiles' size has it)
+sheetLeft := 0        # the sheet's pixel column at the panel's left
+kitPick := 0          # in the kit, focused: the brush the arrows are on
+# where each part is (layout, each frame): the map, the panel's layers, sheet and kit, the tools
+mapBox := pc.Rect.of({22, TOP}, {212, 202})
+layersBox := pc.Rect.of({237, TOP}, {83, 32})
+sheetBox := pc.Rect.of({238, 56}, {80, 90})
+kitBox := pc.Rect.of({237, 149}, {83, 65})
+toolsBox := pc.Rect.of({1, TOP + 2}, {20, TOOLS * TOOL_H})
+F2 :: pc.F1 + 1
+
+backColor := pc.theme(pc.Role.bg)
+barColor := pc.theme(pc.Role.bar)
+textColor := pc.theme(pc.Role.text)
+softColor := pc.theme(pc.Role.soft)
+dimColor := pc.theme(pc.Role.dim)
+faintColor := pc.theme(pc.Role.faint)
+accentColor := pc.theme(pc.Role.accent)
+pickColor := pc.theme(pc.Role.pick)
+errorColor := pc.theme(pc.Role.error)
+okColor := pc.theme(pc.Role.ok)
+fine := true
+
+area := IN_MAP
+selA := {0, 0}        # in the sheet: the pick, a sprite or a rectangle of them (its corners, in sprites across and down)
+selB := {0, 0}
+sheetTop := 0         # the sheet's pixel row at the top of the view
+grid := false
+others := true        # the other layers shown, or just the one worked on
+listAt := 0           # in the layers' list: the one picked
+naming := false       # its name being typed (F2)
+nameText: Blob[..15]
+nameFresh := false    # (the name as it was, selected: typing takes its place, Backspace clears it, as Files has it)
+selectColor := pc.theme(pc.Role.select)
+changed := false
+stale := 0            # frames since a change not yet kept in the stash (0: none)
+path: Blob[..96]      # the map's file, once saved or opened
+message: Blob[..64]
+messageColor := 0
+say :: proc(s: String, c: Int)
+  message.clear()
+  fine = message.pushAll(s)
+  messageColor = c
+end
+# a divided by b, rounded down (not toward 0: -1 / 8 is -1)
+fdiv :: proc(a: Int, b: Int) -> Int
+  q := a / b
+  if a % b != 0 and (a < 0) != (b < 0)
+    q -= 1
+  end
+  return q
+end
+fdiv2 :: proc(a: [2]Int, b: [2]Int) -> [2]Int do return {fdiv(a.x, b.x), fdiv(a.y, b.y)}
+FAR :: MOST_SIDE - 1  # how far the cursor goes from a layer's first cell, either way (a brush put out there:
+                      # the layer grows to it, if it can)
+anywhere :: proc(p: [2]Int) -> [2]Int do return max({-FAR, -FAR}, min(p, {FAR, FAR}))
+MARGIN :: 8           # the view's room past a map's top left, as it's opened (its origin's mark shows there)
+
+include "parts/map.rio"
+include "parts/sheets.rio"
+include "parts/layers.rio"
+include "parts/selection.rio"
+
+files := recent.Recent{} # the files it had lately (rinc's recent library): Ctrl+Tab walks them, Ctrl+W closes this one
+include "parts/files.rio"
+include "parts/input.rio"
+include "parts/screen.rio"
+
+# ---------------------------------------------------------------- starting
+
+newMap()
+restore()
+stale = 0
+answer: Blob[112] # (an app's answer; or, called, what it's asked: "open /a/path")
+answerIn: Blob[..] = answer
+answerLen := pc.result(answerIn)
+if answerLen > 0 and answerLen <= 100
+  a := answer[0..<answerLen].asString()
+  switch calling
+  case OPENING
+    fine = open(a)
+  case SAVING # (.rmap added to a name without it)
+    path.clear()
+    fine = path.pushAll(a)
+    if not endsWith(a, ".rmap")
+      fine = path.pushAll(".rmap")
+    end
+    fine = save()
+  case SHEET # (layer L's; its tiles' size as the sheet's notes say)
+    was: Blob[..96]
+    fine = was.pushAll(m.sheetPath(L))
+    wasTile := tileOf(L)
+    noted := ma.notedSize(a)
+    if m.setSheet(L, a, noted) and loadSheets() and hasSheet(L)
+      changed = true
+      newGroup() # (one undo: this layer's, and each other one that had the same sheet)
+      others := 0
+      for i in 0..<m.count
+        if i == L or (was.len() > 0 and m.sheetPath(i) == was.asString())
+          iTile := wasTile
+          if i != L
+            iTile = tileOf(i)
+            fine = m.setSheet(i, a, noted)
+            others += 1
+          end
+          clearBrushes(i) # (another sheet's: its brushes, gone; its tiles kept as they are, {column, row} in it)
+          stepStarts()
+          stepBytes.clear()
+          push2(i)
+          push2(iTile.x)
+          push2(iTile.y)
+          pushName(was.asString())
+          push2(noted.x)
+          push2(noted.y)
+          pushName(a)
+          logRaw(RESHEET)
+        end
+      end
+      fine = loadSheets()
+      if others > 0
+        message.clear()
+        _ = message.print("Its sheet: picked, for ", others, " other layers on the same one too (Ctrl+Z: all back)")
+        messageColor = okColor
+      else
+        say("Its sheet: picked", okColor)
+      end
+    else
+      fine = m.setSheet(L, was.asString(), wasTile) and loadSheets()
+      say("Not a picture it can read (or no room for it)", errorColor)
+    end
+  end
+end
+if calling == NONE # (called to open a file, "open /a/path": Files, for a map)
+  opening: Blob[..] = answer
+  _ = pc.args(opening)
+  if opening.len() > 5 and opening[0..<5].asString() == "open "
+    fine = open(opening[5..<opening.len()].asString())
+  end
+end
+if calling != NONE # (an answer, or none: what it changed kept, as any change is)
+  stale = max(stale, 1)
+end
+calling = NONE
+pc.pointer(pc.Pointer.ui)

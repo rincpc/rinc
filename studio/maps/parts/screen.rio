@@ -1,0 +1,427 @@
+# Maps: the screen (part of maps.rio, included there, in order: the names it uses are declared before it)
+
+# a line around a box, just outside it
+outline :: proc(at: [2]Int, size: [2]Int, c: Int)
+  pc.rect(at - 1, {size.x + 2, 1}, c)
+  pc.rect(at + {-1, size.y}, {size.x + 2, 1}, c)
+  pc.rect(at - 1, {1, size.y + 2}, c)
+  pc.rect(at + {size.x, -1}, {1, size.y + 2}, c)
+end
+# where a pixel of the map is on the screen
+screenAt :: proc(p: [2]Int) -> [2]Int do return fdiv2(p - view, {zoom(), zoom()}) + mapBox.pos
+
+# a brush of layer i (sprite t, s of them across and down) in a box, size pixels square: as big as fits,
+# a whole number of times; or, bigger than the box, a pixel of every few
+drawBrush :: proc(i: Int, t: Int, s: [2]Int, at: [2]Int, size: Int)
+  if t == EMPTY
+    return
+  end
+  ts := tileOf(i)
+  big := max(s.x * ts.x, s.y * ts.y)
+  c := max(ts * size / big, {1, 1})
+  if big <= size
+    c = ts * (size / big)
+  end
+  for dy in 0..<s.y
+    for dx in 0..<s.x
+      drawTile(i, nextTo(t, {dx, dy}), at + {dx, dy} * c, c)
+    end
+  end
+end
+# a frame just outside a box, the part of it inside the sheet's box (the rest of the sheet's past it)
+framed :: proc(at: [2]Int, size: [2]Int, c: Int)
+  lo := max(at - 1, sheetBox.pos - 1)
+  hi := min(at + size + 1, sheetBox.corner() + 1)
+  if hi.x <= lo.x or hi.y <= lo.y do return
+  if at.y - 1 >= lo.y do pc.rect(lo, {hi.x - lo.x, 1}, c)
+  if at.y + size.y < hi.y do pc.rect({lo.x, at.y + size.y}, {hi.x - lo.x, 1}, c)
+  if at.x - 1 >= lo.x do pc.rect(lo, {1, hi.y - lo.y}, c)
+  if at.x + size.x < hi.x do pc.rect({at.x + size.x, lo.y}, {1, hi.y - lo.y}, c)
+end
+headColor :: proc(a: Int) -> Int
+  if area == a do return accentColor
+  return dimColor
+end
+# the sheet, in the panel (or big, Ctrl+Enter): as much as fits, from sheetLeft and sheetTop, the pick's
+# rectangle framed (focused: the accent's color)
+drawSheet :: proc()
+  b := sheetBox
+  if not hasSheet(L)
+    pc.print("^T picks", b.pos + {2, 2}, faintColor)
+    pc.print("its sheet", b.pos + {2, 12}, faintColor)
+    return
+  end
+  z := sheetZoom()
+  ts := tileOf(L)
+  g := sheetGrid()
+  size := min(b.size / z, g * ts - {sheetLeft, sheetTop})
+  pc.rect(b.pos, size * z, 0)
+  pc.blit(sheets[L], b.pos, {from = {sheetLeft, sheetTop}, size = size, scale = {z, z}})
+  lo := min(selA, selB)
+  if area != IN_SHEET # (not picking: the brush's own place in it)
+    lo = ma.unpacked(picked[L])
+    if lo.x < 0 do return
+    hi := lo + span[L] - 1
+    framed(b.pos + (lo * ts - {sheetLeft, sheetTop}) * z, (hi - lo + 1) * ts * z, softColor)
+    return
+  end
+  framed(b.pos + (lo * ts - {sheetLeft, sheetTop}) * z, (max(selA, selB) - lo + 1) * ts * z, accentColor)
+end
+# the kit, in the panel: its brushes, 3 a row (1 to 9, left to right, down), the one in use framed, the
+# arrows' (focused) framed too; one kept, a dot
+drawKit :: proc()
+  pc.print("Kit", kitBox.pos + {2, 1}, headColor(IN_KIT))
+  for k in 0..<KIT
+    at := kitBox.pos + {3, 11} + {k % 3, k / 3} * KIT_STEP
+    pc.rect(at, {16, 16}, 0)
+    if kitSprite[L * KIT + k] >= 0
+      drawBrush(L, kitSprite[L * KIT + k], kitSpan[L * KIT + k], at, 16)
+      if kitSprite[L * KIT + k] == picked[L] and kitSpan[L * KIT + k] == span[L]
+        outline(at, {16, 16}, softColor)
+      end
+      if kitKept[L * KIT + k]
+        pc.rect(at + {13, 13}, {2, 2}, softColor)
+      end
+    end
+    if area == IN_KIT and k == kitPick do outline(at, {16, 16}, accentColor)
+  end
+  if area == IN_KIT
+    n: Blob[..12]
+    _ = n.print(kitPick + 1)
+    pc.print(n.asString(), kitBox.pos + {60, 13}, dimColor)
+  end
+end
+
+# the layers, in the panel: each one's eye (shown, or not: V), its name, the one worked on in the
+# accent's color; focused, the list's pick on the pick's color (Enter works on it), its name typed (F2)
+row: Blob[..60]
+drawList :: proc()
+  pc.print("Layers", layersBox.pos + {2, 1}, headColor(IN_LAYERS))
+  for i in 0..<m.count
+    y := layersBox.pos.y + 12 + i * 10
+    if area == IN_LAYERS and i == listAt
+      pc.rect({layersBox.pos.x, y - 1}, {layersBox.size.x, 10}, pickColor)
+    end
+    eye := textColor
+    if (not shown[i] or not others) and i != L do eye = faintColor
+    pc.rect({layersBox.pos.x + 2, y + 2}, {7, 3}, eye, {outline = true})
+    pc.pset({layersBox.pos.x + 5, y + 3}, eye)
+    row.clear()
+    if naming and i == listAt
+      _ = row.print(nameText.asString(), "_")
+      if nameFresh do pc.rect({layersBox.pos.x + 11, y - 1}, {min(nameText.len() * 6, 60) + 1, 10}, selectColor)
+    else
+      _ = row.print(m.layers[i].name.asString())
+    end
+    if row.len() == 0 do _ = row.print("layer ", i + 1)
+    c := textColor
+    if i == L do c = accentColor
+    pc.print(ui.fitted(row.asString(), 60), {layersBox.pos.x + 12, y}, c)
+    if isThings(i) do pc.print("T", {layersBox.pos.x + 76, y}, dimColor)
+  end
+end
+# the tools, down the left: each one's icon, the one in use on the pick's color; under them the brush
+drawTools :: proc()
+  for t in 0..<TOOLS
+    at := toolsBox.pos + {0, t * TOOL_H}
+    if t == tool do pc.rect(at, {20, TOOL_H - 2}, pickColor)
+    for y in 0..<8
+      r := toolIcons[t * 8 + y]
+      for x in 0..<8
+        if r >> (7 - x) & 1 != 0 do pc.pset(at + {6 + x, 4 + y}, textColor)
+      end
+    end
+  end
+  if area == IN_TOOLS do outline(toolsBox.pos, toolsBox.size - {0, 2}, accentColor)
+  b := span[L]
+  if picked[L] == EMPTY do b = {1, 1}
+  at := toolsBox.corner() + {-18, 4}
+  pc.rect(at, {16, 16}, 0)
+  drawBrush(L, picked[L], b, at, 16)
+  outline(at, {16, 16}, dimColor)
+end
+
+# a box's edge, dashed (a pixel on, one off): a thing with nothing to see
+dashed :: proc(at: [2]Int, size: [2]Int, c: Int)
+  for x in 0..<size.x
+    if x % 2 == 0
+      pc.pset({at.x + x, at.y}, c)
+      pc.pset({at.x + x, at.y + size.y - 1}, c)
+    end
+  end
+  for y in 0..<size.y
+    if y % 2 == 0
+      pc.pset({at.x, at.y + y}, c)
+      pc.pset({at.x + size.x - 1, at.y + y}, c)
+    end
+  end
+end
+# a things layer's things with nothing to see, dashed boxes; and with N, each one's name above it
+drawThingMarks :: proc(i: Int)
+  k := zoom()
+  for j in 0..<m.things(i)
+    t := m.thing(i, j)
+    a := screenAt(offOf(i) + t.at)
+    if a.x < mapBox.corner().x and a.y < mapBox.corner().y and a.x > -320 and a.y > -240
+      if t.sprite.x < 0
+        dashed(a, max(fdiv2(t.span * tileOf(i), {k, k}), {2, 2}), softColor)
+      end
+      if showNames and t.name.len() > 0 # (above it; at the view's top, below it)
+        if a.y >= mapBox.pos.y + 8
+          pc.print(t.name.asString(), a - {0, 8}, textColor)
+        else
+          pc.print(t.name.asString(), a + {0, max(1, t.span.y * tileOf(i).y / k) + 1}, textColor)
+        end
+      end
+    end
+  end
+end
+
+# a mark of the origin's, clipped to the view: none of it past the map's box
+originTick :: proc(at: [2]Int, size: [2]Int)
+  lo := max(at, mapBox.pos)
+  hi := min(at + size, mapBox.corner())
+  if hi.x > lo.x and hi.y > lo.y
+    pc.rect(lo, hi - lo, softColor)
+  end
+end
+info: Blob[..80] # (the title's and status line's text; then the hints')
+areaHints := [AREAS]String{"Map (Alt+M): Space ", "Sheet (Alt+S): arrows pick  Shift more  Enter take  ^E Paint", "Layers (Alt+L): Enter work on  ^N new  F2 name  Alt+Up/Dn  V", "Kit (Alt+K): arrows  Enter take  1-9  ^K keep", "Tools (Alt+T): Up Down pick  Enter back"}
+# full screen: a small card at the bottom right, the brush and the layer, and the way back
+drawCard :: proc()
+  pc.rect({222, 220}, {96, 19}, barColor)
+  b := span[L]
+  if picked[L] == EMPTY do b = {1, 1}
+  pc.rect({224, 222}, {16, 16}, 0)
+  drawBrush(L, picked[L], b, {224, 222}, 16)
+  pc.print(ui.fitted(m.layers[L].name.asString(), 72), {244, 221}, textColor)
+  pc.print("^Enter back", {244, 230}, faintColor)
+end
+# the ui's frame done: the keys left (Ctrl's, and any with nothing focused) Maps'; the hints; Alt's tips
+finish :: proc()
+  ui.done()
+  if ui.back() do key(pc.ESC)
+  for
+    c := ui.key()
+    if c < 0 or calling != NONE do break
+    message.clear()
+    key(c)
+  end
+  info.clear() # (the hints, in the status line's buffer: its text drawn already)
+  if area == IN_MAP and marking
+    _ = info.print("^C copy  ^X cut  ^V paste  Del empty  F fill  Esc")
+  case area == IN_MAP and isThings(L) and thingNaming
+    _ = info.print("Enter name it (nothing: no name)  Esc back")
+  case area == IN_MAP and isThings(L)
+    _ = info.print("Space ", toolNames[tool], "  Del out  Enter name  S snap  N names")
+  case area == IN_MAP
+    _ = info.print(areaHints[IN_MAP], toolNames[tool], "  F fill  X pick  -/+ zoom  ^Enter full")
+  else
+    _ = info.print(areaHints[area])
+  end
+  if expanded == IN_MAP
+    ui.hint("")
+  else
+    ui.hint(info.asString())
+    ui.hints()
+  end
+  if ui.tipsShown() and expanded < 0 # (Alt held: each tool's name beside its icon)
+    for t in 0..<TOOLS
+      ui.tip(toolNames[t], toolsBox.pos + {22, t * TOOL_H + 3})
+    end
+  end
+  files.draw() # (Ctrl+Tab's list, while Ctrl's held)
+  if askingNew do recent.drawNewFile(path.asString()) # (Ctrl+N, unsaved: its question)
+  if pc.keyHeld(' ') != 1 do spaceBefore = false # (let go: the next Space a press of its own)
+end
+# the areas, each the ui's (Tab round them, Alt and its letter, a click): the focused one's arrows and keys
+# Maps' (expanded: the map or the sheet alone)
+areaRect :: proc(a: Int) -> pc.Rect
+  switch a
+  case IN_SHEET
+    return sheetBox
+  case IN_LAYERS
+    return layersBox
+  case IN_KIT
+    return kitBox
+  case IN_TOOLS
+    return toolsBox
+  end
+  return mapBox
+end
+areaInput :: proc()
+  for a in 0..<AREAS
+    if expanded >= 0 and a != expanded do continue
+    _ = ui.areaAt(areaLabels[a], areaRect(a), true)
+    if ui.hasFocus()
+      area = a
+      arrows(ui.areaMove())
+      for
+        c := ui.areaKey()
+        if c < 0 or calling != NONE do break
+        message.clear()
+        key(c)
+      end
+    end
+  end
+end
+draw* :: proc()
+  layout()
+  pc.cls(backColor)
+  if askingNew # (Ctrl+N's question: its answer, from the keys before the ui has them)
+    a := recent.newFileAnswer()
+    if a == 1 do newFile()
+    if a >= 0 do askingNew = false
+  end
+  ui.begin()
+  areaInput()
+  # the map: the layers' extents dark (past them, the background: room to grow), then each layer's tiles
+  # over the one before (or just layer L's); the grid; the cursor
+  k := zoom()
+  for i in 0..<m.count
+    if (others and shown[i]) or i == L
+      a := screenAt(offOf(i))
+      pc.rect(a, fdiv2(sizeOf(i) * tileOf(i), {k, k}), 0)
+    end
+  end
+  for i in 0..<m.count # (maps's draw: a tile past its sheet, or with none, a gray box)
+    if (others and shown[i]) or i == L
+      m.draw(i, view, {sheet = sheets[i], at = mapBox.pos, size = mapBox.size, shrink = k, missing = dimColor})
+      if isThings(i)
+        drawThingMarks(i)
+      end
+    end
+  end
+  # the map's origin (its pixel 0, 0): two short marks just outside it, left of its top row and above its
+  # first column (a map from 0, 0 isn't under them)
+  o := screenAt({0, 0})
+  originTick({o.x - 7, o.y}, {5, 1})
+  originTick({o.x, o.y - 7}, {1, 5})
+  c := max(fdiv2(tileOf(L), {k, k}), {1, 1})
+  if grid
+    a := screenAt(offOf(L))
+    for x in 1..<sizeOf(L).x
+      pc.rect({a.x + x * c.x, a.y}, {1, sizeOf(L).y * c.y}, faintColor)
+    end
+    for y in 1..<sizeOf(L).y
+      pc.rect({a.x, a.y + y * c.y}, {sizeOf(L).x * c.x, 1}, faintColor)
+    end
+  end
+  frameColor := dimColor
+  if area == IN_MAP
+    frameColor = accentColor
+  end
+  if not inLayer(L, cur) # (past its edge: where a tile makes it bigger)
+    frameColor = softColor
+  end
+  b := span[L] # (the brush's size)
+  if picked[L] == EMPTY
+    b = {1, 1}
+  end
+  if marking and area == IN_MAP # (the selection, dashed: its cells, or from its first spot to a tile past its last)
+    lo := min(markFrom, markTo)
+    hi := max(markFrom, markTo) + 1
+    if isThings(L)
+      hi = max(markFrom, markTo) + tileOf(L)
+      dashed(screenAt(offOf(L) + lo), fdiv2(hi - lo, {k, k}), accentColor)
+    else
+      dashed(screenAt(offOf(L) + lo * tileOf(L)), fdiv2((hi - lo) * tileOf(L), {k, k}), accentColor)
+    end
+  end
+  if isThings(L) # (a things layer: the thing under the cursor framed, then the cursor, the brush's size)
+    j := thingUnder()
+    if j >= 0
+      t := m.thing(L, j)
+      outline(screenAt(offOf(L) + t.at), max(fdiv2(t.span * tileOf(L), {k, k}), {1, 1}), softColor)
+    end
+    outline(screenAt(cursorAt()), c * b, accentColor)
+  else
+    outline(screenAt(cursorAt()), c * b, frameColor)
+  end
+  if expanded == IN_MAP # (full screen: the map alone, a card for the brush and the layer)
+    drawCard()
+    finish()
+    return
+  end
+  pc.rect({0, mapBox.corner().y}, {320, 240 - mapBox.corner().y}, backColor) # (what's past the map's box, cleared)
+  pc.rect({0, TOP}, {mapBox.pos.x, 240 - TOP}, backColor)
+  pc.rect({mapBox.corner().x, TOP}, {320 - mapBox.corner().x, 240 - TOP}, backColor)
+  if expanded == IN_SHEET
+    pc.rect({0, TOP}, {320, 202}, backColor)
+    drawSheet()
+  else
+    drawTools()
+    drawList()
+    pc.print("Sheet", sheetBox.pos - {0, 10}, headColor(IN_SHEET))
+    drawSheet()
+    drawKit()
+  end
+  # the top: its name and file, and whether it's changed since it was saved; the layer, its size and the
+  # zoom; at the right, the bytes a game needs for its cells (maps's: a Blob that big, at least)
+  pc.rect({0, 0}, {320, TOP}, barColor)
+  pc.print("Maps", {3, 2}, accentColor)
+  info.clear()
+  _ = info.print(m.needs().bytes, " B")
+  pc.print(info.asString(), {317 - info.len() * 6, 2}, faintColor)
+  room := 317 - info.len() * 6 - 6
+  name := "(new)"
+  if path.len() > 0
+    name = path.asString()
+    slash := 0
+    for j in 0..<name.len()
+      if name[j] == '/' do slash = j + 1
+    end
+    name = name[slash..<name.len()]
+  end
+  name = name[0..<min(name.len(), 20)]
+  pc.print(name, {33, 2}, textColor)
+  x := 33 + name.len() * 6
+  if changed
+    pc.print("*", {x, 2}, accentColor)
+  end
+  info.clear()
+  if isThings(L)
+    _ = info.print("things ", m.things(L))
+  else
+    _ = info.print(sizeOf(L).x, "x", sizeOf(L).y)
+  end
+  if zoom() > 1 do _ = info.print("  1/", zoom())
+  pc.print(ui.fitted(info.asString(), max(0, room - x - 12)), {x + 12, 2}, dimColor)
+  # under the map: the layer, the tile, where the cursor is, its tiles' size; a message, or a warning
+  info.clear()
+  _ = info.print("L", L + 1, "/", m.count, " ")
+  tile := picked[L]
+  if tile == EMPTY
+    _ = info.print("empty")
+  else
+    _ = info.print("tile ", tile)
+    if b != {1, 1}
+      _ = info.print(" ", b.x, "x", b.y)
+    end
+  end
+  if isThings(L)
+    _ = info.print("  at ", spot.x, ",", spot.y)
+  else
+    _ = info.print("  at ", cur.x, ",", cur.y)
+  end
+  _ = info.print("  ", tileOf(L).x)
+  if tileOf(L).y != tileOf(L).x
+    _ = info.print("x", tileOf(L).y)
+  end
+  y := mapBox.corner().y + 2
+  if isThings(L) and thingNaming # (a thing's name, being typed)
+    info.clear()
+    _ = info.print("Its name: ", nameText.asString(), "_")
+    if nameFresh do pc.rect({mapBox.pos.x + 59, y - 1}, {nameText.len() * 6 + 1, 10}, selectColor)
+    pc.print(info.asString(), {mapBox.pos.x, y}, textColor)
+  case not hasSheet(L)
+    pc.print("No sheet: ^T picks one (Paint's)", {mapBox.pos.x, y}, errorColor)
+  case message.len() > 0
+    pc.print(ui.fitted(message.asString(), 296), {mapBox.pos.x, y}, messageColor)
+  case not others and m.count > 1 # (V: just the one worked on, says so)
+    pc.print("The other layers: hidden (V shows them)", {mapBox.pos.x, y}, faintColor)
+  else
+    pc.print(info.asString(), {mapBox.pos.x, y}, softColor)
+  end
+  finish()
+end

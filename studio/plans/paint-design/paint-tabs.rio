@@ -1,0 +1,52 @@
+# A mock-up (not an app): Paint with tabs (Alt+D draw, Alt+H sheet, Alt+L flags), each a page of its own.
+# Draw: the toolbox down the left, the sprite big in the middle (11 pixels a pixel), the colors on the right
+# (the 16, the picked one big, More: all 256), and under the sprite a strip of its neighbors in the sheet
+# (Page Up and Down, or a click, to go to one). The sheet's page shows it whole and big; the flags' page,
+# the sheet with each sprite's flags. More room to draw; the sheet a tab away
+include "pmock.rio"
+tab :: proc(label: String, x: Int, on: Bool) -> Int
+  w := ui.measure(label) + 10
+  if on
+    pc.rect({x, 12}, {w, 12}, pc.theme(.select))
+  end
+  _ = caption(label, {x + 5, 13}, on)
+  return x + w + 2
+end
+draw* :: proc()
+  pc.cls(pc.theme(.bg))
+  titleLine("Paint", "sprites.png*")
+  x := tab("&Draw", 100, true)
+  x = tab("S&heet", x, false)
+  x = tab("F&lags", x, false)
+  pc.rect({0, 24}, {320, 1}, pc.theme(.select))
+  # the toolbox
+  for t in 0..<TOOLS
+    at := {6, 30 + t * 17}
+    if t == 0 do pc.rect(at - 2, {20, 17}, pc.theme(.select))
+    icon(t, at + {2, 2}, 1, pc.theme(.text))
+  end
+  # the sprite, big
+  sprite({36, 30}, 11)
+  frame(pc.Rect.of({36, 30}, {176, 176}), pc.theme(.accent))
+  pc.rect({36 + 5 * 11, 30 + 4 * 11}, {11, 11}, pc.theme(.text), {outline = true})
+  # the colors: 4 across, the picked one big, More
+  colors({222, 30}, 4, 22, 8, 16)
+  pc.rect({222, 30 + 4 * 22 + 4}, {87, 22}, 8)
+  ui.ink("8", {226, 30 + 4 * 22 + 9}, pc.theme(.text))
+  pc.rect({222, 30 + 4 * 22 + 30}, {87, 13}, pc.theme(.bar))
+  ui.ink("More colors...", {228, 30 + 4 * 22 + 31}, pc.theme(.text))
+  x = setting("Si&ze", "16", {222, 168}, false)
+  _ = setting("&Grid", "on", {222, 182}, false)
+  # its neighbors in the sheet, a strip under it
+  for k in 0..<5
+    at := {36 + k * 36, 210}
+    if k == 1
+      sprite(at, 2)
+      frame(pc.Rect.of(at, {32, 32}), pc.theme(.accent))
+    else
+      checker(pc.Rect.of(at, {32, 32}), 4)
+      pc.rect(at + 6, {20, 20}, (k * 3 + 3) % 15 + 1)
+    end
+  end
+  hintLine("Draw: Space draw   P E F L R B tool   PgUp PgDn sprite")
+end

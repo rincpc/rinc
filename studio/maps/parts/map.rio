@@ -1,0 +1,644 @@
+# Maps: the map: its layers, their cells and their things (part of maps.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- the map: its layers
+
+mapRoom: Blob[ROOM]         # the map's cells, things and names (maps's: rinc's library)
+sheetList: [MOST_LAYERS]ma.Sheet
+layerRoom: [MOST_LAYERS]ma.Layer
+m := ma.Map{sheets = sheetList[], layers = layerRoom[], room = mapRoom[]}
+picked: [MOST_LAYERS]Int    # the brush, in each layer: its sprite (a rectangle's top left), or EMPTY
+span: [MOST_LAYERS][2]Int   # and its sprites across and down
+kitSprite: [MOST_LAYERS * KIT]Int  # each layer's kit: brushes picked lately, newest first (-1: none)
+kitSpan: [MOST_LAYERS * KIT][2]Int
+kitKept: [MOST_LAYERS * KIT]Bool   # (kept: newer ones go around it)
+shown: [MOST_LAYERS]Bool    # each layer shown with the others (V in the list: hidden, but the one worked on)
+L := 0                      # the layer worked on
+cur := {0, 0}               # the cursor's cell, in layer L (or past its edges: anywhere)
+spot := {0, 0}              # in a things layer: the cursor, in pixels from its offset
+marking := false            # a selection (Shift and the arrows): from markFrom to markTo, cells (or in a things
+markFrom := {0, 0}          # layer, spots) at its corners
+markTo := {0, 0}
+snap := true                # things placed and moved a tile at a time (on the grid of the sheet's sprites), not a pixel
+showNames := true           # things' names shown beside them
+thingNaming := false        # a thing's name being typed (Enter): into nameText
+stroke := {-1, -1}          # where the mouse (or A) put a tile last, in a stroke
+view := {0, 0}              # the map's pixel at the view's top left
+
+sizeOf :: proc(i: Int) -> [2]Int do return m.layers[i].size
+offOf :: proc(i: Int) -> [2]Int do return m.layers[i].at       # (where its first cell is, in the map's pixels)
+tileOf :: proc(i: Int) -> [2]Int do return m.tile(i)            # (its tiles' size: its sheet's sprites')
+inLayer :: proc(i: Int, p: [2]Int) -> Bool do return m.inside(i, p)
+isThings :: proc(i: Int) -> Bool do return m.layers[i].kind == ma.THINGS
+tileAt :: proc(i: Int, p: [2]Int) -> Int do return m.cell(i, p)
+# sprite t's neighbour d away in its sheet ({column, row} each: past 255, none)
+nextTo :: proc(t: Int, d: [2]Int) -> Int do return ma.packed(ma.unpacked(t) + d)
+
+# undo: each change a step, in a log kept in the stash ("undo": on the card, not in memory, so as long
+# as it likes, and there again after another app's run). A step is its kind and its length (3 bytes)
+# before what it holds and again after, so undo reads back from where it ends and redo on from where it
+# starts. A group (a stroke, a fill) starts with a MARK; the log, with a HEAD (its version, then the map's
+# path: a log of another version, from a Maps before or after this one, isn't read). Each step's checked
+# as it's read back (its ends, its layer, and the map as the step left it): one that doesn't fit, and the
+# log starts again. Steps go in logBuf first, and onto the card a moment after the last (flush): writing
+# is slow on a board
+LOG_VERSION :: 2      # (a step's layout changed: one more. 2: tiles as {column, row}, packed)
+MARK :: 1             # a group starts here
+CELL :: 2             # layer, x, y, what it was, what it became: 2 bytes each
+SHAPE :: 3            # layer, its size before, after, and how far its cells moved: 2 bytes each
+HEAD :: 4             # the log's start: LOG_VERSION (a byte), then the map's path
+THING :: 5            # layer and which thing (2 bytes each), then the thing before and after: each whether there
+                      # is one (a byte), x, y, sprite (2 bytes each), span (a byte), its name's length and its name
+AT :: 6               # a layer moved: layer, its offset before, after (2 bytes each)
+ORDER :: 7            # a layer moved over or under the next: where it was, where it went (2 bytes each)
+NAME :: 8             # a layer named: layer (2 bytes), its name before, after (each its length, a byte, then it)
+RESHEET :: 9          # a layer's sheet: layer, then before and after, each its sprites' size (2 bytes each) and path
+LAYER :: 10           # a layer added (or taken out, empty: what was in it, RUN and THING steps before it): where
+                      # it is, added (1) or not, kind, offset, size, sprites' size, sprites across (2 bytes each),
+                      # then its name and its sheet's path
+RUN :: 11             # a run of a layer's cells, emptied: layer, its first (counted along its rows), how many,
+                      # then what each was (2 bytes each); RUN_MOST at most, so a step fits LOG_ROOM
+RUN_MOST :: 2000
+LOG_MOST :: 4194304   # the log's bytes, at most (past that, it starts again)
+LOG_ROOM :: ma.WORK
+logBuf: Blob[..] = ma.work # steps not on the card yet; or, as undo and redo read it, the log's bytes
+                                # from winAt (maps's room for reading and writing a map: flush first)
+winAt := 0
+logAt := 0            # undone back to here, in the log's bytes (redo goes on from it), the steps in logBuf too
+logEnd := 0           # the log's end
+logWaits := 0         # frames since a step went into logBuf (0: none waiting)
+grouping := false     # the next change starts a group
+newGroup :: proc() do grouping = true
+stepBytes: Blob[..240]
+ends: Blob[4]
+# the steps in logBuf onto the card, after what's there (past where undo was: what was undone, gone)
+flush :: proc()
+  if logBuf.len() > 0 and pc.fileWriteAt("stash:undo", logAt - logBuf.len(), logBuf.asString()) < 0
+    say("Undo isn't kept: the card won't take it", errorColor)
+    logAt = 0
+    logEnd = 0
+  end
+  logBuf.clear()
+  logWaits = 0
+end
+# a step of kind k, holding what's in stepBytes, after the others
+logRaw :: proc(k: Int)
+  n := stepBytes.len()
+  if logBuf.len() + n + 8 > LOG_ROOM
+    flush()
+  end
+  ends.setInt(0, 8, k)
+  ends.setInt(1, 24, n)
+  fine = logBuf.pushAll(ends[0..<4].asString())
+  fine = logBuf.pushAll(stepBytes.asString())
+  ends.setInt(0, 24, n)
+  ends.setInt(3, 8, k)
+  fine = logBuf.pushAll(ends[0..<4].asString())
+  logAt += n + 8
+  logEnd = logAt
+  logWaits = max(logWaits, 1)
+end
+forget :: proc() # (undo can't go back past here: a new map, say)
+  logBuf.clear()
+  logAt = 0
+  logEnd = 0
+  stepBytes.clear()
+  fine = stepBytes.push(LOG_VERSION) and stepBytes.pushAll(path.asString())
+  logRaw(HEAD)
+  grouping = true
+end
+# a step about to be logged: the log started again if it's too long, and a group's MARK if one's starting
+stepStarts :: proc()
+  if logAt > LOG_MOST
+    forget()
+  end
+  if grouping
+    grouping = false
+    stepBytes.clear()
+    logRaw(MARK)
+  end
+end
+# a step of kind k, its n numbers (2 bytes each), in a group if one's starting
+logIt :: proc(k: Int, values: [7]Int, n: Int)
+  stepStarts()
+  stepBytes.clear()
+  for j in 0..<n
+    fine = stepBytes.push(0) and stepBytes.push(0)
+    stepBytes.setInt(j * 2, 16, values[j])
+  end
+  logRaw(k)
+end
+# the log's bytes at..<at + n in logBuf, read from the card if they aren't (reading back: the window
+# ending with them; on: starting with them)
+window :: proc(at: Int, n: Int, back: Bool)
+  if at < winAt or at + n > winAt + logBuf.len()
+    logBuf.clear()
+    winAt = at
+    if back
+      winAt = max(0, at + n - LOG_ROOM)
+    end
+    _ = pc.fileReadAt("stash:undo", winAt, logBuf)
+  end
+end
+logKind :: proc(at: Int) -> Int do return logBuf[at - winAt]                 # (a step's, from its first byte or its last)
+logLen :: proc(at: Int) -> Int do return logBuf.getInt(at - winAt, 24)       # (from its 3 bytes)
+logged :: proc(at: Int, j: Int) -> Int do return logBuf.getInt(at - winAt + 4 + j * 2, -16) # (the step at at's number j; signed: a tile's, & 65535)
+# a THING step's thing, from its byte off on (after its kind and length): into recThing (recHas: whether
+# there's one); the byte after it. A name's length past 15 (a damaged step): -1
+recThing := ma.Thing{}
+recHas := false
+readThing :: proc(at: Int, off: Int) -> Int
+  b := at - winAt + 4 + off
+  n := logBuf[b + 8]
+  if n > ma.NAME_MOST
+    return -1
+  end
+  recHas = logBuf[b] != 0
+  recThing.at = {logBuf.getInt(b + 1, -16), logBuf.getInt(b + 3, -16)}
+  recThing.sprite = ma.unpacked(logBuf.getInt(b + 5, 16))
+  recThing.span = {logBuf[b + 7] / 16 + 1, logBuf[b + 7] % 16 + 1}
+  recThing.name.clear()
+  fine = recThing.name.pushAll(logBuf[b + 9..<b + 9 + n].asString())
+  return off + 9 + n
+end
+sameThing :: proc(a: ma.Thing, b: ma.Thing) -> Bool
+  return a.at == b.at and a.sprite == b.sprite and a.span == b.span and a.name.asString() == b.name.asString()
+end
+# a THING step at at's two things: before (oldHas, oldThing) and after (newHas, newThing); false if it's
+# damaged (a name too long, or its length not theirs: n bytes in all)
+oldHas := false
+oldThing := ma.Thing{}
+newHas := false
+newThing := ma.Thing{}
+readThings :: proc(at: Int, n: Int) -> Bool
+  if n < 8 + 4 + 18
+    return false
+  end
+  o := readThing(at, 4)
+  if o < 0 or 8 + o + 9 > n
+    return false
+  end
+  oldHas = recHas
+  oldThing = recThing
+  e := readThing(at, o)
+  newHas = recHas
+  newThing = recThing
+  return e >= 0 and 8 + e == n
+end
+# whether a THING step at at (n bytes) is whole, and layer i's thing j is as it says: undone (back), as
+# the step left it (the thing after, or none there); redone, as it found it
+thingOk :: proc(at: Int, n: Int, i: Int, j: Int, back: Bool) -> Bool
+  if not isThings(i) or not readThings(at, n)
+    return false
+  end
+  has := oldHas
+  was := oldThing
+  if back
+    has = newHas
+    was = newThing
+  end
+  if has
+    return j >= 0 and j < m.things(i) and sameThing(m.thing(i, j), was)
+  end
+  return j >= 0 and j <= m.things(i)
+end
+# layer i's thing j made as a THING step at at (n bytes, checked) says: undone (back), as it was before;
+# redone, as after
+thingStep :: proc(at: Int, n: Int, i: Int, j: Int, back: Bool)
+  _ = readThings(at, n)
+  fromHas := oldHas
+  toHas := newHas
+  to := newThing
+  if back
+    fromHas = newHas
+    toHas = oldHas
+    to = oldThing
+  end
+  if fromHas and toHas
+    fine = m.change(i, j, to)
+  case fromHas
+    m.takeOut(i, j)
+  case toHas
+    fine = m.placeAt(i, j, to)
+  end
+end
+# a step's number at byte off (after its kind and length), 2 bytes, signed; and a name (or a path) from off:
+# its length (a byte) and its bytes, into recName, giving the byte after it (-1: past the step's n bytes)
+logShort :: proc(at: Int, off: Int) -> Int do return logBuf.getInt(at - winAt + 4 + off, -16)
+recName: Blob[..96]
+readName :: proc(at: Int, off: Int, n: Int) -> Int
+  if off < 0 or 8 + off + 1 > n
+    return -1
+  end
+  b := at - winAt + 4 + off
+  k := logBuf[b]
+  if 8 + off + 1 + k > n or k > 96
+    return -1
+  end
+  recName.clear()
+  fine = recName.pushAll(logBuf[b + 1..<b + 1 + k].asString())
+  return off + 1 + k
+end
+# whether layer i has nothing in it: no tiles, or no things
+layerEmpty :: proc(i: Int) -> Bool
+  if isThings(i)
+    return m.things(i) == 0
+  end
+  for y in 0..<sizeOf(i).y
+    for x in 0..<sizeOf(i).x
+      if tileAt(i, {x, y}) != EMPTY
+        return false
+      end
+    end
+  end
+  return true
+end
+# a LAYER step whole, and the map as it says: the layer it takes out there and empty, or room for the one
+# it puts back
+layerOk :: proc(at: Int, n: Int, back: Bool) -> Bool
+  i := logShort(at, 0)
+  kind := logShort(at, 4)
+  o := readName(at, 20, n)
+  o = readName(at, o, n)
+  if o < 0 or 8 + o != n or (kind != ma.TILES and kind != ma.THINGS)
+    return false
+  end
+  if (logShort(at, 2) != 0) == back # (undoing its adding, or redoing its taking out: it goes)
+    return i >= 0 and i < m.count and m.count > 1 and m.layers[i].kind == kind and layerEmpty(i)
+  end
+  return i >= 0 and i <= m.count and m.count < MOST_LAYERS
+end
+# a RUN step whole, and its cells as it says: undone, empty; redone, as they were
+runOk :: proc(at: Int, n: Int, i: Int, back: Bool) -> Bool
+  first := logShort(at, 2)
+  c := logShort(at, 4)
+  w := sizeOf(i).x
+  if isThings(i) or c < 1 or n != 8 + 6 + c * 2 or first < 0 or first + c > w * sizeOf(i).y
+    return false
+  end
+  for k in 0..<c
+    want := EMPTY
+    if not back
+      want = logBuf.getInt(at - winAt + 4 + 6 + k * 2, 16)
+    end
+    if tileAt(i, {(first + k) % w, (first + k) / w}) != want
+      return false
+    end
+  end
+  return true
+end
+# a NAME or RESHEET step whole, and its layer as it says (undone, as after; redone, as before)
+nameStepOk :: proc(at: Int, n: Int, i: Int, back: Bool) -> Bool
+  o := readName(at, 2, n)
+  was := m.layers[i].name.asString() == recName.asString()
+  e := readName(at, o, n)
+  if e < 0 or 8 + e != n
+    return false
+  end
+  if back
+    return m.layers[i].name.asString() == recName.asString()
+  end
+  return was
+end
+sheetOk :: proc(at: Int, n: Int, i: Int, back: Bool) -> Bool
+  o := readName(at, 6, n)
+  was := tileOf(i) == {logShort(at, 2), logShort(at, 4)} and m.sheetPath(i) == recName.asString()
+  if o < 0
+    return false
+  end
+  e := readName(at, o + 4, n)
+  if e < 0 or 8 + e != n
+    return false
+  end
+  if back
+    return tileOf(i) == {logShort(at, o), logShort(at, o + 2)} and m.sheetPath(i) == recName.asString()
+  end
+  return was
+end
+# whether the step at at, n bytes (in logBuf), is a k, whole, and fits the map as it is: undone (back),
+# the map as the step left it; redone, as it found it
+stepOk :: proc(at: Int, n: Int, k: Int, back: Bool) -> Bool
+  if logKind(at) != k or logKind(at + n - 1) != k or logLen(at + 1) != n - 8 or logLen(at + n - 4) != n - 8
+    return false
+  end
+  if k == MARK
+    return n == 8
+  end
+  if k == LAYER
+    return n >= 8 + 22 and layerOk(at, n, back)
+  end
+  i := logged(at, 0)
+  if k < CELL or k > RUN or k == HEAD or i < 0 or i >= m.count
+    return false
+  end
+  switch k
+  case AT
+    if back
+      return n == 18 and offOf(i) == {logged(at, 3), logged(at, 4)}
+    end
+    return n == 18 and offOf(i) == {logged(at, 1), logged(at, 2)}
+  case ORDER
+    return n == 12 and logged(at, 1) >= 0 and logged(at, 1) < m.count
+  case NAME
+    return nameStepOk(at, n, i, back)
+  case RESHEET
+    return n >= 8 + 6 + 1 + 4 + 1 and sheetOk(at, n, i, back)
+  case RUN
+    return n >= 8 + 8 and runOk(at, n, i, back)
+  end
+  if k == THING
+    return thingOk(at, n, i, logged(at, 1), back)
+  end
+  if k == CELL
+    p := {logged(at, 1), logged(at, 2)}
+    return n == 18 and inLayer(i, p) and tileAt(i, p) == logged(at, 3 + back.toInt()) & 65535
+  end
+  if back
+    return n == 22 and sizeOf(i) == {logged(at, 3), logged(at, 4)}
+  end
+  return n == 22 and sizeOf(i) == {logged(at, 1), logged(at, 2)}
+end
+# a step that doesn't fit: the log, started again from here
+broken :: proc()
+  forget()
+  say("Undo's log didn't fit the map: it starts again", errorColor)
+  stale = max(stale, 1)
+end
+# a cell of layer i in it, changed, as undo knows
+change :: proc(i: Int, p: [2]Int, t: Int)
+  was := tileAt(i, p)
+  if not inLayer(i, p) or was == t
+    return
+  end
+  logIt(CELL, {i, p.x, p.y, was, t, 0, 0}, 5)
+  m.setCell(i, p, t)
+  changed = true
+  stale = max(stale, 1)
+end
+
+# Maps: things, placed, changed and taken out (part of maps.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- things, placed, changed and taken out
+# (in layer L, each a step undo knows: THING)
+
+# a number, 2 bytes, after stepBytes' (as setInt writes it)
+push2 :: proc(v: Int)
+  fine = stepBytes.push(0) and stepBytes.push(0)
+  stepBytes.setInt(stepBytes.len() - 2, 16, v)
+end
+# a thing, after stepBytes' (has: whether there's one; none, all 0)
+pushThing :: proc(t: ma.Thing, has: Bool)
+  fine = stepBytes.push(has.toInt())
+  push2(t.at.x)
+  push2(t.at.y)
+  push2(ma.packed(t.sprite))
+  fine = stepBytes.push((t.span.x - 1) * 16 + t.span.y - 1) and stepBytes.push(t.name.len()) and stepBytes.pushAll(t.name.asString())
+end
+noThing := ma.Thing{span = {1, 1}}
+logThing :: proc(j: Int, was: ma.Thing, hadOne: Bool, now: ma.Thing, hasOne: Bool)
+  stepStarts()
+  stepBytes.clear()
+  push2(L)
+  push2(j)
+  pushThing(was, hadOne)
+  pushThing(now, hasOne)
+  logRaw(THING)
+  changed = true
+  stale = max(stale, 1)
+end
+# t placed in layer L, over the others (in the group that's going on): false if there's no room
+placeThingIn :: proc(t: ma.Thing) -> Bool
+  j := m.things(L)
+  if not m.placeAt(L, j, t)
+    say("No room for it (or it's too far out)", errorColor)
+    return false
+  end
+  logThing(j, noThing, false, t, true)
+  return true
+end
+# t placed in layer L, over the others (a group of its own)
+placeThing :: proc(t: ma.Thing)
+  newGroup()
+  _ = placeThingIn(t)
+end
+# layer L's thing j, taken out
+takeThing :: proc(j: Int)
+  was := m.thing(L, j)
+  m.takeOut(L, j)
+  logThing(j, was, true, noThing, false)
+end
+# layer L's thing j, made t
+changeThing :: proc(j: Int, t: ma.Thing)
+  was := m.thing(L, j)
+  if sameThing(was, t)
+    return
+  end
+  if not m.change(L, j, t)
+    say("No room for its name (or it's too far out)", errorColor)
+    return
+  end
+  newGroup()
+  logThing(j, was, true, t, true)
+end
+
+# layer i made n.x by n.y, its cells moved d (right and down; left and up, negative), what's past its new
+# edges gone, and its offset moved back as far, so the rest stay where they were (maps's reshape,
+# in place): false if it's too big (and it's as it was)
+reshape :: proc(i: Int, n: [2]Int, d: [2]Int, logging: Bool) -> Bool
+  old := sizeOf(i)
+  if m.cellCount() - old.x * old.y + n.x * n.y > CELLS or not m.reshape(i, n, d) # (its room has room for things too: the cells, Maps' own limit)
+    say("No room: 16384 cells in all, 1024 a side", errorColor)
+    return false
+  end
+  if logging
+    logIt(SHAPE, {i, old.x, old.y, n.x, n.y, d.x, d.y}, 7)
+  end
+  if i == L
+    cur += d
+    stroke += d
+  end
+  changed = true
+  stale = max(stale, 1)
+  return true
+end
+# tile t put at p in layer L: the layer made bigger first, if p's past its edge
+set :: proc(p: [2]Int, t: Int)
+  q := p
+  if not inLayer(L, p)
+    if t == EMPTY # (past the edge, empty already)
+      return
+    end
+    d := max({0, 0}, {0, 0} - p)
+    if not reshape(L, max(sizeOf(L) + d, p + d + 1), d, true)
+      return
+    end
+    q = p + d
+  end
+  change(L, q, t)
+end
+# a stroke starting at cell p: started on a cell that's the brush's own tile already, an erasing one (each
+# cell it comes to that's the brush's, emptied; the others left)
+erasing := false
+strokeStarts :: proc(p: [2]Int)
+  erasing = picked[L] != EMPTY and tileAt(L, p) == picked[L]
+end
+# the brush put with its top left at cell p of layer L, each of a rectangle's sprites in a cell of its own
+# (where it goes kept on the map, since the layer can grow left or up as it does); erasing, the cells that
+# are the brush's emptied
+putBrush :: proc(p: [2]Int)
+  at := offOf(L) + p * tileOf(L)
+  t := picked[L]
+  s := span[L]
+  if t == EMPTY
+    s = {1, 1}
+  end
+  for dy in 0..<s.y
+    for dx in 0..<s.x
+      u := t
+      if t != EMPTY
+        u = nextTo(t, {dx, dy})
+      end
+      q := fdiv2(at - offOf(L), tileOf(L)) + {dx, dy}
+      if not erasing
+        set(q, u)
+      case tileAt(L, q) == u
+        set(q, EMPTY)
+      end
+    end
+  end
+end
+# the area of one tile around p in layer L, filled with t: a run of a row at a time, the runs above and
+# below it seeds to fill from next (4 bytes each). Its cells are MARKED first (not logged), then each made
+# t (logged); a fill with more runs waiting than seeds looks again, next to what's marked, for the rest
+SEEDS :: 256
+MARKED :: 65534 # (a cell being filled: the last sprite but one of a 256 by 256 sheet's, never placed here)
+seeds: Blob[SEEDS * 4] # (and, as nothing's filled, the clip's bytes read back: clipBuf)
+seedsUsed := false     # (a fill since the clip was read: what clipBuf held, gone)
+seedCount := 0
+seedsLost := false
+fillLo := {0, 0} # the fill's corners, so far
+fillHi := {0, 0}
+isFrom :: proc(p: [2]Int, from: Int) -> Bool do return inLayer(L, p) and tileAt(L, p) == from
+addSeed :: proc(p: [2]Int)
+  if seedCount == SEEDS
+    seedsLost = true
+    return
+  end
+  seedsUsed = true
+  seeds.setInt(seedCount * 4, 16, p.x)
+  seeds.setInt(seedCount * 4 + 2, 16, p.y)
+  seedCount += 1
+end
+# a seed at the start of each run of from in row y, from x0 to x1
+seedRow :: proc(y: Int, x0: Int, x1: Int, from: Int)
+  inRun := false
+  for x in x0..=x1
+    here := isFrom({x, y}, from)
+    if here and not inRun
+      addSeed({x, y})
+    end
+    inRun = here
+  end
+end
+# the seeds' runs marked, and the runs next to them, until no seeds are left
+spread :: proc(from: Int)
+  for seedCount > 0
+    seedCount -= 1
+    p := {seeds.getInt(seedCount * 4, 16), seeds.getInt(seedCount * 4 + 2, 16)}
+    if isFrom(p, from)
+      a := p.x
+      for isFrom({a - 1, p.y}, from)
+        a -= 1
+      end
+      b := p.x
+      for isFrom({b + 1, p.y}, from)
+        b += 1
+      end
+      for x in a..=b
+        m.setCell(L, {x, p.y}, MARKED)
+      end
+      fillLo = min(fillLo, {a, p.y})
+      fillHi = max(fillHi, {b, p.y})
+      seedRow(p.y - 1, a, b, from)
+      seedRow(p.y + 1, a, b, from)
+    end
+  end
+end
+fill :: proc(p: [2]Int, t: Int)
+  from := tileAt(L, p)
+  if from == t or not inLayer(L, p)
+    return
+  end
+  newGroup()
+  fillLo = p
+  fillHi = p
+  seedCount = 0
+  seedsLost = false
+  addSeed(p)
+  spread(from)
+  for seedsLost # (seeds were lost: each cell of from next to a marked one, a seed again)
+    seedsLost = false
+    lo := fillLo - {1, 1}
+    hi := fillHi + {1, 1}
+    for y in lo.y..=hi.y
+      for x in lo.x..=hi.x
+        if isFrom({x, y}, from) and (tileAt(L, {x - 1, y}) == MARKED or tileAt(L, {x + 1, y}) == MARKED or
+                                     tileAt(L, {x, y - 1}) == MARKED or tileAt(L, {x, y + 1}) == MARKED)
+          addSeed({x, y})
+          spread(from)
+        end
+      end
+    end
+  end
+  for y in fillLo.y..=fillHi.y
+    for x in fillLo.x..=fillHi.x
+      if tileAt(L, {x, y}) == MARKED
+        m.setCell(L, {x, y}, from)
+        change(L, {x, y}, t)
+      end
+    end
+  end
+end
+
+# layer L a cell (or more) bigger or smaller, at its right and bottom: what's past a new edge, emptied
+# first (so undo has it back)
+resizeBy :: proc(dw: Int, dh: Int)
+  n := max({1, 1}, sizeOf(L) + {dw, dh})
+  newGroup()
+  for y in 0..<sizeOf(L).y
+    for x in 0..<sizeOf(L).x
+      if x >= n.x or y >= n.y
+        change(L, {x, y}, EMPTY)
+      end
+    end
+  end
+  if reshape(L, n, {0, 0}, true)
+    cur = min(cur, n)
+    message.clear()
+    _ = message.print("The layer: ", sizeOf(L).x, " by ", sizeOf(L).y)
+    messageColor = softColor
+  end
+end
+# layer L as big as its tiles need, and no bigger
+fit :: proc()
+  lo := sizeOf(L)
+  hi := {-1, -1}
+  for y in 0..<sizeOf(L).y
+    for x in 0..<sizeOf(L).x
+      if tileAt(L, {x, y}) != EMPTY
+        lo = min(lo, {x, y})
+        hi = max(hi, {x, y})
+      end
+    end
+  end
+  if hi.x < 0
+    say("Nothing in it to fit", errorColor)
+    return
+  end
+  newGroup()
+  if reshape(L, hi - lo + 1, {0, 0} - lo, true)
+    cur = anywhere(cur)
+    message.clear()
+    _ = message.print("Fitted: ", sizeOf(L).x, " by ", sizeOf(L).y)
+    messageColor = softColor
+  end
+end

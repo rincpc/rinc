@@ -1,0 +1,254 @@
+# Maps: layers, added and taken out (part of maps.rio, included there, in order: the names it uses are declared before it)
+
+# ---------------------------------------------------------------- layers, added and taken out
+
+# a name, after stepBytes' (its length, a byte, then it)
+pushName :: proc(t: String)
+  fine = stepBytes.push(t.len()) and stepBytes.pushAll(t)
+end
+# layer i, as a LAYER step: added (adding), or about to be taken out (empty)
+logLayer :: proc(i: Int, adding: Bool)
+  stepStarts()
+  stepBytes.clear()
+  push2(i)
+  push2(adding.toInt())
+  push2(m.layers[i].kind)
+  push2(offOf(i).x)
+  push2(offOf(i).y)
+  push2(sizeOf(i).x)
+  push2(sizeOf(i).y)
+  push2(tileOf(i).x)
+  push2(tileOf(i).y)
+  push2(0) # (once its sheet's across: tiles are {column, row} now)
+  pushName(m.layers[i].name.asString())
+  pushName(m.sheetPath(i))
+  logRaw(LAYER)
+  changed = true
+  stale = max(stale, 1)
+end
+# layer i's n cells from first (along its rows), as a RUN step, then emptied: none, if they're all empty
+# (the step goes straight into logBuf: as big as LOG_ROOM, not stepBytes')
+logRun :: proc(i: Int, first: Int, n: Int)
+  w := sizeOf(i).x
+  any := false
+  for k in first..<first + n
+    any = any or tileAt(i, {k % w, k / w}) != EMPTY
+  end
+  if not any
+    return
+  end
+  stepStarts()
+  if logBuf.len() + n * 2 + 6 + 8 > LOG_ROOM
+    flush()
+  end
+  size := n * 2 + 6
+  ends.setInt(0, 8, RUN)
+  ends.setInt(1, 24, size)
+  fine = logBuf.pushAll(ends[0..<4].asString())
+  head := [3]Int{i, first, n}
+  for v in head
+    fine = logBuf.push(v % 256) and logBuf.push(v / 256)
+  end
+  for k in first..<first + n
+    t := tileAt(i, {k % w, k / w})
+    fine = logBuf.push(t % 256) and logBuf.push(t / 256)
+    m.setCell(i, {k % w, k / w}, EMPTY)
+  end
+  ends.setInt(0, 24, size)
+  ends.setInt(3, 8, RUN)
+  fine = logBuf.pushAll(ends[0..<4].asString())
+  logAt += size + 8
+  logEnd = logAt
+  logWaits = max(logWaits, 1)
+end
+# layer i taken out (logged already, or being undone), the one worked on kept where it was
+dropLayer :: proc(i: Int)
+  _ = m.removeLayer(i)
+  for j in i..<m.count
+    copyBrushes(j, j + 1)
+  end
+  clearBrushes(m.count)
+  if L > i
+    L -= 1
+  end
+  L = min(L, m.count - 1)
+  fine = loadSheets()
+  cursorTo(cursorAt())
+  changed = true
+  stale = max(stale, 1)
+end
+# a layer put back as layer i, as the LAYER step at at (n bytes, checked) says: empty, its offset, size,
+# sheet and name as they were
+keptName: Blob[..15]
+putLayer :: proc(at: Int, n: Int, i: Int)
+  o := readName(at, 20, n)
+  keptName.clear()
+  fine = keptName.pushAll(recName.asString())
+  _ = readName(at, o, n)
+  if not m.addLayer(i - 1, logShort(at, 4), {logShort(at, 10), logShort(at, 12)})
+    return
+  end
+  m.layers[i].at = {logShort(at, 6), logShort(at, 8)}
+  fine = m.setSheet(i, recName.asString(), {logShort(at, 14), logShort(at, 16)})
+  s := m.layers[i].sheet
+  users := 0
+  for j in 0..<m.count
+    users += (m.layers[j].sheet == s).toInt()
+  end
+  fine = m.nameLayer(i, keptName.asString())
+  j := m.count - 1
+  for j > i
+    copyBrushes(j, j - 1)
+    j -= 1
+  end
+  clearBrushes(i)
+  if L >= i
+    L += 1
+  end
+  fine = loadSheets()
+  changed = true
+  stale = max(stale, 1)
+end
+# layers i and i + d (d 1 or -1) swapped, the one worked on, and the one picked in the list, with theirs
+swapLayers :: proc(i: Int, j: Int)
+  m.moveLayer(i, j)
+  swapBrushes(i, j)
+  if L == i
+    L = j
+  case L == j
+    L = i
+  end
+  fine = loadSheets()
+  changed = true
+  stale = max(stale, 1)
+end
+# a NAME or RESHEET step, done as it says: undone (back), as before; redone, as after
+nameStep :: proc(at: Int, n: Int, i: Int, back: Bool)
+  o := readName(at, 2, n)
+  if not back
+    _ = readName(at, o, n)
+  end
+  fine = m.nameLayer(i, recName.asString())
+  changed = true
+end
+sheetStep :: proc(at: Int, n: Int, i: Int, back: Bool)
+  o := readName(at, 6, n)
+  sprite := {logShort(at, 2), logShort(at, 4)}
+  if not back
+    sprite = {logShort(at, o), logShort(at, o + 2)}
+    _ = readName(at, o + 4, n)
+  end
+  fine = m.setSheet(i, recName.asString(), sprite) and loadSheets()
+  changed = true
+end
+# a RUN step's cells: undone, as they were; redone, emptied
+runStep :: proc(at: Int, i: Int, back: Bool)
+  first := logShort(at, 2)
+  w := sizeOf(i).x
+  for k in 0..<logShort(at, 4)
+    t := EMPTY
+    if back
+      t = logBuf.getInt(at - winAt + 4 + 6 + k * 2, 16)
+    end
+    m.setCell(i, {(first + k) % w, (first + k) / w}, t)
+  end
+  changed = true
+end
+# a new layer after L, as big as it and where it is, with its sheet: empty (maps's addLayer)
+addLayer :: proc(kind: Int)
+  if not m.addLayer(L, kind)
+    say("No room for another layer", errorColor)
+    return
+  end
+  if m.cellCount() > CELLS # (Maps' own limit: as many cells as it has room to draw in)
+    _ = m.removeLayer(L + 1)
+    say("No room for another layer: 16384 cells in all", errorColor)
+    return
+  end
+  j := m.count - 1 # (each layer's brush and kit, moved on with it)
+  for j > L + 1
+    copyBrushes(j, j - 1)
+    j -= 1
+  end
+  L += 1
+  clearBrushes(L)
+  fine = loadSheets()
+  newGroup()
+  logLayer(L, true)
+  changed = true
+  stale = max(stale, 1)
+  message.clear()
+  _ = message.print("Layer ", L + 1, " of ", m.count, ": new")
+  messageColor = softColor
+end
+# layer L taken out (the last one left, never): emptied first, as undo knows (its cells a RUN step a
+# RUN_MOST, those all empty left out; its things a THING step each, the last first), then the layer, as a
+# LAYER step: undone, it's put back, then filled again
+removeLayer :: proc()
+  if m.count < 2
+    say("The only layer: it stays", errorColor)
+    return
+  end
+  newGroup()
+  if isThings(L)
+    j := m.things(L)
+    for j > 0
+      j -= 1
+      takeThing(j)
+    end
+  else
+    total := sizeOf(L).x * sizeOf(L).y
+    first := 0
+    for first < total
+      logRun(L, first, min(RUN_MOST, total - first))
+      first += RUN_MOST
+    end
+  end
+  logLayer(L, false)
+  dropLayer(L)
+  say("Layer taken out", softColor)
+end
+# layer i worked on: the cursor on the cell where it was, as near as there's one
+pickLayer :: proc(i: Int)
+  if i < 0 or i >= m.count or i == L
+    return
+  end
+  at := cursorAt() + tileOf(L) / 2
+  L = i
+  marking = false
+  cursorTo(at)
+  area = IN_MAP
+  follow() # (another layer can be somewhere else, or its tiles another size)
+  stale = max(stale, 1)
+  message.clear()
+  _ = message.print("Layer ", L + 1, " of ", m.count)
+  messageColor = softColor
+end
+keptSheet: Blob[..96]
+newMap :: proc() # (one layer, 32 by 16, with layer L's sheet)
+  keptSheet.clear()
+  fine = keptSheet.pushAll(m.sheetPath(L))
+  fine = m.start({32, 16}, keptSheet.asString(), tileOf(L))
+  L = 0
+  for i in 0..<MOST_LAYERS
+    clearBrushes(i)
+  end
+  fine = loadSheets()
+  cur = {0, 0}
+  view = {-MARGIN, -MARGIN} * zoom()
+  changed = false
+  path.clear()
+  forget()
+end
+
+# the cursor where the selection's corner goes: its cell (in the layer), or its spot
+markAt :: proc() -> [2]Int
+  if isThings(L)
+    return spot
+  end
+  return max({0, 0}, min(cur, sizeOf(L) - 1))
+end
+markLo :: proc() -> [2]Int do return min(markFrom, markTo)
+markHi :: proc() -> [2]Int do return max(markFrom, markTo)
+# whether a thing's in the selection: its top left, in it (a things layer's: from markLo to a tile past markHi)
+inMark :: proc(t: ma.Thing) -> Bool do return t.at.x >= markLo().x and t.at.y >= markLo().y and t.at.x < markHi().x + tileOf(L).x and t.at.y < markHi().y + tileOf(L).y

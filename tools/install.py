@@ -8,7 +8,7 @@ in a reader on this computer, say). The firmware carries none of them (docs/spec
                                           docs (as help texts), over COM3
   uv run tools/install.py COM5            another port
   uv run tools/install.py home chord      just these apps, by name (system apps and demos)
-  uv run tools/install.py ../studio/sound an app's folder, by its path (studio's apps), under its folder's name
+  uv run tools/install.py studio/sound    an app's folder, by its path (studio's apps), under its folder's name
   uv run tools/install.py tutorials        a folder of help texts (no app in it: its README.md, no
                                           <name>.rio), as /help/<its name>/... (the tutorials)
   uv run tools/install.py --system        the system apps, the library and the docs (rinc-system-apps.zip in a release)
@@ -35,7 +35,7 @@ def appFiles(name):
   .rio file); None if there's no app of that name. A folder's: all of it, but its dev folder (its
   maker's: its tests, notes, a project's own saves)"""
   places = [os.path.join(ROOT, top, name) for top in ('system', 'apps')]
-  if os.path.isdir(name): # (a path to an app's folder: studio's, say, ../studio/sound, under its folder's name)
+  if os.path.isdir(name): # (a path to an app's folder: Studio's, say, studio/sound, under its folder's name)
     places = [os.path.abspath(name)]
     name = os.path.basename(os.path.abspath(name))
     folder = places[0]
