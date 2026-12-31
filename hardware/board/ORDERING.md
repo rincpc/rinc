@@ -7,7 +7,7 @@ each section links the maker's own help page, which is more up to date than this
 Contents:
 
 - [Step 0: make the order files](#step-0-make-the-order-files)
-- [Which maker?](#which-maker), [a first order to learn on](#a-first-order-to-learn-on) and [vias in pads](#before-you-order-vias-in-pads)
+- [Which maker?](#which-maker) and [a first order to learn on](#a-first-order-to-learn-on)
 - [JLCPCB](#jlcpcb), [PCBWay](#pcbway), [MacroFab](#macrofab), [Aisler and Eurocircuits](#aisler-and-eurocircuits)
 - [What to check in the parts preview](#what-to-check-in-the-parts-preview)
 - [What can go wrong](#what-can-go-wrong)
@@ -108,23 +108,6 @@ JLCPCB's own example ([its blog](https://jlcpcb.com/blog/reduce-pcb-assembly-cos
 a 4-layer 140 x 75 mm board with 75 BOM lines cost $280.97 for 2 assembled, before shipping. A maker that buys
 the parts for you (MacroFab and others) usually costs several times more for 2 boards (plans/next.md has estimates).
 
-### Before you order: vias in pads
-
-Besides the chips' big centre pads, 4 vias still touch or sit in small pads: C14 and R18 (0402), U4 pin 35 and
-U12 pin 2 (QFN pins). `viacheck.py` lists them
-(KiCad's Python, as fab.py; it exits 1 while any is left). Those vias must be **filled and capped**
-(JLCPCB: "Epoxy Filled & Capped"); open or tented vias there would drain the solder from the joints. On 2026-12-30
-JLCPCB showed "Epoxy Filled & Capped is temporarily unavailable for 2- and 4-layer FR4 PCBs". Until it is back:
-
-- wait for it, or
-- pick "Copper paste Filled & Capped" if the page offers it for 4 layers (dearer), or
-- order from a maker that fills vias on 4-layer boards (PCBWay and others: ask for "via in pad, resin filled and
-  capped").
-
-JLCPCB fills vias free on 6 layers or more, but this board is drawn for 4.
-
-Don't order with "Tented" or "Untented" (No) via covering.
-
 ## JLCPCB
 
 JLCPCB's own guide: [How do I place a PCBA order?](https://jlcpcb.com/help/article/how-do-i-place-a-pcba-order).
@@ -148,8 +131,7 @@ the nearest match, and read the notes under each step.
 8. **Impedance Control**: **No**. It asks JLCPCB to hold given impedances, which we don't need: on JLC04161H-7628 the
    HDMI pairs come out at about 108-112 ohms, within the 100 ohms +-15 % HDMI allows. (If the page only offers the
    stackup under Impedance Control, pick Yes there and choose JLC04161H-7628.)
-9. Via Covering: **Epoxy Filled & Capped** (see [vias in pads](#before-you-order-vias-in-pads); if it's unavailable,
-   don't order yet).
+9. Via Covering: leave the default (**Tented**).
 10. Leave every other board option as it is.
 11. Scroll down to **PCB Assembly** and switch it **on**.
 12. PCBA Type: pick **Economic**, note the price, then **Standard**, and keep the cheaper. If Economic can't be
@@ -176,26 +158,38 @@ the nearest match, and read the notes under each step.
 21. Click **Process BOM & CPL**. The parts table appears: every row should have a part, with a tick in its box.
 22. **J2 isn't there, on purpose** (a test header, not fitted). Nothing to do.
 23. A row that says **Shortfall** (not enough stock; on 2026-12-30 X1, the crystal, showed "5 shortfall") or
-    **No Parts Selected**:
-    - X1: keep the ABM8-272-T3 (Raspberry Pi's tested crystal) and **pre-order** it: JLCPCB listed it as available
-      to pre-order (7400 on 2026-12-30). Open **Parts Manager**, **Order Parts**, search `C20625731`, order 5 or
-      more, pay; then come back and tick it. JLCPCB confirms the price within 48 hours
-      ([its guide](https://jlcpcb.com/help/article/what-is-jlcpcb-parts-pre-order-service)). Or use **Global
-      Sourcing** ([its guide](https://jlcpcb.com/help/article/how-to-use-jlcpcb-global-sourcing-parts-service)) to buy
-      it from another distributor. Don't swap in another crystal: see the note in `rinc-bom-us.csv`.
-    - Any other part: click the magnifier (**Search**) on that row, search the same part number or the alternate in
-      the "Alternate / notes" column of `rinc-bom-us.csv`, check its package and values match, and tick it. Or
-      pre-order the part as above.
-    - Never leave a part unticked unless you will solder it yourself.
-24. Click **Next**.
+    **No Parts Selected**: see [A part is out of stock](#a-part-is-out-of-stock-shortfall) below. Never leave a
+    part unticked unless you will solder it yourself.
+24. Find **J1** (the USB-C socket, C3020560): its box must be ticked and the row must show the part. If it is
+    unticked, tick it; if it shows no part, click the magnifier (**Search**) on its row, search `C3020560`, pick
+    USB4105-GF-A and tick it. On page 4, check J1 is drawn at the top edge; if it is not, see
+    [if a part is missing](#what-to-check-in-the-parts-preview).
+25. Click **Next**.
 
 ### Page 4: the parts' places
 
-25. The board appears with every part on it. Check each part in
+26. The board appears with every part on it. Check each part in
     [What to check in the parts preview](#what-to-check-in-the-parts-preview).
-26. If a part is turned the wrong way, click it, rotate it in 90-degree steps until it matches, and click **Save**.
+27. If a part is turned the wrong way, click it, rotate it in 90-degree steps until it matches, and click **Save**.
     (With Confirm Parts Placement on, JLCPCB's engineers check this too.)
-27. Click **Next**.
+28. Click **Next**.
+
+### A part is out of stock (shortfall)
+
+JLCPCB marks a part it hasn't enough of as **Shortfall** on page 3. Example: X1, the crystal ABM8-272-T3, LCSC
+`C20625731` (keep this one: it is Raspberry Pi's tested crystal; don't swap in another).
+
+1. Keep the order page open in its tab. In a new tab open JLCPCB's **Parts Manager** (your account menu), then
+   **Order Parts** (pre-order).
+2. Search the LCSC number from the row (`C20625731` for X1), order at least as many as the boards (5), and pay.
+   JLCPCB confirms the price and books the parts within about 48 hours
+   ([its guide](https://jlcpcb.com/help/article/what-is-jlcpcb-parts-pre-order-service)).
+3. If pre-order isn't offered, use **Global Sourcing** instead (same Parts Manager; it buys from another
+   distributor: [its guide](https://jlcpcb.com/help/article/how-to-use-jlcpcb-global-sourcing-parts-service)).
+4. When the parts show in **My Parts Lib**, go back to the order's page 3 (or open the saved order from your cart)
+   and click **Process BOM & CPL** again: the row now takes the parts from your library. Tick it if it isn't.
+5. Any other part: you can also click the magnifier (**Search**) on its row, search the alternate in the
+   "Alternate / notes" column of `rinc-bom-us.csv`, check package and values match, and tick it.
 
 ### Page 5: pay
 
@@ -236,7 +230,7 @@ sends a final price, usually within a day or two.
 5. Quantity: **5** (or 2).
 6. Number of unique parts: **61**. SMD parts: **120**. Through-hole parts: **4** (or leave these counts blank).
 7. Enter the bare board: 4 layers, 137.5 x 40 mm, 1.6 mm, qty 5, green, OSP or ENIG (not HASL: 0.4 mm-pitch
-   QFN), vias resin filled and capped (via in pad: small pads have vias), no impedance control needed.
+   QFN), vias tented (the default), no impedance control needed.
 8. In the notes, paste:
    `100 ohm differential pairs (HDMI); the widths were drawn for JLC's JLC04161H-7628 stackup, please adjust to yours. J5, J6, J9, J10 are through-hole; J1 and J3 have through-hole shell legs. Please use a 0.12 mm stencil. Rotations in the centroid file are KiCad's (IPC zero, counter-clockwise, seen from the top).`
 9. Click **Calculate**, then add it to the cart (the price shown leaves out parts).
@@ -256,7 +250,7 @@ The site shows little while a person reviews the order, so it can look as if not
   questions: a part is out of stock or obsolete and they offer a substitute (check its value, package and voltage
   against `rinc-bom-us.csv`, or pick another yourself); which way a part turns or where pin 1 is (answer from the
   board: the rotations are KiCad's, seen from the top); a BOM line they can't match (give the part number from
-  `rinc-bom.csv`); the via-in-pad filling, the stackup or the HDMI pairs' impedance. No email is good news: the
+  `rinc-bom.csv`); the stackup or the HDMI pairs' impedance. No email is good news: the
   files were clear.
 - **The final quote.** When the review is done, the full price (board, parts, assembly) shows in the shopping cart,
   and your sales contact emails the quotation with the **quoted BOM**: a spreadsheet of each line, the part they will
@@ -264,7 +258,7 @@ The site shows little while a person reviews the order, so it can look as if not
 - **What to check before paying:**
   - every BOM line is in the quoted BOM, priced, with the same part number (or a substitute you agreed to);
   - nothing is marked "customer supplied" or "not placed" except J2 (it is not fitted);
-  - the board options are still yours: 4 layers, 1.6 mm, OSP or ENIG, vias filled and capped, the quantities;
+  - the board options are still yours: 4 layers, 1.6 mm, OSP or ENIG, the quantities;
   - the totals: parts, assembly, board and shipping.
 - **Pay.** Production starts after payment. PCBWay may still email a question during the build; the order page
   shows each step until it ships.
@@ -297,9 +291,7 @@ file that does not start with `#` as a part; `fab.py` writes both that way, and
    Populate 0 is do not fit: J2). Open the **Bill of Materials** tab: when it asks whether the columns look right,
    say Yes. MacroFab matches each MPN to a part it can buy: check every line found a part.
 7. Look at the board view: each part should sit on its pads. If they are all shifted the same way, ask support.
-8. In **PCB Specifications**: 4 layers, 1.6 mm, OSP or ENIG. The vias in pads (see
-   [vias in pads](#before-you-order-vias-in-pads)) must be filled and capped: they are in `rinc-board-PTH.drl` with
-   the other holes, so ask support (support@macrofab.com) to fill and cap the vias (the holes under 0.5 mm).
+8. In **PCB Specifications**: 4 layers, 1.6 mm, OSP or ENIG.
 9. Pick quantity **5** (or 2), check the online quote and order.
 
 (MacroFab also reads KiCad's own `.kicad_pcb` file; it says it supports KiCad 8, so try that only if the files
@@ -350,7 +342,7 @@ engineers place and show it to you before building.
 
 ## What can go wrong
 
-- **A part is out of stock** (JLCPCB: "Shortfall"). Pre-order it or use global sourcing (page 3 above), or pick the
+- **A part is out of stock** (JLCPCB: "Shortfall"). Pre-order it or use global sourcing ([A part is out of stock](#a-part-is-out-of-stock-shortfall)), or pick the
   alternate from `rinc-bom-us.csv` with the magnifier. Never leave a part unticked unless you will solder it yourself.
 - **A part is turned the wrong way.** The most common mistake. Check the table above in the preview, every time.
 - **Extended-part fees.** At JLCPCB, "basic" parts cost nothing to load and "extended" parts cost a loading fee

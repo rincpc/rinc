@@ -60,7 +60,7 @@ BOARDS = {
 }
 NOTES = {
   'rinc': ['order: 4 layers, 1.6 mm, stackup JLC04161H-7628 (Specify Stackup; impedance control not needed), OSP or ENIG (not HASL: '
-      '0.4 mm QFN), vias epoxy filled and capped (vias in the pads of small parts too, not only U1, U4, U12: never tented or open), '
+      '0.4 mm QFN), via covering the default (tented), '
       '0.12 mm stencil (the microSD); assembly top side only, Economic if the quote offers it, else Standard (ORDERING.md)',
     'through-hole by hand: J5 J6 J9 J10 (USB-A) and the shell legs of J1 (USB-C) and J3 (HDMI)',
     'check in JLC\'s preview: U1 (Raspberry Pi\'s footprint), U4 (QFN-36) and U12 (QFN-32) pin 1 (no table row for them), '
