@@ -5,7 +5,8 @@ filling). Run with KiCad's Python (as fab.py):
 
 For every via (the board's vias, and the small plated holes, under 0.5 mm, that footprints carry as vias) and every
 pad of another item on F.Cu or B.Cu: the via's copper ring (its pad on that layer) must not overlap or touch the
-pad's copper shape. Exempt: the big exposed centre pads (over 2 mm^2) of U1, U4 and U12, whose open thermal vias are
+pad's copper shape, and must stay MASK_GAP or more from the pad's solder-mask opening (the copper grown by the
+pad's mask margin, footprint or board), so the mask over a tented via keeps a web to the opening. Exempt: the big exposed centre pads (over 2 mm^2) of U1, U4 and U12, whose open thermal vias are
 normal practice. Prints one line a fault; exits 1 if any."""
 import os, sys
 import pcbnew
@@ -13,6 +14,7 @@ import pcbnew
 HERE = os.path.dirname(os.path.abspath(__file__))
 BIG = ('U1', 'U4', 'U12')  # parts whose exposed centre pads may hold vias
 VIA_HOLE = 0.5  # mm: plated holes under this in a footprint are vias (as fab.py)
+MASK_GAP = 0.1  # mm: least mask web from a via's ring to a pad's mask opening (JLC: soldermask bridge 0.10 mm, green, 1 oz)
 
 
 def faults(board):
@@ -35,13 +37,18 @@ def faults(board):
         if pd.IsOnLayer(L):
           ps = pcbnew.SHAPE_POLY_SET()
           pd.TransformShapeToPolygon(ps, L, 0, mm(0.002), pcbnew.ERROR_OUTSIDE)
-          pads.append(('%s.%s' % (fp.GetReference(), pd.GetNumber()), pd, L, ps, bb))
+          ML = pcbnew.F_Mask if L == pcbnew.F_Cu else pcbnew.B_Mask
+          gap = mm(MASK_GAP) + pd.GetSolderMaskExpansion(ML) if pd.IsOnLayer(ML) else 0
+          pads.append(('%s.%s' % (fp.GetReference(), pd.GetNumber()), pd, L, ps, bb, max(0, gap)))
   for name, p, r, own in vias:
-    for pname, pd, L, ps, bb in pads:
+    for pname, pd, L, ps, bb, gap in pads:
       if pd is own: continue
-      if not (bb.GetLeft() - r <= p.x <= bb.GetRight() + r and bb.GetTop() - r <= p.y <= bb.GetBottom() + r): continue
+      R = r + mm(0.2)
+      if not (bb.GetLeft() - R <= p.x <= bb.GetRight() + R and bb.GetTop() - R <= p.y <= bb.GetBottom() + R): continue
       if ps.Contains(p) or ps.Collide(p, int(r)):
         out.append('%s touches pad %s on %s' % (name, pname, board.GetLayerName(L)))
+      elif gap and ps.Collide(p, int(r + gap)):
+        out.append('%s within %.2f mm of pad %s\'s mask opening on %s' % (name, MASK_GAP, pname, board.GetLayerName(L)))
   return out
 
 
@@ -49,5 +56,5 @@ if __name__ == '__main__':
   path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'rinc-board.kicad_pcb')
   found = faults(pcbnew.LoadBoard(path))
   for f in found: print(f)
-  print('viacheck: %d via%s in or touching pads' % (len(found), '' if len(found) == 1 else 's'))
+  print('viacheck: %d via%s in, touching or too near pads' % (len(found), '' if len(found) == 1 else 's'))
   sys.exit(1 if found else 0)

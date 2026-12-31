@@ -232,7 +232,7 @@ sends a final price, usually within a day or two.
 7. Enter the bare board: 4 layers, 137.5 x 40 mm, 1.6 mm, qty 5, green, OSP or ENIG (not HASL: 0.4 mm-pitch
    QFN), vias tented (the default), no impedance control needed.
 8. In the notes, paste:
-   `100 ohm differential pairs (HDMI); the widths were drawn for JLC's JLC04161H-7628 stackup, please adjust to yours. J5, J6, J9, J10 are through-hole; J1 and J3 have through-hole shell legs. Please use a 0.12 mm stencil. Rotations in the centroid file are KiCad's (IPC zero, counter-clockwise, seen from the top).`
+   `No impedance control needed. No via filling needed (no vias in pads). J5, J6, J9, J10 are through-hole; J1 and J3 have through-hole shell legs. Please use a 0.12 mm stencil. Rotations in the centroid file are KiCad's (IPC zero, counter-clockwise, seen from the top).`
 9. Click **Calculate**, then add it to the cart (the price shown leaves out parts).
 10. Upload `rinc-gerbers.zip`, `rinc-bom.csv` (the BOM) and `rinc-cpl.csv` (the centroid file).
 11. Submit it for review.
