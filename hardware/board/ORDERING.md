@@ -131,7 +131,9 @@ the nearest match, and read the notes under each step.
 8. **Impedance Control**: **No**. It asks JLCPCB to hold given impedances, which we don't need: on JLC04161H-7628 the
    HDMI pairs come out at about 108-112 ohms, within the 100 ohms +-15 % HDMI allows. (If the page only offers the
    stackup under Impedance Control, pick Yes there and choose JLC04161H-7628.)
-9. Via Covering: leave the default (**Tented**).
+9. Via Covering: **Tented** or **Plugged**, whichever is the default or cheaper; both cover the vias and either
+   works. Not "Untented" (bare via rings solder can bridge to), and no filled-and-capped option: no via on
+   this board needs it.
 10. Leave every other board option as it is.
 11. Scroll down to **PCB Assembly** and switch it **on**.
 12. PCBA Type: pick **Economic**, note the price, then **Standard**, and keep the cheaper. If Economic can't be
@@ -143,8 +145,8 @@ the nearest match, and read the notes under each step.
     small fee. With No, the boards come in the frame and you snap the rails off yourself.
 16. Confirm Parts Placement, if shown: **Yes** (a small fee; JLCPCB's engineers check each part's position and send it to you
     to approve before building).
-17. In the remark box, paste:
-    `Please use a 0.12 mm stencil (fine-pitch microSD J7 and 0.4 mm QFN U1). J5, J6, J9, J10 (USB-A) are through-hole; J1 (USB-C) and J3 (HDMI) have through-hole shell legs: please solder them. Connectors J1 J3 J5 J6 J8 J9 J10 overhang the top edge by up to 3 mm: no rail or V-cut along that edge.`
+17. In the remark box (200 characters at most), paste:
+    `No rail or V-cut on the top edge: J1 J3 J5 J6 J8 J9 J10 overhang it by 3 mm. Please solder the through-hole legs of J1 J3 J5 J6 J9 J10.`
 18. Click **Next**.
 
 ### Page 2: the board review
@@ -164,6 +166,7 @@ the nearest match, and read the notes under each step.
     unticked, tick it; if it shows no part, click the magnifier (**Search**) on its row, search `C3020560`, pick
     USB4105-GF-A and tick it. On page 4, check J1 is drawn at the top edge; if it is not, see
     [if a part is missing](#what-to-check-in-the-parts-preview).
+    JLCPCB may add a "special component" fee for it (about $0.03 each): that's expected.
 25. Click **Next**.
 
 ### Page 4: the parts' places

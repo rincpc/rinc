@@ -335,7 +335,7 @@ else()
   add_test(NAME part_error_compile COMMAND rinc -data ${parterror} -app broken -frames 1)
   add_test(NAME part_error_runtime COMMAND rinc -data ${parterror} -app faulty -frames 1)
   set_tests_properties(part_error_compile PROPERTIES DEPENDS part_error_setup PASS_REGULAR_EXPRESSION "broken/parts/a.rio:2:8: expected expression")
-  set_tests_properties(part_error_runtime PROPERTIES DEPENDS part_error_setup PASS_REGULAR_EXPRESSION "faulty/parts/a.rio:3: runtime error: index out of bounds")
+  set_tests_properties(part_error_runtime PROPERTIES DEPENDS part_error_setup PASS_REGULAR_EXPRESSION "faulty/parts/a.rio:3: runtime error: index 6 out of bounds \\(length 2\\)")
   # which app home is: the home setting's (homer, which goes home on its third frame, so starts again),
   # and rinc app/ for the session, a folder's app run from its files
   set(homedata ${CMAKE_CURRENT_BINARY_DIR}/home-data)
